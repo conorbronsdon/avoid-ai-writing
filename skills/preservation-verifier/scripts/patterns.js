@@ -1328,7 +1328,12 @@ const AIDetector = (() => {
       }
       const start = i;
       while (i < text.length && text[i] === '`') i += 1;
-      runs.push({ start, end: i, length: i - start });
+      // CommonMark 2.4/6.1: a backslash escapes the run's first backtick, so it
+      // cannot open a span (the rest of the run still can). Inside a span a
+      // backslash is literal, so an escaped run still closes one.
+      let slashes = 0;
+      for (let j = start - 1; j >= 0 && text[j] === '\\'; j -= 1) slashes += 1;
+      runs.push({ start, end: i, length: i - start, escaped: slashes % 2 === 1 });
     }
 
     const ranges = [];
@@ -1338,17 +1343,26 @@ const AIDetector = (() => {
       if (lineEnd === -1) lineEnd = runs.length;
       const nextByLength = new Map();
       const nextSame = new Array(lineEnd - lineStart);
+      // An escaped opener looks for a run one backtick shorter; index it in the
+      // same backward pass so the scan stays linear.
+      const nextShorter = new Array(lineEnd - lineStart);
       for (let i = lineEnd - 1; i >= lineStart; i -= 1) {
         nextSame[i - lineStart] = nextByLength.get(runs[i].length);
+        if (runs[i].escaped) nextShorter[i - lineStart] = nextByLength.get(runs[i].length - 1);
         nextByLength.set(runs[i].length, i);
       }
       for (let i = lineStart; i < lineEnd;) {
-        const close = nextSame[i - lineStart];
+        let open = runs[i].start;
+        let close = nextSame[i - lineStart];
+        if (runs[i].escaped) {
+          open += 1;
+          close = nextShorter[i - lineStart];
+        }
         if (close === undefined) {
           i += 1;
           continue;
         }
-        ranges.push([runs[i].start, runs[close].end]);
+        ranges.push([open, runs[close].end]);
         i = close + 1;
       }
       lineStart = lineEnd + 1;
