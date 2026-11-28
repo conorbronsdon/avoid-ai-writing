@@ -133,6 +133,35 @@ jobs:
             --title "v$VERSION" \
             --notes-file /tmp/release-notes.md
 
+      # The Vale style (#94) ships as a release asset, so `vale sync` can install
+      # it from a `Packages =` URL. Preflight's npm test already failed if the
+      # committed style was stale. This step checks for the asset, not the
+      # release, so a rerun after a failed upload still attaches it. It only
+      # builds from the tagged commit: an off-tag recovery run warns and skips
+      # rather than attaching a zip built from a different commit.
+      - name: Attach the Vale style package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ needs.preflight.outputs.version }}"
+          ASSETS="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          if grep -qxF 'AvoidAIWriting.zip' <<< "$ASSETS"; then
+            echo "Release $TAG already has AvoidAIWriting.zip; nothing to attach."
+            exit 0
+          fi
+          if ! git fetch --no-tags --depth=1 origin "+refs/tags/$TAG:refs/tags/$TAG"; then
+            echo "::error::Tag $TAG does not exist, so the Vale package cannot be matched to the release commit."
+            exit 1
+          fi
+          TAG_SHA="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          if [ "$TAG_SHA" != "$HEAD_SHA" ]; then
+            echo "::warning::HEAD ($HEAD_SHA) is not the commit tagged $TAG ($TAG_SHA), so AvoidAIWriting.zip was not attached. Build it from the tag and upload it by hand if $TAG needs it."
+            exit 0
+          fi
+          python3 scripts/package-vale.py . "$RUNNER_TEMP/AvoidAIWriting.zip" --json
+          gh release upload "$TAG" "$RUNNER_TEMP/AvoidAIWriting.zip"
+
   # npm stayed frozen at 3.22.1 while the repo walked to 3.23.0 because this
   # workflow only ever created GitHub releases — there was no publish step at
   # all. This job closes that gap. It is independently idempotent (skips when
