@@ -1343,8 +1343,12 @@ const AIDetector = (() => {
       if (lineEnd === -1) lineEnd = runs.length;
       const nextByLength = new Map();
       const nextSame = new Array(lineEnd - lineStart);
+      // An escaped opener looks for a run one backtick shorter; index it in the
+      // same backward pass so the scan stays linear.
+      const nextShorter = new Array(lineEnd - lineStart);
       for (let i = lineEnd - 1; i >= lineStart; i -= 1) {
         nextSame[i - lineStart] = nextByLength.get(runs[i].length);
+        if (runs[i].escaped) nextShorter[i - lineStart] = nextByLength.get(runs[i].length - 1);
         nextByLength.set(runs[i].length, i);
       }
       for (let i = lineStart; i < lineEnd;) {
@@ -1352,14 +1356,7 @@ const AIDetector = (() => {
         let close = nextSame[i - lineStart];
         if (runs[i].escaped) {
           open += 1;
-          const length = runs[i].length - 1;
-          close = undefined;
-          for (let j = i + 1; length > 0 && j < lineEnd; j += 1) {
-            if (runs[j].length === length) {
-              close = j;
-              break;
-            }
-          }
+          close = nextShorter[i - lineStart];
         }
         if (close === undefined) {
           i += 1;
