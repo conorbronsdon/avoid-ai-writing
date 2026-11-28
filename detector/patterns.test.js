@@ -658,6 +658,24 @@ test('a backtick line that is not a fence leaves the hashtag count after it visi
   assert.ok(types.has('hashtag-stuff'), 'hashtags after the line must still count');
 });
 
+test('em-dash rate: escaped backticks do not open a code span', () => {
+  // CommonMark 6.1: \` is a literal backtick, so prose between two of them stays visible.
+  const intro = 'The build took an hour after the cache was cleared again.';
+  const escaped = `${intro} Use \\\` for a literal backtick — keep the prose visible — and another \\\` when needed.`;
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    const hits = AIDetector.analyzeText(escaped, { sourceMode }).issues.filter((i) => i.type === 'em-dash');
+    assert.equal(hits.length, 1, `${sourceMode}: dashes between escaped backticks are prose`);
+    assert.match(hits[0].text, /^2 em dashes/, sourceMode);
+  }
+  // must still fire the mask: an escaped run's remaining backticks open a span,
+  // and a backslash inside a span does not stop it closing.
+  const stillCode = `${intro} Run \\\`\`a — b\` and \`c — d \\\` for the sample.`;
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    const hits = AIDetector.analyzeText(stillCode, { sourceMode }).issues.filter((i) => i.type === 'em-dash');
+    assert.equal(hits.length, 0, `${sourceMode}: dashes inside real code spans must not count`);
+  }
+});
+
 test('em-dash rate checks the -- boundaries against the unmasked text', () => {
   const count = (text) => AIDetector.analyzeText(text).issues.filter((i) => i.type === 'em-dash');
   const intro = 'The firewall rules changed last week after the audit.';
