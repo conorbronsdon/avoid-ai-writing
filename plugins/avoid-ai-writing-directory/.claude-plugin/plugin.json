@@ -1,5 +1,6 @@
 {
   "name": "avoid-ai-writing",
+  "displayName": "Avoid AI Writing",
   "description": "Audit & rewrite content to remove AI writing patterns (\"AI-isms\"). Supports detect-only and edit-in-place modes, voice profiles, and iterate-to-convergence.",
   "version": "3.39.1",
   "author": {
@@ -7,6 +8,10 @@
   },
   "homepage": "https://github.com/conorbronsdon/avoid-ai-writing",
   "repository": "https://github.com/conorbronsdon/avoid-ai-writing",
+  "documentationUrl": "https://github.com/conorbronsdon/avoid-ai-writing#readme",
+  "supportUrl": "https://github.com/conorbronsdon/avoid-ai-writing/blob/main/SUPPORT.md",
+  "privacyPolicyUrl": "https://github.com/conorbronsdon/avoid-ai-writing/blob/main/PRIVACY.md",
+  "termsOfServiceUrl": "https://github.com/conorbronsdon/avoid-ai-writing/blob/main/TERMS.md",
   "license": "MIT",
   "keywords": ["writing", "editing", "ai-detection", "humanize"]
 }

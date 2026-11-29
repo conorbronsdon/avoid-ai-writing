@@ -1,10 +1,10 @@
 # Privacy
 
-Avoid AI Writing is a skills-only ChatGPT and Codex plugin.
+Avoid AI Writing is a skills-only plugin for ChatGPT, Codex, and Claude.
 
 The package does not include a developer-hosted server, analytics endpoint, telemetry client, authentication flow, or bundled MCP server. Its packaged detector and preservation validator run locally in the host environment when that environment provides Node execution.
 
-Text supplied to ChatGPT or Codex is processed by the host product under the user's OpenAI account and applicable OpenAI terms and privacy controls. This repository does not add a separate network destination for that text.
+Text supplied to ChatGPT or Codex is processed by the host product under the user's OpenAI account and applicable OpenAI terms and privacy controls. Text supplied to Claude is processed by Claude under the user's Anthropic account and applicable Anthropic terms and privacy controls. This repository does not add a separate network destination for that text.
 
 During plugin operation the developer receives no user text and holds no data about users. The developer collects no personal data through the plugin, uses none, shares none with anyone, and retains none, so there is no developer-side account, setting, or deletion request to make.
 
