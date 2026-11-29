@@ -65,8 +65,9 @@ gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
 ```
 
 Releases are immutable once published, so a release cannot gain the asset later.
-v3.39.1 and earlier were published before this step and have no zip. For those, copy
-`vale/AvoidAIWriting/` into your project's Vale styles directory instead.
+v3.39.0 and v3.39.1 include the style but were published before this step, so they
+have no zip. For those, copy `vale/AvoidAIWriting/` from the tagged source into your
+project's Vale styles directory instead. Releases before v3.39.0 have no Vale style.
 
 The zip holds `AvoidAIWriting/` at its root, with fixed timestamps and sorted entries,
 so two builds of one commit are byte-identical. Once a release carries the asset,

@@ -98,15 +98,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ needs.preflight.outputs.version }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true" ]; then
+          if IS_DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>&1)"; then
+            if [ "$IS_DRAFT" != "false" ]; then
               echo "::error::Release $TAG is still a draft, so a create probably failed while uploading its assets. Delete the draft and rerun; see docs/releasing.md."
               exit 1
             fi
             echo "exists=true" >> "$GITHUB_OUTPUT"
             echo "Release $TAG already exists — nothing to do."
-          else
+          elif [[ "$IS_DRAFT" == *"release not found"* ]]; then
             echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not look up release $TAG: $IS_DRAFT"
+            exit 1
           fi
 
       - name: Extract this version's changelog section
@@ -131,6 +134,21 @@ jobs:
       # committed style was stale. Releases here are immutable once published,
       # so the zip must go in with `gh release create`, which uploads assets to
       # a draft and publishes only after they succeed. It cannot be added later.
+      # GitHub ignores --target when the tag already exists, so a stray tag on
+      # another commit would publish, and lock, a release and zip for it.
+      - name: Refuse a release tag that names another commit
+        if: steps.tagcheck.outputs.exists == 'false'
+        run: |
+          TAG="v${{ needs.preflight.outputs.version }}"
+          REFS="$(git ls-remote --tags origin)"
+          PEELED="$(awk -v ref="refs/tags/$TAG^{}" '$2 == ref { print $1 }' <<< "$REFS")"
+          DIRECT="$(awk -v ref="refs/tags/$TAG" '$2 == ref { print $1 }' <<< "$REFS")"
+          TAG_SHA="${PEELED:-$DIRECT}"
+          if [ -n "$TAG_SHA" ] && [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag $TAG already names $TAG_SHA, not $GITHUB_SHA. Bump to a new version instead of releasing this commit under that tag."
+            exit 1
+          fi
+
       - name: Build the Vale style package
         if: steps.tagcheck.outputs.exists == 'false'
         run: python3 scripts/package-vale.py . "$RUNNER_TEMP/AvoidAIWriting.zip" --json
