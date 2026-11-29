@@ -239,7 +239,7 @@ function tableAfter(text, startRe, columns) {
   const lines = text.split('\n');
   const start = lines.findIndex((line) => startRe.test(line));
   if (start === -1) return null;
-  let end = lines.findIndex((line, i) => i > start && /^#{1,6} /.test(line));
+  let end = lines.findIndex((line, i) => i > start && /^ {0,3}#{1,6}[ \t]/.test(line));
   if (end === -1) end = lines.length;
   const body = lines.slice(start + 1, end);
   const isRow = (line) => /^ {0,3}\|/.test(line);
@@ -282,7 +282,7 @@ function sectionText(text, re) {
   const start = text.search(re);
   if (start === -1) return '';
   const rest = text.slice(start + 1);
-  const end = rest.search(/^## /m);
+  const end = rest.search(/^ {0,3}##[ \t]/m);
   return text.slice(start, end === -1 ? text.length : start + 1 + end);
 }
 
@@ -304,6 +304,13 @@ function catalogHeadings(patterns) {
   return out;
 }
 
+// A card or Detector-types label in bold, with the colon inside or right
+// after the bold. Only the colon-inside form is valid; the other is reported.
+const CARD_LABEL_RE = /^ {0,3}\*\*Editorial decision card(?::\*\*|\*\*:|:)/;
+const CARD_RE = /^ {0,3}\*\*Editorial decision card: `([^`]*)`\*\*/;
+const TYPES_LABEL_RE = /^ {0,3}\*\*Detector types(?::\*\*|\*\*:)/;
+const TYPES_RE = /^ {0,3}\*\*Detector types:\*\*/;
+
 // Editorial cards with the `###` heading they sit under and the types their
 // **Detector types:** line names. "none (...)" names no type, even when the
 // parenthetical mentions one.
@@ -317,8 +324,13 @@ function editorialCards(patterns) {
     else if (/^ {0,3}##[ \t]/.test(line)) heading = null;
     // 3. Recognize any card declaration, then check its ID, so a mistyped ID
     // is reported instead of the card being skipped.
-    const c = line.match(/^ {0,3}\*\*Editorial decision card: `([^`]*)`\*\*/);
-    if (!c) return;
+    if (!CARD_LABEL_RE.test(line)) return;
+    const c = line.match(CARD_RE);
+    if (!c) {
+      cards.push({ id: (line.match(/`([^`]*)`/) || [])[1] || line.trim(), heading, types: [], found: true,
+        malformed: false, typesLineCount: 1, badForm: line.trim() });
+      return;
+    }
     if (!/^ec-[a-z-]+$/.test(c[1])) {
       cards.push({ id: c[1], heading, types: [], found: true, malformed: false, typesLineCount: 1, badId: true });
       return;
@@ -327,19 +339,20 @@ function editorialCards(patterns) {
     // one **Detector types:** line; a second one could contradict the first.
     let end = lines.length;
     for (let j = i + 1; j < lines.length; j++) {
-      if (/^ {0,3}#{2,3} /.test(lines[j]) || /^ {0,3}\*\*Editorial decision card:/.test(lines[j])) { end = j; break; }
+      if (/^ {0,3}#{2,3}[ \t]/.test(lines[j]) || CARD_LABEL_RE.test(lines[j])) { end = j; break; }
     }
     // Indented up to three spaces, the line still renders as a paragraph.
-    const typesLines = lines.slice(i + 1, end).filter((l) => /^ {0,3}\*\*Detector types:\*\*/.test(l));
+    const typesLines = lines.slice(i + 1, end).filter((l) => TYPES_LABEL_RE.test(l));
     const typesLine = typesLines[0] || '';
-    const value = typesLine.replace(/^ {0,3}\*\*Detector types:\*\*/, '').trim();
+    const misplacedColon = !!typesLine && !TYPES_RE.test(typesLine);
+    const value = typesLine.replace(TYPES_LABEL_RE, '').replace(/^\*\*/, '').trim();
     // Either "none" or a comma-separated list of backticked types, each
     // optionally followed by a parenthetical note and a final period.
     const none = /^none(?:\s*\([^)]*\))?\.?$/.test(value);
     const list = value.match(/^((?:`[^`]+`)(?:,\s*`[^`]+`)*)(?:\s*\([^)]*\))?\.?$/);
     cards.push({
       id: c[1], heading, types: list ? backticked(list[1]) : [], found: !!typesLine,
-      malformed: !!typesLine && !none && !list, typesLineCount: typesLines.length,
+      malformed: misplacedColon || (!!typesLine && !none && !list), typesLineCount: typesLines.length,
     });
   });
   return cards;
@@ -359,21 +372,36 @@ const repeats = (list) => list.filter((t, i) => list.indexOf(t) !== i);
 // read as part of the mapping. scripts/check-pattern-count.sh skips the same
 // two constructs when it counts catalog headings.
 function blankFencedLines(text) {
-  let open = null;
-  const unfenced = text.split('\n').map((line) => {
-    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (open) {
-      if (m && m[1][0] === open[0] && m[1].length >= open.length && m[2].trim() === '') open = null;
+  // One pass in document order, the same order scripts/check-pattern-count.sh
+  // uses: an open fence or comment hides its lines first, so a fence marker
+  // inside a comment opens nothing, and a comment marker inside a fence
+  // opens nothing. Inline comments are removed; an unclosed one hides the
+  // rest of its line and the lines after it, up to a line holding "-->".
+  let fence = null;
+  let inComment = false;
+  return text.split('\n').map((line) => {
+    if (fence) {
+      const m = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+      if (m && m[1][0] === fence[0] && m[1].length >= fence.length) fence = null;
       return '';
     }
-    if (m && !(m[1][0] === '`' && m[2].includes('`'))) {
-      open = m[1];
+    if (inComment) {
+      if (line.includes('-->')) inComment = false;
       return '';
     }
-    return line;
+    const f = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (f && !(f[1][0] === '`' && f[2].includes('`'))) {
+      fence = f[1];
+      return '';
+    }
+    let out = line;
+    for (let at = out.indexOf('<!--'); at !== -1; at = out.indexOf('<!--')) {
+      const close = out.indexOf('-->', at + 4);
+      if (close === -1) { out = out.slice(0, at); inComment = true; break; }
+      out = out.slice(0, at) + out.slice(close + 3);
+    }
+    return out;
   }).join('\n');
-  // An unclosed comment runs to the end, as a renderer hides it.
-  return unfenced.replace(/<!--[\s\S]*?(?:-->|$(?![\s\S]))/g, (c) => c.replace(/[^\n]/g, ' '));
 }
 
 // The header labels of D1 to D4. A swapped label would show a column under
@@ -406,10 +434,10 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
 
   // D1 to D4 are read only inside "## D.", so a same-named table elsewhere
   // in the file cannot stand in for them.
-  const sectionD = sectionText(categories, /^## D\./m);
+  const sectionD = sectionText(categories, /^ {0,3}##[ \t]+D\./m);
   if (!sectionD) errors.push('CATEGORIES.md has no "## D." section');
   for (const name of ['D1', 'D2', 'D3', 'D4']) {
-    const count = (sectionD.match(new RegExp(`^### ${name}\\.`, 'gm')) || []).length;
+    const count = (sectionD.match(new RegExp(`^ {0,3}###[ \\t]+${name}\\.`, 'gm')) || []).length;
     if (count > 1) errors.push(`CATEGORIES.md section D has ${count} "### ${name}." headings`);
   }
   const load = (where, text, re, columns) => {
@@ -485,15 +513,22 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
     const start = categories.search(re);
     if (start === -1) return '';
     const rest = categories.slice(start + 1);
-    const end = rest.search(/^## /m);
+    const end = rest.search(/^ {0,3}##[ \t]/m);
     return end === -1 ? rest : rest.slice(0, end);
   };
   const firstColumnTypes = (section) => new Set(section.split('\n')
     .filter((l) => l.startsWith('|'))
     .flatMap((l) => backticked(l.split(/(?<!\\)\|/)[1] || ''))
     .filter((t) => keySet.has(t)));
-  const sectionA = firstColumnTypes(sectionOf(/^## A\./m));
-  const sectionB = firstColumnTypes(sectionOf(/^## B\./m));
+  const sectionA = firstColumnTypes(sectionOf(/^ {0,3}##[ \t]+A\./m));
+  // 3. Section B's rows exempt types from the D1 check, so they count only
+  // when section B is a real table (header row and separator, contiguous).
+  const tableB = tableAfter(sectionText(categories, /^ {0,3}##[ \t]+B\./m), /^ {0,3}##[ \t]+B\./);
+  if (!tableB) errors.push('CATEGORIES.md has no "## B." section');
+  else if (tableB.error) errors.push(`CATEGORIES.md section B table ${tableB.error}`);
+  const sectionB = new Set(tableB && !tableB.error
+    ? tableB.rows.flatMap((row) => backticked(row[0] || '')).filter((t) => keySet.has(t))
+    : []);
   const d1Types = new Set([...mapped.values()].flatMap((r) => r.types));
   for (const type of typeKeys) {
     if (!d1Types.has(type) && !sectionB.has(type)) errors.push(`detector type \`${type}\` is on no D1 heading and not detector-only (section B)`);
@@ -537,10 +572,13 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const cards = editorialCards(patterns);
   const cardIds = new Set(cards.map((c) => c.id));
   for (const dup of repeats(cards.map((c) => c.id))) errors.push(`references/patterns.md has two editorial cards with ID ${dup}`);
+  for (const card of cards.filter((c) => c.badForm)) {
+    errors.push(`card declaration "${card.badForm.slice(0, 60)}" is not written as **Editorial decision card: \`ec-...\`**`);
+  }
   for (const card of cards.filter((c) => c.badId)) {
     errors.push(`editorial card ID "${card.id}" is not lowercase "ec-" plus letters and hyphens`);
   }
-  for (const card of cards.filter((c) => !c.badId)) {
+  for (const card of cards.filter((c) => !c.badId && !c.badForm)) {
     if (!card.found) errors.push(`card ${card.id} has no **Detector types:** line`);
     if (card.malformed) errors.push(`card ${card.id} has a malformed **Detector types:** line`);
     if (card.typesLineCount > 1) errors.push(`card ${card.id} has ${card.typesLineCount} **Detector types:** lines`);
@@ -684,6 +722,19 @@ const COVERAGE_CONTROLS = [
   ['a D1 header with a cell after its final pipe', 'categories',
     /^(\| references\/patterns\.md heading \| Editorial IDs \| Detector types \| Status \|)$/, '$1 extra',
     /CATEGORIES\.md section D1 has text after the final pipe/],
+  ['an indented "## " heading cutting section D short', 'categories', /^### D2\. Tolerance-matrix rows$/, '  ## Appendix\n\n### D2. Tolerance-matrix rows',
+    /CATEGORIES\.md section D2 is missing/],
+  ['a card label with the colon after the bold', 'patterns', '**Editorial decision card: `ec-copula-sense`**', '**Editorial decision card:** `ec-copula-sense`',
+    /card declaration "\*\*Editorial decision card:\*\* `ec-copula-sense`" is not written as/],
+  ['a second Detector types line with the colon after the bold', 'patterns',
+    '**Detector types:** `hedge-stack` (partial).\n',
+    '**Detector types:** `hedge-stack` (partial).\n\n**Detector types**: `uniformity`.\n',
+    /card ec-necessary-uncertainty has 2 \*\*Detector types:\*\* lines/],
+  ['a Detector types line with the colon after the bold', 'patterns',
+    '**Detector types:** `hedge-stack` (partial).', '**Detector types**: `hedge-stack` (partial).',
+    /card ec-necessary-uncertainty has a malformed \*\*Detector types:\*\* line/],
+  ['section B without its separator row', 'categories', /^\|---\|---\|---\|\n(?=\| `punct-distribution` \|)/, '',
+    /CATEGORIES\.md section B table does not open with a header row and a separator row/],
   ['section D tables moved out of section D', 'categories', /^### D1\. Detection headings$/, '## Appendix\n\n### D1. Detection headings',
     /CATEGORIES\.md section D1 is missing/],
   ['a removed D4 exclusion', 'categories', /^\| Profile definitions \|[^\n]*\n/, '', /"Profile definitions" is neither mapped/],
@@ -780,7 +831,10 @@ const COVERAGE_CONTROLS = [
   ['the retired partial status', 'categories', J_ROW, `| ${J} | | | partial |`, new RegExp(`"${J_RE}" has unknown status "partial"`)],
   ['a fenced example heading in the catalog', 'patterns', '### Formatting\n', '```markdown\n### Sample title\n```\n\n### Formatting\n', null],
   ['a commented-out heading in the catalog', 'patterns', '### Formatting\n', '<!--\n### Sample title\n-->\n\n### Formatting\n', null],
-  // scripts/check-pattern-count.sh reads these two the same way.
+  // scripts/check-pattern-count.sh reads these the same way.
+  ['a fence marker inside an HTML comment', 'patterns', '### Formatting\n', '<!--\n```md\n-->\n\n### Formatting\n', null],
+  ['an unmapped heading after a commented fence marker', 'patterns', '### Formatting\n', '<!--\n```md\n-->\n\n### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n',
+    /"Brand-new rule" is neither mapped/],
   ['a "(structure test)" note inside a comment on a heading', 'patterns', '### Formatting\n', '### Formatting <!-- (structure test) is a separate category -->\n', null],
   ['a "### " line indented four spaces (indented code)', 'patterns', '### Formatting\n', '    ### Indented code, not a heading\n\n### Formatting\n', null],
 ];
