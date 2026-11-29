@@ -12,7 +12,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- Novelty inflation's invented-labels sub-rule now names descriptive compound labels, nouns stacked into a name the text never explains ("the editorial-row layouts," "the deadline friction"), alongside branded concepts. It cites OpenAI's guide for GPT-6 Astra (2026), Clark, Martin and Mahowald (arXiv 2610.29162, 2026, a preprint; Claude, GPT, GLM and Kimi models) and Reinhart et al. (PNAS 2025; GPT-4o and Llama 3 Instruct). Terms defined on first use, glossary entries, and established domain compounds pass. The sub-rule stays judgment-only (#509).
+- Novelty inflation's invented-labels sub-rule now names descriptive compound labels, nouns stacked into a name the text never explains ("the editorial-row layouts," "the deadline friction"), alongside branded concepts. It cites OpenAI's guide for GPT-6 Astra (2026), Clark, Martin and Mahowald (arXiv 2610.29162, 2026, a preprint; Claude, GPT, GLM and Kimi models) and Reinhart et al. (PNAS 2025; GPT-4o and Llama 3 Instruct). Terms defined on first use, glossary entries, established domain compounds, terms the reader can work out from context, intentional coinages in fiction and essays, and shorthand the audience already shares pass. A new tolerance-matrix row relaxes the sub-rule in `casual`. It stays judgment-only (#509).
 
 ## [3.40.0] — 2026-11-29
 

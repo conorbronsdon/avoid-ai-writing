@@ -294,6 +294,7 @@ Separate several headings with semicolons.
 | Moral-adjective category errors | Moral-adjective category errors | |
 | Invented contrast-pair mirroring | Invented contrast-pair mirroring | |
 | Mannered prose | Mannered prose | |
+| Invented labels | Novelty inflation | The invented-labels sub-rule under Novelty inflation; the rest of that heading keeps full strength in every profile. |
 | Subjectless fragments and agentless passives | Subjectless fragments and agentless passives | |
 | Structure mode | Structural issues; Excessive structure | The row sets profiles for `--mode structure`, which has no `###` heading of its own; its skeleton findings extend these two structural headings. |
 
