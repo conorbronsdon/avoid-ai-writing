@@ -2294,25 +2294,33 @@ const AIDetector = (() => {
   // block and refuses it.
   //
   // Refused for the whole input, judged before any masking: a fence marker
-  // or blockquote marker at the start of any line, an HTML tag or comment
-  // (ignore markers included), and a bare CR, U+2028 or U+2029 line end;
-  // CRLF is read as LF. Refused for a block: a tab, backtick, backslash or
-  // odd number of "**" in a line, and a line that is not an entry.
+  // or blockquote marker at the start of any line, anything that opens an
+  // HTML tag or comment ("<" before a letter, "/", "!" or "?"; ignore markers
+  // included), a bare CR, U+2028 or U+2029 line end (CRLF is read as LF), and
+  // masking that changed the text's length. Refused for a block: any
+  // difference between the masked text and the input inside it, a tab,
+  // backtick, backslash or odd number of "**" in a line, and a line that is
+  // not an entry. Every block check reads the input, not the masked text.
   //
   // Check 25 skips only a plain-count span that starts at an accepted lead.
   // A stray "**" earlier in the text shifts every later span off its lead,
   // so nothing is skipped and the count is the plain one; a shift that
   // starts inside a block would need an odd "**" in one of its lines.
   const GLOSSARY_LINE_RE = /^ {0,3}((?:[-*+]|\d{1,9}[.)]) )?\*\*([^\s*](?:[^*\n]*[^\s*])?)(?::\*\*|\*\*:|\*\* —) +(\S.*)$/;
-  const GLOSSARY_REFUSE_RE = /\r(?!\n)|\u2028|\u2029|<[A-Za-z!?/]|-->|^[ \t]*>|^[ \t]*(?:(?:[-*+>]|\d{1,9}[.)])[ \t]*)*(?:`{3,}|~{3,})/m;
+  const GLOSSARY_REFUSE_RE = /\r(?!\n)|\u2028|\u2029|<[A-Za-z!?/]|^[ \t]*>|^[ \t]*(?:(?:[-*+>]|\d{1,9}[.)])[ \t]*)*(?:`{3,}|~{3,})/m;
   const isPlainBlank = (line) => line === undefined || /^ *$/.test(line);
 
   // Start offsets of the glossary lead spans the bold count may skip.
-  // `input` is the text as given; `text` is what check 25 counts in.
+  // `input` is the text as given; `text` is what check 25 counts in. Plain
+  // mode reads CRLF as LF, so the input is compared in that form when its
+  // own length does not match.
   function glossaryLeadStarts(input, text) {
     const starts = new Set();
     if (!text.includes('**') || GLOSSARY_REFUSE_RE.test(input)) return starts;
-    const raw = text.split('\n');
+    const lf = input.replace(/\r\n/g, '\n');
+    const source = input.length === text.length ? input : lf.length === text.length ? lf : null;
+    if (source === null) return starts;
+    const raw = source.split('\n');
     const offsets = [];
     for (let i = 0, at = 0; i < raw.length; i++) { offsets.push(at); at += raw[i].length + 1; }
     const lines = raw.map((line) => line.replace(/\r$/, ''));
@@ -2321,7 +2329,10 @@ const AIDetector = (() => {
       let j = i;
       while (j < lines.length && !isPlainBlank(lines[j])) j++;
       const block = lines.slice(i, j).map((line, k) => ({ line, at: offsets[i + k], m: GLOSSARY_LINE_RE.exec(line) }));
+      const from = offsets[i];
+      const to = offsets[j - 1] + raw[j - 1].length;
       const ok = block.length >= GLOSSARY_MIN_ENTRIES
+        && text.slice(from, to) === source.slice(from, to)
         && block.every(({ line, m }) => m && !/[\t`\\]/.test(line)
           && /[\p{L}\p{N}]/u.test(m[3]) && (line.split('**').length - 1) % 2 === 0)
         && new Set(block.map(({ m }) => !!m[1])).size === 1

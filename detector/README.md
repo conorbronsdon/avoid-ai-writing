@@ -225,7 +225,9 @@ distinct term and a gloss holding a letter or digit, either all list items or
 none. Bold inside a gloss and anywhere else still counts. Anything outside
 that shape is counted as before: a wrapped or continuation line, a tab, a
 backtick, a backslash or an odd number of `**` in the block, or a fence,
-blockquote, HTML or a line end other than LF or CRLF anywhere in the text.
+blockquote, HTML or a line end other than LF or CRLF anywhere in the text,
+or a block that the detector's masking changed (a quoted span in a gloss, for
+example).
 
 ### Typography findings
 

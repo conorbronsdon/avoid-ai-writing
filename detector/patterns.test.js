@@ -4457,6 +4457,10 @@ test('#351: bold outside the glossary leads still counts', () => {
     // CRLF line ends are read as LF, so the same glossary is exempt.
     assert.deepEqual(boldFindings(['## Glossary', '', ...GLOSSARY_351, '', prose].join('\r\n'), { sourceMode }),
       ['4 bold phrases'], `CRLF (${sourceMode})`);
+    // Exactly three entries are enough; the one prose span stays under the
+    // threshold only while all three leads are exempt.
+    assert.deepEqual(boldFindings(GLOSSARY_351.slice(0, 3).join('\n') + '\n\nRead the **log** first.', { sourceMode }), [],
+      `three entries (${sourceMode})`);
     // Bold inside a gloss is emphasis, not a lead.
     const glossBold = [...GLOSSARY_351];
     glossBold[1] = '**Token:** The **unit** a model reads, usually a word piece of three or four letters.';
@@ -4513,6 +4517,9 @@ const REFUSED_351 = {
   'a stray ** in earlier prose': 'Use 2 ** 8 for the block size.\n\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
   'a heading line directly above the glossary': '## Glossary\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
   'a whitespace line with a tab inside the block': [G3[0], ' \t', G3[1], G3[2]].join('\n') + '\n\n' + ONE_BOLD,
+  'a backslash inside a quoted span in a gloss (round 11)': '**Alpha:** Saves the "path\\name" before the worker starts.\n**Beta:** Holds queued jobs until a worker is free.\n**Gamma:** Records the time when the worker finishes.\n\n' + ONE_BOLD,
+  'a gloss that is entirely a quotation (round 11)': '**Alpha:** "The name stored on disk."\n**Beta:** Holds queued jobs until a worker is free.\n**Gamma:** Records the time when the worker finishes.\n\n' + ONE_BOLD,
+  'a zero-width character in a gloss': [G3[0], G3[1].replace('model', 'mo\u200bdel'), G3[2]].join('\n') + '\n\n' + ONE_BOLD,
   'a wrapped entry': [G3[0], G3[1], 'and its second line', G3[2]].join('\n') + '\n\n' + ONE_BOLD,
 };
 
@@ -4532,30 +4539,26 @@ test('#351: refused inputs give the same bold count as the plain count', () => {
 // says it is skipped rather than passing silently.
 test('#351: refused inputs match origin/main exactly (differential)', () => {
   const { execFileSync } = require('node:child_process');
-  const os = require('node:os');
-  const path = require('node:path');
-  const fs = require('node:fs');
+  const vm = require('node:vm');
   let source;
   try {
     source = execFileSync('git', ['show', 'origin/main:detector/patterns.js'],
       { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   } catch {
-    console.log('    (skipped: origin/main:detector/patterns.js is not available in this checkout)');
+    console.log('    SKIP #351 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone); the plain-count test above still ran');
     return;
   }
-  const file = path.join(os.tmpdir(), `aaw-main-patterns-${process.pid}.js`);
-  fs.writeFileSync(file, source);
-  let main;
-  try { main = require(file); } finally { fs.unlinkSync(file); }
-  const mainBold = (text, opts) => main.analyzeText(text, opts).issues
-    .filter((i) => i.type === 'formatting' && /bold phrases$/.test(i.text)).map((i) => i.text);
+  // Load main's detector in this realm from the git blob, without writing a
+  // file. It has no requires of its own.
+  const mod = { exports: {} };
+  vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
+  const main = mod.exports;
   let compared = 0;
   for (const [name, text] of Object.entries(REFUSED_351)) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
-      assert.deepEqual(boldFindings(text, { sourceMode }), mainBold(text, { sourceMode }), `${name} (${sourceMode})`);
-      // Nothing else may move either: the change is confined to check 25.
-      const strip = (r) => r.issues.filter((i) => i.type !== 'formatting');
-      assert.deepEqual(strip(AIDetector.analyzeText(text, { sourceMode })), strip(main.analyzeText(text, { sourceMode })), `${name} other findings (${sourceMode})`);
+      // The whole result must match: score, label, every issue with all its
+      // fields (the bold finding's suggestion and severity included), stats.
+      assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
       compared += 1;
     }
   }
