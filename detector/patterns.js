@@ -1215,7 +1215,7 @@ const AIDetector = (() => {
   // simply" that starts a full reveal or contrast frame is that frame.
   //
   // The copular form skips:
-  //   correlatives  "is not simply X but / nor / rather / though Y" or a
+  //   correlatives  "is not simply X but / nor / yet / though Y", ", rather Y" or a
   //                 semicolon later in the clause (within 160 characters; one
   //                 line break, a dot inside a token such as "U.S", and a
   //                 dot after a listed abbreviation such as "Sec." do not end
@@ -1224,14 +1224,21 @@ const AIDetector = (() => {
   //                 kept comfortably warm, but unnaturally hot" (Thoreau, 1854).
   //   idioms        "simply connected / typed / supported / transitive ...",
   //                 where "simply" is a technical term, not a minimizer.
-  const NP_SIMPLY_IDIOM = "(?:connected|typed|supported|transitive|transitively|ordered|closed|normal|solvable|laced|reducible|graded|periodic)";
-  const NP_ABBREV = "(?:u\\.s|u\\.k|e\\.g|i\\.e|etc|vs|sec|secs|art|no|nos|cf|inc|ltd|co|corp|mr|mrs|ms|dr|st|ch|para|fig|al|approx|dept|ed|eds|vol|pp)";
-  const NP_CLAUSE_CHAR = "(?:[^.!?;:\\r\\n]|\\.(?=\\S)|(?<=\\b" + NP_ABBREV + ")\\.|\\r?\\n(?![ \\t]*\\r?\\n))";
+  const NP_SIMPLY_IDIOM = "(?:connected|typed|supported|transitive|transitively|ordered|closed|normal|solvable|laced|reducible|graded|periodic|generated|convergent)";
+  const NP_ABBREV = "(?:u\\.s\\.c|u\\.s|u\\.k|e\\.g|i\\.e|etc|vs|v|sec|secs|art|no|nos|cf|inc|ltd|co|corp|mr|mrs|ms|dr|prof|st|ch|para|fig|al|approx|dept|ed|eds|vol|pp|p)";
+  // A clause character: anything but sentence or clause punctuation and line
+  // ends; a dot before a letter or digit ("U.S", "v1.2", not ".)" or ".**");
+  // a dot after a listed abbreviation; a colon between digits ("10:30");
+  // and one line break in LF, CRLF or CR-only text, but not a blank line.
+  const NP_CLAUSE_CHAR = "(?:[^.!?;:\\r\\n]|\\.(?=[a-z0-9])|(?<=\\b" + NP_ABBREV + ")\\.|(?<=\\d):(?=\\d)|(?:\\r\\n|\\r|\\n)(?![ \\t]*(?:\\r\\n|\\r|\\n)))";
+  // "rather" is a correlative only at the head of a clause and never in
+  // "rather than", which is the other minimizer form.
+  const NP_CORRELATIVE = "(?:\\b(?:but|nor|though|yet)\\b|;|[,\\u2014\\u2013]\\s*rather\\b(?!\\s+than\\b))";
   const NEGATIVE_PARALLELISM_MINIMIZER = [
     /\brather\s+than\s+(?:merely|simply|just)\b/gi,
     new RegExp(
       NP_NEG + "\\s+simply\\b(?![\\s-]+" + NP_SIMPLY_IDIOM + "\\b)" +
-      "(?!" + NP_CLAUSE_CHAR + "{0,160}(?:\\b(?:but|nor|rather|though)\\b|;))",
+      "(?!" + NP_CLAUSE_CHAR + "{0,160}" + NP_CORRELATIVE + ")",
       'gi'
     ),
   ];
@@ -1314,7 +1321,7 @@ const AIDetector = (() => {
   const TFP_NEXT_OK = "(?:and|or|nor|of|for|in|on|at|as|to|by|from|with|while|when|whether|even|across|under|over|during|through|so|because|since)";
   // One line break counts as a space, so a hard-wrapped "security\ndeposit"
   // stays clean; a blank line ends the paragraph and the phrase.
-  const TFP_GAP = "(?:[ \\t]+|[ \\t]*\\r?\\n[ \\t]*)";
+  const TFP_GAP = "(?:[ \\t]+|[ \\t]*(?:\\r\\n|\\r|\\n)[ \\t]*)";
   const TRADEOFF_FREE_PROMISE = [
     new RegExp(
       "\\bwithout\\s+(?:sacrificing|compromising)\\s+(?:on\\s+)?(?:(?:the|its|your|their|our|any)\\s+)?" +
@@ -2806,12 +2813,14 @@ const AIDetector = (() => {
     // NEGATIVE_PARALLELISM_*. highlightAt maps a reported issue to the match
     // positions buildSentenceRegions should highlight instead of a text search.
     const highlightAt = new Map();
-    // A minimizer that starts inside a full frame is that frame, not a second one.
+    // A minimizer that starts a full frame is that frame, not a second one. One
+    // nested later inside a frame stays a minimizer of its own, so a frame that
+    // fails its gate cannot take an independent minimizer down with it.
     const npReveals = matchPatterns(text, NEGATIVE_PARALLELISM_REVEAL, 'negative-parallelism', 'high');
     const npContrasts = matchPatterns(text, NEGATIVE_PARALLELISM_CONTRAST, 'negative-parallelism', 'high');
     const npFrames = [...npReveals, ...npContrasts];
     const npMinimizers = matchPatterns(text, NEGATIVE_PARALLELISM_MINIMIZER, 'negative-parallelism', 'high')
-      .filter((m) => !npFrames.some((f) => m.index >= f.index && m.index < f.index + f.text.length));
+      .filter((m) => !npFrames.some((f) => m.index === f.index));
     issues.push(...negativeParallelismIssues(text, npReveals, npContrasts, npMinimizers, highlightAt));
     issues.push(...matchPatterns(text, TRADEOFF_FREE_PROMISE, 'tradeoff-free-promise', 'medium'));
     issues.push(...matchPatterns(text, LESS_MORE_REFRAME, 'less-more-reframe', 'medium'));

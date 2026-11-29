@@ -6,4 +6,4 @@ level: suggestion
 ignorecase: true
 nonword: true
 tokens:
-  - '\bwithout\s+(?:sacrificing|compromising)\s+(?:on\s+)?(?:(?:the|its|your|their|our|any)\s+)?(?:quality|performance|security|flexibility|speed|control|accuracy|reliability)(?![\w''\x{2019}-])(?!(?:[ \t]+|[ \t]*\r?\n[ \t]*)(?!(?:and|or|nor|of|for|in|on|at|as|to|by|from|with|while|when|whether|even|across|under|over|during|through|so|because|since)\b)[a-z])'
+  - '\bwithout\s+(?:sacrificing|compromising)\s+(?:on\s+)?(?:(?:the|its|your|their|our|any)\s+)?(?:quality|performance|security|flexibility|speed|control|accuracy|reliability)(?![\w''\x{2019}-])(?!(?:[ \t]+|[ \t]*(?:\r\n|\r|\n)[ \t]*)(?!(?:and|or|nor|of|for|in|on|at|as|to|by|from|with|while|when|whether|even|across|under|over|during|through|so|because|since)\b)[a-z])'
