@@ -145,6 +145,8 @@ In **structure** mode, your job is to:
 2. **Extract the skeleton**: number the beats in order
 3. **Report and assess**: run the five checks and mark each finding a clear problem or a judgment call
 
+**Detector and diff (rewrite, detect, edit).** This standalone rule has no bundled detector or diff script. Say the detector did not run, count rate- and density-based metrics by hand, and label Changes (rewrite) or Edits made (edit) model-only. Before writing them, compare each claimed edit with the final text; a planned edit that the final text does not contain is not a change.
+
 ---
 
 ## What to remove or fix

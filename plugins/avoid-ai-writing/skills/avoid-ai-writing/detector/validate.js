@@ -207,9 +207,8 @@ const AIDetectorValidate = (() => {
    * required, so ordinary prose such as `use a | b in the shell` stays prose.
    * Scanning once by line avoids backtracking on long whitespace runs.
    */
-  function extractTableBlocks(text) {
-    const lines = text.split('\n');
-    const blocks = [];
+  function tableLineRanges(lines) {
+    const ranges = [];
     for (let i = 1; i < lines.length; i++) {
       const headerCells = tableCells(lines[i - 1]);
       const delimiterCells = tableCells(lines[i]);
@@ -217,10 +216,15 @@ const AIDetectorValidate = (() => {
         || headerCells.length !== delimiterCells.length) continue;
       let end = i;
       while (end + 1 < lines.length && tableCells(lines[end + 1])) end++;
-      blocks.push(lines.slice(i - 1, end + 1).join('\n'));
+      ranges.push([i - 1, end]); // first and last line index, inclusive
       i = end;
     }
-    return blocks;
+    return ranges;
+  }
+
+  function extractTableBlocks(text) {
+    const lines = text.split('\n');
+    return tableLineRanges(lines).map(([first, last]) => lines.slice(first, last + 1).join('\n'));
   }
 
   /** Collapse cell padding so a re-aligned table isn't reported as edited. */
@@ -529,6 +533,45 @@ const AIDetectorValidate = (() => {
     };
   }
 
+  /**
+   * Character ranges of the regions a rewrite must leave alone, found with the
+   * extractors validate() compares: YAML frontmatter, fenced code, inline code,
+   * blockquotes, tables, URLs and Markdown link destinations (the targets
+   * validate() reports as url-missing). Returns [{ kind, start, end }] sorted by
+   * start; `end` is exclusive and ranges may overlap. Offsets index the text as
+   * given, so normalize CRLF and a leading BOM first, as validate() does.
+   */
+  function protectedRegions(text) {
+    const regions = [];
+    const add = (kind, start, end) => { if (end > start) regions.push({ kind, start, end }); };
+    const frontmatter = text.match(YAML_FRONTMATTER);
+    if (frontmatter) add('frontmatter', 0, frontmatter[0].length);
+    const fences = fenceSpans(text);
+    for (const [start, end] of fences) add('fenced-code', start, end);
+    const inFence = (i) => fences.some(([start, end]) => i >= start && i < end);
+    for (const m of text.matchAll(INLINE_CODE)) {
+      if (!inFence(m.index)) add('inline-code', m.index, m.index + m[0].length);
+    }
+    // maskCode keeps offsets, so matches on it index the original text.
+    const prose = maskCode(text);
+    for (const m of prose.matchAll(BLOCKQUOTE_BLOCK)) add('blockquote', m.index, m.index + m[0].length);
+    const lines = prose.split('\n');
+    const lineStarts = [];
+    let offset = 0;
+    for (const line of lines) {
+      lineStarts.push(offset);
+      offset += line.length + 1;
+    }
+    for (const [first, last] of tableLineRanges(lines)) {
+      add('table', lineStarts[first], lineStarts[last] + lines[last].length);
+    }
+    for (const m of prose.matchAll(URL)) add('url', m.index, m.index + m[0].length);
+    for (const m of prose.matchAll(new RegExp(MD_LINK_TARGET.source, 'gd'))) {
+      add('link-target', m.indices[1][0], m.indices[1][1]);
+    }
+    return regions.sort((a, b) => a.start - b.start || a.end - b.end);
+  }
+
   /** Human-readable one-liner per finding, for CLI and skill output. */
   function formatResult(result) {
     const lines = [];
@@ -543,7 +586,7 @@ const AIDetectorValidate = (() => {
     return lines.join('\n');
   }
 
-  return { validate, formatResult, maskCode, extractIndentedBlocks };
+  return { validate, formatResult, maskCode, extractIndentedBlocks, protectedRegions };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {
