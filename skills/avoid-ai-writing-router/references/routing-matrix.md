@@ -24,7 +24,7 @@
 
 | Intent | Primary owner | Allowed follow-up | Stop condition |
 | --- | --- | --- | --- |
-| structure, skeleton, or outline audit (`--mode structure`) | `avoid-ai-writing` | return to router if the user then asks to fix the structure | skeleton report returned |
+| structure, skeleton, or outline audit (`--mode structure`) | `avoid-ai-writing` | return to router if the user then asks to fix the structure | skeleton report returned, or the one-line profile or genre skip |
 | detect, scan, audit, score, flag only | `ai-writing-detector` | feed findings into a requested rewrite/edit stage, or escalate interpretation when needed | findings returned |
 | rewrite returned text | `voice-preserving-rewriter` | `preservation-verifier` when before/after verification is part of the workflow | rewrite and required verification complete |
 | modify an explicitly named file | `file-edit-in-place` | `preservation-verifier` after a real mutation when a before snapshot exists | authorized mutation and required verification complete |
