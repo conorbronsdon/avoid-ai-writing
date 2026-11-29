@@ -16,6 +16,11 @@ existing GitHub release, verifies that its tag still names that SHA, and retries
 only the missing npm version. Do not merge another version bump as a recovery
 mechanism, move the release tag, or reuse a version that reached the registry.
 
+If creating the GitHub release fails while uploading `AvoidAIWriting.zip`, GitHub
+can leave a draft release behind, and the rerun stops on it. Delete the draft with
+`gh release delete vX.Y.Z`, then rerun the failed jobs. Releases are immutable once
+published, so the zip cannot be attached to a published release afterwards.
+
 If preflight fails, no release or package exists. Fix the failure through a new
 pull request, keep the intended version unchanged, then manually dispatch the
 release workflow from `main`. The release environment rejects another ref.

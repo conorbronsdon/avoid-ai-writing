@@ -55,17 +55,18 @@ add it to the zip.
 **Where it lives.** Here, generated, not in a separate repository. A separate
 repository would have to copy the regexes, and the copy would drift. The release
 cost is one more asset on an existing GitHub release. The release workflow
-(`.github/workflows/release.yml`) builds the zip from the tagged commit and attaches it
-to each new release as `AvoidAIWriting.zip`:
+(`.github/workflows/release.yml`) builds the zip from the release commit and attaches it
+as `AvoidAIWriting.zip` when it creates each new release:
 
 ```bash
 python3 scripts/package-vale.py . "$RUNNER_TEMP/AvoidAIWriting.zip"
-gh release upload "v$VERSION" "$RUNNER_TEMP/AvoidAIWriting.zip"
+gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
+  --notes-file /tmp/release-notes.md "$RUNNER_TEMP/AvoidAIWriting.zip"
 ```
 
-v3.39.1 and earlier were published before that step existed. If the release you want
-has no `AvoidAIWriting.zip`, copy `vale/AvoidAIWriting/` into your project's Vale styles
-directory instead.
+Releases are immutable once published, so a release cannot gain the asset later.
+v3.39.1 and earlier were published before this step and have no zip. For those, copy
+`vale/AvoidAIWriting/` into your project's Vale styles directory instead.
 
 The zip holds `AvoidAIWriting/` at its root, with fixed timestamps and sorted entries,
 so two builds of one commit are byte-identical. Once a release carries the asset,
@@ -86,7 +87,8 @@ Measured by the contributor on 2026-11-02 and
 at head `80b8666`, with the same corpus hash, pattern-data hash, document counts and
 level table. Both runs cover pattern data `f9a7a964…`, the style that shipped in
 v3.39.0. Later detector changes have moved the hash in `AvoidAIWriting/manifest.json`,
-and nobody has re-measured since. Everything needed to re-run it:
+and this README records no measurement for the current hash. Everything needed to
+re-run it:
 
 ```bash
 node scripts/corpus.js fetch     # downloads the public sources into corpus/cache

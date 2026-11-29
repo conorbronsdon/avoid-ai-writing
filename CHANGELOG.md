@@ -8,7 +8,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
-- Each new GitHub release carries the Vale style as `AvoidAIWriting.zip`, so `vale sync` can install it from a `Packages =` URL. The release workflow builds the zip with `scripts/package-vale.py` from the tagged commit and uploads it after creating the release. A rerun attaches a missing zip, and a run from any other commit skips the upload with a warning. v3.39.1 and earlier have no zip (#94).
+- Each new GitHub release carries the Vale style as `AvoidAIWriting.zip`, so `vale sync` can install it from a `Packages =` URL. The release workflow builds the zip with `scripts/package-vale.py` and attaches it in the same `gh release create` call, since a published release here is immutable. A draft left by a failed upload now stops the release job with an error instead of being read as already released. v3.39.1 and earlier have no zip and cannot gain one (#94).
 
 ### Fixed
 
