@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Remove a quadratic scan from the `negative-parallelism` reveal and contrast patterns. A long space run after `is not` or `is not just` could be split between the gap and X, and every split rescanned the rest of the run, so `analyzeText()` took seconds at 4,000 spaces. X now starts on a non-space character. Matches change only where X used to start on a space: extra spaces no longer make a frame out of a blank X, or let a contrast skip its minimizer check (`just-in-time` after two spaces). A long masked HTML comment before X still matches. Both inputs are now in the bounded-time test (#521).
+
 ## [3.41.0] — 2026-11-29
 
 ### Added

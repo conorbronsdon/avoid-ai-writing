@@ -1190,11 +1190,13 @@ const AIDetector = (() => {
   // The restated pronoun is the gate. "not only X but (also) Y" and "not X
   // but Y" are ordinary correlatives and are not matched: on the human
   // control corpus "not only ... but" appeared 16 times in 143k human words
-  // against 5 in 115k machine words. X is capped at 80 characters with no
-  // comma or sentence punctuation, so a frame cannot reach across clauses.
+  // against 5 in 115k machine words. X starts on a non-space, so the gap
+  // before it cannot make the scan quadratic, and is capped at 80 characters
+  // with no comma or sentence punctuation, so a frame cannot reach across
+  // clauses.
   const NP_NEG = "(?:\\b(?:is|are|was|were)(?:n['\\u2019]t|\\s+not)|\\b(?:it|this|that|they|he|she|we|you)['\\u2019](?:s|re)\\s+not)";
   const NP_MINIMIZER = "(?:just|merely|simply)";
-  const NP_BODY = "[^,;:.!?\\n\\u2014\\u2013]{1,80}?";
+  const NP_BODY = "(?=\\S)[^,;:.!?\\n\\u2014\\u2013]{1,80}?";
   const NP_JOIN = "(?:\\s*[,;:]|\\s*[\\u2014\\u2013]|\\s+--)\\s*";
   const NP_RESTATE = "(?:it|this|that|they)(?:['\\u2019](?:s|re)|\\s+(?:is|are|was|were))\\b";
   const NEGATIVE_PARALLELISM_REVEAL = [
