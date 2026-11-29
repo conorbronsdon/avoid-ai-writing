@@ -42,24 +42,43 @@ function walkCategoriesFiles(dir, prefix = '') {
   return found.sort();
 }
 
-// Replaces fenced code blocks, HTML comments, and inline code spans with spaces
-// while keeping newlines intact so line numbers stay accurate.
+// Replaces fenced code blocks, indented code blocks, HTML comments, and inline
+// code spans with spaces while keeping newlines intact so line numbers stay
+// accurate.
 function stripIgnoredRegions(markdown) {
   const normalized = markdown.replace(/\r\n?/g, '\n');
   let fence = null;
   let inComment = false;
+  let prevBlank = true;
+  let inIndentedCode = false;
   const noBlocks = normalized.split('\n').map((line) => {
     if (fence) {
       const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
       if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
+      prevBlank = false;
+      inIndentedCode = false;
       return '';
     }
     if (inComment) {
       const end = line.indexOf('-->');
-      if (end === -1) return '';
+      if (end === -1) {
+        prevBlank = false;
+        return '';
+      }
       inComment = false;
       line = ' '.repeat(end + 3) + line.slice(end + 3);
     }
+    if (/^[ \t]*$/.test(line)) {
+      prevBlank = true;
+      return line;
+    }
+    if ((prevBlank || inIndentedCode) && /^(?: {4}|\t)/.test(line)) {
+      prevBlank = false;
+      inIndentedCode = true;
+      return '';
+    }
+    inIndentedCode = false;
+    prevBlank = false;
     const open = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (open && !(open[1][0] === '`' && open[2].includes('`'))) {
       fence = open[1];
@@ -141,7 +160,7 @@ function extractMarkdownLinks(markdown) {
   // Reference-style link definitions: [id]: destination "optional title"
   const lines = cleaned.split('\n');
   for (let idx = 0; idx < lines.length; idx += 1) {
-    const m = /^ {0,3}\[[^\]\n]+\]:[ \t]*(?:<([^>\n]+)>|([^\s\n]+))/.exec(lines[idx]);
+    const m = /^ {0,3}\[(?:\\.|[^\]\n])+\]:[ \t]*(?:<((?:\\.|[^>\n])+)>|([^\s\n]+))/.exec(lines[idx]);
     if (m) {
       links.push({ line: idx + 1, target: (m[1] || m[2]).trim() });
     }
@@ -206,11 +225,25 @@ function isRelativeLink(target) {
   return true;
 }
 
+function stripQueryAndFragment(rawTarget) {
+  for (let i = 0; i < rawTarget.length; i += 1) {
+    if ((rawTarget[i] === '#' || rawTarget[i] === '?') && !isEscaped(rawTarget, i)) {
+      return rawTarget.slice(0, i);
+    }
+  }
+  return rawTarget;
+}
+
+function unescapeMarkdownTarget(rawPath) {
+  return rawPath.replace(/\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g, '$1');
+}
+
 function decodeTargetPath(rawPath) {
+  const unescaped = unescapeMarkdownTarget(rawPath);
   try {
-    return decodeURIComponent(rawPath);
+    return decodeURIComponent(unescaped);
   } catch {
-    return rawPath;
+    return unescaped;
   }
 }
 
@@ -228,7 +261,7 @@ function findBrokenRelativeLinks(repoDir, copyRel, bundleRel) {
 
   for (const { line, target } of extractMarkdownLinks(markdown)) {
     if (!isRelativeLink(target)) continue;
-    const pathPart = target.split(/[?#]/, 1)[0];
+    const pathPart = stripQueryAndFragment(target);
     if (!pathPart) continue;
 
     if (pathPart.startsWith('/')) {
@@ -288,6 +321,8 @@ check('link checker accepts absolute URLs, anchors, existing relative paths, and
     fs.mkdirSync(path.join(bundleDir, 'detector'), { recursive: true });
     fs.mkdirSync(path.join(bundleDir, 'references'), { recursive: true });
     fs.writeFileSync(path.join(bundleDir, 'references', 'patterns.md'), '# Patterns\n');
+    fs.writeFileSync(path.join(bundleDir, 'detector', 'note).md'), '# Escaped paren\n');
+    fs.writeFileSync(path.join(bundleDir, 'detector', 'a#b.md'), '# Escaped hash\n');
     fs.writeFileSync(
       path.join(bundleDir, 'detector', 'CATEGORIES.md'),
       [
@@ -295,11 +330,15 @@ check('link checker accepts absolute URLs, anchors, existing relative paths, and
         'Absolute: [`README.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/detector/README.md#severity-and-p-tiers)',
         'Anchor: [Section A](#a-direct-mapping)',
         'Valid relative: [patterns](../references/patterns.md#heading "Patterns")',
+        'Escaped paren: [note](./note\\).md)',
+        'Escaped hash: [hash](./a\\#b.md#section)',
         'Inline code example: `[README](./README.md)`',
         '<!-- HTML comment: [README](./README.md) -->',
         '```markdown',
         '[README](./README.md)',
         '```',
+        '',
+        '    [README](./README.md)',
       ].join('\n'),
     );
     assert.deepStrictEqual(
@@ -336,11 +375,12 @@ check('link checker rejects a broken reference-style relative link', () => {
     fs.mkdirSync(path.join(bundleDir, 'detector'), { recursive: true });
     fs.writeFileSync(
       path.join(bundleDir, 'detector', 'CATEGORIES.md'),
-      'See [README][readme].\n\n[readme]: ./README.md\n',
+      'See [README][readme] and [alt][foo\\]bar].\n\n[readme]: ./README.md\n[foo\\]bar]: ./MISSING.md\n',
     );
     const problems = findBrokenRelativeLinks(tmp, 'bundle/detector/CATEGORIES.md', 'bundle');
-    assert.strictEqual(problems.length, 1, JSON.stringify(problems));
+    assert.strictEqual(problems.length, 2, JSON.stringify(problems));
     assert.ok(problems[0].includes('broken relative link "./README.md"'), problems[0]);
+    assert.ok(problems[1].includes('broken relative link "./MISSING.md"'), problems[1]);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
