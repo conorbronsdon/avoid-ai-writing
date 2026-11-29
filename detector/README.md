@@ -217,6 +217,15 @@ wrapped lines go with it. A label repeated as a lead, such as `**Note:**` on
 every line, is prose and stays in the sample. The five-sentence gate and
 threshold are unchanged.
 
+The bold-overuse count (`formatting: N bold phrases`) uses the same match: a
+glossary's bold lead terms are its layout and do not count. Bold inside a
+gloss, bold elsewhere in the prose, and a label repeated as a lead still
+count; bold inside fenced code does not. For both checks, an entry needs a
+gloss with a letter or digit after its term and separator (a bold label with
+nothing after it, or with only a Setext underline, is a heading; an underline
+ends the entry, so the prose below is not its gloss), and entries inside
+fenced code blocks are ignored.
+
 ### Typography findings
 
 `smart-punct-signature` is a low-priority style check in `plain` mode: at

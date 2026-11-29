@@ -4409,6 +4409,192 @@ test('formatting: four bold spans fire, three ordinary emphases stay clean', () 
     .filter(i => i.type === 'formatting').length, 0);
 });
 
+// #351: the 91-word glossary from the site audit (six `**Term:** gloss`
+// entries under a heading). #438 took it out of the uniformity sample; its
+// lead terms also leave the bold-overuse count.
+const GLOSSARY_351 = [
+  '**Embedding:** A list of numbers that stands for a piece of text in a search index.',
+  '**Token:** The unit a model reads, usually a word piece of three or four letters.',
+  '**Context window:** The number of tokens the model can see at one time during a call.',
+  '**Temperature:** A setting that controls how much randomness goes into the next token.',
+  '**Latency:** The time between sending a request and getting the first byte of the reply.',
+  '**Throughput:** The number of requests the server can finish in one second under load.',
+];
+const boldFindings = (text, opts) => AIDetector.analyzeText(text, opts).issues
+  .filter((i) => i.type === 'formatting' && /bold phrases$/.test(i.text))
+  .map((i) => i.text);
+
+test('#351: glossary lead terms do not count toward bold overuse', () => {
+  const variants = {
+    'colon inside bold': GLOSSARY_351.join('\n'),
+    'bulleted, colon after bold': GLOSSARY_351.map((d) => '- ' + d.replace(':**', '**:')).join('\n'),
+    'numbered, em dash': GLOSSARY_351.map((d, i) => `${i + 1}. ` + d.replace(':**', '** —')).join('\n'),
+  };
+  for (const [name, body] of Object.entries(variants)) {
+    const text = '## Glossary\n\n' + body;
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const result = AIDetector.analyzeText(text, { sourceMode });
+      assert.deepEqual(boldFindings(text, { sourceMode }), [], `${name} (${sourceMode})`);
+      if (name === 'colon inside bold') {
+        assert.equal(result.issues.length, 0, `the 91-word glossary is clean (${sourceMode})`);
+      }
+    }
+  }
+});
+
+test('#351: scattered bold in prose still counts as bold overuse', () => {
+  const text = [
+    'We moved the **database** to the new host on Friday.',
+    'The **cache** warmed up within an hour, and the **queue** drained by noon.',
+    'Nobody noticed the **outage** window, which was the **point**.',
+  ].join(' ');
+  assert.deepEqual(boldFindings(text), ['5 bold phrases']);
+});
+
+test('#351: bold around a glossary still counts; only the lead terms leave', () => {
+  const prose = 'The team kept the **old** names, wrote **short** glosses, and checked **every** term against the **code**.';
+  assert.deepEqual(boldFindings(prose + '\n\n' + GLOSSARY_351.join('\n')), ['4 bold phrases'],
+    'four prose spans count; the six lead terms do not');
+  // Bold inside a gloss is emphasis, not a lead term.
+  const glossBold = [...GLOSSARY_351];
+  glossBold[1] = '**Token:** The **unit** a model reads, usually a word piece of three or four letters.';
+  assert.deepEqual(boldFindings(prose + '\n\n' + glossBold.join('\n')), ['5 bold phrases']);
+});
+
+test('#351: a repeated bold label is not a glossary, so its bold counts', () => {
+  const sentence = 'The worker reads every queued message before it writes the result to disk.';
+  const notes = Array(5).fill('**Note:** ' + sentence).join('\n');
+  assert.deepEqual(boldFindings(notes), ['5 bold phrases']);
+  // Beside a real glossary, the repeated label still counts and the distinct terms do not.
+  const mixed = GLOSSARY_351.slice(0, 3).join('\n') + '\n' + Array(4).fill('**Note:** ' + sentence).join('\n');
+  assert.deepEqual(boldFindings(mixed), ['4 bold phrases']);
+  // Two distinct terms are below the glossary minimum; their bold counts.
+  const twoTerms = [GLOSSARY_351[0], GLOSSARY_351[1], 'Read the **log** and the **queue** first.'].join('\n');
+  assert.deepEqual(boldFindings(twoTerms), ['4 bold phrases']);
+});
+
+const uniformityFindings = (text) => AIDetector.analyzeText(text).issues
+  .filter((i) => i.type === 'uniformity').map((i) => i.text);
+
+test('#351: a bold label with no gloss is not a glossary entry', () => {
+  const para = 'The worker drains the queue and writes the result to disk.';
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    const colonInside = ['**Before:**', para, '**During:**', para, '**After:**', para, 'Check the **log** first.'].join('\n\n');
+    assert.deepEqual(boldFindings(colonInside, { sourceMode }), ['4 bold phrases'], `colon inside (${sourceMode})`);
+    // The separator alone is not a gloss either.
+    const separatorOnly = ['**Alpha**:', para, '- **Beta** —', para, '**Gamma**:', para, 'Check the **log** first.'].join('\n\n');
+    assert.deepEqual(boldFindings(separatorOnly, { sourceMode }), ['4 bold phrases'], `separator only (${sourceMode})`);
+  }
+  // The same rule holds for uniformity: long labels stay in the sample and
+  // join the paragraph after them, which breaks the uniform run. Treated as
+  // glossary entries, they would leave it and the run would fire.
+  const p = 'The worker reads every queued message before it writes the result to disk.';
+  const label = (w) => `**${w} the team moved every queue onto the new host last spring:**`;
+  const text = [p, p, p, p, label('Before'), p, label('During'), p, label('After'), p].join('\n\n');
+  assert.deepEqual(uniformityFindings(text), []);
+});
+
+test('#351: fenced examples neither make nor break a glossary', () => {
+  const fence = (line) => '```markdown\n' + line + '\n```';
+  // A fenced entry cannot supply the third term. Bold inside the fence is
+  // code and does not count, so the two leads and two prose spans fire.
+  const twoTerms = [GLOSSARY_351[0], GLOSSARY_351[1], 'Read the **log** and the **queue** first.'].join('\n');
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(boldFindings(twoTerms + '\n\n' + fence('**Example:** Literal source'), { sourceMode }),
+      ['4 bold phrases'], `fenced term does not complete a glossary (${sourceMode})`);
+  }
+  // A fenced entry that repeats a term does not cancel the real one. With
+  // exactly three terms, a cancelled term would drop the glossary and count
+  // five spans; intact, only the two prose spans count.
+  const three = GLOSSARY_351.slice(0, 3).join('\n') + '\n\nRead the **log** and the **queue** first.';
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(boldFindings(three + '\n\n' + fence('**Token:** A quoted example.'), { sourceMode }), [],
+      `fenced duplicate leaves the glossary intact (${sourceMode})`);
+  }
+  // Uniformity uses the same match: two real entries and a fenced one are
+  // not a glossary, so the entries stay in the sample and the run fires.
+  const p = 'The worker reads every queued message before it writes the result to disk.';
+  const entries = '**Lease:** The time a worker holds a job before another worker may take it over.\n'
+    + '**Backoff:** The wait between two attempts, which doubles after every single failure here.';
+  const example = '**Example:** A quoted entry that a reader copies into the docs page.';
+  assert.deepEqual(uniformityFindings([p, p, p, p].join(' ') + '\n\n' + entries + '\n\n' + fence(example)),
+    ['Sentence lengths cluster around 13 words (low variation)']);
+});
+
+test('#351: a Setext heading stays a heading when prose follows its underline', () => {
+  const para = 'The worker drains the queue and writes the result to disk.';
+  const text = ['**Before:**\n-------\n' + para, '**During:**\n-------\n' + para,
+    '**After:**\n-------\n' + para, 'Check the **log** first.'].join('\n\n');
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(boldFindings(text, { sourceMode }), ['4 bold phrases'], sourceMode);
+  }
+  // Separator characters on the label's own line are not a gloss either.
+  const sameLine = ['**Before:** -----', para, '**During:** -----', para,
+    '**After:** -----', para, 'Check the **log** first.'].join('\n\n');
+  assert.deepEqual(boldFindings(sameLine), ['4 bold phrases']);
+});
+
+test('#351: a gloss may start on the line after its term', () => {
+  const text = [
+    '**Embedding:**\nA list of numbers that stands for a piece of text.',
+    '**Token:**\nThe unit a model reads, usually a word piece.',
+    '**Latency:**\nThe time before the first byte of the reply arrives.',
+  ].join('\n') + '\n\nRead the **log** first.';
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(boldFindings(text, { sourceMode }), [], sourceMode);
+  }
+});
+
+test('#351: a bold label with text after it, over a Setext underline, is a heading', () => {
+  const para = 'The worker drains the queue and writes the result to disk.';
+  for (const underline of ['-------', '=======']) {
+    const text = [`**Before:** Deployment\n${underline}\n${para}`, `**During:** Rollout\n${underline}\n${para}`,
+      `**After:** Cleanup\n${underline}\n${para}`, 'Check the **log** first.'].join('\n\n');
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(boldFindings(text, { sourceMode }), ['4 bold phrases'], `${underline} (${sourceMode})`);
+    }
+  }
+  // A glossary entry followed by a blank line and then a rule is not underlined.
+  const ruled = GLOSSARY_351.join('\n') + '\n\n---\n\nRead the **log** first.';
+  assert.deepEqual(boldFindings(ruled), []);
+});
+
+test('#351: an unindented --- after a list-item entry is a thematic break, not an underline', () => {
+  const items = GLOSSARY_351.slice(0, 3).map((d) => '- ' + d);
+  const p = 'The worker reads every queued message before it writes the result to disk.';
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    // The rule ends the list; all three entries stay, so the lead terms are
+    // exempt and the glossary stays out of the uniformity sample.
+    assert.deepEqual(boldFindings(items.join('\n') + '\n---\n\nRead the **log** first.', { sourceMode }), [], sourceMode);
+    for (const rule of ['---', '===']) {
+      const text = items.join('\n') + `\n${rule}\n\n` + [p, p, p, p].join(' ');
+      assert.deepEqual(uniformityFindings(text), [], `${rule} keeps the glossary out of the sample (${sourceMode})`);
+    }
+    // Indented to the item's content, it is a Setext underline inside the
+    // item: that entry is a heading, two terms remain, and their bold counts.
+    assert.deepEqual(boldFindings(items.join('\n') + '\n  ---\n\nRead the **log** first.', { sourceMode }),
+      ['4 bold phrases'], `indented underline (${sourceMode})`);
+  }
+});
+
+test('#351: a Setext underline is not a gloss', () => {
+  const para = 'The worker drains the queue and writes the result to disk.';
+  for (const underline of ['-------', '=======']) {
+    const text = ['**Before:**\n' + underline, para, '**During:**\n' + underline, para,
+      '**After:**\n' + underline, para, 'Check the **log** first.'].join('\n\n');
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(boldFindings(text, { sourceMode }), ['4 bold phrases'], `${underline} (${sourceMode})`);
+    }
+  }
+});
+
+test('#351: a lone ** inside a fenced example does not pair with later bold', () => {
+  const text = '```text\nexponent: 2 ** 8\n```\n\n' + GLOSSARY_351.join('\n') + '\n\nRead the **log** first.';
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(boldFindings(text, { sourceMode }), [], sourceMode);
+  }
+});
+
 test('confidence-calibration: three raw matches fire, two stay clean', () => {
   const clauses = [
     'Interestingly, the retry completed after the connection reopened.',
