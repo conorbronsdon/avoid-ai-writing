@@ -397,7 +397,9 @@ Options:
 
 function main() {
   const args = process.argv.slice(2);
-  if (args.includes('--help') || args.includes('-h')) {
+  // A --help/-h that is the value of --unit or --dump-units stays an invalid value (exit 2 below).
+  const wantsHelp = args.some((a, i) => (a === '--help' || a === '-h') && args[i - 1] !== '--unit' && args[i - 1] !== '--dump-units');
+  if (wantsHelp) {
     console.log(USAGE);
     return;
   }
