@@ -20,15 +20,25 @@ readme="$repo_root/README.md"
 # catalog contract in detector/categories.test.js skips them, so a quoted
 # example heading is not counted.
 detection_count="$(awk '
+  # A line a Setext underline can follow: not blank, and not a heading,
+  # quote, table row, list item, fence or underline itself.
+  function paragraph(l) {
+    if (l ~ /^[ \t]*$/) return 0
+    if (l ~ /^ {0,3}([#>|]|[-*+]([ \t]|$)|[0-9]{1,9}[.)]([ \t]|$)|```|~~~)/) return 0
+    if (l ~ /^ {0,3}(=+|-+)[ \t]*$/) return 0
+    return 1
+  }
   fence != "" {
     if ($0 ~ /^ {0,3}(```+|~~~+)[ \t]*$/) {
       marker = $0; sub(/^ */, "", marker); sub(/[ \t]*$/, "", marker)
       if (substr(marker, 1, 1) == substr(fence, 1, 1) && length(marker) >= length(fence)) fence = ""
     }
+    prevline = ""
     next
   }
   incomment {
     if (index($0, "-->")) incomment = 0
+    prevline = ""
     next
   }
   /^ {0,3}(```+|~~~+)/ {
@@ -36,7 +46,7 @@ detection_count="$(awk '
     run = substr(marker, 1, 1); n_run = 0
     while (substr(marker, n_run + 1, 1) == run) n_run++
     info = substr(marker, n_run + 1)
-    if (!(run == "`" && index(info, "`"))) { fence = substr(marker, 1, n_run); next }
+    if (!(run == "`" && index(info, "`"))) { fence = substr(marker, 1, n_run); prevline = ""; next }
   }
   # Read the line with each comment turned into spaces, as the contract
   # does, so a heading written after a comment on the same line is indented
@@ -49,11 +59,22 @@ detection_count="$(awk '
       e = index(substr(line, s + 4), "-->")
       if (e == 0) { line = substr(line, 1, s - 1); incomment = 1; break }
       pad = sprintf("%" (e + 6) "s", "")
+      # Right after a heading marker ("###<!-- x -->Title") fill with "_":
+      # the line renders as a paragraph, and spaces would make it a heading.
+      if (substr(line, 1, s - 1) ~ /^ {0,3}#+$/) gsub(/ /, "_", pad)
       line = substr(line, 1, s - 1) pad substr(line, s + 4 + e + 2)
     }
   }
+  # A level-one or level-two heading ends the catalog: an ATX "#" or "##"
+  # line, with or without text, or a Setext underline under a paragraph
+  # line, the same rule as detector/categories.test.js.
+  {
+    boundary = (line ~ /^ {0,3}#{1,2}([ \t]|$)/) \
+      || (line ~ /^ {0,3}(=+|-+)[ \t]*$/ && paragraph(prevline))
+    prevline = line
+  }
   line ~ /^ {0,3}##[ \t]+What to remove or fix/ { inside = 1; next }
-  line ~ /^ {0,3}##[ \t]/ { inside = 0 }
+  boundary { inside = 0 }
   inside && line ~ /^ {0,3}###[ \t]/ {
     if (line ~ /\(structure test\)/) next
     if (line ~ /\(content test\)/) next

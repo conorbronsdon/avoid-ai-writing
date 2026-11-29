@@ -239,7 +239,7 @@ function tableAfter(text, startRe, columns) {
   const lines = text.split('\n');
   const start = lines.findIndex((line) => startRe.test(line));
   if (start === -1) return null;
-  let end = lines.findIndex((line, i) => i > start && /^ {0,3}#{1,6}[ \t]/.test(line));
+  let end = lines.findIndex((line, i) => i > start && (/^ {0,3}#{1,6}(?:[ \t]|$)/.test(line) || boundaryAt(lines, i) > start));
   if (end === -1) end = lines.length;
   const body = lines.slice(start + 1, end);
   const isRow = (line) => /^ {0,3}\|/.test(line);
@@ -278,12 +278,37 @@ function tableAfter(text, startRe, columns) {
 
 // The text of the `## ` section whose heading matches `re`, up to the next
 // `## ` heading, or '' when there is none.
+// A level-one or level-two heading ends a section (#484): an ATX "#" or
+// "##" line with up to three spaces of indent, with or without text, or a
+// Setext underline ("===" or "---") under a paragraph line. A "---" after a
+// blank line, a heading, a list item, a table row, a quote or a fence is a
+// thematic break, not a heading. scripts/check-pattern-count.sh reads
+// boundaries the same way.
+const ATX_BOUNDARY_RE = /^ {0,3}#{1,2}(?:[ \t]|$)/;
+const SETEXT_UNDERLINE_RE = /^ {0,3}(?:=+|-+)[ \t]*$/;
+const isParagraphLine = (line) => line !== undefined && !/^[ \t]*$/.test(line)
+  && !/^ {0,3}(?:[#>|]|[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|`{3,}|~{3,})/.test(line)
+  && !SETEXT_UNDERLINE_RE.test(line);
+// The index of the line where a level-one or level-two heading starts, if
+// one ends at line `i` (the underline line for a Setext heading), else -1.
+function boundaryAt(lines, i) {
+  if (ATX_BOUNDARY_RE.test(lines[i])) return i;
+  if (i > 0 && SETEXT_UNDERLINE_RE.test(lines[i]) && isParagraphLine(lines[i - 1])) return i - 1;
+  return -1;
+}
+
+// The text of the section whose heading line matches `re`, up to the next
+// level-one or level-two heading, or '' when there is none.
 function sectionText(text, re) {
-  const start = text.search(re);
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => re.test(line));
   if (start === -1) return '';
-  const rest = text.slice(start + 1);
-  const end = rest.search(/^ {0,3}##[ \t]/m);
-  return text.slice(start, end === -1 ? text.length : start + 1 + end);
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    const b = boundaryAt(lines, i);
+    if (b !== -1 && b > start) { end = b; break; }
+  }
+  return lines.slice(start, end).join('\n');
 }
 
 // `###` headings (not `####`), each marked as a detection category or not
@@ -294,21 +319,24 @@ const WRITER_SIDE = [/\(structure test\)/, /\(content test\)/, /^When to rewrite
 function catalogHeadings(patterns) {
   const out = [];
   let inCatalog = false;
-  for (const line of patterns.split('\n')) {
-    // Same boundary as scripts/check-pattern-count.sh: a "## " heading that
-    // starts with "What to remove or fix".
-    if (/^ {0,3}##[ \t]/.test(line)) inCatalog = /^ {0,3}##[ \t]+What to remove or fix/.test(line);
+  const lines = patterns.split('\n');
+  for (const [i, line] of lines.entries()) {
+    // Same boundary as scripts/check-pattern-count.sh: the catalog starts at
+    // a "## " heading that starts with "What to remove or fix" and ends at
+    // the next level-one or level-two heading of any form.
+    if (boundaryAt(lines, i) !== -1) inCatalog = /^ {0,3}##[ \t]+What to remove or fix/.test(line);
     const m = line.match(/^ {0,3}###[ \t]+(.+?)\s*$/);
     if (m) out.push({ name: m[1], detection: inCatalog && !WRITER_SIDE.some((re) => re.test(m[1])) });
   }
   return out;
 }
 
-// A card or Detector-types label in bold, with the colon inside or right
-// after the bold. Only the colon-inside form is valid; the other is reported.
-const CARD_LABEL_RE = /^ {0,3}\*\*Editorial decision card(?::\*\*|\*\*:|:)/;
+// A card or Detector-types label in bold, whatever follows the label text:
+// a colon inside the bold, a colon after it, spaces before a colon (#484).
+// Only the colon-inside form is valid; every other form is reported.
+const CARD_LABEL_RE = /^ {0,3}\*\*[ \t]*Editorial decision card\b/;
 const CARD_RE = /^ {0,3}\*\*Editorial decision card: `([^`]*)`\*\*/;
-const TYPES_LABEL_RE = /^ {0,3}\*\*Detector types(?::\*\*|\*\*:)/;
+const TYPES_LABEL_RE = /^ {0,3}\*\*[ \t]*Detector types\b/;
 const TYPES_RE = /^ {0,3}\*\*Detector types:\*\*/;
 
 // Editorial cards with the `###` heading they sit under and the types their
@@ -321,7 +349,7 @@ function editorialCards(patterns) {
   lines.forEach((line, i) => {
     const h = line.match(/^ {0,3}###[ \t]+(.+?)\s*$/);
     if (h) heading = h[1];
-    else if (/^ {0,3}##[ \t]/.test(line)) heading = null;
+    else if (boundaryAt(lines, i) !== -1) heading = null;
     // 3. Recognize any card declaration, then check its ID, so a mistyped ID
     // is reported instead of the card being skipped.
     if (!CARD_LABEL_RE.test(line)) return;
@@ -339,13 +367,13 @@ function editorialCards(patterns) {
     // one **Detector types:** line; a second one could contradict the first.
     let end = lines.length;
     for (let j = i + 1; j < lines.length; j++) {
-      if (/^ {0,3}#{2,3}[ \t]/.test(lines[j]) || CARD_LABEL_RE.test(lines[j])) { end = j; break; }
+      if (/^ {0,3}###(?:[ \t]|$)/.test(lines[j]) || boundaryAt(lines, j) !== -1 || CARD_LABEL_RE.test(lines[j])) { end = j; break; }
     }
     // Indented up to three spaces, the line still renders as a paragraph.
     const typesLines = lines.slice(i + 1, end).filter((l) => TYPES_LABEL_RE.test(l));
     const typesLine = typesLines[0] || '';
     const misplacedColon = !!typesLine && !TYPES_RE.test(typesLine);
-    const value = typesLine.replace(TYPES_LABEL_RE, '').trim();
+    const value = misplacedColon ? '' : typesLine.replace(TYPES_RE, '').trim();
     // Either "none" or a comma-separated list of backticked types, each
     // optionally followed by a parenthetical note and a final period.
     const none = /^none(?:\s*\([^)]*\))?\.?$/.test(value);
@@ -400,7 +428,11 @@ function blankFencedLines(text) {
     for (let at = out.indexOf('<!--'); at !== -1; at = out.indexOf('<!--')) {
       const close = out.indexOf('-->', at + 4);
       if (close === -1) { out = out.slice(0, at); inComment = true; break; }
-      out = out.slice(0, at) + ' '.repeat(close + 3 - at) + out.slice(close + 3);
+      // Right after a heading marker ("###<!-- x -->Title"), the comment is
+      // filled with "_" rather than spaces: the line renders as a paragraph,
+      // and spaces there would make it a heading (#484).
+      const fill = /^ {0,3}#{1,6}$/.test(out.slice(0, at)) ? '_' : ' ';
+      out = out.slice(0, at) + fill.repeat(close + 3 - at) + out.slice(close + 3);
     }
     return out;
   }).join('\n');
@@ -436,7 +468,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
 
   // D1 to D4 are read only inside "## D.", so a same-named table elsewhere
   // in the file cannot stand in for them.
-  const sectionD = sectionText(categories, /^ {0,3}##[ \t]+D\./m);
+  const sectionD = sectionText(categories, /^ {0,3}##[ \t]+D\./);
   if (!sectionD) errors.push('CATEGORIES.md has no "## D." section');
   for (const name of ['D1', 'D2', 'D3', 'D4']) {
     const count = (sectionD.match(new RegExp(`^ {0,3}###[ \\t]+${name}\\.`, 'gm')) || []).length;
@@ -522,10 +554,10 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
     .filter((l) => l.startsWith('|'))
     .flatMap((l) => backticked(l.split(/(?<!\\)\|/)[1] || ''))
     .filter((t) => keySet.has(t)));
-  const sectionA = firstColumnTypes(sectionOf(/^ {0,3}##[ \t]+A\./m));
+  const sectionA = firstColumnTypes(sectionText(categories, /^ {0,3}##[ \t]+A\./));
   // 3. Section B's rows exempt types from the D1 check, so they count only
   // when section B is a real table (header row and separator, contiguous).
-  const tableB = tableAfter(sectionText(categories, /^ {0,3}##[ \t]+B\./m), /^ {0,3}##[ \t]+B\./);
+  const tableB = tableAfter(sectionText(categories, /^ {0,3}##[ \t]+B\./), /^ {0,3}##[ \t]+B\./);
   if (!tableB) errors.push('CATEGORIES.md has no "## B." section');
   else if (tableB.error) errors.push(`CATEGORIES.md section B table ${tableB.error}`);
   const sectionB = new Set(tableB && !tableB.error
@@ -724,6 +756,26 @@ const COVERAGE_CONTROLS = [
   ['a D1 header with a cell after its final pipe', 'categories',
     /^(\| references\/patterns\.md heading \| Editorial IDs \| Detector types \| Status \|)$/, '$1 extra',
     /CATEGORIES\.md section D1 has text after the final pipe/],
+  ['an H1 heading cutting section D short', 'categories', /^### D2\. Tolerance-matrix rows$/, '# Appendix\n\n### D2. Tolerance-matrix rows',
+    /CATEGORIES\.md section D2 is missing/],
+  ['a bare "##" cutting section D short', 'categories', /^### D2\. Tolerance-matrix rows$/, '##\n\n### D2. Tolerance-matrix rows',
+    /CATEGORIES\.md section D2 is missing/],
+  ['a Setext H2 cutting section D short', 'categories', /^### D2\. Tolerance-matrix rows$/, 'Appendix\n--------\n\n### D2. Tolerance-matrix rows',
+    /CATEGORIES\.md section D2 is missing/],
+  ['a Setext H1 cutting section D short', 'categories', /^### D2\. Tolerance-matrix rows$/, 'Appendix\n========\n\n### D2. Tolerance-matrix rows',
+    /CATEGORIES\.md section D2 is missing/],
+  ['a bare "#" ending the catalog early', 'patterns', '### Formatting\n', '#\n\n### Formatting\n',
+    /D1 row "Formatting" is not a detection heading/],
+  ['a Setext H2 ending the catalog early', 'patterns', '### Formatting\n', 'Appendix\n---\n\n### Formatting\n',
+    /D1 row "Formatting" is not a detection heading/],
+  ['a card label with a space before the colon', 'patterns', '**Editorial decision card: `ec-copula-sense`**', '**Editorial decision card** : `ec-copula-sense`',
+    /card declaration "\*\*Editorial decision card\*\* : `ec-copula-sense`" is not written as/],
+  ['a second Detector types line with a space before the colon', 'patterns',
+    '**Detector types:** `hedge-stack` (partial).\n',
+    '**Detector types:** `hedge-stack` (partial).\n\n**Detector types** : `uniformity`.\n',
+    /card ec-necessary-uncertainty has 2 \*\*Detector types:\*\* lines/],
+  ['a comment between "###" and the heading text', 'patterns', '### Formatting\n', '###<!-- note -->Formatting\n',
+    /D1 row "Formatting" matches no ### heading/],
   ['an indented "## " heading cutting section D short', 'categories', /^### D2\. Tolerance-matrix rows$/, '  ## Appendix\n\n### D2. Tolerance-matrix rows',
     /CATEGORIES\.md section D2 is missing/],
   ['a card label with the colon after the bold', 'patterns', '**Editorial decision card: `ec-copula-sense`**', '**Editorial decision card:** `ec-copula-sense`',
@@ -841,6 +893,9 @@ const COVERAGE_CONTROLS = [
   ['a fenced example heading in the catalog', 'patterns', '### Formatting\n', '```markdown\n### Sample title\n```\n\n### Formatting\n', null],
   ['a commented-out heading in the catalog', 'patterns', '### Formatting\n', '<!--\n### Sample title\n-->\n\n### Formatting\n', null],
   // scripts/check-pattern-count.sh reads these the same way.
+  ['a thematic break after a blank line in the catalog', 'patterns', '### Formatting\n', '---\n\n### Formatting\n', null],
+  ['a thematic break after a list item in the catalog', 'patterns', '### Formatting\n', '- an item\n---\n\n### Formatting\n', null],
+  ['a comment after "### " and its space', 'patterns', '### Formatting\n', '### <!-- note -->Formatting\n', null],
   ['a fence marker inside an HTML comment', 'patterns', '### Formatting\n', '<!--\n```md\n-->\n\n### Formatting\n', null],
   ['an unmapped heading after a commented fence marker', 'patterns', '### Formatting\n', '<!--\n```md\n-->\n\n### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n',
     /"Brand-new rule" is neither mapped/],
