@@ -226,24 +226,27 @@ const strayText = (cell) => (cell || '').replace(/`[^`]+`/g, '').replace(/[,\s]/
 
 // The first Markdown table after `startRe`, before the next heading: a
 // header row, a separator row of the same width directly under it, then
-// contiguous body rows. Every row starts and ends with a pipe; cells split on
-// unescaped pipes. Returns null when `startRe` is not found, { error } when
-// the table is broken, and otherwise { rows } without the first two.
-function tableAfter(text, startRe) {
+// contiguous body rows. A row starts with a pipe after up to three spaces,
+// as GitHub renders it, and ends with a pipe; cells split on unescaped pipes.
+// With `width`, the header and every body row must have that many cells.
+// Returns null when `startRe` is not found, { error } when the table is
+// broken, and otherwise { rows } without the first two.
+function tableAfter(text, startRe, width) {
   const lines = text.split('\n');
   const start = lines.findIndex((line) => startRe.test(line));
   if (start === -1) return null;
   let end = lines.findIndex((line, i) => i > start && /^#{1,6} /.test(line));
   if (end === -1) end = lines.length;
   const body = lines.slice(start + 1, end);
-  const first = body.findIndex((line) => line.startsWith('|'));
+  const isRow = (line) => /^ {0,3}\|/.test(line);
+  const first = body.findIndex(isRow);
   if (first === -1) return { rows: [] };
   let last = first;
-  while (last + 1 < body.length && body[last + 1].startsWith('|')) last += 1;
-  if (body.slice(last + 1).some((line) => line.startsWith('|'))) {
+  while (last + 1 < body.length && isRow(body[last + 1])) last += 1;
+  if (body.slice(last + 1).some(isRow)) {
     return { error: 'is split by a non-table line between its rows' };
   }
-  const raw = body.slice(first, last + 1);
+  const raw = body.slice(first, last + 1).map((line) => line.trimStart());
   const open = raw.find((line) => !/(?<!\\)\|\s*$/.test(line));
   if (open) return { error: `has text after the final pipe of "${open.slice(0, 40)}"` };
   const rows = raw.map((line) => line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim()));
@@ -252,6 +255,11 @@ function tableAfter(text, startRe) {
     && separator.length === header.length
     && separator.every((cell) => /^:?-+:?$/.test(cell));
   if (!isSeparator) return { error: 'does not open with a header row and a separator row' };
+  if (width !== undefined && header.length !== width) {
+    return { error: `has ${header.length} columns; it needs ${width}` };
+  }
+  const uneven = rows.slice(2).find((row) => row.length !== header.length);
+  if (uneven) return { error: `row "${uneven[0]}" has ${uneven.length} cells; the header has ${header.length}` };
   return { rows: rows.slice(2) };
 }
 
@@ -335,17 +343,18 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   // in the file cannot stand in for them.
   const sectionD = sectionText(categories, /^## D\./m);
   if (!sectionD) errors.push('CATEGORIES.md has no "## D." section');
-  const load = (where, text, re) => {
-    const table = tableAfter(text, re);
+  const load = (where, text, re, width) => {
+    const table = tableAfter(text, re, width);
     if (!table) errors.push(`${where} is missing`);
     else if (table.error) errors.push(`${where} ${table.error}`);
     else if (!table.rows.length) errors.push(`${where} is empty`);
     return table && !table.error ? table.rows : [];
   };
-  const d1 = load('CATEGORIES.md section D1', sectionD, /^### D1\./);
-  const d2 = load('CATEGORIES.md section D2', sectionD, /^### D2\./);
-  const d3 = load('CATEGORIES.md section D3', sectionD, /^### D3\./);
-  const d4 = load('CATEGORIES.md section D4', sectionD, /^### D4\./);
+  const d1 = load('CATEGORIES.md section D1', sectionD, /^### D1\./, 4);
+  const d2 = load('CATEGORIES.md section D2', sectionD, /^### D2\./, 3);
+  const d3 = load('CATEGORIES.md section D3', sectionD, /^### D3\./, 2);
+  const d4 = load('CATEGORIES.md section D4', sectionD, /^### D4\./, 2);
+  // The matrix is the rule column plus one column per context profile.
   const matrix = load('the references/patterns.md tolerance matrix', patterns, /^### Tolerance matrix\s*$/);
   if (errors.length) return errors;
 
@@ -589,8 +598,17 @@ const COVERAGE_CONTROLS = [
     /CATEGORIES\.md section D1 has text after the final pipe/],
   ['section D tables moved out of section D', 'categories', /^### D1\. Detection headings$/, '## Appendix\n\n### D1. Detection headings',
     /CATEGORIES\.md section D1 is missing/],
-  ['a removed D4 exclusion', 'categories', '| Profile definitions | Context-profile configuration, not a rule. |\n', '', /"Profile definitions" is neither mapped/],
-  ['an exclusion without a reason', 'categories', '| Profile definitions | Context-profile configuration, not a rule. |', '| Profile definitions | |', /D4 exclusion "Profile definitions" has no reason/],
+  ['a removed D4 exclusion', 'categories', /^\| Profile definitions \|[^\n]*\n/, '', /"Profile definitions" is neither mapped/],
+  ['an exclusion without a reason', 'categories', /^\| Profile definitions \|[^\n]*$/, '| Profile definitions | |', /D4 exclusion "Profile definitions" has no reason/],
+  ['an indented, unmapped tolerance-matrix row', 'patterns', /^(\| Subjectless fragments and agentless passives \|[^\n]*)$/,
+    '$1\n  | Brand-new matrix rule | strict | strict | strict | strict | strict | strict |',
+    /tolerance-matrix row "Brand-new matrix rule" has no D2 mapping/],
+  ['a D1 table narrowed to two columns', 'categories',
+    [[/^\| references\/patterns\.md heading \| Editorial IDs \| Detector types \| Status \|$/, '| references/patterns.md heading | Editorial IDs |'],
+      [/^\|---\|---\|---\|---\|$/, '|---|---|']],
+    null, /CATEGORIES\.md section D1 has 2 columns; it needs 4/],
+  ['a D1 body row with an extra cell', 'categories', /^(\| Aphorism formulas \| \| \| judgment \|)$/, '$1 extra |',
+    /CATEGORIES\.md section D1 row "Aphorism formulas" has 5 cells; the header has 4/],
   ['an alias without a reason', 'categories', /^\| Em dashes \|([^|]*)\|[^|]*\|$/, '| Em dashes |$1| |', /D2 alias "Em dashes" has no reason/],
   ['an alias whose second heading is missing', 'categories', /^(\| Excessive bullets \| [^;|]+); [^|]+\|/, '$1; Excessive structures |', /D2 row "Excessive bullets" points at "Excessive structures"/],
   ['a plain-text type beside a real one', 'categories', /^(\| Structural issues \| \| `formulaic-opener`), `uniformity`/, '$1, typo-uniformity', /D1 row "Structural issues" has unbackticked text in its types cell: "typo-uniformity"/],
@@ -604,7 +622,9 @@ const COVERAGE_CONTROLS = [
   ['a card missing from its D1 row', 'categories', '| Copula avoidance | `ec-copula-sense` |', '| Copula avoidance | |', /card ec-copula-sense sits under "Copula avoidance", but that D1 row does not list it/],
   ['a D1/D4 swap that keeps the total', 'categories',
     [['| Aphorism formulas | | | judgment |\n', '| Paragraph-reshuffle immunity (structure test) | | | judgment |\n'],
-      ['| Paragraph-reshuffle immunity (structure test) | A writer-side', '| Aphorism formulas | A writer-side']],
+      // The D4 row: two cells, so the D1 row the first step just wrote does
+      // not match.
+      [/^\| Paragraph-reshuffle immunity \(structure test\) \|( [^|]+ \|)$/, '| Aphorism formulas |$1']],
     null,
     /D1 row "Paragraph-reshuffle immunity \(structure test\)" is not a detection heading/],
   ['a card type list with plain text after it', 'patterns', '**Detector types:** `hedge-stack` (partial).', '**Detector types:** `hedge-stack` uniformity (partial).', /card ec-necessary-uncertainty has a malformed \*\*Detector types:\*\* line/],

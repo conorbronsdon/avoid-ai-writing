@@ -60,8 +60,10 @@ First decide which kind of rule it is:
 Either way, a new `###` heading in `references/patterns.md` needs a row in
 section D1 of `detector/CATEGORIES.md` (its detector types and editorial-card
 IDs, if any), and a new tolerance-matrix row needs a D2 row naming its
-heading. A heading that is not a rule goes in D4 with a reason. The category
-contract test fails until they are there.
+heading. A heading that is not a rule goes in D4 with a reason. A new
+editorial card needs its ID on its heading's D1 row and a D3 row whose types
+match the card's **Detector types** line. The category contract test fails
+until they are there.
 
 If you are unsure which it is, open an issue first and we will sort it out.
 The [pattern proposal form](https://github.com/conorbronsdon/avoid-ai-writing/issues/new?template=pattern_proposal.yml)
