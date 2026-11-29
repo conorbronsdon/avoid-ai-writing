@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The `normalization-flag` finding (weight 9) now counts only zero-width characters inside a word, where humanizer tools put them to break up a flagged word. A ZWJ inside an emoji sequence, a stray byte-order mark from copy-paste, a zero-width space before a line break, and a ZWNJ or ZWJ between non-Latin letters (ordinary Persian and Indic spelling) no longer raise it. The per-rule false-positive audit found it on four human blog posts and no machine text, each from one emoji ZWJ or one BOM (#528). The normalization stats still count every stripped character.
+
 ## [3.41.0] — 2026-11-29
 
 ### Added

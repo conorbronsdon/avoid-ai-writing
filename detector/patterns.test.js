@@ -5559,6 +5559,31 @@ test('#481: the list-item fence scan is linear', () => {
   }
 });
 
+test('normalization-flag: ordinary zero-width characters in human text do not fire (#528)', () => {
+  const filler = ' We shipped the release on Monday and the team reviewed the logs together afterwards.';
+  const cases = [
+    ['emoji ZWJ sequence', 'My favorite reply was \u{1F469}\u200D\u{1F4BB} and a thumbs up.' + filler],
+    ['leading BOM', '\uFEFFHow to save modern media starts with paying writers.' + filler],
+    ['stray BOM between words', 'The plan worked. \uFEFFThen the budget ran out.' + filler],
+    ['ZWNJ inside a Persian word', 'The word \u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645 means I want.' + filler],
+    ['ZWSP before a line break', 'The plan worked\u200B\nThen the budget ran out.' + filler],
+  ];
+  for (const [name, text] of cases) {
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.issues.some((i) => i.type === 'normalization-flag'), name);
+  }
+});
+
+test('normalization-flag: zero-width characters inside a Latin word still fire (#528)', () => {
+  const filler = ' We shipped the release on Monday and the team reviewed the logs together afterwards.';
+  for (const [name, word] of [['ZWSP', 'del\u200Bve'], ['ZWJ', 'del\u200Dve'], ['ZWNJ', 'del\u200Cve'], ['BOM', 'del\uFEFFve']]) {
+    const r = AIDetector.analyzeText(`We must ${word} into the details.` + filler);
+    const flag = r.issues.find((i) => i.type === 'normalization-flag');
+    assert.ok(flag, name);
+    assert.equal(flag.text, '1 zero-width + 0 homoglyph swaps', name);
+  }
+});
+
 if (failed > 0) {
   console.error(`\n${failed} test(s) failed`);
   process.exit(1);

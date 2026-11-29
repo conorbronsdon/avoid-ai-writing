@@ -104,6 +104,30 @@ const AIDetector = (() => {
     return LETTER_END_RE.test(chars.slice(Math.max(0, before - 1), before + 1))
       && LETTER_START_RE.test(chars.slice(after, after + 2));
   }
+  // The normalization flag counts only zero-width characters inside a word,
+  // the place humanizers put them to break up "delve". A ZWJ in an emoji
+  // sequence and a stray BOM from copy-paste have no letters on both sides,
+  // and a ZWNJ or ZWJ between non-Latin letters is ordinary Persian or Indic
+  // spelling, so none of those count (per-rule FP audit, #528). The
+  // normalization stats still count every stripped character.
+  const LETTER_AT_RE = /\p{L}/u;
+  function zeroWidthInWordCount(text) {
+    let count = 0;
+    for (let i = 0; i < text.length; i += 1) {
+      if (!ZERO_WIDTH_RE.test(text[i])) continue;
+      let before = i - 1;
+      while (before >= 0 && i - before <= MAX_ZERO_WIDTH_SKIP && ZERO_WIDTH_RE.test(text[before])) before -= 1;
+      let after = i + 1;
+      while (after < text.length && after - i <= MAX_ZERO_WIDTH_SKIP && ZERO_WIDTH_RE.test(text[after])) after += 1;
+      const left = text.slice(Math.max(0, before - 1), before + 1);
+      const right = text.slice(after, after + 2);
+      if (!LETTER_END_RE.test(left) || !LETTER_START_RE.test(right)) continue;
+      if ((text[i] === '\u200C' || text[i] === '\u200D')
+        && !(LATIN_LETTER_RE.test(text[before]) && LATIN_LETTER_RE.test(text[after]))) continue;
+      count += 1;
+    }
+    return count;
+  }
 
   function normalizeText(text, sourceMap) {
     const flags = { zeroWidth: 0, homoglyph: 0, roleplay: 0 };
@@ -2819,6 +2843,8 @@ const AIDetector = (() => {
     // Pre-pass: strip bypass-trick chars before pattern matching so
     // "delve" with a Cyrillic 'е' still hits Tier 1. Compose the map while
     // deleting characters so later offsets still address the source.
+    // Counted on the quote-masked text, before normalization strips them.
+    const zeroWidthInWord = zeroWidthInWordCount(text);
     const norm = normalizeText(text, sourceMap);
     text = norm.text;
     sourceMap = norm.sourceMap;
@@ -3067,10 +3093,10 @@ const AIDetector = (() => {
     // don't insert these into their own writing. Single roleplay marker
     // can be a false positive on Markdown emphasis (filtered to multi-
     // word inner already), so requires ≥2.
-    if (norm.flags.zeroWidth > 0 || norm.flags.homoglyph >= 2) {
+    if (zeroWidthInWord > 0 || norm.flags.homoglyph >= 2) {
       issues.push({
         type: 'normalization-flag',
-        text: `${norm.flags.zeroWidth} zero-width + ${norm.flags.homoglyph} homoglyph swap${norm.flags.homoglyph === 1 ? '' : 's'}`,
+        text: `${zeroWidthInWord} zero-width + ${norm.flags.homoglyph} homoglyph swap${norm.flags.homoglyph === 1 ? '' : 's'}`,
         severity: 'critical',
         suggestion: 'Text contains invisible/lookalike chars typical of AI-humanizer bypass tools. Re-type from your own keyboard.',
       });
@@ -3671,7 +3697,7 @@ const AIDetector = (() => {
       score: normalizedScore,
       issues: deduped,
       regions,
-      normFlags: norm.flags,
+      normFlags: { ...norm.flags, zeroWidth: zeroWidthInWord },
       wordCount,
       denseAIVocab,
     });
