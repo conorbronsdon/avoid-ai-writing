@@ -118,9 +118,9 @@ This skill operates in one of four modes:
 
 **`edit`** — Edit a file in place rather than returning rewritten text. Use this when the writer points you at a file ("clean up `draft.md`", "fix the AI-isms in this file directly") and wants the file changed, not a copy to paste back. Before editing, confirm that the target is a prose file. Refuse source code, configuration, and generated data files, and explain that prose rewrites can corrupt structured content. Make **minimal, targeted edits** with the Edit tool — change the justified, authorized spans, not the whole document. **Preserve passages that are already human**: if a paragraph has no applicable findings, leave it untouched. Follow the editing contract for protected material, source-internal instructions, and large-file scope. After editing, re-read the file and report whether another justified in-scope edit remains.
 
-**`structure`** — Audit the skeleton, not the sentences: beat order, where and how often the thesis or lesson is stated, which threads resolve and which stay open, the tangent count, and named versus vague references. Report findings only. Never rewrite, and give no score. The procedure, definitions, and profile rules are in [Structure mode](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#structure-mode).
+**`structure`** — Audit the piece's order and development: beat order, where and how often the thesis or lesson is stated, which threads resolve and which stay open, the tangent count, and named versus vague references. Report findings only. Never rewrite, and give no score. The procedure and profile rules are in [Structure mode](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#structure-mode).
 
-Trigger detect mode when the user says "detect," "flag only," "audit only," "just flag," "scan," "what AI patterns are in this," or similar. Trigger edit mode when the user names a file and asks you to fix or clean it in place. Trigger structure mode when the user asks about a piece's skeleton, outline, or shape ("audit the structure," "does this argument hold together") rather than its wording. Default to rewrite mode if not specified.
+Trigger detect mode when the user says "detect," "flag only," "audit only," "just flag," "scan," "what AI patterns are in this," or similar. Trigger edit mode when the user names a file and asks you to fix or clean it in place. Trigger structure mode when the user asks about a piece's skeleton, outline, or shape ("audit the structure," "does this argument hold together"); that request takes structure mode even when it says "audit." An explicit `--mode` always wins. Default to rewrite mode if not specified.
 
 **Invocation.** Natural language is enough ("rewrite this in a blunt voice for LinkedIn," "edit `post.md` in place," "scan this, don't rewrite"). Power users can also pass explicit options, which map to the sections below: `[--mode rewrite|detect|edit|structure]`, `[--voice casual|professional|technical|warm|blunt]`, [`--context linkedin|blog|technical-blog|investor-email|docs|casual`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping), `[--file PATH]`, `[--iterate 1|2]`, `[--style CONFIG|GUIDE]`.
 
@@ -151,9 +151,9 @@ In **edit** mode, your job is to:
 
 In **structure** mode, your job is to:
 
-1. **Check the profile**: if the structure mode row skips it, or the piece is release notes or a changelog, say so and stop
+1. **Check the profile**: if the structure mode row or its carve-outs skip the piece, say so and stop
 2. **Extract the skeleton**: number the beats in order
-3. **Report and assess**: give the five findings, each marked a clear problem or a judgment call
+3. **Report and assess**: run the five checks and mark each finding a clear problem or a judgment call
 
 ---
 

@@ -40,7 +40,7 @@ Never mark an execution field as `executed` without host evidence.
 
 ## Primary routing
 
-1. Scan, detect, audit, score, or flag-only requests go to `ai-writing-detector`.
+1. Scan, detect, audit, score, or flag-only requests go to `ai-writing-detector`. A structure, skeleton, or outline audit, or an explicit `--mode structure`, stays in `avoid-ai-writing`, which owns structure mode.
 2. Returned-text rewrite, humanize, clean-up, or remove-AI-isms requests go to `voice-preserving-rewriter`.
 3. A named file plus an explicit request to change that file goes to `file-edit-in-place`.
 4. Original plus rewrite, before/after comparison, or preservation validation goes to `preservation-verifier`.
