@@ -4975,6 +4975,15 @@ test('#351: refused inputs match origin/main exactly (differential)', () => {
   }
   // Load main's detector in this realm from the git blob, without writing a
   // file. It has no requires of its own.
+  // This differential guarded the #351 change against origin/main before it
+  // merged. Once main carries the change itself the comparison is main
+  // against main, and on any later branch that changes unrelated behaviour
+  // it fails for no #351 reason. The fixed-expectation tests above keep
+  // the #351 behaviour pinned.
+  if (source.includes('function glossaryLeadStarts')) {
+    console.log('    SKIP #351 differential: origin/main already includes the change');
+    return;
+  }
   const mod = { exports: {} };
   vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
   const main = mod.exports;
@@ -5512,6 +5521,15 @@ test('#481: inputs outside the simple shape match origin/main exactly (different
     // other failure, such as EPERM or a missing git binary, is an error.
     if (typeof err.status !== 'number' || err.code) throw err;
     console.log('    SKIP #481 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone)');
+    return;
+  }
+  // This differential guarded the #481 change against origin/main before it
+  // merged. Once main carries the change itself the comparison is main
+  // against main, and on any later branch that changes unrelated behaviour
+  // it fails for no #481 reason. The fixed-expectation tests above keep
+  // the #481 behaviour pinned.
+  if (source.includes('function simpleListFences')) {
+    console.log('    SKIP #481 differential: origin/main already includes the change');
     return;
   }
   const mod = { exports: {} };
