@@ -110,21 +110,43 @@ const AIDetector = (() => {
   // and a ZWNJ or ZWJ between non-Latin letters is ordinary Persian or Indic
   // spelling, so none of those count (per-rule FP audit, #528). The
   // normalization stats still count every stripped character.
-  const LETTER_AT_RE = /\p{L}/u;
+  // Scans whole zero-width runs, so a long run inside a word counts every
+  // character. The neighbours are the base letters on either side of the
+  // run, skipping combining marks (a decomposed "e\u0301" is a letter).
+  // A ZWNJ or ZWJ counts only when a neighbour is Latin or a Latin
+  // lookalike, so Persian and Indic spelling stays clear.
+  const MARK_RE = /\p{M}/u;
+  const LOOKALIKE_CHARS = new Set([...Object.keys(CYRILLIC_LOOKALIKES), ...Object.keys(GREEK_LOOKALIKES)]);
+  const latinish = (c) => c !== undefined && (LATIN_LETTER_RE.test(c) || LOOKALIKE_CHARS.has(c));
+  function baseLetterBefore(text, i) {
+    let j = i;
+    while (j >= 0 && MARK_RE.test(text[j])) j -= 1;
+    if (j < 0) return undefined;
+    const unit = /[\uDC00-\uDFFF]/.test(text[j]) && j > 0 ? text.slice(j - 1, j + 1) : text[j];
+    return /^\p{L}$/u.test(unit) ? unit : undefined;
+  }
+  function baseLetterAfter(text, i) {
+    if (i >= text.length) return undefined;
+    const unit = /[\uD800-\uDBFF]/.test(text[i]) ? text.slice(i, i + 2) : text[i];
+    return /^\p{L}$/u.test(unit) ? unit : undefined;
+  }
   function zeroWidthInWordCount(text) {
     let count = 0;
-    for (let i = 0; i < text.length; i += 1) {
-      if (!ZERO_WIDTH_RE.test(text[i])) continue;
-      let before = i - 1;
-      while (before >= 0 && i - before <= MAX_ZERO_WIDTH_SKIP && ZERO_WIDTH_RE.test(text[before])) before -= 1;
-      let after = i + 1;
-      while (after < text.length && after - i <= MAX_ZERO_WIDTH_SKIP && ZERO_WIDTH_RE.test(text[after])) after += 1;
-      const left = text.slice(Math.max(0, before - 1), before + 1);
-      const right = text.slice(after, after + 2);
-      if (!LETTER_END_RE.test(left) || !LETTER_START_RE.test(right)) continue;
-      if ((text[i] === '\u200C' || text[i] === '\u200D')
-        && !(LATIN_LETTER_RE.test(text[before]) && LATIN_LETTER_RE.test(text[after]))) continue;
-      count += 1;
+    let i = 0;
+    while (i < text.length) {
+      if (!ZERO_WIDTH_RE.test(text[i])) { i += 1; continue; }
+      let end = i;
+      while (end < text.length && ZERO_WIDTH_RE.test(text[end])) end += 1;
+      const left = baseLetterBefore(text, i - 1);
+      const right = baseLetterAfter(text, end);
+      if (left && right) {
+        const latinSide = latinish(left) || latinish(right);
+        for (let k = i; k < end; k += 1) {
+          const joiner = text[k] === '\u200C' || text[k] === '\u200D';
+          if (!joiner || latinSide) count += 1;
+        }
+      }
+      i = end;
     }
     return count;
   }

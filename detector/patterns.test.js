@@ -5574,6 +5574,18 @@ test('normalization-flag: ordinary zero-width characters in human text do not fi
   }
 });
 
+test('normalization-flag: long runs, lookalike neighbours and combining marks still count (#530 review)', () => {
+  const filler = ' We shipped the release on Monday and the team reviewed the logs together afterwards.';
+  const flagText = (word) => (AIDetector.analyzeText(`We must ${word} into the details.` + filler).issues
+    .find((i) => i.type === 'normalization-flag') || {}).text;
+  assert.equal(flagText('del' + '\u200B'.repeat(18) + 've'), '18 zero-width + 0 homoglyph swaps');
+  assert.equal(flagText('del' + '\u200B'.repeat(40) + 've'), '40 zero-width + 0 homoglyph swaps');
+  assert.equal(flagText('d\u200D\u0435lve'), '1 zero-width + 1 homoglyph swap');
+  assert.equal(flagText('d\u200C\u0435lve'), '1 zero-width + 1 homoglyph swap');
+  assert.equal(flagText('cafe\u0301\u200Bs'), '1 zero-width + 0 homoglyph swaps');
+  assert.equal(flagText('caf\u00E9\u200Bs'), '1 zero-width + 0 homoglyph swaps');
+});
+
 test('normalization-flag: zero-width characters inside a Latin word still fire (#528)', () => {
   const filler = ' We shipped the release on Monday and the team reviewed the logs together afterwards.';
   for (const [name, word] of [['ZWSP', 'del\u200Bve'], ['ZWJ', 'del\u200Dve'], ['ZWNJ', 'del\u200Cve'], ['BOM', 'del\uFEFFve']]) {
