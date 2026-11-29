@@ -246,6 +246,12 @@ function tableAfter(text, startRe, width) {
   if (body.slice(last + 1).some(isRow)) {
     return { error: 'is split by a non-table line between its rows' };
   }
+  // GitHub keeps reading table rows until a blank line, so a line right
+  // after the last piped row (with or without a leading pipe) is a row too.
+  const next = body[last + 1];
+  if (next !== undefined && next.trim() !== '') {
+    return { error: `has a row without a leading pipe: "${next.slice(0, 40)}"` };
+  }
   const raw = body.slice(first, last + 1).map((line) => line.trimStart());
   const open = raw.find((line) => !/(?<!\\)\|\s*$/.test(line));
   if (open) return { error: `has text after the final pipe of "${open.slice(0, 40)}"` };
@@ -301,6 +307,7 @@ function editorialCards(patterns) {
   lines.forEach((line, i) => {
     const h = line.match(/^### (.+?)\s*$/);
     if (h) heading = h[1];
+    else if (/^## /.test(line)) heading = null;
     const c = line.match(/^\*\*Editorial decision card: `(ec-[a-z-]+)`\*\*/);
     if (!c) return;
     // The card's body runs to the next card or heading. It must hold exactly
@@ -333,9 +340,27 @@ const sameSet = (a, b) => {
 };
 const repeats = (list) => list.filter((t, i) => list.indexOf(t) !== i);
 
+// Text with fenced code lines blanked (line count kept), so a heading, table
+// or card quoted inside a fence is not read as part of the mapping.
+function blankFencedLines(text) {
+  let open = null;
+  return text.split('\n').map((line) => {
+    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (open) {
+      if (m && m[1][0] === open[0] && m[1].length >= open.length && m[2].trim() === '') open = null;
+      return '';
+    }
+    if (m && !(m[1][0] === '`' && m[2].includes('`'))) {
+      open = m[1];
+      return '';
+    }
+    return line;
+  }).join('\n');
+}
+
 function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
-  const patterns = normalize(patternsText);
-  const categories = normalize(categoriesText);
+  const patterns = blankFencedLines(normalize(patternsText));
+  const categories = blankFencedLines(normalize(categoriesText));
   const errors = [];
   const keySet = new Set(typeKeys);
 
@@ -343,6 +368,10 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   // in the file cannot stand in for them.
   const sectionD = sectionText(categories, /^## D\./m);
   if (!sectionD) errors.push('CATEGORIES.md has no "## D." section');
+  for (const name of ['D1', 'D2', 'D3', 'D4']) {
+    const count = (sectionD.match(new RegExp(`^### ${name}\\.`, 'gm')) || []).length;
+    if (count > 1) errors.push(`CATEGORIES.md section D has ${count} "### ${name}." headings`);
+  }
   const load = (where, text, re, width) => {
     const table = tableAfter(text, re, width);
     if (!table) errors.push(`${where} is missing`);
@@ -476,7 +505,9 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
       errors.push(`card ${card.id} lists [${card.types.join(', ')}] but D3 lists [${cardRows.get(card.id).join(', ')}]`);
     }
     const row = mapped.get(card.heading);
-    if (!row || !row.ids.includes(card.id)) {
+    if (card.heading === null) {
+      errors.push(`card ${card.id} is not under a ### heading in its section`);
+    } else if (!row || !row.ids.includes(card.id)) {
       errors.push(`card ${card.id} sits under "${card.heading}", but that D1 row does not list it`);
     } else {
       for (const type of cardRows.get(card.id) || []) {
@@ -600,6 +631,19 @@ const COVERAGE_CONTROLS = [
     /CATEGORIES\.md section D1 is missing/],
   ['a removed D4 exclusion', 'categories', /^\| Profile definitions \|[^\n]*\n/, '', /"Profile definitions" is neither mapped/],
   ['an exclusion without a reason', 'categories', /^\| Profile definitions \|[^\n]*$/, '| Profile definitions | |', /D4 exclusion "Profile definitions" has no reason/],
+  ['a matrix row without a leading pipe', 'patterns', /^(\| Subjectless fragments and agentless passives \|[^\n]*)$/,
+    '$1\nBrand-new matrix rule | strict | strict | strict | strict | strict | strict |',
+    /tolerance matrix has a row without a leading pipe: "Brand-new matrix rule/],
+  ['the D1 table inside a code fence', 'categories',
+    [[/^(\| references\/patterns\.md heading \| Editorial IDs \| Detector types \| Status \|)$/, '```markdown\n$1'],
+      [/^(\| Vocabulary diversity \(stylometric\) \|[^\n]*)$/, '$1\n```']],
+    null, /CATEGORIES\.md section D1 is empty/],
+  ['a card detached from its heading by a new section', 'patterns',
+    /^\*\*Editorial decision card: `ec-copula-sense`\*\*$/, '## Aside\n\n**Editorial decision card: `ec-copula-sense`**',
+    /card ec-copula-sense is not under a ### heading in its section/],
+  ['a second D1 subsection', 'categories', /^### D2\. Tolerance-matrix rows$/,
+    '### D1. Detection headings, again\n\n| Heading | IDs | Types | Status |\n|---|---|---|---|\n\n### D2. Tolerance-matrix rows',
+    /section D has 2 "### D1\." headings/],
   ['an indented, unmapped tolerance-matrix row', 'patterns', /^(\| Subjectless fragments and agentless passives \|[^\n]*)$/,
     '$1\n  | Brand-new matrix rule | strict | strict | strict | strict | strict | strict |',
     /tolerance-matrix row "Brand-new matrix rule" has no D2 mapping/],
