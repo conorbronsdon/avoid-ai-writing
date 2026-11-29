@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 # Both jobs check-then-act against shared state: the release job reads
-# `gh release view` before `gh release create`, and publish-npm reads
+# the releases list before `gh release create`, and publish-npm reads
 # `npm view` before `npm publish`. Overlapping runs can both read "not there
 # yet" and then collide. Two runs carrying the same version turn one of them
 # red; two runs carrying different versions can otherwise race their shared
@@ -98,11 +98,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ needs.preflight.outputs.version }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Release $TAG already exists — nothing to do."
-          else
+          # List releases (drafts included for this token) instead of parsing
+          # `gh release view` error text: any API failure stops the job, and
+          # an empty result means no release has this tag.
+          if ! IS_DRAFT="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq ".[] | select(.tag_name == \"$TAG\") | .draft")"; then
+            echo "::error::Could not list releases to look up $TAG."
+            exit 1
+          fi
+          if [ -z "$IS_DRAFT" ]; then
             echo "exists=false" >> "$GITHUB_OUTPUT"
+          elif [ "$IS_DRAFT" = "false" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG already exists, nothing to do."
+          else
+            echo "::error::Release $TAG is still a draft, so a create probably failed while uploading its assets. Delete the draft and rerun; see docs/releasing.md."
+            exit 1
           fi
 
       - name: Extract this version's changelog section
@@ -122,6 +133,30 @@ jobs:
           echo "--- release notes ---"
           cat /tmp/release-notes.md
 
+      # The Vale style (#94) ships as a release asset, so `vale sync` can install
+      # it from a `Packages =` URL. Preflight's npm test already failed if the
+      # committed style was stale. Releases here are immutable once published,
+      # so the zip must go in with `gh release create`, which uploads assets to
+      # a draft and publishes only after they succeed. It cannot be added later.
+      # GitHub ignores --target when the tag already exists, so a stray tag on
+      # another commit would publish, and lock, a release and zip for it.
+      - name: Refuse a release tag that names another commit
+        if: steps.tagcheck.outputs.exists == 'false'
+        run: |
+          TAG="v${{ needs.preflight.outputs.version }}"
+          REFS="$(git ls-remote --tags origin)"
+          PEELED="$(awk -v ref="refs/tags/$TAG^{}" '$2 == ref { print $1 }' <<< "$REFS")"
+          DIRECT="$(awk -v ref="refs/tags/$TAG" '$2 == ref { print $1 }' <<< "$REFS")"
+          TAG_SHA="${PEELED:-$DIRECT}"
+          if [ -n "$TAG_SHA" ] && [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag $TAG already names $TAG_SHA, not $GITHUB_SHA. Bump to a new version instead of releasing this commit under that tag."
+            exit 1
+          fi
+
+      - name: Build the Vale style package
+        if: steps.tagcheck.outputs.exists == 'false'
+        run: python3 scripts/package-vale.py . "$RUNNER_TEMP/AvoidAIWriting.zip" --json
+
       - name: Create GitHub release
         if: steps.tagcheck.outputs.exists == 'false'
         env:
@@ -131,7 +166,8 @@ jobs:
           gh release create "v$VERSION" \
             --target "$GITHUB_SHA" \
             --title "v$VERSION" \
-            --notes-file /tmp/release-notes.md
+            --notes-file /tmp/release-notes.md \
+            "$RUNNER_TEMP/AvoidAIWriting.zip"
 
   # npm stayed frozen at 3.22.1 while the repo walked to 3.23.0 because this
   # workflow only ever created GitHub releases — there was no publish step at

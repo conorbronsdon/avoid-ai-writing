@@ -54,19 +54,25 @@ add it to the zip.
 
 **Where it lives.** Here, generated, not in a separate repository. A separate
 repository would have to copy the regexes, and the copy would drift. The release
-cost is one more asset on an existing GitHub release. Until that asset is published,
-copy `vale/AvoidAIWriting/` into your project's Vale styles directory. The proposed
-release commands are:
+cost is one more asset on an existing GitHub release. The release workflow
+(`.github/workflows/release.yml`) builds the zip from the release commit and attaches it
+as `AvoidAIWriting.zip` when it creates each new release:
 
 ```bash
 python3 scripts/package-vale.py . "$RUNNER_TEMP/AvoidAIWriting.zip"
-gh release upload "v$VERSION" "$RUNNER_TEMP/AvoidAIWriting.zip"
+gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
+  --notes-file /tmp/release-notes.md "$RUNNER_TEMP/AvoidAIWriting.zip"
 ```
 
+Releases are immutable once published, so a release cannot gain the asset later.
+v3.39.0 and v3.39.1 include the style but were published before this step, so they
+have no zip. For those, copy `vale/AvoidAIWriting/` from the tagged source into your
+project's Vale styles directory instead. Releases before v3.39.0 have no Vale style.
+
 The zip holds `AvoidAIWriting/` at its root, with fixed timestamps and sorted entries,
-so two builds of one commit are byte-identical. After a release asset is published,
-`vale sync` can install it from a `Packages =` line. The release step and the library
-entry at `vale-cli/packages` are not in this change.
+so two builds of one commit are byte-identical. Once a release carries the asset,
+`vale sync` can install it from a `Packages =` line. The style is not yet listed in
+the `vale-cli/packages` library.
 
 **False-positive measurement.** `npm run vale:measure` runs Vale over the same
 `corpus/cache` the JS detector is measured on and reports two things. Parity: for each
@@ -77,7 +83,13 @@ documents are false positives by construction; machine rows are true positives.
 
 ## Measurement
 
-Measured by the contributor, pending reproduction. Everything needed to re-run it:
+Measured by the contributor on 2026-11-02 and
+[reproduced in Devin's review of #431](https://github.com/conorbronsdon/avoid-ai-writing/pull/431#issuecomment-6637056837)
+at head `80b8666`, with the same corpus hash, pattern-data hash, document counts and
+level table. Both runs cover pattern data `f9a7a964…`, the style that shipped in
+v3.39.0. Later detector changes have moved the hash in `AvoidAIWriting/manifest.json`,
+and this README records no measurement for the current hash. Everything needed to
+re-run it:
 
 ```bash
 node scripts/corpus.js fetch     # downloads the public sources into corpus/cache

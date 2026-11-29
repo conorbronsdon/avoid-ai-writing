@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Each new GitHub release carries the Vale style as `AvoidAIWriting.zip`, so `vale sync` can install it from a `Packages =` URL. The release workflow builds the zip with `scripts/package-vale.py` and attaches it in the same `gh release create` call, since a published release here is immutable. A draft left by a failed upload, a failed release lookup, or an existing tag on another commit now stops the release job with an error. v3.39.0 and v3.39.1 have no zip and cannot gain one (#94).
+
 ### Fixed
 
 - The em dash rate no longer counts dashes inside inline code spans or fenced code blocks, in both source modes. A shell command such as `kubectl exec pod -- aws sts get-caller-identity` or `git checkout -- README.md` used its `--` argument separator as a prose em dash, so one quoted command was enough to raise the finding. Dashes in the surrounding prose still count, as does a spaced `--` between two code spans; a `--` joined to them, as in `8000`--`8080`, does not. An escaped backtick (`\``) does not open a code span, so prose between two of them still counts.

@@ -717,7 +717,9 @@ Vale-compatible implementations of those four, alongside ports of `proselint`,
 the guides they implement are not always (see the audit below); the linter ports
 vary, and proselint's is BSD-3-Clause. The two tools do different jobs and
 compose: Vale gates a document against a rule set, applying fixes one alert at a
-time, while this skill rewrites whole passages as you draft.
+time, while this skill rewrites whole passages as you draft. This repository also
+generates a Vale style from the detector's pattern tables;
+[`vale/README.md`](./vale/README.md) covers what it ports and how to install it.
 
 Paywalled guides (Chicago, APA, MLA, AP) have no machine-readable
 implementation here or in Vale, and won't get one here. Nothing in this repo
