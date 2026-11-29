@@ -28,8 +28,9 @@ const FORBIDDEN_NAMES = new Set([
 ]);
 // `claude plugin validate` accepts only a square PNG or JPEG icon ("SVG and
 // WebP are not accepted"), so an SVG icon fails here even though the file
-// rules exempt the icon from the SVG ban.
-const ICON_RE = /^icon\.(?:png|jpe?g)$/i;
+// rules exempt the icon from the SVG ban. Lower case only, matching the names
+// scripts/sync-plugin-skill.sh keeps.
+const ICON_RE = /^icon\.(?:png|jpe?g)$/;
 const MANIFEST_KEYS = new Set([
   'name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords',
 ]);
@@ -97,7 +98,7 @@ function directoryViolations(dir) {
 /** Returns differences between the folder at `dir` and the canonical sources. */
 function parityProblems(dir) {
   const problems = [];
-  const actual = walk(dir).filter((rel) => !/^\.claude-plugin\/icon\.(?:png|jpe?g)$/i.test(rel));
+  const actual = walk(dir).filter((rel) => !/^\.claude-plugin\/icon\.(?:png|jpe?g)$/.test(rel));
   const expected = Object.keys(EXPECTED).sort();
   for (const rel of expected) if (!actual.includes(rel)) problems.push(`${rel}: missing`);
   for (const rel of actual) if (!expected.includes(rel)) problems.push(`${rel}: unexpected file`);
@@ -154,6 +155,12 @@ const MUST_FAIL = [
   ['a .js file', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/detector/patterns.js'), 'module.exports = {};\n'), /extension "\.js"/],
   ['an SVG outside the icon slot', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/logo.svg'), '<svg/>'), /extension "\.svg"/],
   ['an SVG icon', (d) => fs.writeFileSync(path.join(d, '.claude-plugin/icon.svg'), '<svg/>'), /extension "\.svg"/],
+  ['an upper-case icon name', (d) => {
+    // Remove a real icon first: on a case-insensitive file system, writing
+    // icon.PNG would otherwise reuse the existing icon.png name.
+    fs.rmSync(path.join(d, '.claude-plugin/icon.png'), { force: true });
+    fs.writeFileSync(path.join(d, '.claude-plugin/icon.PNG'), 'x');
+  }, /only plugin\.json and the icon/],
   ['a WebP icon', (d) => fs.writeFileSync(path.join(d, '.claude-plugin/icon.webp'), 'RIFF'), /only plugin\.json and the icon/],
   ['a shebang Markdown file', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/run.md'), '#!/bin/sh\n'), /starts with #!/],
   ['a shebang after a byte-order mark', (d) => fs.writeFileSync(path.join(d, 'notes.txt'), `${String.fromCharCode(0xfeff)}#!/usr/bin/env node\n`), /starts with #!/],

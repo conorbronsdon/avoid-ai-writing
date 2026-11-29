@@ -70,6 +70,12 @@ python_bin="$(command -v python3 || command -v python)"
 # version moves with each release.
 directory_root="$repo_root/plugins/avoid-ai-writing-directory"
 directory_skill="$directory_root/skills/avoid-ai-writing"
+for path in "$directory_root" "$directory_root/.claude-plugin" "$directory_root/skills"; do
+  if [ -L "$path" ]; then
+    echo "refusing to sync through a symlink: $path" >&2
+    exit 1
+  fi
+done
 if [ -d "$directory_root" ]; then
   find "$directory_root" -mindepth 1 -maxdepth 1 ! -name .claude-plugin -exec rm -rf {} +
   if [ -d "$directory_root/.claude-plugin" ]; then
