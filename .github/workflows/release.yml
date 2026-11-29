@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 # Both jobs check-then-act against shared state: the release job reads
-# `gh release view` before `gh release create`, and publish-npm reads
+# the releases list before `gh release create`, and publish-npm reads
 # `npm view` before `npm publish`. Overlapping runs can both read "not there
 # yet" and then collide. Two runs carrying the same version turn one of them
 # red; two runs carrying different versions can otherwise race their shared
@@ -98,17 +98,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ needs.preflight.outputs.version }}"
-          if IS_DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>&1)"; then
-            if [ "$IS_DRAFT" != "false" ]; then
-              echo "::error::Release $TAG is still a draft, so a create probably failed while uploading its assets. Delete the draft and rerun; see docs/releasing.md."
-              exit 1
-            fi
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Release $TAG already exists — nothing to do."
-          elif [[ "$IS_DRAFT" == *"release not found"* ]]; then
+          # List releases (drafts included for this token) instead of parsing
+          # `gh release view` error text: any API failure stops the job, and
+          # an empty result means no release has this tag.
+          if ! IS_DRAFT="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq ".[] | select(.tag_name == \"$TAG\") | .draft")"; then
+            echo "::error::Could not list releases to look up $TAG."
+            exit 1
+          fi
+          if [ -z "$IS_DRAFT" ]; then
             echo "exists=false" >> "$GITHUB_OUTPUT"
+          elif [ "$IS_DRAFT" = "false" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG already exists, nothing to do."
           else
-            echo "::error::Could not look up release $TAG: $IS_DRAFT"
+            echo "::error::Release $TAG is still a draft, so a create probably failed while uploading its assets. Delete the draft and rerun; see docs/releasing.md."
             exit 1
           fi
 
