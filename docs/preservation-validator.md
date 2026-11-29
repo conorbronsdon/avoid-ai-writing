@@ -53,9 +53,11 @@ These stay silent:
 - a contrast frame's dismissed half ("It's not X, it's Y" → "It's Y", "isn't
   just X", "not X but Y"), since the negated words are gone with it;
 - bounds restated without a negation: "no more than $50" → "at most $50",
-  "may not carry more than 5 days" → "may carry up to 5 days" (dropping the
-  negation and keeping "more than" still warns), and idioms such as "if not"
-  and "no doubt";
+  "may not carry more than 5 days" → "may carry up to 5 days", "not less than
+  10" → "at least 10". The rewrite must bound the same figure in the same
+  direction: "does not process more than 10" → "processes at least 10" warns,
+  as does keeping "more than" without the negation. Idioms such as "if not"
+  and "no doubt" also stay silent;
 - contractions, curly apostrophes, merged or split sentences, and reordered
   sentences that kept their wording;
 - negative or hedged equivalents in the rewrite: "excludes", "failed to",

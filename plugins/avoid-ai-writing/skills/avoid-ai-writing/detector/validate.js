@@ -396,7 +396,7 @@ const AIDetectorValidate = (() => {
     'prevents', 'prevented', 'stop', 'stops', 'stopped', 'cease', 'ceased', 'refuse', 'refuses',
     'refused', 'deny', 'denies', 'denied', 'reject', 'rejects', 'rejected', 'decline', 'declines',
     'declined', 'exclude', 'excludes', 'excluded', 'except', 'omit', 'omits', 'omitted', 'instead',
-    'rather', 'few', 'fewer', 'less', 'least', 'only', 'anymore', 'false', 'wrong', 'broken',
+    'rather', 'few', 'fewer', 'less', 'only', 'anymore', 'false', 'wrong', 'broken',
     'unless', 'against', 'contrary', 'free', 'drop', 'drops', 'dropped', 'remove', 'removes', 'removed',
     'deprecated', 'discontinued', 'retired', 'former', 'formerly', 'ended', 'outside', 'earliest', 'latest', 'until',
     'lose', 'loses', 'losing', 'lost', 'closed', 'off', 'blocked', 'banned', 'forbidden', 'prohibited',
@@ -405,7 +405,7 @@ const AIDetectorValidate = (() => {
   // The negation is ignored when the next word is one.
   const NOT_MINIMIZERS = new Set(['just', 'only', 'merely', 'simply', 'solely', 'least']);
   // Idioms whose negation is not a claim's polarity. Bounds ("no more than
-  // $50") are handled by BOUND_TAIL below.
+  // $50") are handled by UPPER_TAIL and LOWER_TAIL below.
   const NEGATION_IDIOMS = [
     ['if', 'not'], ['or', 'not'], ['not', 'to', 'mention'], ['no', 'doubt'], ['no', 'question'],
     ['no', 'wonder'], ['no', 'matter'], ['nothing', 'but'], ['none', 'other'], ['not', 'until'],
@@ -462,9 +462,12 @@ const AIDetectorValidate = (() => {
   const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|etc|vs|cf|approx|est|no|nos|fig|dr|mr|mrs|ms|st|jr|sr|inc|ltd|co|corp|u\.s|a\.m|p\.m)\.$/i;
   // The corrective half of a contrast frame: "It's Y", "This is Y", "The real story is Y".
   // A comparison bound after a negation: "not more than 5" is "at most 5".
-  const BOUND_TAIL = /\b(?:more|less|fewer|later|earlier|longer|greater) than\b/;
-  // How a rewrite states that limit without a negation: "up to 5", "at most $50".
-  const BOUND_STATED = /\b(?:up to|at most|at the most|at least|maximum|max|minimum|within|limit|limited|capped|cap|or less|or fewer|or earlier|or later|by|before)\b/i;
+  // "not more than N" is an upper bound on N, "not less than N" a lower one.
+  const UPPER_TAIL = new Set(['more', 'greater', 'longer', 'later', 'higher', 'over']);
+  const LOWER_TAIL = new Set(['less', 'fewer', 'earlier', 'shorter', 'lower', 'under']);
+  // Rewritten-side words that state a bound on the figure after them.
+  const UPPER_LEAD = new Set(['maximum', 'max', 'within', 'under', 'below', 'by', 'before', 'capped']);
+  const LOWER_LEAD = new Set(['minimum', 'min']);
   const FRAME_OPENER = /^(?:it's|it is|it was|this is|that's|that is|they're|they are|the real|what matters)\b/i;
   const CLOSING_MARKS =/[*_)\]"'”’»]/;
   const POSTING_CAP = 64;
@@ -601,6 +604,35 @@ const AIDetectorValidate = (() => {
 
   const startsWith = (words, i, seq) => seq.every((w, k) => words[i + k] === w);
 
+  /** The figure a bound applies to: the first number or content word in the next three tokens. */
+  function boundFigure(words, from) {
+    for (let k = from; k < Math.min(words.length, from + 3); k += 1) {
+      if (isNumberToken(words[k]) || isContent(words[k])) return stem(words[k]);
+    }
+    return null;
+  }
+
+  /** Every "direction|figure" bound a sentence states, found in one pass. */
+  function statedBounds(words) {
+    const bounds = new Set();
+    const add = (dir, from) => {
+      const figure = boundFigure(words, from);
+      if (figure) bounds.add(`${dir}|${figure}`);
+    };
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      const next = words[i + 1];
+      if (w === 'up' && next === 'to') add('upper', i + 2);
+      else if (w === 'at' && next === 'most') add('upper', i + 2);
+      else if (w === 'at' && next === 'least') add('lower', i + 2);
+      else if (UPPER_LEAD.has(w)) add('upper', i + 1);
+      else if (LOWER_LEAD.has(w)) add('lower', i + 1);
+      else if (w === 'or' && i > 0 && ['fewer', 'less', 'earlier', 'sooner'].includes(next)) add('upper', i - 1);
+      else if (w === 'or' && i > 0 && ['more', 'greater', 'later', 'longer'].includes(next)) add('lower', i - 1);
+    }
+    return bounds;
+  }
+
   /**
    * Negations in an original sentence that state a claim: not minimizers
    * ("not just"), idioms or bounds ("if not", "no more than"), number
@@ -623,9 +655,17 @@ const AIDetectorValidate = (() => {
       // a run-on sentence of negations stays linear.
       const clauseEnd = Math.min(sentence.clauseEnd[i], i + 1 + SCOPE_WINDOW);
       // A bound later in the clause ("may not carry more than 5 days") is a
-      // limit, which "up to 5 days" states without a negation; such a
-      // negation counts as kept when the rewrite states a bound.
-      const bound = BOUND_TAIL.test(words.slice(i + 1, clauseEnd).join(' '));
+      // limit, which "up to 5 days" states without a negation. Such a
+      // negation counts as kept when the rewrite bounds the same figure in the
+      // same direction ("at most 5", "5 or fewer"), never the opposite one
+      // ("at least 5").
+      let bound = null;
+      for (let t = i + 1; t + 1 < clauseEnd; t += 1) {
+        if (words[t + 1] !== 'than' || !(UPPER_TAIL.has(words[t]) || LOWER_TAIL.has(words[t]))) continue;
+        const figure = boundFigure(words, t + 2);
+        if (figure) bound = `${UPPER_TAIL.has(words[t]) ? 'upper' : 'lower'}|${figure}`;
+        break;
+      }
       let scope = words.slice(i + 1, clauseEnd).filter(isContent).slice(0, 6).map(stem);
       if (scope.length === 0) {
         scope = words.slice(Math.max(sentence.clauseStart[i], i - SCOPE_WINDOW), i).filter(isContent).map(stem);
@@ -702,7 +742,7 @@ const AIDetectorValidate = (() => {
     };
     const p = {
       negations: clauseIndex(), equivalents: clauseIndex(), equivalentCount: 0, affixes: [],
-      hedge: false, hedgeLike: 0, qualified: new Set(),
+      hedge: false, hedgeLike: 0, qualified: new Set(), bounds: statedBounds(words),
     };
     for (let i = 0; i < words.length; i += 1) {
       const w = words[i];
@@ -810,8 +850,8 @@ const AIDetectorValidate = (() => {
     const used = new Set();
     for (const s of after) {
       const key = s.body.toLowerCase();
-      if (!verbatim.has(key)) verbatim.set(key, []);
-      verbatim.get(key).push(s.index);
+      if (!verbatim.has(key)) verbatim.set(key, { ids: [], next: 0 });
+      verbatim.get(key).ids.push(s.index);
       for (const st of s.stems) {
         const list = postings.get(st);
         if (!list) postings.set(st, [s.index]);
@@ -823,9 +863,11 @@ const AIDetectorValidate = (() => {
     // any alignment so a reworded copy can't borrow it.
     const kept = new Set();
     for (const sentence of before) {
+      // A cursor, not shift(): thousands of identical copies stay linear.
       const copies = verbatim.get(sentence.body.toLowerCase());
-      if (copies && copies.length) {
-        used.add(copies.shift());
+      if (copies && copies.next < copies.ids.length) {
+        used.add(copies.ids[copies.next]);
+        copies.next += 1;
         kept.add(sentence.index);
       }
     }
@@ -857,7 +899,7 @@ const AIDetectorValidate = (() => {
         const { scope } = n;
         const kept = scope.filter(has).length * 2;
         if (framed(n) ? kept <= scope.length : kept < scope.length) return false;
-        if (n.bound && match.close.some((s) => BOUND_STATED.test(s.body))) return false;
+        if (n.bound && match.close.some((s) => claimProfile(s).bounds.has(n.bound))) return false;
         // profiles[0] is the best match; a neighbour's equivalent must cover
         // more than half the scope ("Staff can remove records" is not "does
         // not retain records").

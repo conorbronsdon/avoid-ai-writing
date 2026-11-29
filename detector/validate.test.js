@@ -869,6 +869,65 @@ test('negations and hedges inside protected regions are left to the exact checks
   assert.deepEqual(claimCodes(claim('Run the job. It may not finish.', 'Run the job. It does not finish.')), ['hedge-dropped']);
 });
 
+// Same bound style as patterns.test.js timeScaling(): best of three runs,
+// and 4x the input may take at most 8x the time. Quadratic work takes ~16x.
+function claimScaling(build, base) {
+  const measure = (n) => {
+    const [before, after] = build(n);
+    let best = Infinity;
+    for (let run = 0; run < 3; run += 1) {
+      const started = performance.now();
+      claim(before, after);
+      best = Math.min(best, performance.now() - started);
+    }
+    return best;
+  };
+  const small = Math.max(measure(base), 0.05);
+  return { small, large: measure(base * 4) };
+}
+
+test('bounds count only in the same direction on the same figure', () => {
+  for (const [before, after] of [
+    ['The job costs no more than $50.', 'The job costs at most $50.'],
+    ['The job costs no more than $50.', 'The job costs up to $50.'],
+    ['The job costs no more than $50.', 'The job costs $50 or less.'],
+    ['Run no more than 10 jobs.', 'Run 10 or fewer jobs.'],
+    ['The pump runs not less than 10 minutes.', 'The pump runs at least 10 minutes.'],
+    ['Returns are permitted no later than June 1.', 'Returns are permitted by June 1.'],
+  ]) assert.deepEqual(claimCodes(claim(before, after)), [], after);
+  // The opposite direction reverses the limit (codex confirm on 0441c54).
+  assert.deepEqual(claimCodes(claim('The worker does not process more than 10 jobs.', 'The worker processes at least 10 jobs.')), ['negation-dropped']);
+  assert.deepEqual(claimCodes(claim('The pump runs not less than 10 minutes.', 'The pump runs at most 10 minutes.')), ['negation-dropped']);
+  // A bound on another figure doesn't stand in for this one.
+  assert.ok(claimCodes(claim('The job costs no more than $50 and ships in 5 days.', 'The job costs more than $50 and ships within 5 days.')).length > 0);
+});
+
+test('duplicate matching and bound checks stay linear as inputs grow', () => {
+  // Many identical copies: each verbatim copy is claimed with a cursor.
+  // V8 often trims arrays in place on shift(), so timing alone can't reliably
+  // catch a shift() per copy; count the calls directly as well.
+  const originalShift = Array.prototype.shift;
+  let shifts = 0;
+  Array.prototype.shift = function countedShift(...args) {
+    shifts += 1;
+    return originalShift.apply(this, args);
+  };
+  try {
+    claim('No! '.repeat(2000), 'No! '.repeat(2000));
+  } finally {
+    Array.prototype.shift = originalShift;
+  }
+  assert.ok(shifts < 100, `${shifts} Array.prototype.shift calls for 2000 identical copies`);
+  const copies = claimScaling((n) => ['No! '.repeat(n), 'No! '.repeat(n)], 16000);
+  assert.ok(copies.large < copies.small * 8, `identical copies: 4x input took ${(copies.large / copies.small).toFixed(1)}x time (${copies.small.toFixed(1)}ms vs ${copies.large.toFixed(1)}ms)`);
+  // One sentence of many bounded clauses: bounds are indexed once per sentence.
+  const bounded = claimScaling((n) => [
+    'The job does not cost more than 50 dollars, '.repeat(n) + '.',
+    'The job costs 50 dollars, '.repeat(n) + '.',
+  ], 1000);
+  assert.ok(bounded.large < bounded.small * 8, `bounded clauses: 4x input took ${(bounded.large / bounded.small).toFixed(1)}x time (${bounded.small.toFixed(1)}ms vs ${bounded.large.toFixed(1)}ms)`);
+});
+
 test('claim alignment stays linear on a document of repeated sentences', () => {
   const unit = 'The worker does not retry failed jobs and may drop about 40 events. ';
   const big = unit.repeat(4000);
