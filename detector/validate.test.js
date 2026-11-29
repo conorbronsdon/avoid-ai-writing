@@ -657,6 +657,164 @@ test('invalid residual policies cannot silently disable the legacy gate', () => 
   }
 });
 
+// ── Claim polarity and certainty ───────────────────────────────────────
+// Every must-not-fire below is paired with a one-edit mutation that fires, so
+// a check that went silent everywhere would fail here.
+
+const claim = (before, after) => validate(before, after, { skipResidual: true });
+const claimCodes = (r) => [...codes(r), ...warnCodes(r)].filter((c) => /^(?:negation|hedge|approximation)-/.test(c));
+const finding = (r, code) => [...r.errors, ...r.warnings].find((x) => x.code === code);
+
+test('a dropped "not" that keeps every content word → negation-flipped error naming the sentence', () => {
+  const r = claim('The patch does not fix the leak.', 'The patch fixes the leak.');
+  assert.equal(r.ok, false);
+  assert.equal(r.preservation.ok, false);
+  assert.deepEqual(claimCodes(r), ['negation-flipped']);
+  assert.match(finding(r, 'negation-flipped').message, /"The patch does not fix the leak\."/);
+});
+
+test('negation-flipped blocks under the advisory residual policy too', () => {
+  const r = validate('The worker never retries failed jobs.', 'The worker retries failed jobs.', { residualPolicy: 'warn' });
+  assert.equal(r.ok, false);
+  assert.ok(codes(r).includes('negation-flipped'));
+});
+
+test('a dropped negation in a reworded sentence → negation-dropped warning only', () => {
+  const r = claim('The team shipped the parser, which does not handle UTF-16 yet.', 'The team shipped the parser. It handles UTF-16.');
+  assert.equal(r.ok, true);
+  assert.deepEqual(claimCodes(r), ['negation-dropped']);
+  assert.match(finding(r, 'negation-dropped').message, /does not handle UTF-16/);
+});
+
+test('"may reduce latency" → "reduces latency" → hedge-dropped warning naming the sentence', () => {
+  const r = claim('The cache may reduce latency.', 'The cache reduces latency.');
+  assert.equal(r.ok, true);
+  assert.deepEqual(claimCodes(r), ['hedge-dropped']);
+  assert.match(finding(r, 'hedge-dropped').message, /"The cache may reduce latency\."/);
+});
+
+test('a condition the source already had does not stand in for a dropped hedge', () => {
+  assert.deepEqual(claimCodes(claim('The cache may fail if the set grows.', 'The cache fails if the set grows.')), ['hedge-dropped']);
+  // A condition the rewrite adds does carry the uncertainty.
+  assert.deepEqual(claimCodes(claim('The cache may help.', 'The cache helps if the working set fits.')), []);
+});
+
+test('an approximate figure stated as exact → approximation-dropped warning', () => {
+  assert.deepEqual(claimCodes(claim('About 40 users signed up.', '40 users signed up.')), ['approximation-dropped']);
+  assert.deepEqual(claimCodes(claim('About 40 users signed up.', 'Roughly 40 users signed up.')), []);
+  assert.deepEqual(claimCodes(claim('About 40 users signed up.', 'Under 40 users signed up.')), []);
+  // A changed figure is number-missing's to report, not a second finding.
+  assert.deepEqual(claimCodes(claim('About 40 users signed up.', 'Fifty users signed up.')), []);
+  // "About" as a preposition is not an approximation.
+  assert.deepEqual(claimCodes(claim('The post is about caching.', 'The post covers caching.')), []);
+});
+
+test('a meaning-preserving rewrite stays clean; flipping its negation fires', () => {
+  const before = 'The export does not include archived records, so the audit team runs a second query.';
+  assert.deepEqual(claimCodes(claim(before, 'The audit team runs a second query because the export excludes archived records.')), []);
+  assert.deepEqual(claimCodes(claim('The service is not available on weekends.', 'The service is unavailable on weekends.')), []);
+  assert.deepEqual(claimCodes(claim(before, 'The audit team runs a second query because the export includes archived records.')), ['negation-dropped']);
+  assert.deepEqual(claimCodes(claim('The service is not available on weekends.', 'The service is available on weekends.')), ['negation-flipped']);
+});
+
+test('removing a redundant stacked hedge stays clean; removing the last one fires', () => {
+  assert.deepEqual(claimCodes(claim('The cache might possibly perhaps reduce latency.', 'The cache might reduce latency.')), []);
+  assert.deepEqual(claimCodes(claim('The cache could potentially reduce latency.', 'The cache could reduce latency.')), []);
+  assert.deepEqual(claimCodes(claim('The cache might possibly perhaps reduce latency.', 'The cache reduces latency.')), ['hedge-dropped']);
+});
+
+test('reordering sentences and clauses stays clean; dropping the reordered negation fires', () => {
+  const before = 'The patch does not fix the leak. It adds a regression test for the parser.';
+  assert.deepEqual(claimCodes(claim(before, 'It adds a regression test for the parser. The patch does not fix the leak.')), []);
+  assert.deepEqual(claimCodes(claim(before, 'The patch adds a parser regression test, though it does not fix the leak.')), []);
+  assert.deepEqual(claimCodes(claim(
+    'The patch does not fix the leak, and it adds a regression test for the parser.',
+    'The patch does not fix the leak. It adds a regression test for the parser.',
+  )), []);
+  assert.deepEqual(claimCodes(claim(before, 'It adds a regression test for the parser. The patch fixes the leak.')), ['negation-flipped']);
+});
+
+test('contractions and their expansions compare equal in both directions', () => {
+  for (const [a, b] of [
+    ['The patch does not fix the leak.', "The patch doesn't fix the leak."],
+    ["The patch doesn't fix the leak.", 'The patch does not fix the leak.'],
+    ['The patch cannot fix the leak.', 'The patch can’t fix the leak.'],
+    ["The patch won't fix the leak.", 'The patch will not fix the leak.'],
+  ]) assert.deepEqual(claimCodes(claim(a, b)), [], `${a} → ${b}`);
+  assert.deepEqual(claimCodes(claim("The patch doesn't fix the leak.", 'The patch fixes the leak.')), ['negation-flipped']);
+  assert.deepEqual(claimCodes(claim('The patch cannot fix the leak.', 'The patch can fix the leak.')), ['negation-flipped']);
+});
+
+test('contrast frames the skill rewrites on purpose stay clean', () => {
+  // The edit card's own example (references/patterns.md, ec-supported-contrast).
+  assert.deepEqual(claimCodes(claim(
+    'It is not just a dashboard, it is a foundation for trust. It shows queue depth.',
+    'The dashboard is a foundation for trust. It shows queue depth.',
+  )), []);
+  assert.deepEqual(claimCodes(claim(
+    'It is not a timeout, it is a refused connection. The server sent a reset.',
+    'It is a refused connection. The server sent a reset.',
+  )), []);
+  assert.deepEqual(claimCodes(claim('The parser is not slow; it is fast enough for our logs.', 'The parser is fast enough for our logs.')), []);
+  // Keeping the dismissed half as the claim while dropping its negation is a flip.
+  assert.deepEqual(claimCodes(claim(
+    'The error is not a timeout, it is a refused connection.',
+    'The error is a timeout caused by a refused connection.',
+  )), ['negation-dropped']);
+  assert.deepEqual(claimCodes(claim('The fix is not a rewrite but a patch.', 'The fix is a rewrite.')), ['negation-dropped']);
+  assert.deepEqual(claimCodes(claim('The fix is not a rewrite but a patch.', 'The fix is a patch.')), []);
+});
+
+test('a deleted sentence is not a flip, and negative equivalents keep polarity', () => {
+  assert.deepEqual(claimCodes(claim('The parser ships Friday. It does not support UTF-16.', 'The parser ships Friday.')), []);
+  assert.deepEqual(claimCodes(claim('The parser ships Friday. The parser does not support UTF-16 or UTF-32 streams.', 'The parser ships Friday.')), []);
+  // A sentence that shares a few words with the deleted one is not its match.
+  assert.deepEqual(claimCodes(claim('Nobody tests the parser on Windows, macOS, FreeBSD, Solaris or AIX builds.', 'The parser tests pass.')), []);
+  for (const [before, after] of [
+    ['We could not reproduce the crash on Linux.', 'We failed to reproduce the crash on Linux.'],
+    ['Nobody reviewed the change before it merged.', 'The change merged without review.'],
+    ['The build no longer supports Node 16.', 'The build dropped support for Node 16.'],
+  ]) assert.deepEqual(claimCodes(claim(before, after)), [], after);
+  assert.deepEqual(claimCodes(claim('We could not reproduce the crash on Linux.', 'We reproduced the crash on Linux.')), ['negation-flipped']);
+});
+
+test('weak modals count only with a number or named entity; "May" the month is not a hedge', () => {
+  assert.deepEqual(claimCodes(claim('You can run the tests with npm.', 'Run the tests with npm.')), []);
+  assert.deepEqual(claimCodes(claim('You should back up the database first.', 'Back up the database first.')), []);
+  assert.deepEqual(claimCodes(claim('The fix should reduce errors by 20%.', 'The fix reduces errors by 20%.')), ['hedge-dropped']);
+  assert.deepEqual(claimCodes(claim('The release ships in May.', 'The release ships in late spring.')), []);
+  assert.deepEqual(claimCodes(claim('May 5 is the release date.', 'The release date is the fifth.')), []);
+  assert.deepEqual(claimCodes(claim('The release may ship in June.', 'The release ships in June.')), ['hedge-dropped']);
+});
+
+test('negations and hedges inside protected regions are left to the exact checks', () => {
+  const quote = 'Run the job.\n\n> It may not finish.\n\nThe flag is `--no-cache` here.';
+  assert.deepEqual(claimCodes(claim(quote, quote.replace('here', 'now'))), []);
+  const code = 'Intro text here.\n\n```\nif (!ok) return; // may not run\n```\n';
+  assert.deepEqual(claimCodes(claim(code, code.replace('Intro', 'Opening'))), []);
+  // The same words in prose are checked.
+  assert.deepEqual(claimCodes(claim('Run the job. It may not finish.', 'Run the job. It does not finish.')), ['hedge-dropped']);
+});
+
+test('claim alignment stays linear on a document of repeated sentences', () => {
+  const unit = 'The worker does not retry failed jobs and may drop about 40 events. ';
+  const big = unit.repeat(4000);
+  const started = Date.now();
+  const r = claim(big, big.replace(/does not retry/g, 'retries'));
+  assert.ok(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
+  assert.equal(r.preservation.errors.length, 0, 'capped postings stay silent rather than guess');
+  // Every sentence merged into one, and one run-on sentence of negations.
+  let distinct = '';
+  for (let i = 0; i < 3000; i += 1) distinct += `Worker ${i} does not retry job ${i} and may drop about ${i} events. `;
+  for (const [a, b] of [[distinct, distinct.replace(/\. /g, ', ')], ['x not '.repeat(40000), 'x '.repeat(40000)]]) {
+    const t0 = Date.now();
+    claim(a, b);
+    assert.ok(Date.now() - t0 < 5000, `took ${Date.now() - t0} ms`);
+  }
+  const small = unit.repeat(20);
+  assert.ok(claimCodes(claim(small, small.replace(/does not retry/g, 'retries'))).includes('negation-flipped'));
+});
+
 test('quantity and claim evaluation cases remain diagnostics, not semantic proof', () => {
   const cases = require('../evals/rewrite/preservation-policy-cases.json');
   for (const c of cases) {

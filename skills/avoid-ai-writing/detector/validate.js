@@ -340,9 +340,390 @@ const AIDetectorValidate = (() => {
     return shown.join(', ') + (list.length > n ? ` (+${list.length - n} more)` : '');
   }
 
+  function quoteSample(list, n = 3) {
+    return sample(list.map((s) => `"${s}"`), n);
+  }
+
   function wordCount(text) {
     const words = maskCode(text).trim().match(/\S+/g);
     return words ? words.length : 0;
+  }
+
+  // ═══ Claim polarity and certainty ═════════════════════════════════
+  /**
+   * A rewrite may reword a sentence freely, but dropping its "not" flips the
+   * claim, and dropping its only "may" turns a guess into a fact. Both checks
+   * work per claim: each original sentence that carries a negation or hedge is
+   * aligned to the rewritten sentence that shares most of its content words
+   * (plus that sentence's neighbours, since rewrites merge and split
+   * sentences). They fire only when the claim survived and every trace of its
+   * polarity or uncertainty did not. A sentence with no match was deleted,
+   * which is not a flip, so it stays silent.
+   *
+   * The lexicons are asymmetric on purpose. The original side triggers on a
+   * narrow list; the rewritten side accepts a broad one ("fails", "lacks",
+   * "unavailable", "seems", "typically", "if"), because "does not work" →
+   * "fails" and "may help" → "helps when the set fits" are correct edits. A
+   * broad accept list costs recall only, matching the detector's FN bias.
+   *
+   * Edits this skill documents as correct stay silent:
+   *   - Contrast frames ("It's not X, it's Y", "isn't just X", "not only X
+   *     but also Y"): the rewrite drops the dismissed half. A negation whose
+   *     own clause (its scope) is gone from the matched text is treated as a
+   *     dropped claim, not a flip.
+   *   - Hedge stacks ("might possibly perhaps" → "might"): a sentence fires
+   *     only when it loses every hedge, never for a reduced count.
+   *   - "You can run X" → "Run X": weak modals (can, would, should) count only
+   *     in a sentence that carries a number or a named entity.
+   *
+   * Linear time: one pass to split and tokenize each side, an inverted index
+   * from content stems to rewritten sentences, and capped posting lists so a
+   * document of repeated sentences can't go quadratic.
+   */
+  const NEGATIONS = new Set(['not', 'no', 'never', 'none', 'nor', 'nobody', 'nothing', 'nowhere', 'neither', 'without']);
+  // Rewritten-side words that keep a claim's negative polarity in other words.
+  const NEGATIVE_EQUIVALENTS = new Set([
+    'fail', 'fails', 'failed', 'failing', 'failure', 'failures', 'lack', 'lacks', 'lacked', 'lacking',
+    'miss', 'misses', 'missed', 'missing', 'absent', 'absence', 'unable', 'impossible', 'zero',
+    'rarely', 'seldom', 'hardly', 'barely', 'scarcely', 'avoid', 'avoids', 'avoided', 'prevent',
+    'prevents', 'prevented', 'stop', 'stops', 'stopped', 'cease', 'ceased', 'refuse', 'refuses',
+    'refused', 'deny', 'denies', 'denied', 'reject', 'rejects', 'rejected', 'decline', 'declines',
+    'declined', 'exclude', 'excludes', 'excluded', 'except', 'omit', 'omits', 'omitted', 'instead',
+    'rather', 'few', 'fewer', 'less', 'least', 'only', 'anymore', 'false', 'wrong', 'broken',
+    'unless', 'against', 'contrary', 'free', 'drop', 'drops', 'dropped', 'remove', 'removes', 'removed',
+    'deprecated', 'discontinued', 'retired', 'former', 'formerly', 'ended', 'outside',
+  ]);
+  // Original-side "not" uses that are minimizers, idioms or correlatives the
+  // skill rewrites on purpose. The negation is ignored when the next word is one.
+  const NOT_MINIMIZERS = new Set(['just', 'only', 'merely', 'simply', 'solely', 'least']);
+  const NEGATION_IDIOMS = [
+    ['if', 'not'], ['or', 'not'], ['not', 'to', 'mention'], ['no', 'doubt'], ['no', 'question'],
+    ['no', 'wonder'], ['no', 'matter'], ['nothing', 'but'], ['none', 'other'], ['not', 'until'],
+  ];
+  const STRONG_HEDGES = new Set(['may', 'might', 'could', 'likely', 'unlikely', 'possibly', 'perhaps', 'probably', 'maybe']);
+  const WEAK_MODALS = new Set(['can', 'would', 'should']);
+  const APPROXIMATORS = new Set(['approximately', 'about', 'around', 'roughly', 'estimated']);
+  // Rewritten-side words that keep a claim uncertain, conditional or approximate.
+  const HEDGE_EQUIVALENTS = new Set([
+    ...STRONG_HEDGES, ...WEAK_MODALS, ...APPROXIMATORS, 'potentially', 'presumably', 'apparently',
+    'seem', 'seems', 'seemed', 'appear', 'appears', 'appeared', 'suggest', 'suggests', 'suggested',
+    'tend', 'tends', 'tended', 'typically', 'usually', 'often', 'sometimes', 'generally', 'mostly',
+    'expected', 'expect', 'expects', 'estimate', 'estimates', 'est', 'nearly', 'almost', 'some',
+    'if', 'unless', 'whether', 'possible', 'possibility', 'probable', 'chance',
+    'risk', 'risks', 'uncertain', 'unclear', 'unknown', 'believed', 'thought', 'reportedly',
+    'approx', 'circa',
+  ]);
+  // An approximate figure can also be restated as a bound ("under 40 ms", "40 or more").
+  const BOUND_EQUIVALENTS = new Set(['up', 'under', 'over', 'below', 'above', 'within', 'or', 'least', 'most', 'less', 'more']);
+  const NUMBER_WORDS = new Set([
+    'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+    'fifteen', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety',
+    'hundred', 'hundreds', 'thousand', 'thousands', 'million', 'millions', 'billion', 'billions',
+    'dozen', 'dozens', 'half', 'third', 'quarter', 'twice', 'double', 'triple',
+  ]);
+  const STOPWORDS = new Set((
+    'a an the and or but if then than so as at by for from in into of on onto to with within over under '
+    + 'up down out off about around through across after before during between among per via '
+    + 'is are was were be been being am do does did done has have had having will shall would should can could '
+    + 'may might must it its this that these those there here they them their theirs he him his she her hers '
+    + 'we us our ours you your yours i me my mine who whom whose which what when where why how '
+    + "it's that's there's they're we're you're i'm he's she's let's what's "
+    + 'also just very really too more most much many such some any each every all both either other '
+    + 'own same only even still yet again further once now'
+  ).split(' '));
+  const APOSTROPHE = /[’ʼ]/g;
+  const WORD = /[\p{L}\p{N}]+(?:['\-.][\p{L}\p{N}]+)*/gu;
+  const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|etc|vs|cf|approx|est|no|nos|fig|dr|mr|mrs|ms|st|jr|sr|inc|ltd|co|corp|u\.s)\.$/i;
+  const POSTING_CAP = 64;
+  const MIN_OVERLAP = 0.5;
+
+  /** Crude suffix stripping so "fix"/"fixes"/"fixed" and "reduce"/"reduces" compare equal. */
+  function stem(word) {
+    let w = word.replace(/'s$/, '');
+    for (const suffix of ['ies', 'ing', 'ed', 'es', 's', 'e']) {
+      if (w.endsWith(suffix) && !(suffix === 's' && w.endsWith('ss')) && w.length - suffix.length >= 3) {
+        return suffix === 'ies' ? w.slice(0, -3) + 'y' : w.slice(0, -suffix.length);
+      }
+    }
+    return w;
+  }
+
+  /** Lowercase tokens with "n't" and "cannot" split into a base word and "not". */
+  function claimTokens(sentence) {
+    const out = [];
+    for (const [raw] of sentence.replace(APOSTROPHE, "'").matchAll(WORD)) {
+      const lower = raw.toLowerCase();
+      if (lower === 'cannot') {
+        out.push({ word: 'can', raw }, { word: 'not', raw });
+      } else if (/n't$/.test(lower) && lower.length > 3) {
+        const base = lower.slice(0, -3);
+        out.push({ word: { wo: 'will', ca: 'can', sha: 'shall', ai: 'is' }[base] || base, raw }, { word: 'not', raw });
+      } else {
+        out.push({ word: lower, raw });
+      }
+    }
+    return out;
+  }
+
+  const isNumberToken = (word) => /\d/.test(word) || NUMBER_WORDS.has(word);
+  const isContent = (word) => !STOPWORDS.has(word) && !NEGATIONS.has(word)
+    && !STRONG_HEDGES.has(word) && !APPROXIMATORS.has(word) && word.length > 1;
+
+  /**
+   * Prose sentences with protected regions and headings blanked out.
+   * Boundaries: . ! ? before whitespace (not after a known abbreviation), a
+   * blank line, or a line that opens a list item, heading or table row. A soft
+   * line break inside a paragraph is a space.
+   */
+  function claimSentences(text) {
+    const chars = text.split('');
+    for (const { start, end } of protectedRegions(text)) {
+      for (let i = start; i < end; i += 1) if (chars[i] !== '\n') chars[i] = ' ';
+    }
+    const masked = chars.join('').replace(/^#{1,6}[ \t].*$/gm, (line) => ' '.repeat(line.length));
+    const sentences = [];
+    let start = 0;
+    const push = (end) => {
+      const body = masked.slice(start, end).replace(/\s+/g, ' ').trim();
+      if (body) sentences.push(body);
+      start = end;
+    };
+    for (let i = 0; i < masked.length; i += 1) {
+      const c = masked[i];
+      if (c === '\n') {
+        const rest = masked.slice(i + 1, i + 12);
+        if (/^[ \t]*(?:\n|[-*+][ \t]|\d+[.)][ \t]|\|)/.test(rest)) push(i + 1);
+      } else if ((c === '.' || c === '!' || c === '?') && /\s/.test(masked[i + 1] || ' ')) {
+        let end = i + 1;
+        if (c === '.' && ABBREVIATION.test(masked.slice(Math.max(0, i - 6), i + 1))) continue;
+        push(end);
+      }
+    }
+    push(masked.length);
+    return sentences.map((body, index) => {
+      const tokens = claimTokens(body);
+      const words = tokens.map((t) => t.word);
+      const stems = new Set(words.filter(isContent).map(stem));
+      return { index, body, tokens, words, stems };
+    });
+  }
+
+  /**
+   * For each token, the index where its clause starts and ends. A clause
+   * breaks before a token that follows , ; : a dash or a parenthesis, and
+   * "but" ends a clause too, so "not X but Y" scopes the negation to X. Two
+   * linear passes, so a long run-on sentence stays linear.
+   */
+  function addClauses(sentence) {
+    const { words } = sentence;
+    const breakBefore = new Array(words.length).fill(false);
+    let pos = 0;
+    let n = 0;
+    const body = sentence.body.replace(APOSTROPHE, "'");
+    for (const m of body.matchAll(WORD)) {
+      if (n > 0 && n < words.length && /[,;:–—]|\s-\s|\(|\)/.test(body.slice(pos, m.index))) breakBefore[n] = true;
+      pos = m.index + m[0].length;
+      // "n't" and "cannot" each became two tokens.
+      n += /n't$/i.test(m[0]) && m[0].length > 3 || /^cannot$/i.test(m[0]) ? 2 : 1;
+    }
+    sentence.clauseStart = new Array(words.length);
+    sentence.clauseEnd = new Array(words.length);
+    let begin = 0;
+    for (let i = 0; i < words.length; i += 1) {
+      if (breakBefore[i]) begin = i;
+      sentence.clauseStart[i] = begin;
+    }
+    let end = words.length;
+    for (let i = words.length - 1; i >= 0; i -= 1) {
+      sentence.clauseEnd[i] = end;
+      if (breakBefore[i] || words[i] === 'but') end = i;
+    }
+  }
+
+  const startsWith = (words, i, seq) => seq.every((w, k) => words[i + k] === w);
+
+  /**
+   * Negations in an original sentence that state a claim: not minimizers
+   * ("not just"), idioms ("if not", "no doubt"), number abbreviations
+   * ("No. 5"), or a leading contraction in a rhetorical question ("Isn't it
+   * fast?").
+   */
+  function claimNegations(sentence) {
+    const { words, tokens } = sentence;
+    const found = [];
+    const question = /\?\s*$/.test(sentence.body);
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      if (!NEGATIONS.has(w)) continue;
+      if (w === 'not' && NOT_MINIMIZERS.has(words[i + 1])) continue;
+      if (NEGATION_IDIOMS.some((seq) => seq.some((s, k) => s === w && startsWith(words, i - k, seq)))) continue;
+      if (w === 'no' && tokens[i].raw === 'No' && /^\d/.test(words[i + 1] || '')) continue;
+      if (question && i === 1 && /n't$/i.test(tokens[0].raw)) continue;
+      // The negated claim: content words after the negation in its clause,
+      // or before it when nothing follows ("Nobody does."). A clause ends at
+      // , ; : or a dash, and "not X but Y" ends at "but", so a contrast
+      // frame's scope is only the dismissed X: a rewrite that drops X with
+      // the frame stays silent, one that keeps X as the claim does not.
+      // Windows are capped so a run-on sentence of negations stays linear.
+      let scope = words.slice(i + 1, Math.min(sentence.clauseEnd[i], i + 13)).filter(isContent).slice(0, 6).map(stem);
+      if (scope.length === 0) {
+        scope = words.slice(Math.max(sentence.clauseStart[i], i - 12), i).filter(isContent).map(stem);
+      }
+      found.push({ index: i, word: w, scope });
+    }
+    return found;
+  }
+
+  /** Hedges an original sentence uses to qualify a claim. */
+  function claimHedges(sentence) {
+    const { words, tokens } = sentence;
+    const found = [];
+    const anchored = words.some(isNumberToken)
+      || tokens.some((t, i) => i > 0 && /^\p{Lu}/u.test(t.raw) && t.raw !== 'I');
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      if (w === 'may' && (/^May$/.test(tokens[i].raw) && i > 0 || /^\d/.test(words[i + 1] || ''))) continue; // the month
+      if (STRONG_HEDGES.has(w) && !(w === 'could' && words[i + 1] === 'not')) {
+        found.push({ kind: 'hedge', word: tokens[i].raw.toLowerCase() });
+      } else if (WEAK_MODALS.has(w) && anchored && words[i + 1] !== 'not') {
+        found.push({ kind: 'hedge', word: w });
+      } else if (APPROXIMATORS.has(w)) {
+        const ahead = words.slice(i + 1, i + 4);
+        const n = ahead.findIndex((x, k) => isNumberToken(x) || (x === 'a' && NUMBER_WORDS.has(ahead[k + 1])));
+        if (n !== -1) found.push({ kind: 'approximation', word: w, number: stem(ahead[n] === 'a' ? ahead[n + 1] : ahead[n]) });
+      }
+    }
+    return found;
+  }
+
+  /** The rewritten sentences that carry an original sentence's claim, or null if it was deleted. */
+  function alignedSentences(sentence, rewritten, postings) {
+    const scores = new Map();
+    for (const s of sentence.stems) {
+      const list = postings.get(s);
+      if (!list || list.length > POSTING_CAP) continue;
+      for (const id of list) scores.set(id, (scores.get(id) || 0) + 1);
+    }
+    let best = -1;
+    let bestScore = 0;
+    const expected = rewritten.length * (sentence.index / Math.max(1, sentence.total));
+    for (const [id, shared] of scores) {
+      const score = shared / sentence.stems.size;
+      if (score > bestScore || (score === bestScore && Math.abs(id - expected) < Math.abs(best - expected))) {
+        best = id;
+        bestScore = score;
+      }
+    }
+    if (best === -1 || bestScore < MIN_OVERLAP) return null;
+    const aligned = [rewritten[best]];
+    for (const id of [best - 1, best + 1]) if (scores.has(id)) aligned.push(rewritten[id]);
+    return { best: rewritten[best], aligned };
+  }
+
+  const NEGATIVE_AFFIX = /^(?:un|in|im|ir|il|dis|non)(.{3,})$/;
+  // "non-", "-free", "-less", and un-/non- words are negative on their own.
+  const negativeWord = (w) => NEGATIVE_EQUIVALENTS.has(w) || /^non-|-(?:free|less)$/.test(w) || (/^(?:un|non)/.test(w) && w.length > 5);
+  const hedgeTrigger = (w) => STRONG_HEDGES.has(w) || WEAK_MODALS.has(w) || APPROXIMATORS.has(w);
+  const hedgeWord = (w) => HEDGE_EQUIVALENTS.has(w) && !hedgeTrigger(w);
+
+  /**
+   * Counts that decide whether a sentence carries polarity or uncertainty,
+   * computed once per sentence. `affixes` counts the stems a negative prefix
+   * was put on ("incomplete" → complete), which keep a claim negative only
+   * when the original sentence used that stem.
+   */
+  function claimProfile(sentence) {
+    if (sentence.profile) return sentence.profile;
+    const affixes = new Map();
+    const p = { negation: false, trigger: false, negative: 0, hedge: 0, bound: 0, affixes };
+    for (const w of sentence.words) {
+      if (NEGATIONS.has(w)) p.negation = true;
+      if (hedgeTrigger(w)) p.trigger = true;
+      if (negativeWord(w)) {
+        p.negative += 1;
+      } else {
+        const m = w.match(NEGATIVE_AFFIX);
+        if (m) affixes.set(stem(m[1]), (affixes.get(stem(m[1])) || 0) + 1);
+      }
+      if (hedgeWord(w)) p.hedge += 1;
+      if (BOUND_EQUIVALENTS.has(w)) p.bound += 1;
+    }
+    p.symbol = /[~≈<>≤≥]/.test(sentence.body);
+    sentence.profile = p;
+    return p;
+  }
+
+  /** Negative words in `profile`, counting prefixed words only on stems in `stems`. */
+  function negativeCount(profile, stems) {
+    let n = profile.negative;
+    if (profile.affixes.size <= stems.size) {
+      for (const [st, k] of profile.affixes) if (stems.has(st)) n += k;
+    } else {
+      for (const st of stems) n += profile.affixes.get(st) || 0;
+    }
+    return n;
+  }
+
+  /**
+   * @returns {{flipped: string[], dropped: string[], hedges: string[], approximations: string[]}}
+   *   original sentences whose negation, hedge or approximation was lost
+   */
+  function claimInvariants(original, rewritten) {
+    const before = claimSentences(original);
+    const after = claimSentences(rewritten);
+    const postings = new Map();
+    for (const s of after) {
+      for (const st of s.stems) {
+        const list = postings.get(st);
+        if (!list) postings.set(st, [s.index]);
+        else if (list.length <= POSTING_CAP) list.push(s.index);
+      }
+    }
+    const out = { flipped: [], dropped: [], hedges: [], approximations: [] };
+    for (const sentence of before) {
+      if (sentence.stems.size === 0) continue;
+      sentence.total = before.length;
+      addClauses(sentence);
+      const negations = claimNegations(sentence);
+      const hedges = claimHedges(sentence);
+      if (negations.length === 0 && hedges.length === 0) continue;
+      const match = alignedSentences(sentence, after, postings);
+      if (!match) continue;
+      const has = (st) => match.aligned.some((s) => s.stems.has(st));
+      const quote = sentence.body.length > 90 ? `${sentence.body.slice(0, 87)}...` : sentence.body;
+      const own = claimProfile(sentence);
+      const ownNegative = negativeCount(own, sentence.stems);
+      const profiles = match.aligned.map(claimProfile);
+
+      // A trigger word anywhere in the matched text keeps the claim. Another
+      // equivalent keeps it only when one matched sentence has more of them
+      // than the original sentence did, so "may fail if X" → "fails if X"
+      // still fires and a neighbour's unrelated "drop" can't add up.
+      const keepsPolarity = profiles.some((p) => p.negation || negativeCount(p, sentence.stems) > ownNegative);
+      if (negations.length && !keepsPolarity) {
+        // A negation whose own clause is gone was dropped with that claim (the
+        // dismissed half of a contrast frame); only a surviving one flipped.
+        const survived = negations.some(({ scope }) => scope.length > 0
+          && scope.filter(has).length * 2 >= scope.length);
+        if (survived) {
+          const same = match.best.stems.size === sentence.stems.size
+            && [...sentence.stems].every((s) => match.best.stems.has(s));
+          (same ? out.flipped : out.dropped).push(quote);
+        }
+      }
+
+      const keepsHedge = profiles.some((p) => p.trigger || p.hedge > own.hedge);
+      if (hedges.length && !keepsHedge && hedges.some((h) => h.kind === 'hedge')) {
+        out.hedges.push(quote);
+      } else if (hedges.length && !keepsHedge) {
+        const keepsBound = profiles.some((p) => p.symbol || p.bound > own.bound);
+        // A figure that changed is number-missing's to report, not this check's.
+        if (!keepsBound && hedges.some((h) => has(h.number))) {
+          out.approximations.push(quote);
+        }
+      }
+    }
+    return out;
   }
 
   /**
@@ -481,6 +862,21 @@ const AIDetectorValidate = (() => {
     const maxShrink = options.maxShrinkRatio == null ? 0.4 : options.maxShrinkRatio;
     if (origWords > 0 && newWords / origWords < 1 - maxShrink) {
       warn('large-shrink', `Rewrite dropped ${Math.round((1 - newWords / origWords) * 100)}% of the words (${origWords} → ${newWords}). Check for lost content.`);
+    }
+
+    // ── Claim polarity and certainty, per aligned sentence. ──
+    const claims = claimInvariants(original, rewritten);
+    if (claims.flipped.length) {
+      err('negation-flipped', `A sentence kept every content word but lost its negation, which reverses the claim: ${quoteSample(claims.flipped)}.`);
+    }
+    if (claims.dropped.length) {
+      warn('negation-dropped', `The matching rewritten sentence has no negation or negative equivalent: ${quoteSample(claims.dropped)}. Check that the claim was not reversed.`);
+    }
+    if (claims.hedges.length) {
+      warn('hedge-dropped', `A sentence lost every hedge, so an uncertain claim now reads as fact: ${quoteSample(claims.hedges)}. Cutting a stacked hedge is fine; keep one when the uncertainty is real.`);
+    }
+    if (claims.approximations.length) {
+      warn('approximation-dropped', `An approximate figure now reads as exact: ${quoteSample(claims.approximations)}.`);
     }
 
     // Keep mechanical preservation independent of the residual policy.

@@ -302,7 +302,8 @@ node detector/validate.js before.md after.md   # exits 1 on a preservation error
 
 **Mechanical preservation errors:** fenced code modified or dropped, YAML
 frontmatter changed, blockquote reworded, table cell changed, inline code
-removed, URL or file path lost, or heading count/nesting changed.
+removed, URL or file path lost, heading count/nesting changed, or a sentence
+that kept every content word lost its only negation (`negation-flipped`).
 
 The default `residualPolicy: "error"` also blocks `residual-grew`, preserving
 existing API and CLI gates. This is a quality-policy failure, not evidence of
@@ -343,7 +344,12 @@ establish improvement. Browser callers can inject `options.detector`; Node
 loads `./patterns.js` by default. `skipResidual` never bypasses mechanical checks.
 
 **Mechanical warnings:** heading wording changed, numeric literals added or
-missing, or more than 40% of the words dropped. Number comparisons are literal:
+missing, more than 40% of the words dropped, or a sentence lost its negation
+in other words (`negation-dropped`), every hedge (`hedge-dropped`), or the
+approximation on a figure (`approximation-dropped`). Claim checks align each
+sentence with its best rewritten match; see
+[preservation validator](../docs/preservation-validator.md) for what stays
+silent. Number comparisons are literal:
 `2` to `two` may warn without being wrong. Added or removed prose claims can
 escape every mechanical check. Separately review meaning, facts, units,
 negation, causality, and uncertainty. A mechanical pass is not semantic proof.
