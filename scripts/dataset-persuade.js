@@ -29,11 +29,23 @@ const { parseCsv } = require('./csv-lite.js');
 const PERSUADE_URL = 'https://drive.usercontent.google.com/download?id=13phHyDzIsb0MHyJr6q-B-qIa9P2tM135&export=download&confirm=t';
 const DOWNLOAD_TIMEOUT_MS = 900000;
 
-// A record starts on a line whose first three fields are essay_id,
-// essay_id_comp and competition_set. Field values contain newlines, so a bare
-// newline is not a boundary; this pattern matched every one of the 173,266
-// records in the pinned file and nothing else.
-const RECORD_START = /\n(?=[^,\n"]*,[^,\n"]+,train,)/g;
+/**
+ * Index just past the first record boundary at or after `from`, or -1.
+ * Field values contain newlines, so a newline ends a record only outside
+ * quotes. `text` always starts at a record boundary, and CSV escapes a quote
+ * inside a field by doubling it, so a newline is outside quotes exactly when
+ * the quotes before it are even in number. Content cannot fake a boundary.
+ */
+function recordBoundary(text, from) {
+  let quotes = 0;
+  for (let i = 0; i < from; i++) if (text.charCodeAt(i) === 34) quotes++;
+  for (let i = from; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c === 34) quotes++;
+    else if (c === 10 && quotes % 2 === 0) return i + 1;
+  }
+  return -1;
+}
 const ESSAY_ID = /^[0-9A-F]{12}$/;
 const KEEP = ['essay_id_comp', 'competition_set', 'full_text', 'prompt_name', 'task', 'grade_level', 'ell_status', 'holistic_essay_score'];
 
@@ -61,7 +73,8 @@ const wordCount = (s) => (s.match(/\S+/g) || []).length;
 /**
  * Stream the CSV, verify its bytes, and return one record per essay.
  * Essays whose `essay_id_comp` was mangled into a float ("4.45649E+11") are
- * dropped rather than keyed, since a mangled id can collide.
+ * dropped rather than keyed, since a mangled id can collide. Their rows,
+ * distinct ids, and ids whose rows carry more than one text are counted.
  */
 async function loadEssays(spec, opts) {
   const fetchImpl = opts.fetchImpl || fetch;
@@ -78,7 +91,9 @@ async function loadEssays(spec, opts) {
   let header = null;
   let pending = '';
   let rows = 0;
-  const mangled = new Set();
+  const mangled = new Map(); // id -> first full_text seen
+  const mangledMixed = new Set();
+  let mangledRows = 0;
   const essays = new Map();
 
   const consume = (text) => {
@@ -90,7 +105,12 @@ async function loadEssays(spec, opts) {
       rows++;
       if (r.competition_set !== 'train') throw new Error(`unexpected competition_set ${JSON.stringify(r.competition_set)}`);
       const id = r.essay_id_comp;
-      if (!ESSAY_ID.test(id)) { mangled.add(id); continue; }
+      if (!ESSAY_ID.test(id)) {
+        mangledRows++;
+        if (!mangled.has(id)) mangled.set(id, r.full_text);
+        else if (mangled.get(id) !== r.full_text) mangledMixed.add(id);
+        continue;
+      }
       const prev = essays.get(id);
       const rec = Object.fromEntries(KEEP.map((k) => [k, r[k]]));
       if (!prev) essays.set(id, rec);
@@ -103,10 +123,8 @@ async function loadEssays(spec, opts) {
       let cut = -1;
       if (final) cut = pending.length;
       else {
-        RECORD_START.lastIndex = chunkChars;
-        const m = RECORD_START.exec(pending);
-        if (!m) return;
-        cut = m.index + 1;
+        cut = recordBoundary(pending, chunkChars);
+        if (cut === -1) return;
       }
       // The first piece carries the header line; later pieces get it prepended.
       const piece = pending.slice(0, cut);
@@ -132,13 +150,16 @@ async function loadEssays(spec, opts) {
   if (spec.sourceRows != null && rows !== spec.sourceRows) {
     throw new Error(`parsed ${rows} CSV records, expected ${spec.sourceRows}`);
   }
-  return { essays, rows, mangledIds: mangled.size };
+  return { essays, rows, mangled: { ids: mangled.size, rows: mangledRows, idsWithMoreThanOneText: mangledMixed.size } };
 }
 
 /**
  * Seeded matched draw. For each prompt, in name order: shuffle that prompt's
  * ELL essays and take up to `perPrompt`; pair each with an unused non-ELL essay
- * on the same prompt, same grade first, nearest grade otherwise. Prompt mix is
+ * on the same prompt, same grade first, nearest grade otherwise. Matching is
+ * greedy in shuffled order, so it does not maximise same-grade pairs when
+ * fallbacks compete; in the pinned draw both fallbacks are forced by a
+ * shortage of grade-12 non-ELL essays. Prompt mix is
  * identical in both arms by construction.
  */
 function drawPairs(essays, spec) {
@@ -260,10 +281,10 @@ function finish({ loaded, drawn }, group, log) {
       selected: selected.length,
       arm: describe(pairs.map((p) => p[pick])),
       matching: { pairs: pairs.length, same_grade: exactGrade, by_prompt: byPrompt },
-      source: { csv_records: loaded.rows, essays: loaded.essays.size, mangled_ids_dropped: loaded.mangledIds, ...excluded },
+      source: { csv_records: loaded.rows, essays: loaded.essays.size, mangled_ids_dropped: loaded.mangled.ids, mangled_id_rows_dropped: loaded.mangled.rows, mangled_ids_with_more_than_one_text: loaded.mangled.idsWithMoreThanOneText, ...excluded },
       warnings,
     },
   };
 }
 
-module.exports = { build, drawPairs, PERSUADE_URL, RECORD_START };
+module.exports = { build, drawPairs, recordBoundary, PERSUADE_URL };

@@ -1080,7 +1080,7 @@
       "title": "PERSUADE 2.0: US secondary-school English-language-learner essays (matched ELL arm)",
       "author": "Crossley, Baffour, Tian, Franklin, Benner, Boser (corpus); US students in grades 6-12 (writers)",
       "year": 2021,
-      "year_note": "Upper bound: the essays were released as the Kaggle Feedback Prize 2021 training set in December 2021 (first archive capture of the competition page 2021-12-14). The sources give no writing dates.",
+      "year_note": "Upper bound: the essays are the Kaggle Feedback Prize 2021 training set; the competition launched on 2021-12-14 (its page was first archived that day). An archive capture does not fix the upload date of the data files, and the CSV measured here is the later scored PERSUADE 2.0 release of those essays (Last-Modified 2024-11-14). The sources give no writing dates.",
       "register": "academic",
       "class": "human",
       "authorship": "human-pre-llm",
@@ -1093,8 +1093,8 @@
           "Every row of the pinned training CSV has competition_set = \"train\". The Kaggle Feedback Prize 2021 data page, archived 2022-02-23 (https://web.archive.org/web/20220223092014/https://www.kaggle.com/c/feedback-prize-2021/data), describes that training set: \"The dataset contains argumentative essays written by U.S students in grades 6-12.\""
         ],
         "ell_status_definition": "The sources label the column \"English Language Learner status\" and give no further definition. Values in the pinned file: \"Yes\", \"No\", \"\" and \" \"; the last two are excluded.",
-        "preprocessing": "Upstream text was prepared for Kaggle: names and places are masked with tokens such as Generic_Name, STUDENT_NAME and PROPER_NAME, and some essays contain no-break spaces. The PERSUADE 1.0 paper: \"The PERSUADE corpus was limited to essays with a minimum of 150 words of which 75% had to be correctly spelled American English words.\" The CSV has one row per discourse element; rows are collapsed to one record per essay_id_comp, and 66 essays whose essay_id_comp was mangled into a float (for example 4.45649E+11) are dropped. Text is otherwise unchanged apart from trimming outer whitespace.",
-        "sampling": "Seeded matched draw (scripts/dataset-persuade.js). Per prompt, up to 22 ELL essays are drawn; each is paired with an unused non-ELL essay on the same prompt, same grade first, nearest grade otherwise. The two entries are the two arms of one draw and share paired ids."
+        "preprocessing": "Upstream text was prepared for Kaggle: names and places are masked with tokens such as Generic_Name, STUDENT_NAME and PROPER_NAME, and some essays contain no-break spaces. The PERSUADE 1.0 paper: \"The PERSUADE corpus was limited to essays with a minimum of 150 words of which 75% had to be correctly spelled American English words.\" The CSV has one row per discourse element; rows are collapsed to one record per essay_id_comp, and rows under 66 essay_id_comp values mangled into a float (for example 4.45649E+11; 730 rows, none of these ids carrying two different texts) are dropped. Text is otherwise unchanged apart from trimming outer whitespace.",
+        "sampling": "Seeded matched draw (scripts/dataset-persuade.js). Per prompt, up to 22 ELL essays are drawn; each is paired with an unused non-ELL essay on the same prompt, same grade first, nearest grade otherwise (greedy, in shuffled order). The two entries are the two arms of one draw and share paired ids."
       },
       "l2_status": "ell",
       "source": {
@@ -1104,7 +1104,7 @@
         "license": "CC-BY-4.0",
         "license_notice": "\"The data is provided under Creative Commons Attribution 4.0 International License (CC BY 4.0).\"",
         "license_source": "https://github.com/scrosseye/persuade_corpus_2.0/blob/5bdbad1175d1d5adec082b3f1c4e3ce37b7bd1bf/README.md",
-        "license_history": "From 2024-06-07 until commit 5bdbad1 on 2026-10-27 the README read: \"The data is provided under a CC BY-NC-SA 4.0 DEED Attribution-NonCommercial-ShareAlike 4.0 International license\". The current notice, quoted above, replaced it. The Zenodo preprint record (https://zenodo.org/records/8221504) is also cc-by-4.0.",
+        "license_history": "From 2024-04-17 (commit 4845f59) until commit 5bdbad1 on 2026-10-27 the README read: \"The data is provided under a CC BY-NC-SA 4.0 DEED Attribution-NonCommercial-ShareAlike 4.0 International license (https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en)\". The current notice, quoted above, replaced it. The Zenodo preprint record (https://zenodo.org/records/8221504) is cc-by-4.0; that record license covers the preprint PDF.",
         "select": {
           "group": "ell",
           "perPrompt": 22,
@@ -1170,6 +1170,8 @@
           "csv_records": 173266,
           "essays": 15528,
           "mangled_ids_dropped": 66,
+          "mangled_id_rows_dropped": 730,
+          "mangled_ids_with_more_than_one_text": 0,
           "ell_missing": 794,
           "below_min_words": 1
         },
@@ -1183,7 +1185,7 @@
       "title": "PERSUADE 2.0: US secondary-school non-ELL essays (matched comparison arm)",
       "author": "Crossley, Baffour, Tian, Franklin, Benner, Boser (corpus); US students in grades 6-12 (writers)",
       "year": 2021,
-      "year_note": "Upper bound: the essays were released as the Kaggle Feedback Prize 2021 training set in December 2021 (first archive capture of the competition page 2021-12-14). The sources give no writing dates.",
+      "year_note": "Upper bound: the essays are the Kaggle Feedback Prize 2021 training set; the competition launched on 2021-12-14 (its page was first archived that day). An archive capture does not fix the upload date of the data files, and the CSV measured here is the later scored PERSUADE 2.0 release of those essays (Last-Modified 2024-11-14). The sources give no writing dates.",
       "register": "academic",
       "class": "human",
       "authorship": "human-pre-llm",
@@ -1196,8 +1198,8 @@
           "Every row of the pinned training CSV has competition_set = \"train\". The Kaggle Feedback Prize 2021 data page, archived 2022-02-23 (https://web.archive.org/web/20220223092014/https://www.kaggle.com/c/feedback-prize-2021/data), describes that training set: \"The dataset contains argumentative essays written by U.S students in grades 6-12.\""
         ],
         "ell_status_definition": "The sources label the column \"English Language Learner status\" and give no further definition. Values in the pinned file: \"Yes\", \"No\", \"\" and \" \"; the last two are excluded.",
-        "preprocessing": "Upstream text was prepared for Kaggle: names and places are masked with tokens such as Generic_Name, STUDENT_NAME and PROPER_NAME, and some essays contain no-break spaces. The PERSUADE 1.0 paper: \"The PERSUADE corpus was limited to essays with a minimum of 150 words of which 75% had to be correctly spelled American English words.\" The CSV has one row per discourse element; rows are collapsed to one record per essay_id_comp, and 66 essays whose essay_id_comp was mangled into a float (for example 4.45649E+11) are dropped. Text is otherwise unchanged apart from trimming outer whitespace.",
-        "sampling": "Seeded matched draw (scripts/dataset-persuade.js). Per prompt, up to 22 ELL essays are drawn; each is paired with an unused non-ELL essay on the same prompt, same grade first, nearest grade otherwise. The two entries are the two arms of one draw and share paired ids."
+        "preprocessing": "Upstream text was prepared for Kaggle: names and places are masked with tokens such as Generic_Name, STUDENT_NAME and PROPER_NAME, and some essays contain no-break spaces. The PERSUADE 1.0 paper: \"The PERSUADE corpus was limited to essays with a minimum of 150 words of which 75% had to be correctly spelled American English words.\" The CSV has one row per discourse element; rows are collapsed to one record per essay_id_comp, and rows under 66 essay_id_comp values mangled into a float (for example 4.45649E+11; 730 rows, none of these ids carrying two different texts) are dropped. Text is otherwise unchanged apart from trimming outer whitespace.",
+        "sampling": "Seeded matched draw (scripts/dataset-persuade.js). Per prompt, up to 22 ELL essays are drawn; each is paired with an unused non-ELL essay on the same prompt, same grade first, nearest grade otherwise (greedy, in shuffled order). The two entries are the two arms of one draw and share paired ids."
       },
       "l2_status": "non-ell",
       "source": {
@@ -1207,7 +1209,7 @@
         "license": "CC-BY-4.0",
         "license_notice": "\"The data is provided under Creative Commons Attribution 4.0 International License (CC BY 4.0).\"",
         "license_source": "https://github.com/scrosseye/persuade_corpus_2.0/blob/5bdbad1175d1d5adec082b3f1c4e3ce37b7bd1bf/README.md",
-        "license_history": "From 2024-06-07 until commit 5bdbad1 on 2026-10-27 the README read: \"The data is provided under a CC BY-NC-SA 4.0 DEED Attribution-NonCommercial-ShareAlike 4.0 International license\". The current notice, quoted above, replaced it. The Zenodo preprint record (https://zenodo.org/records/8221504) is also cc-by-4.0.",
+        "license_history": "From 2024-04-17 (commit 4845f59) until commit 5bdbad1 on 2026-10-27 the README read: \"The data is provided under a CC BY-NC-SA 4.0 DEED Attribution-NonCommercial-ShareAlike 4.0 International license (https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en)\". The current notice, quoted above, replaced it. The Zenodo preprint record (https://zenodo.org/records/8221504) is cc-by-4.0; that record license covers the preprint PDF.",
         "select": {
           "group": "non-ell",
           "perPrompt": 22,
@@ -1274,6 +1276,8 @@
           "csv_records": 173266,
           "essays": 15528,
           "mangled_ids_dropped": 66,
+          "mangled_id_rows_dropped": 730,
+          "mangled_ids_with_more_than_one_text": 0,
           "ell_missing": 794,
           "below_min_words": 1
         },
