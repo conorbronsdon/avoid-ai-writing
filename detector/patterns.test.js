@@ -5010,6 +5010,15 @@ test('#481: a run of list-item fences scans in linear time (review round 2)', ()
     `4x list fences took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
 });
 
+test('#481: refused ordered openers scan in linear time (review round 3)', () => {
+  const build = (n) => 'Examples start here.\n' + '2. ~~~\n'.repeat(n) + DASH_PROSE;
+  const { small, large } = timeScaling(build, 250, { sourceMode: 'rendered-markdown' });
+  assert.ok(large < small * 8,
+    `4x refused openers took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  // A tight ordered list before the fence still lets it open.
+  assert.deepEqual(dashCount('1. a\n' + '2. b\n'.repeat(20) + '3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE), [4]);
+});
+
 // Inputs with no fence on a list item's line. For each, the whole result
 // must be what origin/main reports: the change is confined to that case.
 const UNCHANGED_481 = {
@@ -5034,6 +5043,9 @@ const UNCHANGED_481 = {
   'five spaces after a list marker (indented code in the item)': '-     ~~~\n      x — y\n\n' + DASH_PROSE,
   'five spaces after a list marker, then an ignore marker': '-     ~~~\n      <!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE
     + '\n\n<!-- avoid-ai-writing:ignore-end -->',
+  'a hanging-indent line shaped like an item (review round 3)': 'Intro\n    1. text\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE,
+  'an ignore marker after a comment that follows a list fence (review round 3)':
+    '- ~~~\n    ~~~\n\n    <!--\n  <!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE,
   'a list marker inside a top-level fence': '```markdown\n- ```\n  x — y\n```\n\n' + DASH_PROSE,
 };
 

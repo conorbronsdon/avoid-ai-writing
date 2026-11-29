@@ -1289,58 +1289,64 @@ const AIDetector = (() => {
   // as an empty bullet item, which allows the start as well.)
   const BLOCK_END_RE = /^[ \t]{0,3}(?:#{1,6}(?:[ \t]|$)|([-*_])(?:[ \t]*\1){2,}[ \t]*$|=+[ \t]*$|`{3,}|~{3,})/;
   const isBlankLine = (line) => /^[ \t]*$/.test(line);
-  // Past this many nested look-backs an ordered item is read as text, as
-  // the detector read it before #481.
-  const ORDERED_LOOKBACK_LIMIT = 200;
+  // Past this many nested ordered items an ordered item is read as text,
+  // as the detector read it before #481.
+  const ORDERED_LOOKBACK_LIMIT = 500;
 
   // Whether an ordered item that does not start at 1, indented `indent`
   // columns, may start at line start `at`. CommonMark refuses it only when
   // it would interrupt an open paragraph: one at the top level, or one in a
-  // list item it would sit inside (indented to that item's content). So:
-  // it may start at the start of the text or after a blank line or a block
-  // that ends a paragraph. After paragraph text, walk back to the nearest
-  // line that really starts a list item; the start is refused when there is
-  // none or when the candidate is indented into that item, and allowed when
-  // it sits left of the item's content (a new item of an enclosing list).
-  // `memo` caches each line's answer, so each line is read once per scan.
+  // list item it would sit inside (indented to that item's content). So it
+  // may start at the start of the text, after a blank line or a block that
+  // ends a paragraph, or left of the content of the list item that holds
+  // the paragraph text before it.
   function orderedItemMayStart(text, at, indent, memo, depth = 0) {
-    if (depth > ORDERED_LOOKBACK_LIMIT) return false;
-    for (let first = true; ; first = false) {
-      if (at <= 0) return first;
-      const line = lineBefore(text, at);
-      if (isBlankLine(line) || BLOCK_END_RE.test(line)) return first;
-      at = previousLineStart(text, at);
-      const item = LIST_ITEM_LINE_RE.exec(line);
-      if (item && isListItemStart(text, at, item, memo, depth)) {
-        const spaces = item[4] === undefined ? 0 : item[4].length;
-        const content = item[1].length + item[2].length + (spaces >= 1 && spaces <= 4 && item[5] ? spaces : 1);
-        return indent < content;
-      }
-    }
+    if (at <= 0) return true;
+    const line = lineBefore(text, at);
+    if (isBlankLine(line) || BLOCK_END_RE.test(line)) return true;
+    const content = enclosingItemContent(text, at, memo, depth);
+    return content !== null && indent < content;
   }
 
-  // Whether the list-item-shaped line `item`, at line start `at`, starts a
-  // list item: a bullet or "1." always does; another number when
-  // orderedItemMayStart allows it.
-  function isListItemStart(text, at, item, memo, depth) {
-    if (item[3] === undefined || Number(item[3]) === 1) return true;
-    if (memo.has(at)) return memo.get(at);
-    const result = orderedItemMayStart(text, at, item[1].length, memo, depth + 1);
-    memo.set(at, result);
+  // The content column of the nearest line before line start `at` that
+  // starts a list item, read back through paragraph text (a refused item
+  // line is paragraph text), or null when a blank line, a block that ends a
+  // paragraph or the start of the text comes first. An item-shaped line
+  // indented four or more columns gives null too: it is a nested item only
+  // inside another item, which is not checked, so the start is refused, as
+  // before #481. `memo` holds the answer for every line walked, so a scan
+  // reads each line once.
+  function enclosingItemContent(text, at, memo, depth) {
+    const walked = [];
+    let result = null;
+    for (;;) {
+      if (memo.has(at)) { result = memo.get(at); break; }
+      if (at <= 0) break;
+      const line = lineBefore(text, at);
+      if (isBlankLine(line) || BLOCK_END_RE.test(line)) break;
+      walked.push(at);
+      at = previousLineStart(text, at);
+      const item = LIST_ITEM_LINE_RE.exec(line);
+      if (!item) continue;
+      if (item[1].length > 3) break;
+      const ordered = item[3] !== undefined && Number(item[3]) !== 1;
+      if (ordered && (depth >= ORDERED_LOOKBACK_LIMIT || !orderedItemMayStart(text, at, item[1].length, memo, depth + 1))) continue;
+      const spaces = item[4] === undefined ? 0 : item[4].length;
+      result = item[1].length + item[2].length + (spaces >= 1 && spaces <= 4 && item[5] ? spaces : 1);
+      break;
+    }
+    for (const line of walked) memo.set(line, result);
     return result;
   }
 
   // The list-item fence that opens on `line`, which starts at offset `at`
-  // in `text`, or null. `memo` is one scan's orderedItemMayStart cache.
+  // in `text`, or null. `memo` is one scan's enclosingItemContent cache.
   function listFenceOpener(line, text, at, memo) {
     const m = LIST_FENCE_RE.exec(line.replace(/\r$/, ''));
     if (!m) return null;
     const [, indent, marker, number, , run, rest] = m;
     if (run[0] === '`' && rest.includes('`')) return null;
-    if (number !== undefined && Number(number) !== 1) {
-      if (!memo.has(at)) memo.set(at, orderedItemMayStart(text, at, indent.length, memo));
-      if (!memo.get(at)) return null;
-    }
+    if (number !== undefined && Number(number) !== 1 && !orderedItemMayStart(text, at, indent.length, memo)) return null;
     return { char: run[0], len: run.length, content: indent.length + marker.length };
   }
 
@@ -1862,6 +1868,9 @@ const AIDetector = (() => {
             pos = listFenceExtent(text, listFence, lineEnd).resume;
             prevBlank = false;
             inIndented = false;
+            // The opener is a list item's line, so indented lines after the
+            // fence belong to the item, not to indented code.
+            listContext = true;
             lineEnd = pos - 1;
             continue;
           }
