@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- Tier 1A ("delve", "tapestry" and the rest) now rests on reader perception instead of a frequency claim. The words stay flagged at full strength, and the word list and the `tier1` detector weight are unchanged. The new rationale cites Russell, Karpinska and Iyyer (ACL 2025, peer reviewed; GPT-4o, Claude 3.5 Sonnet and o1-pro), whose expert annotators named AI vocabulary as their most common giveaway and cited it when they mislabeled human-written articles as AI. It also cites Geng and Trotta (Findings of ACL 2025), who suggest that "delve" fell in arXiv abstracts because LLMs may have given such words a bad reputation, and labels the step to readers in general and the whole list as the maintainer's judgment. The old frequency claim moves to a dated historical note with the later measurements that weaken it, each described on its own terms: Yakura et al. (arXiv 2409.01754 v3, preprint), Geng and Trotta, SlopBench (2026, preprint), Graphite's "AI Tells" (2026, not peer reviewed) and this repo's per-rule audit (#528, pooled paragraph lift 0.97 on older HC3 and RAID machine text). Part of #513.
+
 ### Fixed
 
 - Remove a quadratic scan from the `negative-parallelism` reveal and contrast patterns. A long space run after `is not` or `is not just` could be split between the gap and X, and every split rescanned the rest of the run, so `analyzeText()` took seconds at 4,000 spaces. X now starts on a non-space character. Matches change only where X used to start on a space: extra spaces no longer make a frame out of a blank X, or let a contrast skip its minimizer check (`just-in-time` after two spaces). A long masked HTML comment before X still matches. Both inputs are now in the bounded-time test (#521).
