@@ -6,21 +6,22 @@ in GPT and audit in Claude.
 
 ## Why
 
-A model judging its own output is a biased judge. Panickssery, Bowman and Feng,
+A model can favor its own output when it judges it. Panickssery, Bowman and Feng,
 ["LLM Evaluators Recognize and Favor Their Own Generations"](https://arxiv.org/abs/2404.13076)
 (arXiv:2404.13076, 2024), define self-preference as an evaluator that "scores
 its own outputs higher than others' while human annotators consider them of
 equal quality". On news summarization (CNN/DailyMail and XSum), GPT-4,
 GPT-3.5 Turbo and Llama 2 favored their own summaries over those of other
-models and humans. After fine-tuning, the authors found "a linear correlation
-between self-recognition capability and the strength of self-preference bias".
+models and humans. After fine-tuning GPT-3.5 Turbo and Llama 2 for
+self-recognition, the authors found "a linear correlation between self-recognition capability and the strength of
+self-preference bias". The paper lists one limitation that matters here: it
+did not control for the summaries' actual quality with human annotation.
 
 That study measured one model scoring its own summaries. It did not test
 whether a model misses its own writing tells, or whether the effect spreads
-across a model family. Applying it here is our inference: a family's models
-share training data and stylistic habits, so an auditor from the same family
-is more likely to read those habits as normal. A second family gives the audit
-a reader that does not share them.
+across a model family. Applying it here is our inference: models from one
+family may share stylistic habits, so an auditor from that family may read them as
+normal. A second family may catch habits the drafting model overlooks.
 
 The [CLI detector](detector-cli-and-action.md) uses no model, so it checks
 either side without this bias. It runs only the deterministic checks, not the
@@ -28,14 +29,16 @@ judgment-only rules.
 
 ## How to run it
 
-**Claude Code.** Install the skill ([install guide](install.md#claude-code)),
-open the draft another family wrote, and run:
+**Claude Code.** Clone the skill into your skills directory
+([install guide](install.md#claude-code)), then run this on the draft another
+family wrote:
 
 ```text
 /avoid-ai-writing --mode detect --file draft.md
 ```
 
-Drop `--mode detect` to get a rewrite instead of findings.
+Drop `--mode detect` to get a rewrite instead of findings. A marketplace plugin
+install namespaces the command as `/avoid-ai-writing:avoid-ai-writing`.
 
 **Codex.** Install the skill in `.agents/skills/` or `~/.agents/skills/`
 ([install guide](install.md#openai-codex)), then ask for the audit in plain
