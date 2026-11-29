@@ -273,7 +273,11 @@ function editorialCards(patterns) {
     if (!c) return;
     const typesLine = lines.slice(i + 1, i + 4).find((l) => l.startsWith('**Detector types:**')) || '';
     const value = typesLine.replace('**Detector types:**', '').trim();
-    cards.push({ id: c[1], heading, types: value.startsWith('none') ? [] : backticked(value), found: !!typesLine });
+    // Either "none" or a comma-separated list of backticked types, each
+    // optionally followed by a parenthetical note and a final period.
+    const none = /^none(?:\s*\([^)]*\))?\.?$/.test(value);
+    const list = value.match(/^((?:`[^`]+`)(?:,\s*`[^`]+`)*)(?:\s*\([^)]*\))?\.?$/);
+    cards.push({ id: c[1], heading, types: list ? backticked(list[1]) : [], found: !!typesLine, malformed: !!typesLine && !none && !list });
   });
   return cards;
 }
@@ -306,6 +310,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
 
   const headings = catalogHeadings(patterns);
   const headingNames = new Set(headings.map((h) => h.name));
+  for (const dup of repeats(headings.map((h) => h.name))) errors.push(`references/patterns.md has two ### headings named "${dup}"`);
 
   // D1: one row per detection heading.
   const mapped = new Map();
@@ -377,6 +382,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
 
   // D2: one row per tolerance-matrix rule; aliases need a reason.
   const matrixRules = matrix.map((row) => row[0]);
+  for (const dup of repeats(matrixRules)) errors.push(`the tolerance matrix has two rows named "${dup}"`);
   const aliased = new Map();
   for (const [rule, targets, reason] of d2) {
     if (aliased.has(rule)) errors.push(`D2 lists "${rule}" twice`);
@@ -397,6 +403,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const cardRows = new Map();
   for (const [idCell, types] of d3) {
     const id = backticked(idCell)[0] || idCell;
+    if (backticked(idCell).length !== 1 || strayText(idCell)) errors.push(`D3 key cell "${idCell}" must hold exactly one editorial ID`);
     if (cardRows.has(id)) errors.push(`D3 lists ${id} twice`);
     cardRows.set(id, backticked(types || ''));
     for (const type of cardRows.get(id)) {
@@ -409,6 +416,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const cardIds = new Set(cards.map((c) => c.id));
   for (const card of cards) {
     if (!card.found) errors.push(`card ${card.id} has no **Detector types:** line`);
+    if (card.malformed) errors.push(`card ${card.id} has a malformed **Detector types:** line`);
     for (const dup of repeats(card.types)) errors.push(`card ${card.id} lists \`${dup}\` twice`);
     if (!cardRows.has(card.id)) {
       errors.push(`card ${card.id} has no D3 row`);
@@ -533,9 +541,15 @@ const COVERAGE_CONTROLS = [
   ['a card whose types differ from D3', 'patterns', '**Detector types:** `hedge-stack` (partial).', '**Detector types:** `uniformity` (partial).', /card ec-necessary-uncertainty lists \[uniformity\] but D3 lists \[hedge-stack\]/],
   ['a card missing from its D1 row', 'categories', '| Copula avoidance | `ec-copula-sense` |', '| Copula avoidance | |', /card ec-copula-sense sits under "Copula avoidance", but that D1 row does not list it/],
   ['a D1/D4 swap that keeps the total', 'categories',
-    '| Aphorism formulas | | | judgment |\n',
-    '| Paragraph-reshuffle immunity (structure test) | | | judgment |\n',
+    [['| Aphorism formulas | | | judgment |\n', '| Paragraph-reshuffle immunity (structure test) | | | judgment |\n'],
+      ['| Paragraph-reshuffle immunity (structure test) | A writer-side', '| Aphorism formulas | A writer-side']],
+    null,
     /D1 row "Paragraph-reshuffle immunity \(structure test\)" is not a detection heading/],
+  ['a card type list with plain text after it', 'patterns', '**Detector types:** `hedge-stack` (partial).', '**Detector types:** `hedge-stack` uniformity (partial).', /card ec-necessary-uncertainty has a malformed \*\*Detector types:\*\* line/],
+  ['a "none" card that also names a type', 'patterns', '**Detector types:** none (judgment only).\n\n- **Apply:** Check whether different labels', '**Detector types:** none, `hollow-intensifier`.\n\n- **Apply:** Check whether different labels', /card ec-stable-terms has a malformed/],
+  ['a D3 key cell with two IDs', 'categories', /^\| `ec-stable-terms` \| \|$/, '| `ec-stable-terms`, `ec-fake` | |', /D3 key cell "`ec-stable-terms`, `ec-fake`" must hold exactly one editorial ID/],
+  ['a duplicated catalog heading', 'patterns', '### Detector mode mapping\n', '### Profile definitions\n\n### Detector mode mapping\n', /two ### headings named "Profile definitions"/],
+  ['a duplicated tolerance-matrix row', 'patterns', '| Bold overuse |', '| Em dashes | strict | strict | strict | strict | strict | strict |\n| Bold overuse |', /tolerance matrix has two rows named "Em dashes"/],
   ['a detection heading moved to D4', 'categories',
     '| Paragraph-reshuffle immunity (structure test) | A writer-side test of the whole draft, with no text pattern to match. |',
     '| Aphorism formulas | A writer-side test of the whole draft, with no text pattern to match. |',
@@ -548,8 +562,12 @@ const COVERAGE_CONTROLS = [
 
 for (const [name, target, from, to, expected] of COVERAGE_CONTROLS) {
   test(`catalog coverage control: ${name} fails the check`, () => {
-    const patterns = target === 'patterns' ? replaceOnce(patternsSource, from, to) : patternsSource;
-    const categories = target === 'categories' ? replaceOnce(md, from, to) : md;
+    // `from` is one search (string or line regex) or a list of [from, to] pairs.
+    const apply = (text) => (Array.isArray(from)
+      ? from.reduce((t, [f, r]) => replaceOnce(t, f, r), text)
+      : replaceOnce(text, from, to));
+    const patterns = target === 'patterns' ? apply(patternsSource) : patternsSource;
+    const categories = target === 'categories' ? apply(md) : md;
     const errors = checkCatalogCoverage(patterns, categories, readmeSource);
     assert.ok(errors.some((e) => expected.test(e)),
       `expected an error matching ${expected}; got:\n      ${errors.join('\n      ') || '(none)'}`);

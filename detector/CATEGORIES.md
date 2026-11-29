@@ -116,8 +116,8 @@ mistake their absence for a coverage gap:
 - Context-dependent `actually` as a hollow intensifier *(delete it when it only adds emphasis; keep it when it carries a named correction or expectation gap). The same token performs both jobs, so matching it unconditionally would flag ordinary corrective prose.*
 - Sentence structure: split-sentence negation without a minimizer ("The headline isn't the speed. The real story is Y.") / multi-negation countdown / tailing negation / "not only X but Y" and "not X but Y" correlatives *(the joined "It's not X, it's Y" frame is `negative-parallelism` in §A)*
 - Excessive structure / Inline-header lists / Numbered list inflation, and Structural issues apart from formulaic openings (`formulaic-opener`) and paragraph-length uniformity (`uniformity`)
-- Moral-adjective category errors (including ontological slop on assumptions, gratuitous universal quantifiers)
-- Invented contrast-pair mirroring
+- Moral-adjective category errors (including ontological slop on assumptions, gratuitous universal quantifiers) *(`hollow-intensifier` flags "genuine" in the adjective list; the category error needs reading)*
+- Invented contrast-pair mirroring *(`hollow-intensifier` flags "genuine" inside an example pair; the mirroring needs reading)*
 - Hyphenated modifier stacking
 - Unnecessary hyphenation outside the detector's curated subclasses
 - False ranges
@@ -173,7 +173,9 @@ type in this section is real. A type is listed on a heading when it flags one
 of that heading's own examples of what to cut, including through shared
 vocabulary (a Tier 1 word inside a promotional example). A mention in
 contrast or cross-reference prose ("distinct from X", "covered above") does
-not count. A type may map to several headings and a heading to several types. Status is `detector` when at least one type implements some
+not count, nor does a template slot ("[subject]") or punctuation inside an
+example, so `ai-placeholder` and `em-dash` appear only where the rule is about
+them. A type may map to several headings and a heading to several types. Status is `detector` when at least one type implements some
 of the rule and `judgment` when none does. Most detector mappings cover only
 part of their rule (section A has the limits); a match never settles whether
 the rule applies.
@@ -192,8 +194,8 @@ the rule applies.
 | Aphorism formulas | | | judgment |
 | Generic future-narrative closers | | `future-narrative` | detector |
 | Hedge-stacked predictions | `ec-necessary-uncertainty` | `hedge-stack` | detector |
-| "Real/actual" adjective inflation | | `real-actual-inflation` | detector |
-| Moral-adjective category errors | | | judgment |
+| "Real/actual" adjective inflation | | `real-actual-inflation`, `hollow-intensifier` | detector |
+| Moral-adjective category errors | | `hollow-intensifier` | detector |
 | Transformation crutch | | | judgment |
 | Hashtag stuffing | | `hashtag-stuff` | detector |
 | Bullet lists of bare noun phrases | | `bullet-np-list` | detector |
@@ -231,7 +233,7 @@ the rule applies.
 | Stock reaction framing | `ec-grounded-reaction` | `emotional-flatline` | detector |
 | Lingering-attention claims | | `lingering-attention` | detector |
 | False concession structure | `ec-meaningful-concession` | `false-concession` | detector |
-| Invented contrast-pair mirroring | | | judgment |
+| Invented contrast-pair mirroring | | `hollow-intensifier` | detector |
 | Rhetorical question openers | | `rhetorical-question` | detector |
 | Parenthetical hedging | | `parenthetical-hedge` | detector |
 | Numbered list inflation | | | judgment |

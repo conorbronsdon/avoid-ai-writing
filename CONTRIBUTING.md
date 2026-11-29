@@ -173,7 +173,8 @@ node scripts/run-tests.js detector/patterns.test.js
 node detector/patterns.test.js
 ```
 
-This runs the engine fixtures and the `CATEGORIES.md` contract checks: every
+`npm test` runs the engine fixtures and the `CATEGORIES.md` contract checks
+(`node detector/categories.test.js` runs the contract alone): every
 detector `type` must be documented, every documented type must be real, every
 prose statement of the engine `type` total must match the code, and every
 catalog heading, tolerance-matrix row and editorial card must be mapped in
