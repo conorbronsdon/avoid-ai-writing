@@ -16,6 +16,10 @@ All notable changes to this project are documented here.
 
 - Novelty inflation's invented-labels sub-rule now names descriptive compound labels, nouns stacked into a name the text never explains ("the editorial-row layouts," "the deadline friction"), alongside branded concepts. It cites OpenAI's guide for GPT-6 Astra (2026), Clark, Martin and Mahowald (arXiv 2610.29162, 2026, a preprint; Claude, GPT, GLM and Kimi models) and Reinhart et al. (PNAS 2025; GPT-4o and Llama 3 Instruct). Terms defined on first use, glossary entries, established domain compounds, terms the reader can work out from context, intentional coinages in fiction and essays, and shorthand the audience already shares pass. A new tolerance-matrix row relaxes the sub-rule in `casual`. It stays judgment-only (#509).
 
+### Fixed
+
+- A fenced code block that opens on a list item's own line (`- ~~~md`, `1. ```js`) is now recognized, in both source modes. The opener used to be missed, so the fence's closing line read as a new fence that never closed and hid the rest of the document from every check that skips code: the em dash rate, hashtag count, title-case heading check, hyphenation copyedit, HTML-comment masking and ignore markers. Such a fence belongs to its item: its closer may sit up to three columns past the item's content column, and it ends at the first non-blank line indented less than that column (a no-break space is not blank). A list-marker line inside an open fence does not close it. An ordered item that does not start at 1 cannot interrupt a paragraph, so `2. ~~~` right after paragraph text is not an opener. Inside such a fence, lines end at LF, CR or CRLF. Every other fence line is read exactly as before, including the one-column tab rule (#481).
+
 ## [3.40.0] — 2026-11-29
 
 ### Added

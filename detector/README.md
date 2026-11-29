@@ -229,6 +229,12 @@ blockquote, HTML or a line end other than LF or CRLF (NEL, vertical tab and form
 or a block that the detector's masking changed (a quoted span in a gloss, for
 example).
 
+A fenced code block may open on a list item's own line (`- ~~~md`). Its
+closer may sit up to three columns past the item's content column, and the
+fence ends with the item. The fence mask, HTML-comment masking and ignore
+markers all read such a fence the same way; every other fence line is read
+as before, with a space or a tab counting as one column of indent.
+
 ### Typography findings
 
 `smart-punct-signature` is a low-priority style check in `plain` mode: at

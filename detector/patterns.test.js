@@ -4862,6 +4862,148 @@ test('#212: template-phrase stays clean on concrete adjectives before step', () 
 });
 
 
+// #481: a fence that opens on a list item's line. fenceRanges(), the HTML
+// comment masker and the ignore-marker scan used to miss the opener and read
+// its closer as a new fence running to the end, which hid everything after
+// it from every check that skips code.
+const LIST_FENCES = [
+  ['- ~~~markdown', '  ~~~'],
+  ['* ```js', '  ```'],
+  ['1. ~~~', '   ~~~'],
+  ['10. ```md', '    ```'],
+];
+const DASH_PROSE = 'We moved — slowly — to the new host. Then the disks failed — twice — in one week.';
+const emDashTexts = (text, sourceMode) => AIDetector.analyzeText(text, { sourceMode }).issues
+  .filter((i) => i.type === 'em-dash').map((i) => i.text);
+const dashCount = (text, sourceMode) => emDashTexts(text, sourceMode).map((t) => Number(t.match(/^\d+/)[0]));
+
+test('#481: a fence opened on a list-marker line closes, so text after it is still read', () => {
+  for (const [open, close] of LIST_FENCES) {
+    // Fenced content sits at the item's content column, as the closer does.
+    const pad = close.replace(/\S+$/, '');
+    const listFence = `${open}\n${pad}code -- with a dash — inside\n${close}`;
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      // Must still detect: the four prose dashes after the fence count; the
+      // two inside it do not.
+      assert.deepEqual(dashCount(listFence + '\n\n' + DASH_PROSE, sourceMode), [4], `${open} (${sourceMode})`);
+    }
+  }
+});
+
+test('#481: a list-item fence ends with its item, and its closer may sit at the content column', () => {
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    // No closer: the unindented paragraph ends the list item and its fence.
+    assert.deepEqual(dashCount('- ~~~js\n      const x = 1;\n\n' + DASH_PROSE, sourceMode), [4], `item boundary (${sourceMode})`);
+    // A line holding only a no-break space is not blank, so it ends the item
+    // too (round 8).
+    // After it, "  more — code" is paragraph text and "  ~~~" opens an
+    // ordinary fence that runs to the end, so only that one dash counts.
+    assert.deepEqual(dashCount('- ~~~js\n  x — y\n\u00a0\n  more — code\n  ~~~\n\n' + DASH_PROSE, sourceMode), [1],
+      `no-break space line (${sourceMode})`);
+    // A closer more than three columns past the content column is content.
+    assert.deepEqual(dashCount('- ~~~\n  code\n      ~~~\n  more — code\n  ~~~\n\n' + DASH_PROSE, sourceMode), [4],
+      `too-deep closer (${sourceMode})`);
+  }
+});
+
+test('#481: an ordered item that does not start at 1 cannot interrupt a paragraph', () => {
+  // "2. ~~~" right after paragraph text is paragraph continuation, and the
+  // "   ~~~" line two lines later opens an ordinary fence that runs to the
+  // end: only the paragraph's own dash counts (round 8).
+  const after = (first) => `${first}\n2. ~~~\n   x — y\n   ~~~\n\n` + DASH_PROSE;
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(dashCount(after('Some paragraph text here.'), sourceMode), [1], `after a paragraph (${sourceMode})`);
+    // After a blank line or another item, it is a list item and its fence
+    // closes normally.
+    assert.deepEqual(dashCount('Some paragraph text here.\n\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, sourceMode), [4],
+      `after a blank line (${sourceMode})`);
+    assert.deepEqual(dashCount(after('1. The first item.'), sourceMode), [4], `after an item (${sourceMode})`);
+    // "1." may interrupt a paragraph.
+    assert.deepEqual(dashCount('Some paragraph text here.\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, sourceMode), [4],
+      `"1." after a paragraph (${sourceMode})`);
+  }
+});
+
+test('#481: the comment and ignore-marker scans honor list-item fences', () => {
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    // A literal "<!--" inside a closed list fence is code, not an open comment.
+    assert.deepEqual(dashCount('- ~~~html\n  <!-- an example comment\n  ~~~\n\n' + DASH_PROSE, sourceMode), [4],
+      `comment (${sourceMode})`);
+    // A literal ignore-start marker inside the fence does not pair with an
+    // ignore-end marker outside it.
+    assert.deepEqual(dashCount('- ~~~md\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~\n\n' + DASH_PROSE
+      + '\n\n<!-- avoid-ai-writing:ignore-end -->', sourceMode), [4], `ignore marker (${sourceMode})`);
+  }
+});
+
+test('#481: list-item fences end lines at LF, CR and CRLF', () => {
+  for (const eol of ['\n', '\r', '\r\n']) {
+    const text = ['- ~~~', '  x — y — z — w', '  ~~~', '', DASH_PROSE].join(eol);
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(dashCount(text, sourceMode), [4], `${JSON.stringify(eol)} (${sourceMode})`);
+    }
+  }
+});
+
+test('#481: a list-marker line inside a fence does not close it', () => {
+  // The inner bare "- ```" is content, not a closer; the fence still ends at
+  // its own closer, so the dashes between them stay masked.
+  const fenced = '```markdown\n- ```\n  x — y — z — w\n```';
+  assert.deepEqual(dashCount(fenced + '\n\nThe cutover took one evening and two people, and nothing broke.'), []);
+});
+
+// Inputs with no fence on a list item's line. For each, the whole result
+// must be what origin/main reports: the change is confined to that case.
+const UNCHANGED_481 = {
+  'a top-level backtick fence': '```js\nx — y\n```\n\n' + DASH_PROSE,
+  'a top-level tilde fence, unclosed': '~~~\nx — y\n\n' + DASH_PROSE,
+  'a longer closer and a nested shorter run': '````md\n```\nx — y\n```\n````\n\n' + DASH_PROSE,
+  'an info string with a backtick': '```npm install``` is the first step — then the build.\n\n' + DASH_PROSE,
+  'a tab-indented fence (one column)': '\t```md\n## Heading\n\t```\n\n' + DASH_PROSE,
+  'a four-space fence line': 'Intro paragraph.\n\n    ```\n    x — y\n    ```\n\n' + DASH_PROSE,
+  'a closer with trailing spaces': '~~~\nx — y\n~~~   \n\n' + DASH_PROSE,
+  'a closer followed by a no-break space': '~~~\nx — y\n~~~\u00a0\n\n' + DASH_PROSE,
+  'bare CR line ends': ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\r'),
+  'U+2028 line ends': ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\u2028'),
+  'CRLF line ends': ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\r\n'),
+  'a list item with an indented fence below it': '- item\n\n  ```\n  x — y\n  ```\n\n' + DASH_PROSE,
+  'list items without fences': '- one — a\n- two — b\n1. three — c\n\n' + DASH_PROSE,
+  'a list fence with a backtick in its info string': '- ```npm``` install\n  x — y\n\n' + DASH_PROSE,
+  'an ordered fence that cannot interrupt a paragraph': 'Some paragraph text here.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE,
+  'a comment holding a fence marker': '<!--\n```md\n-->\n\n' + DASH_PROSE,
+  'an ignore region around a fence': '<!-- avoid-ai-writing:ignore-start -->\n```\nx — y\n```\n<!-- avoid-ai-writing:ignore-end -->\n\n' + DASH_PROSE,
+  'a list-fence line after U+2028': 'Intro.\u2028- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE,
+  'a list marker inside a top-level fence': '```markdown\n- ```\n  x — y\n```\n\n' + DASH_PROSE,
+};
+
+test('#481: inputs without a list-item fence match origin/main exactly (differential)', () => {
+  const { execFileSync } = require('node:child_process');
+  const vm = require('node:vm');
+  let source;
+  try {
+    source = execFileSync('git', ['show', 'origin/main:detector/patterns.js'],
+      { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (err) {
+    // Git ran and exited non-zero: the ref is absent (a shallow clone). Any
+    // other failure, such as EPERM or a missing git binary, is an error.
+    if (typeof err.status !== 'number' || err.code) throw err;
+    console.log('    SKIP #481 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone)');
+    return;
+  }
+  const mod = { exports: {} };
+  vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
+  const main = mod.exports;
+  let compared = 0;
+  for (const [name, text] of Object.entries(UNCHANGED_481)) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
+      compared += 1;
+    }
+  }
+  assert.equal(compared, Object.keys(UNCHANGED_481).length * 2);
+});
+
+
 if (failed > 0) {
   console.error(`\n${failed} test(s) failed`);
   process.exit(1);

@@ -1261,6 +1261,79 @@ const AIDetector = (() => {
   // into the token count and reintroduces the ##-as-token bug.
   const MD_HEADING_PREFIX = /^#{1,6}[ \t]+/;
 
+  // Fences that open on a list item's own line ("- ~~~md", "1. ```js"),
+  // #481. Each code-skipping pass keeps its own rules for every other fence
+  // line; these helpers only add the list-item case, read as CommonMark reads
+  // it, so a document with no such fence scans exactly as before.
+  //
+  // Opener: up to three columns of indent (a space or a tab counts as one,
+  // as everywhere in the fence mask), a bullet or ordered marker, at least
+  // one space or tab, then the fence run. A backtick fence's info string may
+  // not contain a backtick. An ordered item that does not start at 1 cannot
+  // interrupt a paragraph, so "2. ~~~" right after paragraph text is not an
+  // opener. The fence belongs to the item: its content column is the
+  // marker's end.
+  //
+  // Inside: lines end at LF, CR or CRLF. A line indented less than the
+  // content column that is not blank (blank means spaces and tabs only, so a
+  // no-break space is text) ends the item and the fence before it. A closer
+  // is a bare fence run of the same character, at least as long, with at
+  // most three columns of indent past the content column and nothing after
+  // it but spaces and tabs; a list-marker line never closes.
+  const LIST_FENCE_RE = /^([ \t]{0,3})((?:[-*+]|(\d{1,9})[.)])[ \t]+)(`{3,}|~{3,})(.*)$/;
+  const LIST_ITEM_LINE_RE = /^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
+  const isBlankLine = (line) => /^[ \t]*$/.test(line);
+
+  function listFenceOpener(line, previousLine) {
+    const m = LIST_FENCE_RE.exec(line.replace(/\r$/, ''));
+    if (!m) return null;
+    const [, indent, marker, number, run, rest] = m;
+    if (run[0] === '`' && rest.includes('`')) return null;
+    if (number !== undefined && Number(number) !== 1 && previousLine !== undefined
+      && !isBlankLine(previousLine) && !LIST_ITEM_LINE_RE.test(previousLine)) return null;
+    return { char: run[0], len: run.length, content: indent.length + marker.length };
+  }
+
+  // 'close', 'end-item' (the fence ends before this line) or null (content).
+  function listFenceStep(open, rawLine) {
+    const line = rawLine.replace(/\r$/, '');
+    if (!isBlankLine(line) && /^[ \t]*/.exec(line)[0].length < open.content) return 'end-item';
+    const m = /^([ \t]*)(`{3,}|~{3,})([ \t]*)$/.exec(line);
+    if (m && m[1].length <= open.content + 3 && m[2][0] === open.char && m[2].length >= open.len) return 'close';
+    return null;
+  }
+
+  // The line before offset `at` (a line start), with LF, CR and CRLF as line
+  // ends, or undefined at the start of the text.
+  function lineBefore(text, at) {
+    if (at <= 0) return undefined;
+    let end = at;
+    if (text[end - 1] === '\n') end -= 1;
+    if (text[end - 1] === '\r') end -= 1;
+    let start = end;
+    while (start > 0 && text[start - 1] !== '\n' && text[start - 1] !== '\r') start -= 1;
+    return text.slice(start, end);
+  }
+
+  // Where a list-item fence opened on the line ending at `lineEnd` stops:
+  // { end, resume }. `end` closes the range; `resume` is the offset the
+  // caller continues from (the boundary line itself after an item ends).
+  function listFenceExtent(text, open, lineEnd) {
+    const lineRe = /([^\r\n]*)(\r\n|\r|\n)?/y;
+    let at = lineEnd;
+    if (text[at] === '\r' && text[at + 1] === '\n') at += 2;
+    else if (at < text.length) at += 1;
+    while (at < text.length) {
+      lineRe.lastIndex = at;
+      const [whole, line] = lineRe.exec(text);
+      const step = listFenceStep(open, line);
+      if (step === 'close') return { end: at + line.length, resume: at + line.length };
+      if (step === 'end-item') return { end: at, resume: at };
+      at += whole.length || 1;
+    }
+    return { end: text.length, resume: text.length };
+  }
+
   /** Byte ranges covered by fenced code blocks, computed once per scan.
    *
    * A document that documents Markdown is the normal case for this rule -- a
@@ -1280,10 +1353,46 @@ const AIDetector = (() => {
    * heading-dense file. */
   function fenceRanges(text) {
     const re = /^[ \t]{0,3}(`{3,}|~{3,})([^\n]*)$/gm;
+    // List-item openers only (#481); every other line is read by `re` as
+    // before. A list line starts after LF or CR, the CommonMark line ends,
+    // not after U+2028 or U+2029.
+    const listRe = /^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])[ \t]+(?:`{3,}|~{3,})[^\r\n]*$/gm;
     const ranges = [];
     let open = null;
     let m;
-    while ((m = re.exec(text)) !== null) {
+    // The next list-item opener at or after `from`, cached so the search
+    // never rescans text it has already passed.
+    let nextItem;
+    const findItem = (from) => {
+      if (nextItem !== undefined && (nextItem === null || nextItem.index >= from)) return nextItem;
+      listRe.lastIndex = from;
+      for (let found = listRe.exec(text); found !== null; found = listRe.exec(text)) {
+        const at = found.index;
+        if (at > 0 && text[at - 1] !== '\n' && text[at - 1] !== '\r') continue;
+        const fence = listFenceOpener(found[0], lineBefore(text, at));
+        if (fence) return (nextItem = { index: at, end: at + found[0].length, fence });
+      }
+      return (nextItem = null);
+    };
+    for (;;) {
+      if (!open) {
+        // Take whichever opener comes first: a list-item fence or a line the
+        // original pattern matches.
+        const item = findItem(re.lastIndex);
+        const top = re.exec(text);
+        if (item && (!top || item.index < top.index)) {
+          const extent = listFenceExtent(text, item.fence, item.end);
+          ranges.push([item.index, extent.end]);
+          re.lastIndex = extent.resume;
+          nextItem = undefined;
+          continue;
+        }
+        if (top === null) break;
+        m = top;
+      } else {
+        m = re.exec(text);
+        if (m === null) break;
+      }
       const marker = m[1];
       if (!open) {
         // A backtick fence's info string cannot contain a backtick
@@ -1464,13 +1573,23 @@ const AIDetector = (() => {
       return runs;
     };
 
+    let previousLine;
     for (const originalLine of lines) {
       const lineEnd = offset + originalLine.length;
       let visibleLine = chars.slice(offset, lineEnd).join('');
       const fenceMatch = /^[ \t]{0,3}(`{3,}|~{3,})([^\n]*)$/.exec(visibleLine);
       let fencedLine = false;
 
-      if (openFence) {
+      // A list-item fence (#481) ends on its closer or at the line that
+      // ends its item; that line is then read like any other.
+      if (openFence && openFence.list) {
+        const step = listFenceStep(openFence.list, visibleLine);
+        if (step === 'end-item') openFence = null;
+        else {
+          fencedLine = true;
+          if (step === 'close') openFence = null;
+        }
+      } else if (openFence) {
         fencedLine = true;
         if (
           fenceMatch
@@ -1478,10 +1597,18 @@ const AIDetector = (() => {
           && fenceMatch[1].length >= openFence.length
           && /^[ \t]*\r?$/.test(fenceMatch[2])
         ) openFence = null;
-      } else if (fenceMatch) {
-        fencedLine = true;
-        openFence = { char: fenceMatch[1][0], length: fenceMatch[1].length };
       }
+      if (!openFence && !fencedLine) {
+        const list = fenceMatch ? null : listFenceOpener(visibleLine, previousLine);
+        if (list) {
+          fencedLine = true;
+          openFence = { list };
+        } else if (fenceMatch) {
+          fencedLine = true;
+          openFence = { char: fenceMatch[1][0], length: fenceMatch[1].length };
+        }
+      }
+      previousLine = visibleLine.replace(/\r$/, '');
 
       const indented = /^(?: {4}|\t)\S/.test(visibleLine);
       const indentedCode = !fencedLine
@@ -1656,6 +1783,16 @@ const AIDetector = (() => {
           const line = text.slice(pos, lineEnd);
           const blank = line.trim() === '';
           const fence = MARKER_FENCE_RE.exec(line);
+          const listFence = fence ? null : listFenceOpener(line, lineBefore(text, pos));
+          if (listFence) {
+            // A list-item fence (#481) hides its lines up to its closer or
+            // to the line that ends its item.
+            pos = listFenceExtent(text, listFence, lineEnd).resume;
+            prevBlank = false;
+            inIndented = false;
+            lineEnd = pos - 1;
+            continue;
+          }
           if (fence && !(fence[1][0] === '`' && fence[2].includes('`'))) {
             let close = n;
             for (let scan = nextLineAt(lineEnd); scan < n;) {
