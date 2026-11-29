@@ -104,6 +104,52 @@ const AIDetector = (() => {
     return LETTER_END_RE.test(chars.slice(Math.max(0, before - 1), before + 1))
       && LETTER_START_RE.test(chars.slice(after, after + 2));
   }
+  // The normalization flag counts only zero-width characters inside a word,
+  // the place humanizers put them to break up "delve". A ZWJ in an emoji
+  // sequence and a stray BOM from copy-paste have no letters on both sides,
+  // and a ZWNJ or ZWJ between non-Latin letters is ordinary Persian or Indic
+  // spelling, so none of those count (per-rule FP audit, #528). The
+  // normalization stats still count every stripped character.
+  // Scans whole zero-width runs, so a long run inside a word counts every
+  // character. The neighbours are the base letters on either side of the
+  // run, skipping combining marks (a decomposed "e\u0301" is a letter).
+  // A ZWNJ or ZWJ counts only when a neighbour is Latin or a Latin
+  // lookalike, so Persian and Indic spelling stays clear.
+  const MARK_RE = /\p{M}/u;
+  const LOOKALIKE_CHARS = new Set([...Object.keys(CYRILLIC_LOOKALIKES), ...Object.keys(GREEK_LOOKALIKES)]);
+  const latinish = (c) => c !== undefined && (LATIN_LETTER_RE.test(c) || LOOKALIKE_CHARS.has(c));
+  function baseLetterBefore(text, i) {
+    let j = i;
+    while (j >= 0 && MARK_RE.test(text[j])) j -= 1;
+    if (j < 0) return undefined;
+    const unit = /[\uDC00-\uDFFF]/.test(text[j]) && j > 0 ? text.slice(j - 1, j + 1) : text[j];
+    return /^\p{L}$/u.test(unit) ? unit : undefined;
+  }
+  function baseLetterAfter(text, i) {
+    if (i >= text.length) return undefined;
+    const unit = /[\uD800-\uDBFF]/.test(text[i]) ? text.slice(i, i + 2) : text[i];
+    return /^\p{L}$/u.test(unit) ? unit : undefined;
+  }
+  function zeroWidthInWordCount(text) {
+    let count = 0;
+    let i = 0;
+    while (i < text.length) {
+      if (!ZERO_WIDTH_RE.test(text[i])) { i += 1; continue; }
+      let end = i;
+      while (end < text.length && ZERO_WIDTH_RE.test(text[end])) end += 1;
+      const left = baseLetterBefore(text, i - 1);
+      const right = baseLetterAfter(text, end);
+      if (left && right) {
+        const latinSide = latinish(left) || latinish(right);
+        for (let k = i; k < end; k += 1) {
+          const joiner = text[k] === '\u200C' || text[k] === '\u200D';
+          if (!joiner || latinSide) count += 1;
+        }
+      }
+      i = end;
+    }
+    return count;
+  }
 
   function normalizeText(text, sourceMap) {
     const flags = { zeroWidth: 0, homoglyph: 0, roleplay: 0 };
@@ -2821,6 +2867,8 @@ const AIDetector = (() => {
     // Pre-pass: strip bypass-trick chars before pattern matching so
     // "delve" with a Cyrillic 'е' still hits Tier 1. Compose the map while
     // deleting characters so later offsets still address the source.
+    // Counted on the quote-masked text, before normalization strips them.
+    const zeroWidthInWord = zeroWidthInWordCount(text);
     const norm = normalizeText(text, sourceMap);
     text = norm.text;
     sourceMap = norm.sourceMap;
@@ -3069,10 +3117,10 @@ const AIDetector = (() => {
     // don't insert these into their own writing. Single roleplay marker
     // can be a false positive on Markdown emphasis (filtered to multi-
     // word inner already), so requires ≥2.
-    if (norm.flags.zeroWidth > 0 || norm.flags.homoglyph >= 2) {
+    if (zeroWidthInWord > 0 || norm.flags.homoglyph >= 2) {
       issues.push({
         type: 'normalization-flag',
-        text: `${norm.flags.zeroWidth} zero-width + ${norm.flags.homoglyph} homoglyph swap${norm.flags.homoglyph === 1 ? '' : 's'}`,
+        text: `${zeroWidthInWord} zero-width + ${norm.flags.homoglyph} homoglyph swap${norm.flags.homoglyph === 1 ? '' : 's'}`,
         severity: 'critical',
         suggestion: 'Text contains invisible/lookalike chars typical of AI-humanizer bypass tools. Re-type from your own keyboard.',
       });
@@ -3673,7 +3721,7 @@ const AIDetector = (() => {
       score: normalizedScore,
       issues: deduped,
       regions,
-      normFlags: norm.flags,
+      normFlags: { ...norm.flags, zeroWidth: zeroWidthInWord },
       wordCount,
       denseAIVocab,
     });
