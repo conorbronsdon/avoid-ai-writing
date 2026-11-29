@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.41.0] — 2026-11-29
+
 ### Added
 
 - The skill now runs the detector it ships. The canonical skill directory and the Claude plugin bundle carry `scripts/detect.js`, the same file as the `ai-writing-detector` script, which `scripts/sync-plugin-skill.sh` copies and which finds the engine in either layout. Rewrite, detect and edit modes run it when Node and the bundled scripts are present, with the `--context` from the detector mode mapping and `rendered-markdown` for Markdown input, and treat its hits as candidate matches. They take em dash rates, Tier 3 density and hashtag counts from its output, and count by hand when it leaves out a metric because the text is below its threshold. Without the scripts the model-only path and its "detector did not run" label stay as they were; the directory copy, the Cursor rule and the portable paste file keep that wording. `scripts/detect-parity.test.js` now checks every copy, including one run from a bare copy of the skill directory (#510).
