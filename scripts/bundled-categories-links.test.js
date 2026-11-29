@@ -30,16 +30,13 @@ const BUNDLED_COPIES = [
   },
 ];
 
-function walkCategoriesFiles(dir, prefix = '') {
-  const found = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === '.git' || entry.name === 'node_modules') continue;
-    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    const abs = path.join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...walkCategoriesFiles(abs, rel));
-    else if (entry.name === 'CATEGORIES.md') found.push(rel);
-  }
-  return found.sort();
+// Tracked files only: a nested checkout (.worktrees/, .claude/worktrees/) or
+// any other untracked copy must not change the result.
+function walkCategoriesFiles(dir) {
+  const { execFileSync } = require('node:child_process');
+  const out = execFileSync('git', ['ls-files', '-z', '--', ':(glob)**/CATEGORIES.md'],
+    { cwd: dir, encoding: 'utf8' });
+  return out.split('\0').filter(Boolean).sort();
 }
 
 // Replaces fenced code blocks, indented code blocks, HTML comments, and inline
