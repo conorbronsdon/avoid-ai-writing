@@ -385,22 +385,22 @@ function dumpUnits(filename, measured) {
   fs.writeFileSync(filename, lines.map((r) => JSON.stringify(r)).join('\n') + '\n', { flag: 'wx' });
 }
 
-const USAGE = `Usage: node scripts/fp-measure.js [options]
-
-Measure detector false- and true-positive rates on the verified corpus.
-
-Options:
-  --json                       Print the summary as JSON instead of the text report.
-  --unit paragraph|document    Score each paragraph or each whole document (default: paragraph).
-  --dump-units PATH            Write every unit decision as JSONL to PATH (must be a new file).
-  -h, --help                   Show this help and exit.`;
-
 function main() {
   const args = process.argv.slice(2);
   // A --help/-h that is the value of --unit or --dump-units stays an invalid value (exit 2 below).
   const wantsHelp = args.some((a, i) => (a === '--help' || a === '-h') && args[i - 1] !== '--unit' && args[i - 1] !== '--dump-units');
   if (wantsHelp) {
-    console.log(USAGE);
+    console.log([
+      'Usage: node scripts/fp-measure.js [--json] [--unit paragraph|document] [--dump-units PATH]',
+      '',
+      'Measure detector accuracy against the local corpus (see corpus/README.md).',
+      '',
+      'Options:',
+      '  --json                     Print summary metrics as JSON instead of the text report',
+      '  --unit paragraph|document  Score 50-400 word paragraphs (default: paragraph) or whole documents',
+      '  --dump-units PATH          Write unit-level selection and scoring decisions to a new JSONL file (omits corpus text)',
+      '  -h, --help                 Show this help and exit',
+    ].join('\n'));
     return;
   }
   const UNITS = ['paragraph', 'document'];

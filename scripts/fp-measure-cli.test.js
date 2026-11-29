@@ -87,20 +87,27 @@ assert.strictEqual(mismatch.status, 2);
 assert.strictEqual(mismatch.stdout, '');
 assert.match(mismatch.stderr, /hash mismatch/);
 
-// --help and -h print usage and exit 0 without reading the corpus, even with no corpus/cache
-const noCacheRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-measure-help-'));
-process.on('exit', () => fs.rmSync(noCacheRoot, { recursive: true, force: true }));
-for (const directory of ['scripts', 'detector']) fs.mkdirSync(path.join(noCacheRoot, directory), { recursive: true });
-for (const file of ['scripts/fp-measure.js', 'scripts/fp-preprocess.js', 'scripts/corpus.js', 'detector/patterns.js']) {
-  fs.copyFileSync(path.join(__dirname, '..', file), path.join(noCacheRoot, file));
-}
+// Unknown flags must still exit 2 with the current message
+const bogus = run(['--bogus']);
+assert.strictEqual(bogus.status, 2, '--bogus: expected exit status 2');
+assert.strictEqual(bogus.stdout, '', '--bogus: expected empty stdout');
+assert.match(
+  bogus.stderr,
+  /Unknown argument\. Use --json, --unit paragraph\|document, or --dump-units PATH\./,
+  '--bogus: expected current error message',
+);
+
+// --help and -h must exit 0, print usage naming all three flags, and not need corpus/cache/
+fs.rmSync(path.join(fixtureRoot, 'corpus'), { recursive: true, force: true });
 for (const flag of ['--help', '-h']) {
-  const help = spawnSync(process.execPath, [path.join(noCacheRoot, 'scripts/fp-measure.js'), flag], { encoding: 'utf8' });
+  const help = run([flag]);
   assert.strictEqual(help.status, 0, `${flag}: expected exit status 0, stderr: ${help.stderr}`);
   assert.strictEqual(help.stderr, '', `${flag}: expected empty stderr`);
-  for (const name of ['--json', '--unit', '--dump-units']) {
-    assert.ok(help.stdout.includes(name), `${flag}: expected usage to name ${name}`);
-  }
+  assert.ok(help.stdout.includes('--json'), `${flag}: expected usage to name --json`);
+  assert.ok(help.stdout.includes('--unit'), `${flag}: expected usage to name --unit`);
+  assert.ok(help.stdout.includes('paragraph'), `${flag}: expected usage to mention paragraph`);
+  assert.ok(help.stdout.includes('document'), `${flag}: expected usage to mention document`);
+  assert.ok(help.stdout.includes('--dump-units'), `${flag}: expected usage to name --dump-units`);
 }
 
 // --help/-h given as the value of --unit or --dump-units is still an invalid value, not a help request
@@ -115,11 +122,5 @@ for (const [args, message] of [
   assert.strictEqual(res.stdout, '', `${args.join(' ')}: expected empty stdout`);
   assert.match(res.stderr, message, `${args.join(' ')}: expected the existing validation error`);
 }
-
-// An unknown flag still exits 2 with the existing message
-const bogus = run(['--bogus']);
-assert.strictEqual(bogus.status, 2);
-assert.strictEqual(bogus.stdout, '');
-assert.match(bogus.stderr, /Unknown argument\. Use --json, --unit paragraph\|document, or --dump-units PATH\./);
 
 console.log('fp-measure cli: ok');
