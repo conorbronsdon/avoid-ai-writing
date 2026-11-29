@@ -41,7 +41,7 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `novelty-inflation` | Novelty inflation | Novelty inflation *(the invented-concept-labels sub-rule is LLM-judgment only — open-ended coinages aren't regex-matchable)* |
 | `real-actual-inflation` | "Real/actual" inflation | "Real/actual" adjective inflation |
 | `vague-attribution` | Vague attribution | Vague attributions |
-| `emotional-flatline` | Stock reaction framing | Stock reaction framing / Superficial -ing analyses *(stable API type; style-only for authorship scoring under the precision-first evidence policy)* |
+| `emotional-flatline` | Stock reaction framing | Stock reaction framing *(stable API type; style-only for authorship scoring under the precision-first evidence policy)* |
 | `lingering-attention` | Lingering-attention claim | Lingering-attention claims *(noun-anchored frames only — the bare "I keep coming back to X" stays LLM-judgment, since a following reason clause makes it legitimate and isn't regex-detectable)* |
 | `cutoff-disclaimer` | Cutoff disclaimer | Cutoff disclaimers |
 | `false-concession` | False concession | False concession structure |
@@ -110,6 +110,7 @@ mistake their absence for a coverage gap:
 - Consequence-free "This matters because" / "here's why that matters" restatements (concrete consequences pass)
 - Repeated empty concession pairs under Manufactured punchlines (P2; meaningful concessions and isolated intentional pairs pass)
 - Synonym cycling
+- Superficial -ing analyses *(participle strings and "this represents a broader shift" glosses need reading for what they claim; `emotional-flatline` matches stock reaction openers only)*
 - Copula avoidance *(`tier1-clarity` replaces some listed inflated verbs, such as "serves as"; telling a copula substitute from its literal sense needs reading, see §D)*
 - Promotional language
 - Context-dependent `actually` as a hollow intensifier *(delete it when it only adds emphasis; keep it when it carries a named correction or expectation gap). The same token performs both jobs, so matching it unconditionally would flag ordinary corrective prose.*
@@ -167,21 +168,22 @@ types; this section says which catalog heading each one belongs to.
 has exactly one row in D1 or D4, that every tolerance-matrix row has a row in
 D2, that every editorial card is listed in D1 and D3, and that every detector
 type in this section is real. A type may map to several headings and a heading
-to several types. Status is `detector` when the listed types cover the rule as
-the catalog states it, `partial` when they cover only part of it, and
-`judgment` when no type applies.
+to several types. Status is `detector` when at least one type implements some
+of the rule and `judgment` when none does. Most detector mappings cover only
+part of their rule (section A has the limits); a match never settles whether
+the rule applies.
 
 ### D1. Detection headings
 
 | references/patterns.md heading | Editorial IDs | Detector types | Status |
 |---|---|---|---|
-| Formatting | | `em-dash`, `formatting`, `smart-punct-signature` | partial |
-| Sentence structure | `ec-supported-contrast`, `ec-meaningful-actually` | `negative-parallelism`, `hollow-intensifier` | partial |
-| Words and phrases to replace | `ec-technical-vocabulary` | `tier1`, `tier1-clarity`, `tier2`, `tier3`, `tier3-phrase`, `tier3-phrase-cluster` | partial |
-| Template phrases (avoid) | | `template-phrase` | partial |
+| Formatting | | `em-dash`, `formatting`, `smart-punct-signature` | detector |
+| Sentence structure | `ec-supported-contrast`, `ec-meaningful-actually` | `negative-parallelism`, `hollow-intensifier` | detector |
+| Words and phrases to replace | `ec-technical-vocabulary` | `tier1`, `tier1-clarity`, `tier2`, `tier3`, `tier3-phrase`, `tier3-phrase-cluster` | detector |
+| Template phrases (avoid) | | `template-phrase` | detector |
 | Transition phrases to remove or rewrite | | `transition` | detector |
 | Structural issues | | | judgment |
-| Significance inflation | | `significance-inflation` | partial |
+| Significance inflation | | `significance-inflation` | detector |
 | Aphorism formulas | | | judgment |
 | Generic future-narrative closers | | `future-narrative` | detector |
 | Hedge-stacked predictions | `ec-necessary-uncertainty` | `hedge-stack` | detector |
@@ -190,7 +192,7 @@ the catalog states it, `partial` when they cover only part of it, and
 | Transformation crutch | | | judgment |
 | Hashtag stuffing | | `hashtag-stuff` | detector |
 | Bullet lists of bare noun phrases | | `bullet-np-list` | detector |
-| Copula avoidance | `ec-copula-sense` | `tier1-clarity` | partial |
+| Copula avoidance | `ec-copula-sense` | `tier1-clarity` | detector |
 | Subjectless fragments and agentless passives | | | judgment |
 | False agency | | | judgment |
 | Synonym cycling | `ec-stable-terms` | | judgment |
@@ -201,7 +203,7 @@ the catalog states it, `partial` when they cover only part of it, and
 | "Let's" constructions | | `lets-construction` | detector |
 | Notability name-dropping | | | judgment |
 | Vague third-party validation | | | judgment |
-| Superficial -ing analyses | | `emotional-flatline` | partial |
+| Superficial -ing analyses | | | judgment |
 | Promotional language | | | judgment |
 | Formulaic challenges | | `formulaic-opener` | detector |
 | Speculative scenario openers | | `speculative-opener` | detector |
@@ -210,19 +212,19 @@ the catalog states it, `partial` when they cover only part of it, and
 | List-label periods | | | judgment |
 | Title case headings | | `title-case-header` | detector |
 | Hyphenated modifier stacking | | | judgment |
-| Unnecessary hyphenation | | `unnecessary-hyphenation` | partial |
+| Unnecessary hyphenation | | `unnecessary-hyphenation` | detector |
 | Cutoff disclaimers | | `cutoff-disclaimer` | detector |
 | Speculative gap-filling | `ec-source-gaps` | | judgment |
 | Unfilled placeholders | | `ai-placeholder` | detector |
 | Chatbot citation markup leaks | | `ai-citation-markup` | detector |
 | AI-tool URL parameters | | `ai-utm-source` | detector |
-| Novelty inflation | | `novelty-inflation` | partial |
+| Novelty inflation | | `novelty-inflation` | detector |
 | Infomercial engagement hooks | | | judgment |
-| Launch-copy dramatic introductions | | `launch-intro` | partial |
-| Fake-casual register | | `fake-casual-prop` | partial |
+| Launch-copy dramatic introductions | | `launch-intro` | detector |
+| Fake-casual register | | `fake-casual-prop` | detector |
 | Social endorsement closers | | `social-cta-closer` | detector |
 | Stock reaction framing | `ec-grounded-reaction` | `emotional-flatline` | detector |
-| Lingering-attention claims | | `lingering-attention` | partial |
+| Lingering-attention claims | | `lingering-attention` | detector |
 | False concession structure | `ec-meaningful-concession` | `false-concession` | detector |
 | Invented contrast-pair mirroring | | | judgment |
 | Rhetorical question openers | | `rhetorical-question` | detector |
@@ -234,20 +236,20 @@ the catalog states it, `partial` when they cover only part of it, and
 | Acknowledgment loops | | | judgment |
 | Confidence calibration phrases | | `confidence-calibration` | detector |
 | Self-labeling significance | | | judgment |
-| Dramatized contrast against the crowd | | `crowd-contrast` | partial |
+| Dramatized contrast against the crowd | | `crowd-contrast` | detector |
 | Wall-of-text replies (missing line breaks) | | | judgment |
 | Recap-flattery opener | | | judgment |
 | Excessive structure | `ec-structure-scope` | | judgment |
 | Diff-anchored writing | | | judgment |
-| Performed-insight phrases | | `performed-insight` | partial |
-| Negation chains | | `negation-chain` | partial |
-| Dev-blog boilerplate | | `dev-blog-boilerplate` | partial |
+| Performed-insight phrases | | `performed-insight` | detector |
+| Negation chains | | `negation-chain` | detector |
+| Dev-blog boilerplate | | `dev-blog-boilerplate` | detector |
 | Stacked rhetorical questions | | | judgment |
 | Same-opener sentence runs | | | judgment |
 | Stranded auxiliary contrast | | | judgment |
 | Colon into a triple | | | judgment |
 | Manufactured punchlines and staccato drama | `ec-earned-reversal` | | judgment |
-| Rhythm and uniformity | `ec-purposeful-rhythm` | `uniformity` | partial |
+| Rhythm and uniformity | `ec-purposeful-rhythm` | `uniformity` | detector |
 | Vocabulary diversity (stylometric) | | `low-ttr` | detector |
 
 ### D2. Tolerance-matrix rows

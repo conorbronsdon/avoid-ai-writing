@@ -268,7 +268,14 @@ function editorialCards(patterns) {
   return cards;
 }
 
-const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+// Membership equality: same distinct types, ignoring order. Repeats are
+// reported separately, so [tier1, tier1] never stands in for [tier1, tier2].
+const sameSet = (a, b) => {
+  const x = new Set(a);
+  const y = new Set(b);
+  return x.size === y.size && [...x].every((t) => y.has(t));
+};
+const repeats = (list) => list.filter((t, i) => list.indexOf(t) !== i);
 
 function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const patterns = normalize(patternsText);
@@ -301,7 +308,9 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
     for (const type of row.types) {
       if (!keySet.has(type)) errors.push(`D1 row "${heading}" names unknown detector type \`${type}\``);
     }
-    if (!['detector', 'partial', 'judgment'].includes(status)) errors.push(`D1 row "${heading}" has unknown status "${status}"`);
+    for (const dup of repeats(row.types)) errors.push(`D1 row "${heading}" lists \`${dup}\` twice`);
+    for (const dup of repeats(row.ids)) errors.push(`D1 row "${heading}" lists ${dup} twice`);
+    if (!['detector', 'judgment'].includes(status)) errors.push(`D1 row "${heading}" has unknown status "${status}"`);
     else if ((status === 'judgment') !== (row.types.length === 0)) {
       errors.push(`D1 row "${heading}": status "${status}" does not match its ${row.types.length} detector type(s)`);
     }
@@ -380,11 +389,13 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
     for (const type of cardRows.get(id)) {
       if (!keySet.has(type)) errors.push(`D3 row ${id} names unknown detector type \`${type}\``);
     }
+    for (const dup of repeats(cardRows.get(id))) errors.push(`D3 row ${id} lists \`${dup}\` twice`);
   }
   const cards = editorialCards(patterns);
   const cardIds = new Set(cards.map((c) => c.id));
   for (const card of cards) {
     if (!card.found) errors.push(`card ${card.id} has no **Detector types:** line`);
+    for (const dup of repeats(card.types)) errors.push(`card ${card.id} lists \`${dup}\` twice`);
     if (!cardRows.has(card.id)) {
       errors.push(`card ${card.id} has no D3 row`);
     } else if (!sameSet(card.types, cardRows.get(card.id))) {
@@ -419,16 +430,60 @@ test('catalog coverage: every ### heading, matrix row and card is mapped in sect
   assert.deepEqual(checkCatalogCoverage(patternsSource, md, readmeSource), []);
 });
 
-test('catalog coverage: the real catalog uses many-to-many mappings', () => {
-  const d1 = tableAfter(normalize(md), /^### D1\./);
-  const typeHeadings = new Map();
-  for (const [heading, , types] of d1) {
-    for (const type of backticked(types)) typeHeadings.set(type, [...(typeHeadings.get(type) || []), heading]);
-  }
-  assert.ok([...typeHeadings.values()].some((h) => h.length > 1), 'a type maps to more than one heading');
-  assert.ok(d1.some(([, , types]) => backticked(types).length > 1), 'a heading maps to more than one type');
-  const d2 = tableAfter(normalize(md), /^### D2\./);
-  assert.ok(d2.some(([, targets]) => targets.includes(';')), 'a matrix row maps to more than one heading');
+// A minimal synthetic catalog that uses every legitimate mapping shape: a
+// type on two headings, a heading with two types, a matrix row on two
+// headings, an alias with a reason, and a judgment-only card. The checker
+// must accept it; one-to-one mappings are not required.
+function syntheticCatalog() {
+  const shared = ['tier1', 'tier2', 'uniformity'];
+  const detectorOnly = typeKeys.filter((t) => !shared.includes(t));
+  const patterns = [
+    '## What to remove or fix', '',
+    '### Alpha rule', '- Text.', '',
+    '**Editorial decision card: `ec-alpha`**', '',
+    '**Detector types:** `tier1` (partial).', '',
+    '### Beta rule', '- Text.', '',
+    '**Editorial decision card: `ec-beta`**', '',
+    '**Detector types:** none (judgment only).', '',
+    '### Gamma rule', '- Text.', '',
+    '## Context profiles', '',
+    '### Tolerance matrix', '',
+    '| Rule | blog |', '|---|---|',
+    '| Alpha rule | strict |', '| Alpha and beta | strict |', '',
+  ].join('\n');
+  const categories = [
+    '## A. Direct mapping', '',
+    '| Detector `type` | Label | Section |', '|---|---|---|',
+    '| `tier1` / `tier2` | Words | Alpha rule |', '| `uniformity` | Rhythm | Beta rule |', '',
+    '## B. Detector-only', '',
+    '| Detector `type` | Label | Why |', '|---|---|---|',
+    ...detectorOnly.map((t) => `| \`${t}\` | x | y |`), '',
+    '## D. Catalog coverage', '',
+    '### D1. Detection headings', '',
+    '| Heading | Editorial IDs | Detector types | Status |', '|---|---|---|---|',
+    '| Alpha rule | `ec-alpha` | `tier1`, `tier2` | detector |',
+    '| Beta rule | `ec-beta` | `tier1`, `uniformity` | detector |',
+    '| Gamma rule | | | judgment |', '',
+    '### D2. Tolerance-matrix rows', '',
+    '| Rule | Headings | Alias reason |', '|---|---|---|',
+    '| Alpha rule | Alpha rule | |',
+    '| Alpha and beta | Alpha rule; Beta rule | Covers both headings. |', '',
+    '### D3. Editorial cards', '',
+    '| Editorial ID | Detector types |', '|---|---|',
+    '| `ec-alpha` | `tier1` |', '| `ec-beta` | |', '',
+    '### D4. Excluded headings', '',
+    '| Heading | Reason |', '|---|---|',
+    '| Tolerance matrix | Configuration. |', '',
+  ].join('\n');
+  return { patterns, categories, readme: '- **3 pattern categories** -' };
+}
+
+test('catalog coverage: many-to-many mappings and aliases are accepted', () => {
+  const { patterns, categories, readme } = syntheticCatalog();
+  assert.deepEqual(checkCatalogCoverage(patterns, categories, readme), []);
+  // The fixture is live: breaking it one way reports that break.
+  assert.ok(checkCatalogCoverage(patterns.replace('### Gamma rule', '### Delta rule'), categories, readme)
+    .some((e) => /"Delta rule" is neither mapped/.test(e)));
 });
 
 // Must-fail controls. Each mutation breaks the mapping one way; the check
@@ -458,6 +513,9 @@ const COVERAGE_CONTROLS = [
   ['a card whose types differ from D3', 'patterns', '**Detector types:** `hedge-stack` (partial).', '**Detector types:** `uniformity` (partial).', /card ec-necessary-uncertainty lists \[uniformity\] but D3 lists \[hedge-stack\]/],
   ['a card missing from its D1 row', 'categories', '| Copula avoidance | `ec-copula-sense` |', '| Copula avoidance | |', /card ec-copula-sense sits under "Copula avoidance", but that D1 row does not list it/],
   ['a removed D3 row', 'categories', '| `ec-stable-terms` | |\n', '', /card ec-stable-terms has no D3 row/],
+  ['a card type repeated in place of another', 'patterns', '**Detector types:** `tier1`, `tier2` (partial;', '**Detector types:** `tier1`, `tier1` (partial;', /card ec-technical-vocabulary lists `tier1` twice/],
+  ['a D3 type repeated in place of another', 'categories', '| `ec-technical-vocabulary` | `tier1`, `tier2` |', '| `ec-technical-vocabulary` | `tier1`, `tier1` |', /D3 row ec-technical-vocabulary lists `tier1` twice/],
+  ['the retired partial status', 'categories', '| Aphorism formulas | | | judgment |', '| Aphorism formulas | | | partial |', /"Aphorism formulas" has unknown status "partial"/],
 ];
 
 for (const [name, target, from, to, expected] of COVERAGE_CONTROLS) {
