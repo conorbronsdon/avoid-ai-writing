@@ -229,11 +229,14 @@ blockquote, HTML or a line end other than LF or CRLF (NEL, vertical tab and form
 or a block that the detector's masking changed (a quoted span in a gloss, for
 example).
 
-A fenced code block may open on a list item's own line (`- ~~~md`). Its
-closer may sit up to three columns past the item's content column, and the
-fence ends with the item. The fence mask, HTML-comment masking and ignore
-markers all read such a fence the same way; every other fence line is read
-as before, with a space or a tab counting as one column of indent.
+A fenced code block may open on a list item's own line (`- ~~~md`). The
+detector recognizes it only in a simple shape: the item line is the first
+line, follows a blank line, or follows another item of the same list; the
+body is indented with spaces to the item's content column; and the closer is
+at most three columns past it. Any document that holds a tab in leading
+whitespace, HTML, a blockquote, a line of only `-`, `=`, `*` or `_`, or an
+unusual line end is read as before, so such a fence there may still hide the
+text after it.
 
 ### Typography findings
 

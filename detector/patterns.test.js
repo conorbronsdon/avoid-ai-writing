@@ -4862,245 +4862,163 @@ test('#212: template-phrase stays clean on concrete adjectives before step', () 
 });
 
 
-// #481: a fence that opens on a list item's line. fenceRanges(), the HTML
-// comment masker and the ignore-marker scan used to miss the opener and read
-// its closer as a new fence running to the end, which hid everything after
-// it from every check that skips code.
-const LIST_FENCES = [
-  ['- ~~~markdown', '  ~~~'],
-  ['* ```js', '  ```'],
-  ['1. ~~~', '   ~~~'],
-  ['10. ```md', '    ```'],
-];
+// #481: a fenced code block opened on a list item's own line ("- ~~~md",
+// "1. ```js"). fenceRanges(), the HTML-comment masker and the ignore-marker
+// scan missed the opener and read its closer as a new fence that never
+// closed, hiding the rest of the document from every check that skips code.
+// The fix is fail-closed (simpleListFences in patterns.js): it recognizes one
+// simple shape, and refuses any input with a construct that could change how
+// that shape renders, reading such input exactly as before.
 const DASH_PROSE = 'We moved — slowly — to the new host. Then the disks failed — twice — in one week.';
-const emDashTexts = (text, sourceMode) => AIDetector.analyzeText(text, { sourceMode }).issues
-  .filter((i) => i.type === 'em-dash').map((i) => i.text);
-const dashCount = (text, sourceMode) => emDashTexts(text, sourceMode).map((t) => Number(t.match(/^\d+/)[0]));
+const dashCount = (text, sourceMode) => AIDetector.analyzeText(text, { sourceMode }).issues
+  .filter((i) => i.type === 'em-dash').map((i) => Number(i.text.match(/^\d+/)[0]));
 
-test('#481: a fence opened on a list-marker line closes, so text after it is still read', () => {
-  for (const [open, close] of LIST_FENCES) {
-    // Fenced content sits at the item's content column, as the closer does.
-    const pad = close.replace(/\S+$/, '');
-    const listFence = `${open}\n${pad}code -- with a dash — inside\n${close}`;
+// Simple shapes. Each fence closes, so the four prose dashes after it count
+// and the dashes inside it do not.
+const SIMPLE_481 = [
+  ['a bullet with a tilde fence', '- ~~~markdown\n  code — x\n  ~~~'],
+  ['a star with a backtick fence', '* ```js\n  code — x\n  ```'],
+  ['an ordered item', '1. ~~~\n   code — x\n   ~~~'],
+  ['a two-digit ordered item', '10. ```md\n    code — x\n    ```'],
+  ['a closer three columns past the content', '+ ~~~\n  code — x\n     ~~~'],
+  ['a closer-shaped line four columns past the content', '- ~~~\n  a\n      ~~~\n  b — c\n  ~~~'],
+  ['a longer closer', '- ~~~\n  code — x\n  ~~~~~'],
+  ['a fence after a blank line', 'Intro.\n\n- ~~~\n  code — x\n  ~~~'],
+  ['a sibling of an earlier item', '1. a\n2. ~~~\n   code — x\n   ~~~'],
+  ['two sibling fences', '- ~~~\n  a — b\n  ~~~\n- ~~~\n  c — d\n  ~~~'],
+  ['a blank line in the body', '- ~~~\n  a — b\n\n  c — d\n  ~~~'],
+  ['a "<!--" in the body', '- ~~~html\n  <!-- c — x\n  ~~~'],
+  ['an ignore marker in the body', '- ~~~md\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~'],
+  ['a list-marker line in the body', '- ~~~md\n  - ```\n  code — x\n  ~~~'],
+  ['CRLF line ends', '- ~~~\r\n  code — x\r\n  ~~~'],
+];
+
+test('#481: a simple list-item fence closes, so the prose after it is read', () => {
+  for (const [name, fence] of SIMPLE_481) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
-      // Must still detect: the four prose dashes after the fence count; the
-      // two inside it do not.
-      assert.deepEqual(dashCount(listFence + '\n\n' + DASH_PROSE, sourceMode), [4], `${open} (${sourceMode})`);
+      const eol = fence.includes('\r\n') ? '\r\n' : '\n';
+      assert.deepEqual(dashCount(fence + eol + eol + DASH_PROSE, sourceMode), [4], `${name} (${sourceMode})`);
     }
   }
 });
 
-test('#481: a list-item fence ends with its item, and its closer may sit at the content column', () => {
-  for (const sourceMode of ['plain', 'rendered-markdown']) {
-    // No closer: the unindented paragraph ends the list item and its fence.
-    assert.deepEqual(dashCount('- ~~~js\n      const x = 1;\n\n' + DASH_PROSE, sourceMode), [4], `item boundary (${sourceMode})`);
-    // A line holding only a no-break space is not blank, so it ends the item
-    // too (round 8).
-    // After it, "  more — code" is paragraph text and "  ~~~" opens an
-    // ordinary fence that runs to the end, so only that one dash counts.
-    assert.deepEqual(dashCount('- ~~~js\n  x — y\n\u00a0\n  more — code\n  ~~~\n\n' + DASH_PROSE, sourceMode), [1],
-      `no-break space line (${sourceMode})`);
-    // A closer more than three columns past the content column is content.
-    assert.deepEqual(dashCount('- ~~~\n  code\n      ~~~\n  more — code\n  ~~~\n\n' + DASH_PROSE, sourceMode), [4],
-      `too-deep closer (${sourceMode})`);
-  }
+test('#481: prose that shares a document with a simple list-item fence is still detected', () => {
+  // Must still fire: dashes before the fence, and in an item after it.
+  const text = 'We moved — slowly — on.\n\n- ~~~\n  code — x\n  ~~~\n- then — twice — it failed.\n\n' + DASH_PROSE;
+  for (const sourceMode of ['plain', 'rendered-markdown']) assert.deepEqual(dashCount(text, sourceMode), [8], sourceMode);
 });
 
-test('#481: an ordered item that does not start at 1 cannot interrupt a paragraph', () => {
-  // "2. ~~~" right after paragraph text is paragraph continuation, and the
-  // "   ~~~" line two lines later opens an ordinary fence that runs to the
-  // end: only the paragraph's own dash counts (round 8).
-  const after = (first) => `${first}\n2. ~~~\n   x — y\n   ~~~\n\n` + DASH_PROSE;
-  for (const sourceMode of ['plain', 'rendered-markdown']) {
-    assert.deepEqual(dashCount(after('Some paragraph text here.'), sourceMode), [1], `after a paragraph (${sourceMode})`);
-    // After a blank line or another item, it is a list item and its fence
-    // closes normally.
-    assert.deepEqual(dashCount('Some paragraph text here.\n\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, sourceMode), [4],
-      `after a blank line (${sourceMode})`);
-    assert.deepEqual(dashCount(after('1. The first item.'), sourceMode), [4], `after an item (${sourceMode})`);
-    // "1." may interrupt a paragraph.
-    assert.deepEqual(dashCount('Some paragraph text here.\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, sourceMode), [4],
-      `"1." after a paragraph (${sourceMode})`);
-  }
-});
+// Each input refuses (or is not the simple shape), so the result must be
+// exactly origin/main's. The second group carries a simple fence next to
+// one refusing construct.
+const UNCHANGED_481 = [
+  ['a top-level backtick fence', '```js\nx — y\n```\n\n' + DASH_PROSE],
+  ['a top-level tilde fence, unclosed', '~~~\nx — y\n\n' + DASH_PROSE],
+  ['a longer closer and a nested shorter run', '````md\n```\nx — y\n```\n````\n\n' + DASH_PROSE],
+  ['an info string with a backtick', '```npm install``` is the first step — then the build.\n\n' + DASH_PROSE],
+  ['a tab-indented fence (one column)', '\t```md\n## Heading\n\t```\n\n' + DASH_PROSE],
+  ['a four-space fence line', 'Intro paragraph.\n\n    ```\n    x — y\n    ```\n\n' + DASH_PROSE],
+  ['a closer followed by a no-break space', '~~~\nx — y\n~~~\u00a0\n\n' + DASH_PROSE],
+  ['bare CR line ends', ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\r')],
+  ['U+2028 line ends', ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\u2028')],
+  ['CRLF line ends', ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\r\n')],
+  ['a list item with an indented fence below it', '- item\n\n  ```\n  x — y\n  ```\n\n' + DASH_PROSE],
+  ['list items without fences', '- one — a\n- two — b\n1. three — c\n\n' + DASH_PROSE],
+  ['a list fence with a backtick in its info string', '- ```npm``` install\n  x — y\n\n' + DASH_PROSE],
+  ['a list marker inside a top-level fence', '```markdown\n- ```\n  x — y\n```\n\n' + DASH_PROSE],
+  ['an opener after paragraph text', 'Some paragraph text here.\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['an opener after a heading', '# Notes\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['five spaces after the marker', '-     ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE],
+  ['an opener indented four spaces', '    - ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE],
+  ['an unclosed list-item fence', '- ~~~\n  x — y\n\n' + DASH_PROSE],
+  ['a body line left of the content column', '- ~~~\n x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a tab in a body line', '- ~~~\n\tx — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a tab before a later line', '- ~~~\n  x — y\n  ~~~\n\n\tcode\n\n' + DASH_PROSE],
+  ['refused: a comment at a line start', '- ~~~\n  x — y\n  ~~~\n\n<!-- note -->\n\n' + DASH_PROSE],
+  ['refused: an inline comment', '- ~~~\n  x — y\n  ~~~\n\nSee <!-- note --> this.\n\n' + DASH_PROSE],
+  ['refused: an HTML block', '<div>\nhi\n</div>\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: an ignore region', '<!-- avoid-ai-writing:ignore-start -->\nx — y\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a blockquote', '> quoted — here\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a thematic break', '---\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a Setext underline', 'Title\n=====\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: an empty item', '-\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a bare CR inside a body line', '- ~~~\n  x — y\r~~~\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: an item that ends before its closer, beside a simple fence', '- ~~~\n  a — b\nPara\n\n- ~~~\n  c — d\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: an opener never closed, after a simple fence', '- ~~~\n  c — d\n  ~~~\n\n' + DASH_PROSE + '\n\n- ~~~\n  a — b'],
+  ['refused: a tab after spaces in a body line', '- ~~~\n  \tx — y\n  ~~~\n\n' + DASH_PROSE],
+  ['a list opener whose info string holds a backtick', '- ```a`\n  x — y\n  ```\n\n' + DASH_PROSE],
+  ['refused: a bare CR', '- ~~~\r  x — y\r  ~~~\r\r' + DASH_PROSE],
+  ['refused: U+2029', '- ~~~\n  x — y\n  ~~~\n\n\u2029' + DASH_PROSE],
+  ['refused: NEL', '- ~~~\n  x — y\n  ~~~\n\n\u0085' + DASH_PROSE],
+  ['refused: a zero-width space', '- ~~~\n  x — y\n  ~~~\n\n\u200b' + DASH_PROSE],
+  ['refused: a top-level fence with a backtick info string', '- ~~~\n  x — y\n  ~~~\n\n```a``` b\n\n' + DASH_PROSE],
+];
 
-test('#481: the comment and ignore-marker scans honor list-item fences', () => {
-  for (const sourceMode of ['plain', 'rendered-markdown']) {
-    // A literal "<!--" inside a closed list fence is code, not an open comment.
-    assert.deepEqual(dashCount('- ~~~html\n  <!-- an example comment\n  ~~~\n\n' + DASH_PROSE, sourceMode), [4],
-      `comment (${sourceMode})`);
-    // A literal ignore-start marker inside the fence does not pair with an
-    // ignore-end marker outside it.
-    assert.deepEqual(dashCount('- ~~~md\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~\n\n' + DASH_PROSE
-      + '\n\n<!-- avoid-ai-writing:ignore-end -->', sourceMode), [4], `ignore marker (${sourceMode})`);
-  }
-});
-
-test('#481: list-item fences end lines at LF, CR and CRLF', () => {
-  for (const eol of ['\n', '\r', '\r\n']) {
-    const text = ['- ~~~', '  x — y — z — w', '  ~~~', '', DASH_PROSE].join(eol);
-    for (const sourceMode of ['plain', 'rendered-markdown']) {
-      assert.deepEqual(dashCount(text, sourceMode), [4], `${JSON.stringify(eol)} (${sourceMode})`);
-    }
-  }
-});
-
-test('#481: a list-marker line inside a fence does not close it', () => {
-  // The inner bare "- ```" is content, not a closer; the fence still ends at
-  // its own closer, so the dashes between them stay masked.
-  const fenced = '```markdown\n- ```\n  x — y — z — w\n```';
-  assert.deepEqual(dashCount(fenced + '\n\nThe cutover took one evening and two people, and nothing broke.'), []);
-});
-
-test('#481: an ordered item that does not start at 1 follows block context (review round 1)', () => {
-  const fenced = '2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE;
-  for (const sourceMode of ['plain', 'rendered-markdown']) {
-    // After a heading, a list starts: the fence closes and the prose counts.
-    assert.deepEqual(dashCount('# Notes\n' + fenced, sourceMode), [4], `after a heading (${sourceMode})`);
-    // The next item of an ordered list, after a wrapped line of the first
-    // item or a nested list.
-    assert.deepEqual(dashCount('1. One\n   wraps here.\n' + fenced, sourceMode), [4], `after a wrapped item (${sourceMode})`);
-    assert.deepEqual(dashCount('1. One\n   - inner\n' + fenced, sourceMode), [4], `after a nested list (${sourceMode})`);
-    // A literal ignore-start marker inside such a fence opens no region.
-    assert.deepEqual(dashCount('# Notes\n2. ~~~\n   <!-- avoid-ai-writing:ignore-start -->\n   ~~~\n\n' + DASH_PROSE, sourceMode), [4],
-      `ignore marker after a heading (${sourceMode})`);
-  }
-});
-
-test('#481: list-item fence openers and their item context (review round 1)', () => {
-  for (const sourceMode of ['plain', 'rendered-markdown']) {
-    // U+2028 in the info string is part of the info string.
-    assert.deepEqual(dashCount('- ~~~a\u2028b\n  x — y\n  ~~~\n\n' + DASH_PROSE, sourceMode), [4], `U+2028 info (${sourceMode})`);
-    // In a CR-delimited list fence, a literal "<!--" is code.
-    assert.deepEqual(dashCount('- ~~~\r  <!--\r  ~~~\r' + DASH_PROSE, sourceMode), [4], `CR fence comment (${sourceMode})`);
-  }
-  // An indented comment later in the same item is a comment, not indented
-  // code, so rendered mode masks it.
-  assert.deepEqual(dashCount('10. ~~~\n    ~~~\n\n    <!-- x — y — z -->\n\n' + DASH_PROSE, 'rendered-markdown'), [4],
-    'comment later in the item');
-});
-
-test('#481: an ordered item that does not start at 1 is refused only where it would interrupt a paragraph (review round 2)', () => {
-  const fenced = (indent) => `${indent}~~~\n${indent}   x — y\n${indent}   ~~~\n\n` + DASH_PROSE;
-  for (const sourceMode of ['plain', 'rendered-markdown']) {
-    // A new list after a bullet item, after a list with another
-    // delimiter, and after a Setext heading underlined with one "-".
-    assert.deepEqual(dashCount('- First item\n2. ' + fenced(''), sourceMode), [4], `after a bullet item (${sourceMode})`);
-    assert.deepEqual(dashCount('1. First\n2) ' + fenced(''), sourceMode), [4], `after another delimiter (${sourceMode})`);
-    assert.deepEqual(dashCount('Title\n-\n2. ' + fenced(''), sourceMode), [4], `after a Setext heading (${sourceMode})`);
-    // "2. items left." continues the paragraph, so "3. ~~~" does too, and
-    // the bare "   ~~~" opens an ordinary fence that runs to the end.
-    assert.deepEqual(dashCount('There were\n2. items left.\n3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, sourceMode), [1],
-      `after a refused item (${sourceMode})`);
-    // Indented into an item, it would interrupt that item's paragraph: no
-    // fence opens, so the dash after it is prose too.
-    assert.deepEqual(dashCount('1. Parent\n   2. ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE, sourceMode), [5],
-      `inside an item's paragraph (${sourceMode})`);
-  }
-  // The opener ends an indented code block before it, so a comment later in
-  // the item is masked.
-  assert.deepEqual(dashCount('    old code\n\n10. ~~~\n    ~~~\n\n    <!-- x — y -->\n\n' + DASH_PROSE, 'rendered-markdown'), [4],
-    'after indented code');
-});
-
-// The list-item look-back can go super-linear, and a regression there
-// could hang the suite. These timings run in a child process with a time
-// limit, so such a regression fails the test instead. `build` is source
-// for a function of n; `probe` is source for an extra value to return.
-function listFenceTimingInChild(build, base, sourceMode, probe = 'null') {
-  const { spawnSync } = require('node:child_process');
-  const child = `
-    const D = require(${JSON.stringify(require.resolve('./patterns.js'))});
-    const P = ${JSON.stringify(DASH_PROSE)};
-    const build = ${build};
-    const time = (n) => {
-      let best = Infinity;
-      for (let run = 0; run < 3; run += 1) {
-        const started = performance.now();
-        for (let i = 0; i < 5; i += 1) D.analyzeText(build(n), { sourceMode: ${JSON.stringify(sourceMode)} });
-        best = Math.min(best, performance.now() - started);
-      }
-      return best;
-    };
-    const probe = ${probe};
-    process.stdout.write(JSON.stringify({ small: time(${base}), large: time(${base * 4}), probe }));`;
-  const r = spawnSync(process.execPath, ['-e', child], { encoding: 'utf8', timeout: 30000 });
-  assert.ok(!r.error && r.status === 0, `the timing child did not finish in 30s (${r.error ? r.error.code : r.signal || r.stderr})`);
-  return JSON.parse(r.stdout);
-}
-
-test('#481: a run of list-item fences scans in linear time (review round 2)', () => {
-  const { small, large } = listFenceTimingInChild("(n) => '10. ~~~\\n    ~~~\\n'.repeat(n) + '\\n' + P", 1000, 'plain');
-  assert.ok(large < small * 8,
-    `4x list fences took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
-});
-
-test('#481: refused ordered openers scan in linear time (review round 3)', () => {
-  // The probe: a fence after a tight ordered list still opens.
-  const { small, large, probe } = listFenceTimingInChild(
-    "(n) => 'Examples start here.\\n' + '2. ~~~\\n'.repeat(n) + P", 250, 'rendered-markdown',
-    "D.analyzeText('1. a\\n' + '2. b\\n'.repeat(20) + '3. ~~~\\n   x — y\\n   ~~~\\n\\n' + P).issues"
-      + ".filter((i) => i.type === 'em-dash').map((i) => Number(i.text.match(/^\\d+/)[0]))");
-  assert.ok(large < small * 8,
-    `4x refused openers took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
-  assert.deepEqual(probe, [4], 'a fence after a tight ordered list');
-});
-
-test('#481: item context in the look-back and after the fence (confirm review)', () => {
-  for (const sourceMode of ['plain', 'rendered-markdown']) {
-    // A nested item indented four columns is an item, so the outer "11."
-    // starts the next item of its list and its fence closes.
-    assert.deepEqual(dashCount('10. First item\n    - Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE, sourceMode), [4],
-      `nested item (${sourceMode})`);
-    // Under "- a", the nested list holds "    - nested", so "  2." starts a
-    // new list inside "- a" rather than interrupting its paragraph.
-    assert.deepEqual(dashCount('- a\n    - nested\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE, sourceMode), [4],
-      `after a nested list (${sourceMode})`);
-    // A lone "=" under paragraph text is a Setext underline, so a list may
-    // start after it.
-    assert.deepEqual(dashCount('Intro\n=\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, sourceMode), [4], `after "=" (${sourceMode})`);
-    // After the item ends, a line indented four columns is top-level
-    // indented code: its "<!--" opens nothing, so the marker after it opens
-    // a region.
-    assert.deepEqual(dashCount('100. ~~~\n     ~~~\n\n    <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE
-      + '\n\n<!-- avoid-ai-writing:ignore-end -->', sourceMode), [], `indented code after the item (${sourceMode})`);
-  }
-});
-
-// Inputs with no fence on a list item's line. For each, the whole result
-// must be what origin/main reports: the change is confined to that case.
-const UNCHANGED_481 = {
-  'a top-level backtick fence': '```js\nx — y\n```\n\n' + DASH_PROSE,
-  'a top-level tilde fence, unclosed': '~~~\nx — y\n\n' + DASH_PROSE,
-  'a longer closer and a nested shorter run': '````md\n```\nx — y\n```\n````\n\n' + DASH_PROSE,
-  'an info string with a backtick': '```npm install``` is the first step — then the build.\n\n' + DASH_PROSE,
-  'a tab-indented fence (one column)': '\t```md\n## Heading\n\t```\n\n' + DASH_PROSE,
-  'a four-space fence line': 'Intro paragraph.\n\n    ```\n    x — y\n    ```\n\n' + DASH_PROSE,
-  'a closer with trailing spaces': '~~~\nx — y\n~~~   \n\n' + DASH_PROSE,
-  'a closer followed by a no-break space': '~~~\nx — y\n~~~\u00a0\n\n' + DASH_PROSE,
-  'bare CR line ends': ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\r'),
-  'U+2028 line ends': ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\u2028'),
-  'CRLF line ends': ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\r\n'),
-  'a list item with an indented fence below it': '- item\n\n  ```\n  x — y\n  ```\n\n' + DASH_PROSE,
-  'list items without fences': '- one — a\n- two — b\n1. three — c\n\n' + DASH_PROSE,
-  'a list fence with a backtick in its info string': '- ```npm``` install\n  x — y\n\n' + DASH_PROSE,
-  'an ordered fence that cannot interrupt a paragraph': 'Some paragraph text here.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE,
-  'a comment holding a fence marker': '<!--\n```md\n-->\n\n' + DASH_PROSE,
-  'an ignore region around a fence': '<!-- avoid-ai-writing:ignore-start -->\n```\nx — y\n```\n<!-- avoid-ai-writing:ignore-end -->\n\n' + DASH_PROSE,
-  'a list-fence line after U+2028': 'Intro.\u2028- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE,
-  'five spaces after a list marker (indented code in the item)': '-     ~~~\n      x — y\n\n' + DASH_PROSE,
-  'five spaces after a list marker, then an ignore marker': '-     ~~~\n      <!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE
-    + '\n\n<!-- avoid-ai-writing:ignore-end -->',
-  'a hanging-indent line shaped like an item (review round 3)': 'Intro\n    1. text\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE,
-  'an ignore marker after a comment that follows a list fence (review round 3)':
-    '- ~~~\n    ~~~\n\n    <!--\n  <!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE,
-  'an empty "+" item after paragraph text (confirm review)': 'Intro\n+\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE,
-  'an empty "1." item after paragraph text (confirm review)': 'Intro\n1.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE,
-  'a list-item opener inside an HTML comment (confirm review)': '<!--\n- ~~~\n  x — y\n  ~~~\n-->\n\n' + DASH_PROSE,
-  'a list marker inside a top-level fence': '```markdown\n- ```\n  x — y\n```\n\n' + DASH_PROSE,
+// Every reproduction from the #483 reviews (Codex rounds 1 to 3, the Codex
+// confirm, Gemini). Each must equal origin/main unless it is a simple shape
+// listed in ACCEPTED_481 with its CommonMark result.
+const REVIEW_481 = [
+  ['r1 heading then 2. with ignore marker', '# Notes\n2. ~~~\n   <!-- avoid-ai-writing:ignore-start -->\n   ~~~\n\n' + DASH_PROSE],
+  ['r1 wrapped item then 2.', '1. One\n   wraps here.\n2. ~~~\n   ' + DASH_PROSE],
+  ['r1 bullet then 2.', '- First item\n2. ~~~\n   ' + DASH_PROSE],
+  ['r1 fence line in a comment (plain)', '<!--\n- ~~~\n  -->\n  ' + DASH_PROSE],
+  ['r1 five spaces after marker', '-     ~~~\n      ' + DASH_PROSE],
+  ['r1 CR list fence with comment', '- ~~~\r  <!--\r  ~~~\r' + DASH_PROSE],
+  ['r1 comment later in item', '10. ~~~\n    ~~~\n\n    <!-- ' + DASH_PROSE + ' -->\n\n' + DASH_PROSE],
+  ['r1 U+2028 in info', '- ~~~a\u2028b\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['r2 paragraph continued by 2.', 'There were\n2. items left.\n3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r2 nested 2. in parent paragraph', '1. Parent\n   2. ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE],
+  ['r2 Setext dash then 2.', 'Title\n-\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r2 other delimiter', '1. First\n2) ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r2 bare CR opener after intro', 'Intro\r- ~~~\r  <!--\r  ~~~\r' + DASH_PROSE],
+  ['r2 indented code then list fence', '    old code\n\n10. ~~~\n    ~~~\n\n    <!-- x — y -->\n\n' + DASH_PROSE],
+  ['r2 raw HTML div', '<div>\n- ~~~\n  x — y\n  ~~~\n</div>\n\n' + DASH_PROSE],
+  ['r2 U+200B line', '- ~~~\n  a — b\n\u200b\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['r3 hanging indent', 'Intro\n    1. text\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r3 literal inside 4-space fence', '- Notes\n\n    ~~~~\n  - ~~~\n    x — y\n    ~~~~\n\n' + DASH_PROSE],
+  ['r3 ordered after indented code', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r3 marker in comment after list fence', '- ~~~\n    ~~~\n\n    <!--\n  <!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE],
+  ['r3 bare CR closer then comment', '- ~~~\r  ~~~\r<!-- x — y -->\n\n' + DASH_PROSE],
+  ['r3 refused openers', 'Examples start here.\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n' + DASH_PROSE],
+  ['c1 nested item before 11.', '10. First item\n    - Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+  ['c3 lone =', 'Intro\n=\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['c3 empty +', 'Intro\n+\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['c4 indented comment after item', '100. ~~~\n     ~~~\n\n    <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->'],
+  ['c5 opener inside comment', '<!--\n- ~~~\n  x — y\n  ~~~\n-->\n\n' + DASH_PROSE],
+  ['g1 over-indented nested', '- a\n      - b\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+  ['g2a ===', '===\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g2a =', '=\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g2a heading ===', '# Heading\n===\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g2a - then =', '-\n  =\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+  ['g2b --', '--\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g3 inline triple backtick', '```npm``` is a tool.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g4 blockquote', '> quoted para\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g5 pre block', '<pre>\n- ~~~\n  x — y\n</pre>\n\n' + DASH_PROSE],
+  ['g6a tab-indented', '\t- ~~~\n\t  x — y\n\n' + DASH_PROSE],
+  ['g6b tabs after marker', '-\t\t~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g7a top fence after list fence, ignore', '- ~~~\n  ~~~\n\n```\ncode\n```\n\n    <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->'],
+  ['g7b top fence after list fence, comment', '- ~~~\n  ~~~\n\n```\ncode\n```\n\n    <!-- ' + DASH_PROSE],
+  ['g8 nested item comment', '- ~~~\n  ~~~\n\n  - nested item\n\n      <!--\n<!-- avoid-ai-writing:ignore-start -->\n-->\n\n' + DASH_PROSE],
+  ['g9 6-space code in item', '- ~~~\n  ~~~\n\n      <!-- literal comment in 6-space indented code inside item\n\n' + DASH_PROSE],
+  ['g10a end-item then indented comment', '100. ~~~\n     code\n\n    <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->'],
+  ['g10b 6-space after closer', '- ~~~\n  code\n  ~~~\n      <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->'],
+  ['g11a comment in a prior fence', '```html\n<!--\n```\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['g11a comment in inline code', '`<!--`\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['g11b closed <!-->', '<!-->\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['g12a empty + then nested 2.', '+\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+  ['g12b deep closer then 2.', '- ~~~\n  code\n    ~~~\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+  ['g12c comment block then 2.', '<!-- comment -->\n2. ~~~\n   <!--\n   ~~~\n\n' + DASH_PROSE],
+  ['g13 tab body', '- ~~~\n\tx — y\n\t~~~\n\n' + DASH_PROSE],
+  ['g13 third-level nested fence', '- outer\n  - inner\n    - ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE],
+  ['g13 bare CR rendered', 'intro\r- ~~~\r  <!--\r  ~~~\r\r' + DASH_PROSE],
+];
+// Simple shapes among the reproductions, with the dash counts CommonMark
+// gives (checked against markdown-it 14).
+const ACCEPTED_481 = {
+  'g11a comment in a prior fence': [4],
 };
 
-test('#481: inputs without a list-item fence match origin/main exactly (differential)', () => {
+test('#481: inputs outside the simple shape match origin/main exactly (differential)', () => {
   const { execFileSync } = require('node:child_process');
   const vm = require('node:vm');
   let source;
@@ -5118,15 +5036,38 @@ test('#481: inputs without a list-item fence match origin/main exactly (differen
   vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
   const main = mod.exports;
   let compared = 0;
-  for (const [name, text] of Object.entries(UNCHANGED_481)) {
+  let accepted = 0;
+  for (const [name, text] of [...UNCHANGED_481, ...REVIEW_481]) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
-      assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
-      compared += 1;
+      if (ACCEPTED_481[name]) {
+        assert.deepEqual(dashCount(text, sourceMode), ACCEPTED_481[name], `${name} (${sourceMode})`);
+        accepted += 1;
+      } else {
+        assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
+        compared += 1;
+      }
     }
   }
-  assert.equal(compared, Object.keys(UNCHANGED_481).length * 2);
+  assert.equal(compared + accepted, (UNCHANGED_481.length + REVIEW_481.length) * 2);
+  assert.equal(accepted, Object.keys(ACCEPTED_481).length * 2, 'every accepted case is in the corpus');
+  // Must still differ: each simple shape is one main gets wrong.
+  for (const [name, fence] of SIMPLE_481) {
+    const eol = fence.includes('\r\n') ? '\r\n' : '\n';
+    const text = fence + eol + eol + DASH_PROSE;
+    assert.notDeepEqual(main.analyzeText(text).issues, AIDetector.analyzeText(text).issues, `${name}: main already reads it`);
+  }
 });
 
+test('#481: the list-item fence scan is linear', () => {
+  const runs = [
+    ['simple fences', (n) => '- ~~~\n  x\n  ~~~\n'.repeat(n) + '\n' + DASH_PROSE],
+    ['refused openers', (n) => 'Examples start here.\n' + '2. ~~~\n'.repeat(n) + DASH_PROSE],
+  ];
+  for (const [name, build] of runs) {
+    const { small, large } = timeScaling(build, 1000, { sourceMode: 'rendered-markdown' });
+    assert.ok(large < small * 8, `${name}: 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
 
 if (failed > 0) {
   console.error(`\n${failed} test(s) failed`);
