@@ -20,6 +20,10 @@ All notable changes to this project are documented here.
 
 - Novelty inflation's invented-labels sub-rule now names descriptive compound labels, nouns stacked into a name the text never explains ("the editorial-row layouts," "the deadline friction"), alongside branded concepts. It cites OpenAI's guide for GPT-6 Astra (2026), Clark, Martin and Mahowald (arXiv 2610.29162, 2026, a preprint; Claude, GPT, GLM and Kimi models) and Reinhart et al. (PNAS 2025; GPT-4o and Llama 3 Instruct). Terms defined on first use, glossary entries, established domain compounds, terms the reader can work out from context, intentional coinages in fiction and essays, and shorthand the audience already shares pass. A new tolerance-matrix row relaxes the sub-rule in `casual`. It stays judgment-only (#509).
 
+### Fixed
+
+- A fenced code block that opens on a list item's own line (`- ~~~md`, `1. ```js`) is now recognized in a simple, unambiguous shape, in both source modes. The opener used to be missed, so the fence's closing line read as a new fence that never closed and hid the rest of the document from every check that skips code: the em dash rate, hashtag count, title-case heading check, hyphenation copyedit, HTML-comment masking and ignore markers. The shape: the item line is the first line, follows a blank line, or follows another item of the same simple list; one to four spaces follow the marker; body lines are indented with spaces to the item's content column; the closer is at most three columns past it; and the next line is blank or another list item. A document with any construct that could change how that shape renders is read exactly as before. Outside accepted fence bodies, where such lines are code, that means a `<`, a line of only `-`, `=`, `*` or `_`, or any other line that looks like a fence line (an indented fence run, or a list item opening a fence that the scan does not accept); anywhere, a line starting with `>`, any tab character, a CR (CRLF line ends included) or other unusual line end, text that normalization rewrites, or a list-item fence with no closer (#481).
+
 ## [3.40.0] — 2026-11-29
 
 ### Added
