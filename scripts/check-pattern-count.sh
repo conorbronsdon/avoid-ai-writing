@@ -20,14 +20,26 @@ readme="$repo_root/README.md"
 # catalog contract in detector/categories.test.js skips them, so a quoted
 # example heading is not counted.
 detection_count="$(awk '
-  # A line a Setext underline can follow: not blank, and not a heading,
-  # quote, table row, list item, fence or underline itself.
+  # A line a Setext underline can follow: not blank, and not an ATX
+  # heading, quote, table row, list item, fence, underline or thematic
+  # break. A "#" line that is no ATX heading ("###_Title") is paragraph text.
   function paragraph(l) {
     if (l ~ /^[ \t]*$/) return 0
-    if (l ~ /^ {0,3}([#>|]|[-*+]([ \t]|$)|[0-9]{1,9}[.)]([ \t]|$)|```|~~~)/) return 0
+    if (l ~ /^ {0,3}(#{1,6}([ \t]|$)|[>|]|[-*+]([ \t]|$)|[0-9]{1,9}[.)]([ \t]|$)|```|~~~)/) return 0
     if (l ~ /^ {0,3}(=+|-+)[ \t]*$/) return 0
+    if (l ~ /^ {0,3}[-*_]/ && thematic(l)) return 0
     return 1
   }
+  # Three or more of one of "-", "*", "_", with only spaces and tabs between.
+  function thematic(l,   c, t) {
+    t = l; gsub(/[ \t]/, "", t)
+    c = substr(t, 1, 1)
+    if (length(t) < 3 || (c != "-" && c != "*" && c != "_")) return 0
+    gsub("[" c "]", "", t)
+    return t == ""
+  }
+  # Lines end at LF or CRLF, as in the contract.
+  { sub(/\r$/, "") }
   fence != "" {
     if ($0 ~ /^ {0,3}(```+|~~~+)[ \t]*$/) {
       marker = $0; sub(/^ */, "", marker); sub(/[ \t]*$/, "", marker)
@@ -57,7 +69,13 @@ detection_count="$(awk '
     line = $0
     while ((s = index(line, "<!--")) > 0) {
       e = index(substr(line, s + 4), "-->")
-      if (e == 0) { line = substr(line, 1, s - 1); incomment = 1; break }
+      if (e == 0) {
+        # Left open right after a heading marker ("##<!-- x"), the line is
+        # still a paragraph, not a bare heading.
+        line = substr(line, 1, s - 1)
+        if (line ~ /^ {0,3}#+$/) line = line "_"
+        incomment = 1; break
+      }
       pad = sprintf("%" (e + 6) "s", "")
       # Right after a heading marker ("###<!-- x -->Title") fill with "_":
       # the line renders as a paragraph, and spaces would make it a heading.

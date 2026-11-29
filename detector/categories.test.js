@@ -281,14 +281,16 @@ function tableAfter(text, startRe, columns) {
 // A level-one or level-two heading ends a section (#484): an ATX "#" or
 // "##" line with up to three spaces of indent, with or without text, or a
 // Setext underline ("===" or "---") under a paragraph line. A "---" after a
-// blank line, a heading, a list item, a table row, a quote or a fence is a
-// thematic break, not a heading. scripts/check-pattern-count.sh reads
-// boundaries the same way.
+// blank line, a heading, a thematic break, a list item, a table row, a quote
+// or a fence is a thematic break, not a heading. A line that starts with "#"
+// but is no ATX heading ("###_Title" once a comment is filled) is paragraph
+// text. scripts/check-pattern-count.sh reads boundaries the same way.
 const ATX_BOUNDARY_RE = /^ {0,3}#{1,2}(?:[ \t]|$)/;
 const SETEXT_UNDERLINE_RE = /^ {0,3}(?:=+|-+)[ \t]*$/;
+const THEMATIC_BREAK_RE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const isParagraphLine = (line) => line !== undefined && !/^[ \t]*$/.test(line)
-  && !/^ {0,3}(?:[#>|]|[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|`{3,}|~{3,})/.test(line)
-  && !SETEXT_UNDERLINE_RE.test(line);
+  && !/^ {0,3}(?:#{1,6}(?:[ \t]|$)|[>|]|[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|`{3,}|~{3,})/.test(line)
+  && !SETEXT_UNDERLINE_RE.test(line) && !THEMATIC_BREAK_RE.test(line);
 // The index of the line where a level-one or level-two heading starts, if
 // one ends at line `i` (the underline line for a Setext heading), else -1.
 function boundaryAt(lines, i) {
@@ -331,12 +333,13 @@ function catalogHeadings(patterns) {
   return out;
 }
 
-// A card or Detector-types label in bold, whatever follows the label text:
-// a colon inside the bold, a colon after it, spaces before a colon (#484).
-// Only the colon-inside form is valid; every other form is reported.
-const CARD_LABEL_RE = /^ {0,3}\*\*[ \t]*Editorial decision card\b/;
+// A card or Detector-types label in bold with its colon inside the bold or
+// right after it, spaces allowed before the colon (#484). Only the
+// colon-inside form is valid; the others are reported. Bold prose that
+// starts with the label words but has no colon there is not a label.
+const CARD_LABEL_RE = /^ {0,3}\*\*[ \t]*Editorial decision card[ \t]*(?::|\*\*[ \t]*:)/;
 const CARD_RE = /^ {0,3}\*\*Editorial decision card: `([^`]*)`\*\*/;
-const TYPES_LABEL_RE = /^ {0,3}\*\*[ \t]*Detector types\b/;
+const TYPES_LABEL_RE = /^ {0,3}\*\*[ \t]*Detector types[ \t]*(?::|\*\*[ \t]*:)/;
 const TYPES_RE = /^ {0,3}\*\*Detector types:\*\*/;
 
 // Editorial cards with the `###` heading they sit under and the types their
@@ -427,7 +430,9 @@ function blankFencedLines(text) {
     let out = line;
     for (let at = out.indexOf('<!--'); at !== -1; at = out.indexOf('<!--')) {
       const close = out.indexOf('-->', at + 4);
-      if (close === -1) { out = out.slice(0, at); inComment = true; break; }
+      // A comment left open right after a heading marker ("##<!-- x") still
+      // leaves a paragraph, not a bare heading.
+      if (close === -1) { out = out.slice(0, at) + (/^ {0,3}#{1,6}$/.test(out.slice(0, at)) ? '_' : ''); inComment = true; break; }
       // Right after a heading marker ("###<!-- x -->Title"), the comment is
       // filled with "_" rather than spaces: the line renders as a paragraph,
       // and spaces there would make it a heading (#484).
@@ -776,6 +781,8 @@ const COVERAGE_CONTROLS = [
     /card ec-necessary-uncertainty has 2 \*\*Detector types:\*\* lines/],
   ['a comment between "###" and the heading text', 'patterns', '### Formatting\n', '###<!-- note -->Formatting\n',
     /D1 row "Formatting" matches no ### heading/],
+  ['a Setext H2 whose text starts with "###<!-- -->"', 'patterns', '### Formatting\n', '###<!-- note -->Appendix\n---\n\n### Formatting\n',
+    /D1 row "Formatting" is not a detection heading/],
   ['an indented "## " heading cutting section D short', 'categories', /^### D2\. Tolerance-matrix rows$/, '  ## Appendix\n\n### D2. Tolerance-matrix rows',
     /CATEGORIES\.md section D2 is missing/],
   ['a card label with the colon after the bold', 'patterns', '**Editorial decision card: `ec-copula-sense`**', '**Editorial decision card:** `ec-copula-sense`',
@@ -896,6 +903,12 @@ const COVERAGE_CONTROLS = [
   ['a thematic break after a blank line in the catalog', 'patterns', '### Formatting\n', '---\n\n### Formatting\n', null],
   ['a thematic break after a list item in the catalog', 'patterns', '### Formatting\n', '- an item\n---\n\n### Formatting\n', null],
   ['a comment after "### " and its space', 'patterns', '### Formatting\n', '### <!-- note -->Formatting\n', null],
+  ['two thematic breaks in a row in the catalog', 'patterns', '### Formatting\n', '***\n---\n\n### Formatting\n', null],
+  ['a comment left open after "##"', 'patterns', '### Formatting\n', '##<!-- note\n-->\n\n### Formatting\n', null],
+  ['bold prose that starts with "Detector types"', 'patterns', '**Detector types:** `tier1-clarity` (partial).',
+    '**Detector types vary by profile.**\n\n**Detector types:** `tier1-clarity` (partial).', null],
+  ['bold prose that starts with "Editorial decision card"', 'patterns', '### Formatting\n',
+    '**Editorial decision card examples**\n\n### Formatting\n', null],
   ['a fence marker inside an HTML comment', 'patterns', '### Formatting\n', '<!--\n```md\n-->\n\n### Formatting\n', null],
   ['an unmapped heading after a commented fence marker', 'patterns', '### Formatting\n', '<!--\n```md\n-->\n\n### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n',
     /"Brand-new rule" is neither mapped/],
@@ -920,6 +933,66 @@ for (const [name, target, from, to, expected] of COVERAGE_CONTROLS) {
       `expected an error matching ${expected}; got:\n      ${errors.join('\n      ') || '(none)'}`);
   });
 }
+
+// scripts/check-pattern-count.sh must count the catalog exactly as
+// catalogHeadings() reads it (#484). Each case edits references/patterns.md
+// in a temporary copy, runs the script there, and compares its count with
+// the contract's; `relation` says how the count compares with the
+// unedited file's.
+const SHELL_CONTROLS = [
+  ['an H1 heading', '#\n\n', 'less'],
+  ['a bare "##"', '##\n\n', 'less'],
+  ['a bare "##" with a CRLF line end', '##\r\n\n', 'less'],
+  ['a Setext H2', 'Appendix\n---\n\n', 'less'],
+  ['a Setext H1', 'Appendix\n===\n\n', 'less'],
+  ['a Setext H2 whose text starts with "###<!-- -->"', '###<!-- note -->Appendix\n---\n\n', 'less'],
+  ['a thematic break after a blank line', '---\n\n', 'same'],
+  ['two thematic breaks in a row', '***\n---\n\n', 'same'],
+  ['a thematic break after a list item', '- an item\n---\n\n', 'same'],
+  ['a comment left open after "##"', '##<!-- note\n-->\n\n', 'same'],
+];
+const SHELL_HEADING_CONTROLS = [
+  ['"###<!-- note -->Formatting"', '###<!-- note -->Formatting\n', 'one fewer'],
+  ['"### <!-- note -->Formatting"', '### <!-- note -->Formatting\n', 'same'],
+];
+test('scripts/check-pattern-count.sh counts the catalog as the contract does', () => {
+  const { spawnSync } = require('node:child_process');
+  const os = require('node:os');
+  const probe = spawnSync('bash', ['-c', 'exit 0']);
+  if (probe.error) {
+    console.log(`    SKIP count-script parity: bash is not available (${probe.error.code})`);
+    return;
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pattern-count-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'scripts'));
+    fs.mkdirSync(path.join(dir, 'references'));
+    fs.copyFileSync(path.join(__dirname, '..', 'scripts', 'check-pattern-count.sh'), path.join(dir, 'scripts', 'check-pattern-count.sh'));
+    for (const f of ['README.md', 'AGENTS.md']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(dir, f));
+    const scriptCount = (patterns) => {
+      fs.writeFileSync(path.join(dir, 'references', 'patterns.md'), patterns);
+      const r = spawnSync('bash', [path.join(dir, 'scripts', 'check-pattern-count.sh')], { encoding: 'utf8' });
+      const m = /has (\d+) detection categories|pattern count in sync: (\d+)/.exec(r.stdout + r.stderr);
+      assert.ok(m, `no count in the script output:\n${r.stdout}${r.stderr}`);
+      return Number(m[1] || m[2]);
+    };
+    const contractCount = (patterns) => catalogHeadings(blankFencedLines(normalize(patterns))).filter((h) => h.detection).length;
+    const base = scriptCount(patternsSource);
+    assert.equal(base, contractCount(patternsSource), 'unedited file');
+    const cases = [
+      ...SHELL_CONTROLS.map(([name, insert, relation]) => [name, replaceOnce(patternsSource, '### Formatting\n', insert + '### Formatting\n'), relation]),
+      ...SHELL_HEADING_CONTROLS.map(([name, heading, relation]) => [name, replaceOnce(patternsSource, '### Formatting\n', heading), relation]),
+    ];
+    for (const [name, patterns, relation] of cases) {
+      const count = scriptCount(patterns);
+      assert.equal(count, contractCount(patterns), `${name}: script and contract disagree`);
+      const want = { less: count < base, same: count === base, 'one fewer': count === base - 1 }[relation];
+      assert.ok(want, `${name}: count ${count} is not ${relation} than ${base}`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 if (failed > 0) {
   console.error(`\n${failed} contract check(s) failed.`);
