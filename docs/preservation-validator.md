@@ -22,39 +22,54 @@ for review.
 The validator also checks two claim invariants per sentence. It aligns each
 original sentence with the rewritten sentence that shares most of its content
 words, plus that sentence's neighbours, and stays silent when the claim was
-deleted rather than reworded.
+deleted rather than reworded. A sentence that reappears word for word, even
+elsewhere, kept its claim.
 
-| Code | Severity | Fires when |
-|---|---|---|
-| `negation-flipped` | error | The matched sentence kept every content word and lost its only negation: "The patch does not fix the leak" → "The patch fixes the leak". |
-| `negation-dropped` | warning | The same loss in a reworded sentence. Antonyms ("not free" → "costs money") can be correct, so review it. |
-| `hedge-dropped` | warning | A sentence lost every hedge: "may reduce latency" → "reduces latency". |
-| `approximation-dropped` | warning | "about 40" became "40". A changed figure is left to `number-missing`. |
+| Code | Fires when |
+|---|---|
+| `negation-flipped` | The matched sentence kept every content word, and no negation covers the negated words: "The patch does not fix the leak" → "The patch fixes the leak". |
+| `negation-dropped` | The same loss in a reworded sentence. Antonyms ("not free" → "costs money", "don't forget" → "remember") can be correct. |
+| `hedge-dropped` | A sentence lost every hedge: "may reduce latency" → "reduces latency". |
+| `approximation-dropped` | A figure lost its qualifier: "about 40" became "40". A changed figure is left to `number-missing`. |
 
-A negation error is the only one of these that blocks. A sentence whose
-content words all survive and whose only negation is gone has reversed its
-claim; anything looser can be a legitimate antonym and stays a warning. Hedge
-loss is a warning because the skill removes hedges on purpose.
+All four are warnings. Word sets can't tell a flip from an equivalent bound
+or instruction reliably enough to block: "Do not run the installer before
+closing all applications" → "Run the installer after closing all
+applications" keeps the meaning and still warns. Review each one against the
+source.
+
+Polarity is compared per clause. A negation's scope is the content words
+after it in its clause; it counts as kept only when a matched clause with a
+negation, or a negative equivalent the source sentence didn't have, holds
+half of that scope. An unrelated "cannot" elsewhere in the sentence does not
+hide a flip.
 
 These stay silent:
 
 - removing a redundant stacked hedge ("might possibly perhaps" → "might"), since
   only the loss of every hedge counts;
 - a contrast frame's dismissed half ("It's not X, it's Y" → "It's Y", "isn't
-  just X"), since a negation whose own clause is gone was dropped with it;
-- contractions, reordering, merged or split sentences;
+  just X", "not X but Y"), since the negated words are gone with it;
+- bounds and idioms: "no more than $50" → "at most $50", "if not", "no doubt";
+- contractions, curly apostrophes, reordering, merged or split sentences;
 - negative or hedged equivalents in the rewrite: "excludes", "failed to",
-  "unavailable", "without", "seems", "typically", or a condition the source
-  didn't already have;
-- `can`, `would` and `should` in a sentence with no number or named entity
-  ("You can run X" → "Run X"), and "May" the month.
+  "unavailable", "without", "0", "seems", "typically", "on the order of", or a
+  condition the source didn't already have;
+- modals after "you" and modal-led requests ("You can run X" → "Run X",
+  "Could you send it?" → "Please send it"), `can`, `would` and `should` in a
+  sentence with no number, "May" the month, and topical "about" ("questions
+  about 5G").
 
-Known gaps: the checks miss an added negation, a rewrite that keeps an
-unrelated negation or hedge in the matched sentence, a sentence reworded
-past half its content words, and a sentence repeated more than 64 times.
-On the 243 rewrite pairs in `evals/rewrite` (95 labeled good), none of the four
-codes fires; stripping the negation or hedge from those outputs fires on 26 of
-28 and 16 of 16.
+Known gaps: the checks miss an added negation, a double negative collapsed to
+one ("won't submit without an account" → "submits without an account"), a
+hedge kept only in an adjacent sentence that repeats the claim, a sentence
+reworded past half its content words, an abbreviation that ends a sentence
+("in the U.S."), and a sentence repeated more than 64 times.
+
+Evidence: none of the four codes fires on the 243 source and rewrite pairs in
+`evals/rewrite`. Those pairs include 121 outputs a blind review found free of
+preservation failures (asserted in `detector/validate.test.js`). Stripping
+"not" from the 20 of those that kept one fires every time.
 
 A pass does not verify meaning; check facts and claims separately.
 See the [validator API](../detector/README.md#validateoriginal-rewritten-options--result)

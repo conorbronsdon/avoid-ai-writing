@@ -665,18 +665,59 @@ const claim = (before, after) => validate(before, after, { skipResidual: true })
 const claimCodes = (r) => [...codes(r), ...warnCodes(r)].filter((c) => /^(?:negation|hedge|approximation)-/.test(c));
 const finding = (r, code) => [...r.errors, ...r.warnings].find((x) => x.code === code);
 
-test('a dropped "not" that keeps every content word → negation-flipped error naming the sentence', () => {
+test('a dropped "not" that keeps every content word → negation-flipped warning naming the sentence', () => {
   const r = claim('The patch does not fix the leak.', 'The patch fixes the leak.');
-  assert.equal(r.ok, false);
-  assert.equal(r.preservation.ok, false);
   assert.deepEqual(claimCodes(r), ['negation-flipped']);
   assert.match(finding(r, 'negation-flipped').message, /"The patch does not fix the leak\."/);
 });
 
-test('negation-flipped blocks under the advisory residual policy too', () => {
-  const r = validate('The worker never retries failed jobs.', 'The worker retries failed jobs.', { residualPolicy: 'warn' });
-  assert.equal(r.ok, false);
-  assert.ok(codes(r).includes('negation-flipped'));
+test('claim findings are warnings: they never block, in either residual policy', () => {
+  // Word sets can't tell "no more than $50" from "at most $50" reliably
+  // enough to block (cross-family review, PR #541).
+  for (const residualPolicy of ['error', 'warn']) {
+    const r = validate('The worker never retries failed jobs.', 'The worker retries failed jobs.', { skipResidual: true, residualPolicy });
+    assert.equal(r.ok, true);
+    assert.equal(r.preservation.ok, true);
+    assert.deepEqual(r.errors, []);
+    assert.deepEqual(warnCodes(r), ['negation-flipped']);
+  }
+});
+
+test('bounds, zero counts and "no." abbreviations are not negation flips', () => {
+  for (const [before, after] of [
+    ['The job costs no more than $50.', 'The job costs at most $50.'],
+    ['Run no more than two jobs per worker.', 'Run at most two jobs per worker.'],
+    ['Support ends in no more than 30 days.', 'Support ends within 30 days.'],
+    ["The warehouse doesn't open before 8 a.m.", 'The warehouse opens at 8 a.m. at the earliest.'],
+    ['No customers renewed in April.', 'In April, 0 customers renewed.'],
+    ['No tests failed.', 'Zero tests failed.'],
+    ['Case no. 42 concerns the warranty.', 'Case 42 concerns the warranty.'],
+  ]) assert.deepEqual(claimCodes(claim(before, after)), [], after);
+  // Without the period, "No" is a quantifier.
+  assert.deepEqual(claimCodes(claim('No 5-year-olds can register for the trip.', '5-year-olds can register for the trip.')), ['negation-flipped']);
+  assert.deepEqual(claimCodes(claim('No tests failed.', 'Tests failed.')), ['negation-flipped']);
+});
+
+test('moving an unchanged sentence never reads as a flip of its mirror image', () => {
+  const before = 'The gateway does not forward requests to the proxy. Metrics are exported hourly. The proxy forwards requests to the gateway.';
+  const after = 'The proxy forwards requests to the gateway. Metrics are exported hourly. The gateway does not forward requests to the proxy.';
+  assert.deepEqual(claimCodes(claim(before, after)), []);
+  assert.deepEqual(claimCodes(claim(before, after.replace('does not forward', 'forwards'))), ['negation-flipped']);
+});
+
+test('an unrelated negation in another clause does not hide a flip', () => {
+  assert.deepEqual(claimCodes(claim(
+    'The pilot does not start on Monday, and the venue cannot move the session.',
+    'The pilot starts on Monday, and the venue cannot move the session.',
+  )), ['negation-flipped']);
+  assert.deepEqual(claimCodes(claim(
+    'The software does not retain records. Staff can remove records manually.',
+    'The software retains records. Staff can remove records manually.',
+  )), ['negation-flipped']);
+  assert.deepEqual(claimCodes(claim(
+    'The pilot does not start on Monday, and the venue cannot move the session.',
+    'The venue cannot move the session, and the pilot does not start on Monday.',
+  )), []);
 });
 
 test('a dropped negation in a reworded sentence → negation-dropped warning only', () => {
@@ -756,6 +797,15 @@ test('contrast frames the skill rewrites on purpose stay clean', () => {
     'It is a refused connection. The server sent a reset.',
   )), []);
   assert.deepEqual(claimCodes(claim('The parser is not slow; it is fast enough for our logs.', 'The parser is fast enough for our logs.')), []);
+  // The split-sentence frame, where Y repeats a word of X.
+  assert.deepEqual(claimCodes(claim(
+    "It isn't about storage speed. It's about recovery speed for a database after a planned migration.",
+    'What matters is recovery speed for a database after a planned migration.',
+  )), []);
+  assert.deepEqual(claimCodes(claim(
+    "The cache isn't about storage speed. Recovery matters for a database after a planned migration.",
+    'The cache is about storage speed. Recovery matters for a database after a planned migration.',
+  )), ['negation-flipped']);
   // Keeping the dismissed half as the claim while dropping its negation is a flip.
   assert.deepEqual(claimCodes(claim(
     'The error is not a timeout, it is a refused connection.',
@@ -813,6 +863,90 @@ test('claim alignment stays linear on a document of repeated sentences', () => {
   }
   const small = unit.repeat(20);
   assert.ok(claimCodes(claim(small, small.replace(/does not retry/g, 'retries'))).includes('negation-flipped'));
+  // Many fences and inline spans together (protectedRegions walks them once).
+  const mixed = (n) => '~~~txt\nexample\n~~~\n\nSee `sample` for details.\n\n'.repeat(n);
+  const t0 = Date.now();
+  claim(mixed(8000), mixed(8000).replace(/details/g, 'detail'));
+  assert.ok(Date.now() - t0 < 5000, `mixed code took ${Date.now() - t0} ms`);
+});
+
+test('instructions, requests and calendar words are not hedges', () => {
+  for (const [before, after] of [
+    ['You can run Setup from the terminal.', 'Run Setup from the terminal.'],
+    ['You could press Enter to continue.', 'Press Enter to continue.'],
+    ['Could you send the updated invoice?', 'Please send the updated invoice.'],
+    ['May and June are the slowest months.', 'The fifth and sixth months are the slowest.'],
+    ['The fix could potentially reduce the load.', 'The fix has the potential to reduce the load.'],
+  ]) assert.deepEqual(claimCodes(claim(before, after)), [], after);
+  for (const [before, after] of [
+    ['The patch appears to resolve the crash.', 'The patch resolves the crash.'],
+    ['The patch potentially resolves the crash.', 'The patch resolves the crash.'],
+    ['The May bulletin says the repair may be covered.', 'The May bulletin says the repair is covered.'],
+    ['You might lose data if the disk fills.', 'You lose data if the disk fills.'],
+    // A neighbour's modal about something else does not keep the hedge.
+    ['The battery may overheat in July. Staff can reset the battery.', 'The battery overheats in July. Staff can reset the battery.'],
+  ]) assert.deepEqual(claimCodes(claim(before, after)), ['hedge-dropped'], after);
+});
+
+test('approximations bind to each figure, in digits, groups and words', () => {
+  for (const [before, after] of [
+    ['About 5 users signed up.', '5 users signed up.'],
+    ['The survey received around 1,200 responses.', 'The survey received 1,200 responses.'],
+    ['The process takes roughly forty-five minutes.', 'The process takes forty-five minutes.'],
+    ['The outage lasted nearly 40 minutes.', 'The outage lasted 40 minutes.'],
+    ['The migration took ~40 minutes.', 'The migration took 40 minutes.'],
+    ['The ticket costs about $40 for students and about $25 for members.', 'The ticket costs $40 for students and about $25 for members.'],
+  ]) assert.deepEqual(claimCodes(claim(before, after)), ['approximation-dropped'], after);
+  for (const [before, after] of [
+    ["Let's talk about 40 hours of overtime.", "Let's discuss 40 hours of overtime."],
+    ['Questions about 5G coverage go to support.', 'Questions on 5G coverage go to support.'],
+    ['The city budgeted roughly $40 million for the bridge.', 'The city budgeted something like $40 million for the bridge.'],
+    ['The dataset has about 500 records.', 'The dataset has on the order of 500 records.'],
+    ['The team voted on a plan estimated to cost $40 million.', 'The team voted on a plan with a projected cost of $40 million.'],
+  ]) assert.deepEqual(claimCodes(claim(before, after)), [], after);
+});
+
+test('sentence and Markdown boundaries do not merge or hide claims', () => {
+  for (const [before, after, want] of [
+    ['**The backup is not encrypted!** The loader cannot start.', '**The backup is encrypted!** The loader cannot start.', ['negation-flipped']],
+    ['- The backup is not encrypted\n          - The loader cannot start', '- The backup is encrypted\n          - The loader cannot start', ['negation-flipped']],
+    ['The backup is not encrypted\n## Deployment\nThe loader cannot start', 'The backup is encrypted\n## Deployment\nThe loader cannot start', ['negation-flipped']],
+    ['The backup isn‘t encrypted.', 'The backup is encrypted.', ['negation-flipped']],
+    // Heading text is the heading checks' business.
+    ['  ## Backup is not encrypted\n\nThe test passed.', '  ## Backup is encrypted\n\nThe test passed.', []],
+    ['Backup is not encrypted\n=======================\n\nThe test passed.', 'Backup is encrypted\n===================\n\nThe test passed.', []],
+  ]) assert.deepEqual(claimCodes(claim(before, after)), want, after);
+});
+
+test('reviewer-labeled good rewrites in the editorial-cards evaluation stay clean', () => {
+  // evals/rewrite/reports/editorial-cards-206-2026-10-15: each blind review
+  // marks the A/B outputs it found free of preservation failures.
+  const dir = '../evals/rewrite/reports/editorial-cards-206-2026-10-15/';
+  const sources = Object.fromEntries(require(dir + 'fixtures-frozen.json').cases.map((c) => [c.id, c.source]));
+  const outputs = {};
+  for (const [arm, file] of [['baseline', 'initial-baseline-responses.json'], ['candidate', 'initial-candidate-responses.json'], ['revised', 'revised-responses.json']]) {
+    outputs[arm] = Object.fromEntries(require(dir + file).map((r) => [r.id, r.final_text]));
+  }
+  let good = 0;
+  let mutated = 0;
+  for (const [keyFile, reviewFile] of [['initial-blind-key.json', 'initial-blind-review.json'], ['revised-blind-key.json', 'revised-blind-review.json']]) {
+    const reviews = require(dir + reviewFile);
+    for (const key of require(dir + keyFile)) {
+      const review = reviews.find((r) => r.task === key.task);
+      for (const side of ['A', 'B']) {
+        if (review[side].preservation_failure) continue;
+        const output = outputs[key[side]][key.id];
+        good += 1;
+        assert.deepEqual(claimCodes(claim(sources[key.id], output)), [], `${key[side]} ${key.id}`);
+        // Must-fail control: the same output with its negations removed.
+        if (/\bnot\b/.test(sources[key.id]) && /\bnot\b/.test(output)) {
+          mutated += 1;
+          assert.ok(claimCodes(claim(sources[key.id], output.replace(/\bnot /g, ''))).some((c) => /^negation-/.test(c)), `${key[side]} ${key.id} mutated`);
+        }
+      }
+    }
+  }
+  assert.ok(good >= 120 && mutated >= 20, `${good} good outputs, ${mutated} mutated`);
 });
 
 test('quantity and claim evaluation cases remain diagnostics, not semantic proof', () => {
