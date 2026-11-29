@@ -2294,10 +2294,13 @@ const AIDetector = (() => {
   // block and refuses it.
   //
   // Refused for the whole input, judged before any masking: a fence marker
-  // or blockquote marker at the start of any line, anything that opens an
-  // HTML tag or comment ("<" before a letter, "/", "!" or "?"; ignore markers
-  // included), a bare CR, U+2028 or U+2029 line end (CRLF is read as LF), and
-  // masking that changed the text's length. Refused for a block: any
+  // or blockquote marker at the start of any line, after any whitespace the
+  // maskers accept (a no-break space included), anything that opens an HTML
+  // tag or comment ("<" before a letter, "/", "!" or "?"; ignore markers
+  // included), a bare CR, U+2028 or U+2029 line end (CRLF is read as LF),
+  // and any preprocessing other than masking: every character of the masked
+  // text must equal the input's (or its CRLF-as-LF form's) at the same
+  // offset, or be a space a mask wrote there. Refused for a block: any
   // difference between the masked text and the input inside it, a tab,
   // backtick, backslash or odd number of "**" in a line, and a line that is
   // not an entry. Every block check reads the input, not the masked text.
@@ -2307,7 +2310,7 @@ const AIDetector = (() => {
   // so nothing is skipped and the count is the plain one; a shift that
   // starts inside a block would need an odd "**" in one of its lines.
   const GLOSSARY_LINE_RE = /^ {0,3}((?:[-*+]|\d{1,9}[.)]) )?\*\*([^\s*](?:[^*\n]*[^\s*])?)(?::\*\*|\*\*:|\*\* —) +(\S.*)$/;
-  const GLOSSARY_REFUSE_RE = /\r(?!\n)|\u2028|\u2029|<[A-Za-z!?/]|^[ \t]*>|^[ \t]*(?:(?:[-*+>]|\d{1,9}[.)])[ \t]*)*(?:`{3,}|~{3,})/m;
+  const GLOSSARY_REFUSE_RE = /\r(?!\n)|\u2028|\u2029|<[A-Za-z!?/]|^[^\S\r\n]*>|^[^\S\r\n]*(?:(?:[-*+>]|\d{1,9}[.)])[^\S\r\n]*)*(?:`{3,}|~{3,})/m;
   const isPlainBlank = (line) => line === undefined || /^ *$/.test(line);
 
   // Start offsets of the glossary lead spans the bold count may skip.
@@ -2318,7 +2321,17 @@ const AIDetector = (() => {
     const starts = new Set();
     if (!text.includes('**') || GLOSSARY_REFUSE_RE.test(input)) return starts;
     const lf = input.replace(/\r\n/g, '\n');
-    const source = input.length === text.length ? input : lf.length === text.length ? lf : null;
+    // Masks overwrite characters with spaces and keep every offset. Any other
+    // change (a removed zero-width character, a kept CR) shows up as a
+    // mismatch that is not a space, and refuses the text.
+    const maskedFrom = (candidate) => {
+      if (candidate.length !== text.length) return false;
+      for (let k = 0; k < text.length; k++) {
+        if (text[k] !== candidate[k] && text[k] !== ' ') return false;
+      }
+      return true;
+    };
+    const source = maskedFrom(input) ? input : maskedFrom(lf) ? lf : null;
     if (source === null) return starts;
     const raw = source.split('\n');
     const offsets = [];

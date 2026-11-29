@@ -4520,6 +4520,8 @@ const REFUSED_351 = {
   'a backslash inside a quoted span in a gloss (round 11)': '**Alpha:** Saves the "path\\name" before the worker starts.\n**Beta:** Holds queued jobs until a worker is free.\n**Gamma:** Records the time when the worker finishes.\n\n' + ONE_BOLD,
   'a gloss that is entirely a quotation (round 11)': '**Alpha:** "The name stored on disk."\n**Beta:** Holds queued jobs until a worker is free.\n**Gamma:** Records the time when the worker finishes.\n\n' + ONE_BOLD,
   'a zero-width character in a gloss': [G3[0], G3[1].replace('model', 'mo\u200bdel'), G3[2]].join('\n') + '\n\n' + ONE_BOLD,
+  'a no-break space before a blockquote marker (round 12)': '\u00a0> quoted\n\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
+  'a removed zero-width space with CRLF kept (round 12)': G3.join('\n') + '\n\n' + ONE_BOLD + '\u200b\r\n',
   'a wrapped entry': [G3[0], G3[1], 'and its second line', G3[2]].join('\n') + '\n\n' + ONE_BOLD,
 };
 
