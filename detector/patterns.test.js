@@ -5451,6 +5451,9 @@ const REVIEW_481 = [
   ['k2 six-space fence line in an item', '1. x\n\n      ~~~\n\n   - ~~~\n     code — x\n     ~~~\n\n' + DASH_PROSE],
   ['k2 fence line in top-level indented code', 'Intro.\n\n    ~~~\n    code\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
   ['k2 deep fence line after a list fence', '- ~~~\n  a\n  ~~~\n\n        ~~~\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+  ['c693 nested', 'Intro\n- ~~~~\n\n  - ~~~\n    code — x\n    ~~~\n\n' + DASH_PROSE],
+  ['c693 nestedExtra', 'Intro\n- ~~~~\n  first — line\n\n  - ~~~\n    code — x\n    ~~~\n\n' + DASH_PROSE],
+  ['c693 secondItem', '1. First item\n   continued here.\n2. ~~~~\n\n   - ~~~\n     code — x\n     ~~~\n\n' + DASH_PROSE],
 ];
 // Simple shapes among the reproductions, with the dash counts CommonMark
 // gives (checked against markdown-it 14).
@@ -5459,6 +5462,42 @@ const ACCEPTED_481 = {
   'f8 code span into a body': [4],
 };
 
+// The class the Codex confirm of 693232e found in 140 variants: an opener
+// the scan declines (no blank line before it, or another declined shape)
+// still opens a fence in CommonMark, and its body holds what looks like an
+// opener. Every combination must read exactly as on main.
+function declinedOpenerCases() {
+  const contexts = [
+    ['after a paragraph', 'Intro\n'],
+    ['after a heading', '# Heading\n'],
+    ['after an item continuation', '- a\n  more here.\n'],
+    ['after a wrapped ordered item', '1. First item\n   continued here.\n'],
+  ];
+  const markers = ['- ', '* ', '+ ', '1. ', '2. ', '10) '];
+  const outers = ['~~~~', '````'];
+  const cases = [];
+  for (const [where, before] of contexts) {
+    for (const marker of markers) {
+      const pad = ' '.repeat(marker.length);
+      for (const outer of outers) {
+        const inner = outer[0] === '~' ? '~~~' : '```';
+        for (const [form, nested] of [['bullet', '- '], ['ordered', '1. ']]) {
+          const npad = pad + ' '.repeat(nested.length);
+          for (const [gap, mid] of [['blank', '\n'], ['text', pad + 'first — line\n\n']]) {
+            const text = before + marker + outer + '\n' + mid + pad + nested + inner + '\n'
+              + npad + 'code — x\n' + npad + inner + '\n\n' + DASH_PROSE;
+            cases.push([`declined ${marker.trim()} ${outer} ${where}, nested ${form}, ${gap}`, text]);
+          }
+        }
+      }
+    }
+  }
+  return cases;
+}
+
+test('#481: the declined-opener class has at least 140 variants', () => {
+  assert.ok(declinedOpenerCases().length >= 140);
+});
 test('#481: inputs outside the simple shape match origin/main exactly (differential)', () => {
   const { execFileSync } = require('node:child_process');
   const vm = require('node:vm');
@@ -5478,7 +5517,8 @@ test('#481: inputs outside the simple shape match origin/main exactly (different
   const main = mod.exports;
   let compared = 0;
   let accepted = 0;
-  for (const [name, text] of [...UNCHANGED_481, ...REVIEW_481]) {
+  const declined = declinedOpenerCases();
+  for (const [name, text] of [...UNCHANGED_481, ...REVIEW_481, ...declined]) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
       if (ACCEPTED_481[name]) {
         assert.deepEqual(dashCount(text, sourceMode), ACCEPTED_481[name], `${name} (${sourceMode})`);
@@ -5489,7 +5529,7 @@ test('#481: inputs outside the simple shape match origin/main exactly (different
       }
     }
   }
-  assert.equal(compared + accepted, (UNCHANGED_481.length + REVIEW_481.length) * 2);
+  assert.equal(compared + accepted, (UNCHANGED_481.length + REVIEW_481.length + declined.length) * 2);
   assert.equal(accepted, Object.keys(ACCEPTED_481).length * 2, 'every accepted case is in the corpus');
   // Must still differ: each simple shape is one main gets wrong.
   for (const [name, fence] of SIMPLE_481) {

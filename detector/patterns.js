@@ -1397,10 +1397,13 @@ const AIDetector = (() => {
   // fence bodies and top-level fences, any "<" (HTML, including inline
   // tags that the ignore scan skips across lines), a line of only "-",
   // "=", "*", "_", spaces and tabs (a Setext underline, thematic break,
-  // frontmatter delimiter or empty item), a line whose first non-space
-  // characters are a fence run, indented one or more spaces at any depth
-  // (inside a list item main pairs it with the wrong closer, and inside
-  // indented code it is no fence at all), and a top-level
+  // frontmatter delimiter or empty item), any line that looks like a fence
+  // line, at any indent, other than a top-level fence line at column 0: a
+  // fence run, or one or more list markers and spaces before a fence run
+  // (an opener the scan declines for any reason may still open a fence in
+  // CommonMark, and its body may hold what looks like another opener; an
+  // indented run may sit inside an item or in indented code), and a
+  // top-level
   // backtick fence line whose info string holds a backtick (the passes read
   // that line differently). Inside an accepted body these lines are code,
   // as CommonMark reads them, so they do not refuse. A list-item opener whose closer
@@ -1418,7 +1421,10 @@ const AIDetector = (() => {
   const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})(.*)$/;
   const SIMPLE_ITEM_RE = /^( {0,3})([-*+]|\d{1,9}[.)])(?: |$)/;
   const TOP_FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-  const INDENTED_FENCE_LINE_RE = /^ +(?:`{3,}|~{3,})/;
+  // A line that looks like a fence line: list markers and spaces, if any,
+  // before a fence run, at any indent.
+  const FENCE_LIKE_LINE_RE = /^ *(?:(?:[-*+]|\d{1,9}[.)]) +)*(?:`{3,}|~{3,})/;
+  const COLUMN_ZERO_FENCE_RE = /^(?:`{3,}|~{3,})/;
   const LIST_FENCE_REFUSE_TEXT_RE = /[\r\u0085\u2028\u2029]|(?:^|\n)[ ]*\t/;
   const LIST_FENCE_REFUSE_LINE_RE = /<|^ {0,3}[-=*_](?:[ \t]*[-=*_])*[ \t]*$/;
   const listFamily = (marker) => (/\d/.test(marker) ? marker[marker.length - 1] : marker);
@@ -1479,7 +1485,8 @@ const AIDetector = (() => {
           continue;
         }
       }
-      if (LIST_FENCE_REFUSE_LINE_RE.test(l) || INDENTED_FENCE_LINE_RE.test(l)) return null;
+      if (LIST_FENCE_REFUSE_LINE_RE.test(l)) return null;
+      if (FENCE_LIKE_LINE_RE.test(l) && !COLUMN_ZERO_FENCE_RE.test(l)) return null;
       const f = TOP_FENCE_RE.exec(l);
       if (f) {
         if (f[1][0] === '`' && f[2].includes('`')) return null;

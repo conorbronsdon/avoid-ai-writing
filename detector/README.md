@@ -235,7 +235,7 @@ line, follows a blank line, or follows another item of the same list; the
 body is indented with spaces to the item's content column; the closer is at
 most three columns past it; and the next line is blank or another item. Any
 document that holds, outside such a fence's body, a `<`, a line of only `-`,
-`=`, `*` or `_`, or an indented fence line, or anywhere a line starting with
+`=`, `*` or `_`, or any other line that looks like a fence line, or anywhere a line starting with
 `>`, a tab in leading whitespace, CR line ends, or text that normalization
 rewrites, is read as before, so such a fence there may
 still hide the text after it.
