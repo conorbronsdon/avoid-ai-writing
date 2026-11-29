@@ -20,3 +20,6 @@ Desktop.ini
 
 # Human-control corpus: text is fetched, never committed. See corpus/README.md.
 corpus/cache/
+
+# Python bytecode caches
+__pycache__/

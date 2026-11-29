@@ -27,7 +27,9 @@ function snapshot(commit, root = ROOT) {
   return { entry: get('SKILL.md'), reference: get('references/patterns.md') };
 }
 
-function headingsOutsideFences(text) {
+// Levels 2 and 3 by default; scripts/patterns-contents.js reads every level so
+// its anchors are numbered the way GitHub numbers repeated headings.
+function headingsOutsideFences(text, minLevel = 2, maxLevel = 3) {
   const headings = [];
   let offset = 0, fence = null;
   for (const line of text.split('\n')) {
@@ -38,8 +40,10 @@ function headingsOutsideFences(text) {
       fence = { char: marker[1][0], length: marker[1].length };
     } else {
       // Up to three leading spaces still make an ATX heading in Markdown.
-      const heading = line.match(/^ {0,3}(#{2,3}) (.+)$/);
-      if (heading) headings.push({ index: offset, level: heading[1].length, title: heading[2] });
+      const heading = line.match(/^ {0,3}(#{1,6}) (.+)$/);
+      if (heading && heading[1].length >= minLevel && heading[1].length <= maxLevel) {
+        headings.push({ index: offset, level: heading[1].length, title: heading[2] });
+      }
     }
     offset += line.length + 1;
   }
@@ -181,4 +185,4 @@ function main(argv) {
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
-module.exports = { snapshot, partition, prepare, verify, assemble };
+module.exports = { snapshot, partition, prepare, verify, assemble, headingsOutsideFences };

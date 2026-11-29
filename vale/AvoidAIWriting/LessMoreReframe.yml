@@ -1,0 +1,9 @@
+# Generated from detector/patterns.js (PATTERN_TABLES.types['less-more-reframe']). Do not edit; run scripts/build-vale.js.
+extends: existence
+message: '"Less like X, more like Y" reframe: ''%s''.'
+link: https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  - '\bless\s{1,3}(?:like\s{1,3}[^,.;:!?\n]{1,40}?,?\s{1,3}(?:and|but)\s{1,3}more\s{1,3}like|about\s{1,3}[^,.;:!?\n]{1,40}?,?\s{1,3}(?:and|but)\s{1,3}more\s{1,3}about|as\s{1,3}[^,.;:!?\n]{1,40}?,?\s{1,3}(?:and|but)\s{1,3}more\s{1,3}as)\b'

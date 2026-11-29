@@ -989,6 +989,49 @@
       "words": 1549
     },
     {
+      "id": "rfc-2119-keywords-1997",
+      "title": "Key words for use in RFCs to Indicate Requirement Levels",
+      "author": "Scott Bradner",
+      "year": 1997,
+      "register": "docs",
+      "authorship": "human-pre-llm",
+      "source": {
+        "type": "url",
+        "url": "https://www.rfc-editor.org/rfc/rfc2119.txt",
+        "license": "No copyright notice in the RFC; its Status of this Memo says \"Distribution of this memo is unlimited.\""
+      },
+      "slice": {
+        "after": "1. MUST",
+        "maxWords": 6000
+      },
+      "note": "A Best Current Practice RFC (BCP 14, March 1997) with a single named author, published with no copyright notice beyond the unlimited-distribution status line. The 480-word sample starts after the \"1. MUST\" marker and retains the author address block and page headers and footers.",
+      "added": "2026-11-29",
+      "class": "human",
+      "sha256": "5c87b8049e7e0316f27285db35d86cc237d0c8f05ce69a2f9855b3abfad7f25b",
+      "words": 480
+    },
+    {
+      "id": "rfc-3986-uri-2005",
+      "title": "Uniform Resource Identifier (URI): Generic Syntax",
+      "author": "Tim Berners-Lee, Roy Fielding, Larry Masinter",
+      "year": 2005,
+      "register": "docs",
+      "class": "human",
+      "authorship": "human-pre-llm",
+      "source": {
+        "type": "url",
+        "url": "https://www.rfc-editor.org/rfc/rfc3986.txt",
+        "license": "Copyright (C) The Internet Society (2005). This document is subject to the rights, licenses and restrictions contained in BCP 78, and except as set forth therein, the authors retain all their rights. See the RFC full copyright statement."
+      },
+      "slice": {
+        "after": "URI) provides a simple and extensible",
+        "maxWords": 6000
+      },
+      "added": "2026-11-29",
+      "sha256": "7bc251dd8bf6f5fe78c4aa88628dcad4eb97048e657d53949150ee3643b6f935",
+      "words": 6000
+    },
+    {
       "id": "w3c-www-talk-session-tracking-1995",
       "title": "Re: Session tracking",
       "author": "Nathaniel Borenstein",

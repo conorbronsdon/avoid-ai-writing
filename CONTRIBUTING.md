@@ -119,10 +119,20 @@ an asserted one can't. Put the links in the PR description or inline in the rule
 
 When the source measured specific models, name the model family and the year next
 to the claim (for example, "GPT-4o and Llama, 2025"). The catalog is one list for
-every model family; there are no per-family variants, because the corpus has no
-measured per-family differences yet and an editor often can't tell which model
-wrote a draft (#125). Revisit that once #72 has at least two current families
-with 100 or more units each.
+every model family, with no per-family variants: an editor often can't tell which
+model wrote a draft. External studies now report large per-family differences,
+so a rule measured in one family should say so (#125). This is revisited once
+#72 has at least two current families with 100 or more units each.
+
+How much evidence a change needs depends on its direction:
+
+- **Adding guidance or a new rule:** one source can be enough, including an
+  industry study or a model vendor's own prompting guide. Name the source,
+  the model family and the year, and say when it isn't peer reviewed.
+- **Demoting or removing a rule, or dropping its authorship framing:** cite
+  at least two independent sources that agree. A single study isn't enough to
+  take a rule away. Independent means different authors working from
+  different data; two articles reporting the same study count once.
 
 ## Language adaptations
 
@@ -143,7 +153,7 @@ authorship or false-positive claims without evidence for that language and
 register. State known limitations, including dialect and formal-register cases.
 Keep the upstream license and attribution when adapting this work.
 
-To request a link in the [community section](README.md#community--multilingual),
+To request a link on the [community page](docs/community.md),
 open an issue with the repository URL, maintainer, language and dialect, a short
 description of the native-language changes, evidence and limitations, and where
 users should report problems. We review links for a clear scope, an accountable

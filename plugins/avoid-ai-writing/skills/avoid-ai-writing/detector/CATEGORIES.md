@@ -6,14 +6,14 @@ the skill, decide here whether it's regex-detectable (give it a detector `type`)
 or LLM-only judgment (mark it so). When you add a detector `type`, point it back
 at the skill section it enforces.
 
-The engine exposes 54 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
+The engine exposes 56 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
 skill has more `###` sections than that — the gap is **not** missing coverage,
 it's rules that are judgment calls a regex can't make. Sections A to C account
 for every type; section D maps every `###` heading and tolerance-matrix row.
 
 Three counts coexist on purpose and should not be forced to match: the README's
 **pattern-category count** (the human-facing prose catalog, derived from references/patterns.md
-and guarded in CI), the engine's **54 `type`s** (which split the vocabulary tiers
+and guarded in CI), the engine's **56 `type`s** (which split the vocabulary tiers
 and add stylometric signals), and references/patterns.md's `###` sections (which also include
 writer-side tests with no detectable form). `categories.test.js` enforces the
 engine ↔ this-file mapping and section D's catalog coverage, and checks every
@@ -38,7 +38,7 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `lets-construction` | "Let's" opener | "Let's" constructions |
 | `reasoning-artifact` | Reasoning artifact | Reasoning chain artifacts |
 | `significance-inflation` | Significance inflation | Significance inflation — *partial; the evolution-of shape requires an immediately preceding inflating word (such as "chapter", "milestone", "role", "turning point"); bare and neutral uses stay clean regardless of the following object; see references/patterns.md* |
-| `novelty-inflation` | Novelty inflation | Novelty inflation *(the invented-concept-labels sub-rule is LLM-judgment only — open-ended coinages aren't regex-matchable)* |
+| `novelty-inflation` | Novelty inflation | Novelty inflation *(the invented-labels sub-rule, including descriptive compound labels, is LLM-judgment only — open-ended coinages aren't regex-matchable; see §C)* |
 | `real-actual-inflation` | "Real/actual" inflation | "Real/actual" adjective inflation |
 | `vague-attribution` | Vague attribution | Vague attributions |
 | `emotional-flatline` | Stock reaction framing | Stock reaction framing *(stable API type; style-only for authorship scoring under the precision-first evidence policy)* |
@@ -67,8 +67,10 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `fake-casual-prop` | Fake-casual prop | Fake-casual register *(six asterisk stage directions and the four (yes\|no) x (really\|seriously) parentheticals, nothing else. "chef's kiss" requires its apostrophe, and neighbours like "*checks calendar*" and "(yes, honestly)" are disclosed misses. Verdict closers, label-prefix openers, the self-QA volley and "because of course it does" stay LLM-judgment)* |
 | `performed-insight` | Performed-insight phrase | Performed-insight phrases — *partial; literal-sense exclusions documented in references/patterns.md* |
 | `negation-chain` | Negation chain | Negation chains — *partial; three-item deterministic threshold documented in references/patterns.md* |
-| `negative-parallelism` | Negative parallelism | Sentence structure: "It's not X — it's Y" — *partial: the joined frame needs a restated "it / this / that / they" + be after a comma, semicolon, colon, or dash. "isn't just / merely / simply X, it's Y" flags alone; the plain "isn't X, it's Y", "isn't about X, it's about Y", and "isn't only X, it's Y" frames and the split-sentence "isn't just X. It's Y." flag only when another frame starts within three sentences (the same sentence, the next, or the one after) in the same paragraph, so one correction per piece passes and unrelated corrections far apart stay clean. "not only X but Y" and "not X but Y" are ordinary correlatives and stay LLM-judgment, as do the multi-negation countdown and the tailing negation* |
+| `negative-parallelism` | Negative parallelism | Sentence structure: "It's not X — it's Y" — *partial: the joined frame needs a restated "it / this / that / they" + be after a comma, semicolon, colon, or dash. "isn't just / merely / simply X, it's Y" flags alone; the plain "isn't X, it's Y", "isn't about X, it's about Y", and "isn't only X, it's Y" frames and the split-sentence "isn't just X. It's Y." flag only when another frame starts within three sentences (the same sentence, the next, or the one after) in the same paragraph, so one correction per piece passes and unrelated corrections far apart stay clean. "not only X but Y" and "not X but Y" are ordinary correlatives and stay LLM-judgment, as do the multi-negation countdown and the tailing negation. The minimizer contrasts "rather than merely / simply / just" and the copular "is not simply" (#505) are gated: one flags only when another frame starts within three sentences in the same paragraph or when the text holds two or more minimizers. A "not simply" that starts a full frame is that frame; one followed in the same clause by "but", "nor", "yet", "though", a clause-leading "rather" (not "rather than") or a semicolon is a correlative, and "simply connected / typed / supported ..." is a technical term, so both are skipped. Pairing runs on every match position before deduplication, and highlights cover only the positions that passed the gate. Bare "rather than" and "X, not Y" stay LLM-judgment* |
 | `dev-blog-boilerplate` | Dev-blog boilerplate | Dev-blog boilerplate — *partial; literal-sense exclusion documented in references/patterns.md* |
+| `tradeoff-free-promise` | Tradeoff-free promise | Tradeoff-free promises — *partial: "without sacrificing / compromising", an optional "on" and determiner, then one of quality, performance, security, flexibility, speed, control, accuracy, reliability, where the noun ends its phrase (a following word, across at most one line break, must be a conjunction or preposition, so "security deposit" misses). Concrete objects never match; "without losing / requiring", unlisted qualities ("privacy") and the named-mechanism carve-out stay LLM-judgment. Zero authorship weight (#506)* |
+| `less-more-reframe` | "Less like X, more like Y" reframe | "Less like X, more like Y" reframes — *partial: the joined frame "less like / about / as X, and / but more like / about / as" with the same word on both sides, X at most 40 characters with no clause punctuation or line break, outside double-quoted spans. A real comparison followed by its concrete difference fires as disclosed residue; "less of a X, more of a Y", an X longer than 40 characters and frames split across sentences or lines miss. Zero authorship weight: one study, one family (#507)* |
 
 > **Partial map:** `smart-punct-signature` is style-only. In plain mode it
 > requires curly punctuation, a prose em dash, an Oxford comma, the existing
@@ -85,6 +87,10 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 > chains remain judgment calls.
 > `negative-parallelism` flags a plain contrast only with a second frame within
 > three sentences; a single "It isn't raining, it's snowing." stays clean.
+> `tradeoff-free-promise` matches a closed list of abstract qualities only and
+> has zero authorship weight. `less-more-reframe` has zero authorship weight
+> and accepts the residue of a real comparison followed by its concrete
+> difference. A single #505 minimizer stays clean.
 
 ## B. Detector-only (stylometric / fingerprint — no skill prose)
 
@@ -114,7 +120,8 @@ mistake their absence for a coverage gap:
 - Copula avoidance *(`tier1-clarity` replaces some listed inflated verbs, such as "serves as"; telling a copula substitute from its literal sense needs reading, see §D)*
 - Promotional language *(`tier1` flags listed brochure words such as "nestled"; whether the rest of a sentence is promotion needs reading)*
 - Context-dependent `actually` as a hollow intensifier *(delete it when it only adds emphasis; keep it when it carries a named correction or expectation gap). The same token performs both jobs, so matching it unconditionally would flag ordinary corrective prose.*
-- Sentence structure: split-sentence negation without a minimizer ("The headline isn't the speed. The real story is Y.") / multi-negation countdown / tailing negation / "not only X but Y" and "not X but Y" correlatives *(the joined "It's not X, it's Y" frame is `negative-parallelism` in §A)*
+- Sentence structure: split-sentence negation without a minimizer ("The headline isn't the speed. The real story is Y.") / multi-negation countdown / tailing negation / "not only X but Y" and "not X but Y" correlatives / bare "rather than" and "X, not Y" contrasts against an alternative nobody raised *(the joined "It's not X, it's Y" frame and the minimizer contrasts are `negative-parallelism` in §A)*
+- Tradeoff-free promises with "without losing" or "without requiring", unlisted qualities, or a cost and mechanism named nearby *(literal uses about data, state and downtime dominate; `tradeoff-free-promise` in §A covers only the closed abstract-quality list)*
 - Excessive structure / Inline-header lists / Numbered list inflation, and Structural issues apart from formulaic openings (`formulaic-opener`) and paragraph-length uniformity (`uniformity`)
 - Moral-adjective category errors (including ontological slop on assumptions, gratuitous universal quantifiers) *(`hollow-intensifier` flags "genuine" in the adjective list; the category error needs reading)*
 - Invented contrast-pair mirroring *(`hollow-intensifier` flags "genuine" inside an example pair; the mirroring needs reading)*
@@ -137,6 +144,8 @@ mistake their absence for a coverage gap:
 - Manufactured punchlines and staccato drama (including repeated setup/reversal punchlines: P2 only when repetition replaces concrete claims; supported reversals and intentional comedy, fiction, speeches, and quotations pass)
 - Performed-insight "X is dead; long live Y" form *(essay titles, supported contrasts, and literal announcements share the wording; judge whether it substitutes for an argument)*
 - Aphorism formulas *(a regex for "X is the Y of Z" would flag ordinary genitive copulas — "Paris is the capital of France")*
+- Mannered prose *(the test is whether a literal phrase was available and would say the same thing more exactly; stock idioms such as "earns its keep" are also ordinary English, and essays, speeches and fiction use figures on purpose)*
+- Novelty inflation's invented-labels sub-rule, including descriptive compound labels and stacked nouns *(counting noun runs needs a part-of-speech tagger the detector doesn't have, and whether a label needs a definition depends on what the reader already knows; `novelty-inflation` in §A matches only the phrases that claim novelty)*
 - Stacked rhetorical questions *(interviews, FAQs, and dialogue stack questions legitimately; a regex can't read register)*
 - Same-opener sentence runs *(whether the anaphora is earned is the whole judgment; pronoun-opener runs are ordinary narration)*
 - Stranded auxiliary contrast *(a single instance is legitimate style; only density across a piece distinguishes voice from tic)*
@@ -145,6 +154,7 @@ mistake their absence for a coverage gap:
 - Severity tiers (P0 / P1 / P2) *(the engine has a fourth severity, `low` (P3), with no counterpart in the writing rules, and its labels can differ from the skill's tier for the same rule; see the severity table in [`README.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/detector/README.md#severity-and-p-tiers))*
 - Self-reference escape hatch *(the engine applies the quoted-material half: blockquote lines and double-quoted spans are masked before scoring, see [`README.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/detector/README.md). Single-quoted spans and text marked as illustrative stay judgment-only)*
 - Paragraph-reshuffle immunity (structure test) and Treadmill effect / low information density (content test) *(writer-side tests, not text patterns; out of scope for the detector)*
+- Structure mode (`--mode structure`): the skeleton report of beat order, thesis statements, threads, tangents, and named versus vague references *(skill-only first, per #81; a heading outline or repeated-thesis helper joins the detector only once fixtures show it is reliable, each with must-fire and must-not-fire cases)*
 - Output format
 
 > **Partial:** the skill's six context profiles map to the engine's broader
@@ -192,6 +202,7 @@ the rule applies.
 | Structural issues | | `formulaic-opener`, `uniformity` | detector |
 | Significance inflation | | `significance-inflation`, `tier1` | detector |
 | Aphorism formulas | | | judgment |
+| Mannered prose | | | judgment |
 | Generic future-narrative closers | | `future-narrative` | detector |
 | Hedge-stacked predictions | `ec-necessary-uncertainty` | `hedge-stack` | detector |
 | "Real/actual" adjective inflation | | `real-actual-inflation`, `hollow-intensifier` | detector |
@@ -212,6 +223,7 @@ the rule applies.
 | Vague third-party validation | | | judgment |
 | Superficial -ing analyses | | `tier1` | detector |
 | Promotional language | | `tier1` | detector |
+| Tradeoff-free promises | | `tradeoff-free-promise` | detector |
 | Formulaic challenges | | `tier1` | detector |
 | Speculative scenario openers | | `speculative-opener` | detector |
 | False ranges | | | judgment |
@@ -234,6 +246,7 @@ the rule applies.
 | Lingering-attention claims | | `lingering-attention` | detector |
 | False concession structure | `ec-meaningful-concession` | `false-concession` | detector |
 | Invented contrast-pair mirroring | | `hollow-intensifier` | detector |
+| "Less like X, more like Y" reframes | | `less-more-reframe` | detector |
 | Rhetorical question openers | | `rhetorical-question` | detector |
 | Parenthetical hedging | | `parenthetical-hedge` | detector |
 | Numbered list inflation | | | judgment |
@@ -273,6 +286,8 @@ Separate several headings with semicolons.
 | Hedging | Sentence structure | The "Hedging" bullet under Sentence structure. |
 | Word table (full list) | Words and phrases to replace | The Tier 1, 2 and 3 word tables under that heading. |
 | Promotional language | Promotional language | |
+| Tradeoff-free promises | Tradeoff-free promises | |
+| "Less like X, more like Y" reframes | "Less like X, more like Y" reframes | |
 | Significance inflation | Significance inflation | |
 | Copula avoidance | Copula avoidance | |
 | Uniform paragraph length | Structural issues; Rhythm and uniformity | The "Uniform paragraph length" bullet under Structural issues and the "Paragraph length uniformity" bullet under Rhythm and uniformity. |
@@ -289,7 +304,10 @@ Separate several headings with semicolons.
 | Real/actual inflation | "Real/actual" adjective inflation | Short name for the heading. |
 | Moral-adjective category errors | Moral-adjective category errors | |
 | Invented contrast-pair mirroring | Invented contrast-pair mirroring | |
+| Mannered prose | Mannered prose | |
+| Invented labels | Novelty inflation | The invented-labels sub-rule under Novelty inflation; the rest of that heading keeps full strength in every profile. |
 | Subjectless fragments and agentless passives | Subjectless fragments and agentless passives | |
+| Structure mode | Structural issues; Excessive structure | The row sets profiles for `--mode structure`, which has no `###` heading of its own; its skeleton findings extend these two structural headings. |
 
 ### D3. Editorial cards
 

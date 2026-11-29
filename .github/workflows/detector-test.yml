@@ -17,6 +17,7 @@ on:
       - "dist/**"
       - "CHANGELOG.md"
       - "CONTRIBUTING.md"
+      - "docs/**"
       - "PROOF.md"
       - 'bin/**'
       - 'action.yml'
