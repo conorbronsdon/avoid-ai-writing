@@ -224,29 +224,35 @@ const backticked = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 // type would otherwise be dropped silently).
 const strayText = (cell) => (cell || '').replace(/`[^`]+`/g, '').replace(/[,\s]/g, '');
 
-// The first Markdown table after `startRe`, stopping at the next heading.
-// Cells split on unescaped pipes. Returns null when `startRe` is not found,
-// { malformed: true } when the table does not open with a header row and a
-// separator row of the same width, and otherwise { rows } without those two.
+// The first Markdown table after `startRe`, before the next heading: a
+// header row, a separator row of the same width directly under it, then
+// contiguous body rows. Every row starts and ends with a pipe; cells split on
+// unescaped pipes. Returns null when `startRe` is not found, { error } when
+// the table is broken, and otherwise { rows } without the first two.
 function tableAfter(text, startRe) {
   const lines = text.split('\n');
   const start = lines.findIndex((line) => startRe.test(line));
   if (start === -1) return null;
-  const rows = [];
-  for (const line of lines.slice(start + 1)) {
-    if (/^#{1,6} /.test(line)) break;
-    if (!line.startsWith('|')) {
-      if (rows.length && line.trim() === '') break;
-      continue;
-    }
-    rows.push(line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim()));
+  let end = lines.findIndex((line, i) => i > start && /^#{1,6} /.test(line));
+  if (end === -1) end = lines.length;
+  const body = lines.slice(start + 1, end);
+  const first = body.findIndex((line) => line.startsWith('|'));
+  if (first === -1) return { rows: [] };
+  let last = first;
+  while (last + 1 < body.length && body[last + 1].startsWith('|')) last += 1;
+  if (body.slice(last + 1).some((line) => line.startsWith('|'))) {
+    return { error: 'is split by a non-table line between its rows' };
   }
+  const raw = body.slice(first, last + 1);
+  const open = raw.find((line) => !/(?<!\\)\|\s*$/.test(line));
+  if (open) return { error: `has text after the final pipe of "${open.slice(0, 40)}"` };
+  const rows = raw.map((line) => line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim()));
   const [header, separator] = rows;
   const isSeparator = separator && separator.length > 0
     && separator.length === header.length
     && separator.every((cell) => /^:?-+:?$/.test(cell));
-  if (!isSeparator) return { malformed: true, rows: [] };
-  return { malformed: false, rows: rows.slice(2) };
+  if (!isSeparator) return { error: 'does not open with a header row and a separator row' };
+  return { rows: rows.slice(2) };
 }
 
 // The text of the `## ` section whose heading matches `re`, up to the next
@@ -332,9 +338,9 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const load = (where, text, re) => {
     const table = tableAfter(text, re);
     if (!table) errors.push(`${where} is missing`);
-    else if (table.malformed) errors.push(`${where} does not open with a header row and a separator row`);
+    else if (table.error) errors.push(`${where} ${table.error}`);
     else if (!table.rows.length) errors.push(`${where} is empty`);
-    return table && !table.malformed ? table.rows : [];
+    return table && !table.error ? table.rows : [];
   };
   const d1 = load('CATEGORIES.md section D1', sectionD, /^### D1\./);
   const d2 = load('CATEGORIES.md section D2', sectionD, /^### D2\./);
@@ -572,6 +578,15 @@ const COVERAGE_CONTROLS = [
   ['a D1 table without its separator row', 'categories',
     /^\|---\|---\|---\|---\|\n(?=\| Formatting \|)/, '| Placeholder | | | judgment |\n',
     /CATEGORIES\.md section D1 does not open with a header row and a separator row/],
+  ['prose between the D1 header and separator', 'categories',
+    /^\|---\|---\|---\|---\|$/, 'A stray note.\n|---|---|---|---|',
+    /CATEGORIES\.md section D1 is split by a non-table line between its rows/],
+  ['prose between two D1 body rows', 'categories',
+    /^\| Aphorism formulas \| \| \| judgment \|$/, 'A stray note.\n| Aphorism formulas | | | judgment |',
+    /CATEGORIES\.md section D1 is split by a non-table line between its rows/],
+  ['a D1 header with a cell after its final pipe', 'categories',
+    /^(\| references\/patterns\.md heading \| Editorial IDs \| Detector types \| Status \|)$/, '$1 extra',
+    /CATEGORIES\.md section D1 has text after the final pipe/],
   ['section D tables moved out of section D', 'categories', /^### D1\. Detection headings$/, '## Appendix\n\n### D1. Detection headings',
     /CATEGORIES\.md section D1 is missing/],
   ['a removed D4 exclusion', 'categories', '| Profile definitions | Context-profile configuration, not a rule. |\n', '', /"Profile definitions" is neither mapped/],
