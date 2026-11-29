@@ -2251,86 +2251,26 @@ const AIDetector = (() => {
   // A Markdown definition entry: optional list marker, then a bold lead term
   // closed by a colon ("**Term:**" or "**Term**:") or followed by an em
   // dash, plus any wrapped continuation lines up to a blank line, list item,
-  // bold lead, heading, or blockquote. Group 1 is the term. Used to keep
-  // glossary entries out of the sentence-length uniformity sample and their
-  // lead terms out of the bold-overuse count.
+  // bold lead, heading, or blockquote. Group 1 is the term. Used only to
+  // keep glossary entries out of the sentence-length uniformity sample.
   const DEFINITION_ENTRY_RE = /^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?\*\*([^*\n]+?):?\*\*(?:(?<=:\*\*)|[ \t]*[:—])[^\n]*(?:\n(?![ \t]*(?:$|[-*+][ \t]|\d+[.)][ \t]|\*\*|#|>))[^\n]*)*/gm;
   // A glossary is at least this many entries with distinct terms. A label
-  // repeated as a lead ("**Note:**" on every line) is not a glossary term:
-  // its lines stay in the uniformity sample and its bold still counts.
+  // repeated as a lead ("**Note:**" on every line) is not a glossary term,
+  // and its lines stay in the sample.
   const GLOSSARY_MIN_ENTRIES = 3;
 
-  // An entry counts only when a gloss follows its lead term and separator,
-  // on the same line or a wrapped one. A bold label with nothing after it
-  // ("**Before:**" above a paragraph, "**Alpha**:", "- **Alpha** —") is a
-  // heading, not a definition. The separator is stripped greedily before the
-  // test, so it cannot stand in for the gloss. A gloss needs a letter or
-  // digit, so separator characters alone are not one.
-  const ENTRY_LEAD_RE = /^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?\*\*[^*\n]+?\*\*[ \t]*[:—]?/;
-  const hasGloss = (entry) => /[\p{L}\p{N}]/u.test(entry.replace(ENTRY_LEAD_RE, ''));
-
-  // Copy of the text with fenced code blocks blanked, offsets kept.
-  function blankFences(text) {
-    const chars = text.split('');
-    for (const [a, b] of fenceRanges(text)) blankRange(chars, a, b);
-    return chars.join('');
-  }
-
-  // A Setext underline among an entry's wrapped lines makes the entry a
-  // heading, even with text after the label ("**Before:** Deployment" over
-  // "-----"). Indentation is measured in columns, a tab advancing to the next
-  // multiple of four. Outside a list the underline has at most three columns
-  // of indent; a deeper one is ordinary paragraph text. Under a list item it
-  // must sit at the item's content column (up to three more): an unindented
-  // "---" there is a thematic break and an unindented "===" a lazy
-  // continuation line, and neither makes the entry a heading.
-  const LIST_LEAD_RE = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/;
-  const UNDERLINE_RE = /^([ \t]*)(?:=+|-+)[ \t]*\r?$/;
-  const indentColumns = (ws) => {
-    let col = 0;
-    for (const ch of ws) col = ch === '\t' ? col + 4 - (col % 4) : col + 1;
-    return col;
-  };
-  function underlined(m) {
-    const lead = LIST_LEAD_RE.exec(m[0]);
-    const content = lead ? indentColumns(lead[0]) : 0;
-    return m[0].split('\n').slice(1).some((line) => {
-      const u = UNDERLINE_RE.exec(line);
-      if (!u) return false;
-      const col = indentColumns(u[1]);
-      return col >= content && col <= content + 3;
-    });
-  }
-
-  // The glossary entries in `fenceless` (text from blankFences): definition
-  // entries with a gloss whose terms each occur once, or [] when fewer than
-  // GLOSSARY_MIN_ENTRIES remain. With fences blanked, a quoted example can
-  // neither supply a term nor cancel one by repeating it.
-  function glossaryEntries(fenceless) {
-    if (!fenceless.includes('**')) return [];
-    const matches = [...fenceless.matchAll(DEFINITION_ENTRY_RE)];
-    // Consecutive entry lines outside a list are one paragraph, so an
-    // underline under the last one makes the whole run a single heading.
-    const heading = matches.map(underlined);
-    for (let i = matches.length - 1; i > 0; i--) {
-      const prev = matches[i - 1];
-      if (heading[i] && !LIST_LEAD_RE.test(matches[i][0]) && !LIST_LEAD_RE.test(prev[0])
-        && prev.index + prev[0].length + 1 === matches[i].index) heading[i - 1] = true;
-    }
-    const entries = matches.filter((m, i) => hasGloss(m[0]) && !heading[i]);
+  // Text with glossary entries replaced by sentence breaks, or null when the
+  // text has no glossary.
+  function withoutGlossaryEntries(text) {
+    if (!text.includes('**')) return null;
+    const entries = [...text.matchAll(DEFINITION_ENTRY_RE)];
     const counts = new Map();
     for (const m of entries) {
       const term = m[1].trim().toLowerCase();
       counts.set(term, (counts.get(term) || 0) + 1);
     }
     const unique = entries.filter((m) => counts.get(m[1].trim().toLowerCase()) === 1);
-    return unique.length < GLOSSARY_MIN_ENTRIES ? [] : unique;
-  }
-
-  // Text with the given glossary entries (from glossaryEntries) replaced by
-  // sentence breaks, or null when there are none.
-  function withoutGlossaryEntries(text, unique) {
-    if (unique.length === 0) return null;
+    if (unique.length < GLOSSARY_MIN_ENTRIES) return null;
     let out = '';
     let last = 0;
     for (const m of unique) {
@@ -2338,6 +2278,58 @@ const AIDetector = (() => {
       last = m.index + m[0].length;
     }
     return out + text.slice(last);
+  }
+
+  // Glossary lead terms in the bold-overuse count (#351). The exemption
+  // accepts one shape and fails closed: when anything about a block is
+  // ambiguous, it exempts nothing there and the count is the plain one.
+  //
+  // Accepted: a block of three or more consecutive lines, each one entry
+  // with a distinct term. An entry is up to three spaces, an optional list
+  // marker and one space, a bold lead ("**Term:**", "**Term**:" or
+  // "**Term** —"), a space, and a gloss with a letter or digit. Every line
+  // of the block has a list marker or none does. A block is a maximal run of
+  // non-blank lines, so blank lines or the ends of the text bound it; blank
+  // means empty or spaces only, so a whitespace line holding a tab joins the
+  // block and refuses it.
+  //
+  // Refused for the whole input, judged before any masking: a fence marker
+  // or blockquote marker at the start of any line, an HTML tag or comment
+  // (ignore markers included), and a bare CR, U+2028 or U+2029 line end;
+  // CRLF is read as LF. Refused for a block: a tab, backtick, backslash or
+  // odd number of "**" in a line, and a line that is not an entry.
+  //
+  // Check 25 skips only a plain-count span that starts at an accepted lead.
+  // A stray "**" earlier in the text shifts every later span off its lead,
+  // so nothing is skipped and the count is the plain one; a shift that
+  // starts inside a block would need an odd "**" in one of its lines.
+  const GLOSSARY_LINE_RE = /^ {0,3}((?:[-*+]|\d{1,9}[.)]) )?\*\*([^\s*](?:[^*\n]*[^\s*])?)(?::\*\*|\*\*:|\*\* —) +(\S.*)$/;
+  const GLOSSARY_REFUSE_RE = /\r(?!\n)|\u2028|\u2029|<[A-Za-z!?/]|-->|^[ \t]*>|^[ \t]*(?:(?:[-*+>]|\d{1,9}[.)])[ \t]*)*(?:`{3,}|~{3,})/m;
+  const isPlainBlank = (line) => line === undefined || /^ *$/.test(line);
+
+  // Start offsets of the glossary lead spans the bold count may skip.
+  // `input` is the text as given; `text` is what check 25 counts in.
+  function glossaryLeadStarts(input, text) {
+    const starts = new Set();
+    if (!text.includes('**') || GLOSSARY_REFUSE_RE.test(input)) return starts;
+    const raw = text.split('\n');
+    const offsets = [];
+    for (let i = 0, at = 0; i < raw.length; i++) { offsets.push(at); at += raw[i].length + 1; }
+    const lines = raw.map((line) => line.replace(/\r$/, ''));
+    for (let i = 0; i < lines.length;) {
+      if (isPlainBlank(lines[i])) { i++; continue; }
+      let j = i;
+      while (j < lines.length && !isPlainBlank(lines[j])) j++;
+      const block = lines.slice(i, j).map((line, k) => ({ line, at: offsets[i + k], m: GLOSSARY_LINE_RE.exec(line) }));
+      const ok = block.length >= GLOSSARY_MIN_ENTRIES
+        && block.every(({ line, m }) => m && !/[\t`\\]/.test(line)
+          && /[\p{L}\p{N}]/u.test(m[3]) && (line.split('**').length - 1) % 2 === 0)
+        && new Set(block.map(({ m }) => !!m[1])).size === 1
+        && new Set(block.map(({ m }) => m[2].toLowerCase())).size === block.length;
+      if (ok) for (const { line, at } of block) starts.add(at + line.indexOf('**'));
+      i = j;
+    }
+    return starts;
   }
 
   function getSentences(text) {
@@ -2401,6 +2393,9 @@ const AIDetector = (() => {
     if (typeof text !== 'string') {
       throw new TypeError('analyzeText(text): argument must be a string');
     }
+    // The input as given, before any masking; the glossary exemption in
+    // check 25 refuses on what this contains (#351).
+    const inputText = text;
 
     const VALID_CONTEXT_MODES = new Set(CONTEXT_MODES);
     const requestedMode = options.contextMode === undefined ? 'general' : options.contextMode;
@@ -3181,13 +3176,10 @@ const AIDetector = (() => {
     // ── 23. Sentence length uniformity ───────────────────────────
     // Glossary entries ("**Term:** gloss", "- **Term** — gloss"; three or
     // more distinct terms, wrapped lines included) are glossary typography: their lengths are parallel by convention, so
-    // they say nothing about prose rhythm. They leave this sample, and their
-    // lead terms leave the bold-overuse count (check 25); nothing else skips
-    // them. The five-sentence gate and the 0.25 threshold stay as they are,
-    // so prose around a glossary is still measured (#351).
-    const fenceless = blankFences(text);
-    const glossary = glossaryEntries(fenceless);
-    const glosslessText = withoutGlossaryEntries(text, glossary);
+    // they say nothing about prose rhythm. They leave the sample here and
+    // nowhere else; the five-sentence gate and the 0.25 threshold stay as
+    // they are, so prose around a glossary is still measured (#351).
+    const glosslessText = withoutGlossaryEntries(text);
     const rhythmSentences = glosslessText === null ? sentences : getSentences(glosslessText);
     if (rhythmSentences.length >= 5) {
       const lengths = rhythmSentences.map(s => countWords(s));
@@ -3260,18 +3252,11 @@ const AIDetector = (() => {
     }
 
     // ── 25. Bold overuse ─────────────────────────────────────────
-    // A glossary's bold lead terms are its layout, not emphasis, so they
-    // do not count (#351). The glossary is the same match the uniformity
-    // check uses: three or more entries with distinct terms. Bold inside a
-    // gloss, bold elsewhere, and a label repeated as a lead still count.
-    // Bold is counted on the raw text, as before: masking fences here would
-    // inherit the fence scan's one-column tab rule and hide bold that main
-    // counts. A lead only leaves the count when a bold span starts at it.
-    const glossaryLeadStarts = new Set(
-      glossary.map((m) => m.index + m[0].indexOf('**'))
-    );
-    const boldCount = [...text.matchAll(/\*\*[^*]+\*\*/g)]
-      .filter((m) => !glossaryLeadStarts.has(m.index)).length;
+    // A glossary's bold lead terms are its layout, not emphasis, and do not
+    // count; see glossaryLeadStarts() for the one accepted shape (#351).
+    const boldMatches = [...text.matchAll(/\*\*[^*]+\*\*/g)];
+    const leads = glossaryLeadStarts(inputText, text);
+    const boldCount = boldMatches.filter((m) => !leads.has(m.index)).length;
     if (boldCount > 3) {
       issues.push({
         type: 'formatting',

@@ -217,14 +217,15 @@ wrapped lines go with it. A label repeated as a lead, such as `**Note:**` on
 every line, is prose and stays in the sample. The five-sentence gate and
 threshold are unchanged.
 
-The bold-overuse count (`formatting: N bold phrases`) uses the same match: a
-glossary's bold lead terms are its layout and do not count. Bold inside a
-gloss, bold elsewhere in the text, and a label repeated as a lead still
-count. For both checks, an entry needs a gloss with a letter or digit after
-its term and separator, and entries inside fenced code blocks are ignored. A
-Setext underline makes the paragraph above it a heading, so neither a bold
-label over `-----` nor a run of consecutive labels over one is a glossary.
-Under a list item, an underline counts only at the item's content column.
+The bold-overuse count (`formatting: N bold phrases`) skips the bold lead
+terms of a plain glossary, and nothing else. It accepts one shape: a block of
+three or more lines bounded by blank lines, each a single-line
+`**Term:** gloss`, `**Term**: gloss` or `**Term** — gloss` entry with a
+distinct term and a gloss holding a letter or digit, either all list items or
+none. Bold inside a gloss and anywhere else still counts. Anything outside
+that shape is counted as before: a wrapped or continuation line, a tab, a
+backtick, a backslash or an odd number of `**` in the block, or a fence,
+blockquote, HTML or a line end other than LF or CRLF anywhere in the text.
 
 ### Typography findings
 
