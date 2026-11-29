@@ -1281,13 +1281,16 @@ const AIDetector = (() => {
   //
   // Refusal (no list-item fences anywhere): any CR (plain mode's
   // preprocessing does not keep CRLF text's length), NEL, U+2028 or U+2029;
-  // a tab in any line's leading whitespace; and, outside list-item
+  // a tab in any line's leading whitespace; and, outside accepted list-item
   // fence bodies and top-level fences, any "<" (HTML, including inline
   // tags that the ignore scan skips across lines), a line of only "-",
-  // "=", "*", "_", spaces and tabs (a Setext
-  // underline, thematic break, frontmatter delimiter or empty item), and a
-  // top-level backtick fence line whose info string holds a backtick (the
-  // passes read that line differently). A list-item opener whose closer
+  // "=", "*", "_", spaces and tabs (a Setext underline, thematic break,
+  // frontmatter delimiter or empty item), a fence line indented one or more
+  // spaces that is not an accepted list-item opener (it may sit inside a
+  // list item, where main pairs it with the wrong closer), and a top-level
+  // backtick fence line whose info string holds a backtick (the passes read
+  // that line differently). Inside an accepted body these lines are code,
+  // as CommonMark reads them, so they do not refuse. A list-item opener whose closer
   // does not come before the item ends refuses too, and so does a closer
   // followed by a line that is neither blank nor a list item's line (later
   // passes would read that line differently once the fence is blanked).
@@ -1365,6 +1368,7 @@ const AIDetector = (() => {
       if (LIST_FENCE_REFUSE_LINE_RE.test(l)) return null;
       const f = TOP_FENCE_RE.exec(l);
       if (f) {
+        if (l[0] === ' ') return null;
         if (f[1][0] === '`' && f[2].includes('`')) return null;
         top = { char: f[1][0], len: f[1].length };
         prevBlank = false;

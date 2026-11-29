@@ -4889,6 +4889,10 @@ const SIMPLE_481 = [
   ['two sibling fences', '- ~~~\n  a — b\n  ~~~\n- ~~~\n  c — d\n  ~~~'],
   ['a blank line in the body', '- ~~~\n  a — b\n\n  c — d\n  ~~~'],
   ['a "<!--" in the body', '- ~~~html\n  <!-- c — x\n  ~~~'],
+  // Refusals apply outside accepted bodies: a "<" or an underline-only
+  // line inside one is code (Codex review of the fail-closed head).
+  ['a "<" in the body', '- ~~~\n  x < y\n  ~~~'],
+  ['an underline-only line in the body', '- ~~~\n  ---\n  ~~~'],
   ['an ignore marker in the body', '- ~~~md\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~'],
   ['a list-marker line in the body', '- ~~~md\n  - ```\n  code — x\n  ~~~'],
 ];
@@ -5028,6 +5032,7 @@ const REVIEW_481 = [
   ['f7a inline <code> before a fence', 'Use the <code> tag carefully.\n\n- ```html\n  </code>\n  <!-- avoid-ai-writing:ignore-start -->\n  ```\n\n' + DASH_PROSE],
   ['f7b inline <code> with paired markers', 'Use the <code> tag carefully.\n\n- ```html\n  </code>\n  <!-- avoid-ai-writing:ignore-start -->\n  x\n  <!-- avoid-ai-writing:ignore-end -->\n  ```\n\n' + DASH_PROSE],
   ['f8 code span into a body', 'Use `x\n\n- ~~~\n  y`z\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~\n\n' + DASH_PROSE],
+  ['k1 indented fence in an item, then a top-level fence', '- x\n\n  ~~~\n~~~\n\n- ```\n  x\n  ```\n\n' + DASH_PROSE],
 ];
 // Simple shapes among the reproductions, with the dash counts CommonMark
 // gives (checked against markdown-it 14).
