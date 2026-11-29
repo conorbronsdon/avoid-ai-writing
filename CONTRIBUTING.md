@@ -131,7 +131,8 @@ How much evidence a change needs depends on its direction:
   the model family and the year, and say when it isn't peer reviewed.
 - **Demoting or removing a rule, or dropping its authorship framing:** cite
   at least two independent sources that agree. A single study isn't enough to
-  take a rule away.
+  take a rule away. Independent means different authors working from
+  different data; two articles reporting the same study count once.
 
 ## Language adaptations
 
