@@ -167,6 +167,7 @@ Contents:
   - [Structural issues](#structural-issues)
   - [Significance inflation](#significance-inflation)
   - [Aphorism formulas](#aphorism-formulas)
+  - [Mannered prose](#mannered-prose)
   - [Generic future-narrative closers](#generic-future-narrative-closers)
   - [Hedge-stacked predictions](#hedge-stacked-predictions)
   - ["Real/actual" adjective inflation](#realactual-adjective-inflation)
