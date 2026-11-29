@@ -32,9 +32,18 @@ function sortKeys(value) {
 // JSON drops a property whose value is undefined and writes NaN and
 // Infinity as null, so a snapshot could not tell a missing field from one
 // set to undefined. Encode those values explicitly before comparing.
+const escapedLiterals = new WeakSet();
 function encodeUnrepresentable(key, value) {
   if (value === undefined) return { $undefined: true };
   if (typeof value === 'number' && !Number.isFinite(value)) return { $number: String(value) };
+  // A real object that already uses one of these marker keys is wrapped,
+  // so it can never be read as a marker.
+  if (value && typeof value === 'object' && !Array.isArray(value) && !escapedLiterals.has(value)
+    && ['$undefined', '$number', '$literal'].some((k) => Object.prototype.hasOwnProperty.call(value, k))) {
+    const copy = Object.assign({}, value);
+    escapedLiterals.add(copy);
+    return { $literal: copy };
+  }
   return value;
 }
 

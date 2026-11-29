@@ -5627,6 +5627,9 @@ test('differential snapshots: a missing property differs from one set to undefin
     const missing = AIDetector.analyzeText(text);
     delete missing.stats.sourceModeFallback;
     assert.equal(checker.check('g', 'case', 'plain', missing), 'case (plain)', 'a dropped property must not match');
+    const lookalike = AIDetector.analyzeText(text);
+    lookalike.stats.sourceModeFallback = { $undefined: true };
+    assert.equal(checker.check('g', 'case', 'plain', lookalike), 'case (plain)', 'a literal marker-shaped object must not match undefined');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
