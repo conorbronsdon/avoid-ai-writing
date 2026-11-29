@@ -1078,14 +1078,14 @@
     {
       "id": "persuade2-ell-en",
       "title": "PERSUADE 2.0: US secondary-school English-language-learner essays (matched ELL arm)",
-      "author": "Crossley, Baffour, Tian, Franklin, Benner, Boser (corpus); US students in grades 6-12 (writers)",
+      "author": "Crossley, Tian, Baffour, Franklin, Benner, Boser (corpus); US students in grades 6-12 (writers)",
       "year": 2021,
       "year_note": "Upper bound: the essays are the Kaggle Feedback Prize 2021 training set; the competition launched on 2021-12-14 (its page was first archived that day). An archive capture does not fix the upload date of the data files, and the CSV measured here is the later scored PERSUADE 2.0 release of those essays (Last-Modified 2024-11-14). The sources give no writing dates.",
       "register": "academic",
       "class": "human",
       "authorship": "human-pre-llm",
       "population": "US secondary-school students, grades 6-12, writing argumentative essays for school assessments. Not adult second-language writing.",
-      "citation": "Crossley, S. A., Baffour, P., Tian, Y., Franklin, A., Benner, M., & Boser, U. (2024). A large-scale corpus for assessing written argumentation: PERSUADE 2.0. Assessing Writing, 61.",
+      "citation": "Crossley, S. A., Tian, Y., Baffour, P., Franklin, A., Benner, M., & Boser, U. (2024). A large-scale corpus for assessing written argumentation: PERSUADE 2.0. Assessing Writing, 61, 100865. https://doi.org/10.1016/j.asw.2024.100865",
       "provenance": {
         "pre_llm_evidence": [
           "PERSUADE 1.0 paper, Assessing Writing 54 (2022), https://pmc.ncbi.nlm.nih.gov/articles/PMC9767095/ : \"Received 2022 Feb 8; Revised 2022 May 18; Accepted 2022 Jun 16.\" It describes the same essays: \"A large sub-sample of the essays in the corpus also includes information on English Language Learner status (n = 24,787)\".",
@@ -1183,14 +1183,14 @@
     {
       "id": "persuade2-nonell-en",
       "title": "PERSUADE 2.0: US secondary-school non-ELL essays (matched comparison arm)",
-      "author": "Crossley, Baffour, Tian, Franklin, Benner, Boser (corpus); US students in grades 6-12 (writers)",
+      "author": "Crossley, Tian, Baffour, Franklin, Benner, Boser (corpus); US students in grades 6-12 (writers)",
       "year": 2021,
       "year_note": "Upper bound: the essays are the Kaggle Feedback Prize 2021 training set; the competition launched on 2021-12-14 (its page was first archived that day). An archive capture does not fix the upload date of the data files, and the CSV measured here is the later scored PERSUADE 2.0 release of those essays (Last-Modified 2024-11-14). The sources give no writing dates.",
       "register": "academic",
       "class": "human",
       "authorship": "human-pre-llm",
       "population": "US secondary-school students, grades 6-12, writing argumentative essays for school assessments. Not adult second-language writing.",
-      "citation": "Crossley, S. A., Baffour, P., Tian, Y., Franklin, A., Benner, M., & Boser, U. (2024). A large-scale corpus for assessing written argumentation: PERSUADE 2.0. Assessing Writing, 61.",
+      "citation": "Crossley, S. A., Tian, Y., Baffour, P., Franklin, A., Benner, M., & Boser, U. (2024). A large-scale corpus for assessing written argumentation: PERSUADE 2.0. Assessing Writing, 61, 100865. https://doi.org/10.1016/j.asw.2024.100865",
       "provenance": {
         "pre_llm_evidence": [
           "PERSUADE 1.0 paper, Assessing Writing 54 (2022), https://pmc.ncbi.nlm.nih.gov/articles/PMC9767095/ : \"Received 2022 Feb 8; Revised 2022 May 18; Accepted 2022 Jun 16.\" It describes the same essays: \"A large sub-sample of the essays in the corpus also includes information on English Language Learner status (n = 24,787)\".",

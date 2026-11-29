@@ -41,7 +41,7 @@ const AIDetector = require(path.join(ROOT, 'detector/patterns.js'));
 // as a matched set. The unit-record hashes pin every scored decision and are
 // the same for both checkouts.
 const EXPECTED = {
-  manifestHash: '8a6e735d8750ab1d1797a977bda757764170ff9b311fe89f9edac7c360f379e2',
+  manifestHash: '908889d289dda896ba0d47fa16ee07c8e1695b5e6596103c5cf02abbc1fbcfa1',
   preprocess: 'current',
   detectorOptions: { contextMode: 'general', sourceMode: 'plain' },
 };
@@ -90,8 +90,8 @@ const RULES = {
   paired: 'document unit only: exact two-sided McNemar test on the matched pairs (binomial on discordant pairs, p = 0.5)',
   bootstrap: 'paragraph unit only, where the Katz rule gives an interval: seeded percentile bootstrap of ln(RR) that resamples matched pairs with replacement within each prompt, carrying both essays paragraphs, B = 2000. Draws with a zero count in either arm are dropped, so kept draws are conditional on both counts being positive; the interval is withheld when more than 2.5% of draws are dropped. Revised in review from an independent per-arm essay bootstrap',
   multipleComparisons: 'intervals and p-values are unadjusted; the planned types are listed in `planned`, the rest are screening',
-  planning: 'issue #548 named tier1, uniformity and low-ttr; the task brief for this PR added the vocabulary tiers and hedges; the author added the composite thresholds. The list was fixed before any PERSUADE unit was scored, but no dated record of it predates the measured run',
-  lengthBands: 'post hoc, added after the first tables were read: document-unit rates for the planned types within detector word-count bands 0-299, 300-449 and 450+',
+  planning: 'issue #548 named tier1, uniformity and low-ttr; the task brief for this PR added the vocabulary tiers and hedges; the author added the composite thresholds. The author reports fixing the list before any PERSUADE unit was scored; no dated record of it predates the measured run',
+  lengthBands: 'post hoc, added after the first tables were read: document-unit counts for the planned types within detector word-count bands 0-299, 300-449 and 450+. Descriptive only; they do not isolate length',
 };
 const B = 2000;
 const SEED = 20261129;
@@ -260,6 +260,20 @@ function analyse(dump, summary, unit, pairs) {
     if (here !== summary.overall[t].fpr.flagged) throw new Error(`${unit}: ${here} human units score >= ${t} here, ${summary.overall[t].fpr.flagged} in fp-measure`);
   }
 
+  // Every cached pair must have exactly one scored essay in each arm at
+  // document level, and no scored PERSUADE unit may lack a pair.
+  if (unit === 'document') {
+    const seen = new Map();
+    for (const { pair } of pairs.values()) seen.set(pair, { ell: 0, 'non-ell': 0 });
+    for (const u of [...groups.ell, ...groups['non-ell']]) {
+      const entry = pairs.get(u.doc + '#' + u.rowId);
+      if (!entry) throw new Error('no pair id for ' + u.doc + '#' + u.rowId);
+      seen.get(entry.pair)[u.group]++;
+    }
+    const bad = [...seen.entries()].filter(([, c]) => c.ell !== 1 || c['non-ell'] !== 1);
+    if (bad.length) throw new Error(`document: ${bad.length} pairs lack exactly one scored essay per arm, e.g. ${bad[0][0]}`);
+  }
+
   const tests = [
     ...types.map((t) => [t, (u) => u.typeSet.has(t)]),
     ['score>=3', (u) => u.score >= 3],
@@ -322,10 +336,10 @@ function analyse(dump, summary, unit, pairs) {
       reasons,
     };
   }
-  // Post hoc, added after the first tables were read: ELL essays are shorter,
-  // and most types get more chances to fire in a longer text. Rates within
-  // detector word-count bands show how much of an arm difference length
-  // alone could carry. Bands are fixed cut points, not fitted.
+  // Post hoc, added after the first tables were read: ELL essays are shorter.
+  // Counts within broad detector word-count bands are a descriptive view of
+  // the arms at similar lengths; they do not isolate length, and the bands
+  // do not follow any rule's own eligibility threshold. Fixed cut points.
   let length = null;
   if (unit === 'document') {
     const median = (xs) => { const s = xs.slice().sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };

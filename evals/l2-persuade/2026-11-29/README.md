@@ -20,14 +20,14 @@ holds every count and interval, including types that fire on no PERSUADE
 unit. [`compute.js`](compute.js) produced it from the unit dumps that
 `scripts/fp-measure.js --dump-units` writes. It stops unless its human counts
 equal `fp-measure.js --json` for every type and both score thresholds at both
-units, and unless every pair has a scored essay in each arm.
+units, and unless every pair has exactly one scored essay in each arm.
 [`artifact-check.js`](artifact-check.js) is the preprocessing check described
 below.
 
 ## Source and terms
 
-PERSUADE 2.0 (Crossley, Baffour, Tian, Franklin, Benner and Boser, *Assessing
-Writing* 61, 2024), training CSV, 616,894,963 bytes, SHA-256
+PERSUADE 2.0 (Crossley, Tian, Baffour, Franklin, Benner and Boser, *Assessing
+Writing* 61, 2024, [doi:10.1016/j.asw.2024.100865](https://doi.org/10.1016/j.asw.2024.100865)), training CSV, 616,894,963 bytes, SHA-256
 `f61319edd8bf16a982711ea0399fad59c05afaec05cdf0767f16a2c05c467e23`, downloaded
 without a login from the Google Drive link in the
 [corpus README](https://github.com/scrosseye/persuade_corpus_2.0/blob/5bdbad1175d1d5adec082b3f1c4e3ce37b7bd1bf/README.md).
@@ -126,13 +126,14 @@ paragraphs).
   paragraphs, so it keeps the pairing and the prompt mix. Draws with no firing
   in one arm are dropped, so the interval is conditional on both arms firing,
   and it is withheld if more than 2.5% of draws are dropped.
-- Planned comparisons were fixed before any PERSUADE unit was scored: the
-  vocabulary tiers (`tier1`, `tier1-clarity`, `tier2`, `tier3`,
+- Planned comparisons, which the author reports fixing before any PERSUADE
+  unit was scored: the vocabulary tiers (`tier1`, `tier1-clarity`, `tier2`, `tier3`,
   `tier3-phrase`), `uniformity`, `low-ttr`, the hedge types (`hedge-stack`,
   `parenthetical-hedge`) and composite score at 3 and 5. The issue named
   `tier1`, `uniformity` and `low-ttr`; the brief for this work added the
-  other tiers and the hedges, and the author added the score thresholds. No
-  dated record of the full list predates the run. The rest are screening.
+  other tiers and the hedges, and the author added the score thresholds. The
+  author reports fixing the list before scoring; no dated record of it
+  predates the run. The rest are screening.
   Nothing is adjusted for multiple comparisons.
 - The length bands below were added after the first tables were read.
 
@@ -169,7 +170,7 @@ changes `tier1` on 40 and 51 essays, so the check can detect a change.
 | Type | ELL k/n · rate (95% CI) | Non-ELL k/n · rate (95% CI) | Existing human k/n · rate (95% CI) | ELL / non-ELL (Katz CI) | Pairs ELL-only / non-ELL-only, McNemar p | Reading |
 |---|---|---|---|---|---|---|
 | `transition` | 67/301 · 22.3% (17.9–27.3) | 77/301 · 25.6% (21.0–30.8) | 24/379 · 6.3% (4.3–9.2) | 0.87 (0.65–1.16) | 40 / 50, p = 0.343 | CI spans 1 |
-| `cross-para-burstiness` | 20/301 · 6.6% (4.3–10.0) | 34/301 · 11.3% (8.2–15.4) | 0/379 · 0.0% (0.0–1.0) | 0.59 (0.35–1.00) | 16 / 30, p = 0.054 | ELL lower |
+| `cross-para-burstiness` | 20/301 · 6.6% (4.3–10.0) | 34/301 · 11.3% (8.2–15.4) | 0/379 · 0.0% (0.0–1.0) | 0.59 (0.35–0.998) | 16 / 30, p = 0.054 | ELL lower |
 | `punct-distribution` | 9/301 · 3.0% (1.6–5.6) | 23/301 · 7.6% (5.1–11.2) | 0/379 · 0.0% (0.0–1.0) | 0.39 (0.18–0.83) | 8 / 22, p = 0.016 | ELL lower |
 | `hollow-intensifier` | 9/301 · 3.0% (1.6–5.6) | 15/301 · 5.0% (3.0–8.1) | 13/379 · 3.4% (2.0–5.8) | 0.60 (0.27–1.35) | 9 / 15, p = 0.307 | CI spans 1 |
 | `vague-attribution` | 6/301 · 2.0% (0.9–4.3) | 2/301 · 0.7% (0.2–2.4) | 1/379 · 0.3% (0.0–1.5) | 3.00, point only | 5 / 1, p = 0.219 | too few firings |
@@ -186,7 +187,8 @@ changes `tier1` on 40 and 51 essays, so the check can detect a change.
 ### Length bands (post hoc)
 
 Firing counts for the planned types that fired, by detector-visible words, as
-ELL k/n · non-ELL k/n. ELL essays sit in the shortest band more often.
+ELL k/n · non-ELL k/n. ELL essays sit in the shortest band more often. The
+bands describe the arms at similar lengths; they do not isolate length.
 
 | Type | 0–299 words | 300–449 | 450+ |
 |---|---|---|---|
@@ -211,7 +213,7 @@ count is higher than the non-ELL count in each band. The cells are small.
 | `tier2` | 0/838 · 0.0% (0.0–0.5) | 0/1066 · 0.0% (0.0–0.4) | 1/961 · 0.1% (0.0–0.6) | n/a | n/a | unobserved |
 | `tier3` | 0/838 · 0.0% (0.0–0.5) | 0/1066 · 0.0% (0.0–0.4) | 1/961 · 0.1% (0.0–0.6) | n/a | n/a | unobserved |
 | `tier3-phrase` | 0/838 · 0.0% (0.0–0.5) | 0/1066 · 0.0% (0.0–0.4) | 0/961 · 0.0% (0.0–0.4) | n/a | n/a | unobserved |
-| `uniformity` | 55/838 · 6.6% (5.1–8.4) | 96/1066 · 9.0% (7.4–10.9) | 19/961 · 2.0% (1.3–3.1) | 0.73 (0.53–1.00) | 0.49–1.05 | CI spans 1 |
+| `uniformity` | 55/838 · 6.6% (5.1–8.4) | 96/1066 · 9.0% (7.4–10.9) | 19/961 · 2.0% (1.3–3.1) | 0.73 (0.53–1.003) | 0.49–1.05 | CI spans 1 |
 | `low-ttr` | 3/838 · 0.4% (0.1–1.0) | 1/1066 · 0.1% (0.0–0.5) | 0/961 · 0.0% (0.0–0.4) | 3.82, point only | n/a | too few firings |
 | `hedge-stack` | 6/838 · 0.7% (0.3–1.6) | 15/1066 · 1.4% (0.9–2.3) | 3/961 · 0.3% (0.1–0.9) | 0.51 (0.20–1.31) | 0.12–1.43 | CI spans 1 |
 | `parenthetical-hedge` | 0/838 · 0.0% (0.0–0.5) | 0/1066 · 0.0% (0.0–0.4) | 1/961 · 0.1% (0.0–0.6) | n/a | n/a | unobserved |

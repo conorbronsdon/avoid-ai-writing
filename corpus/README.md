@@ -197,10 +197,10 @@ Exclusions, all recorded rather than quietly dropped:
   whose provenance rule bends for convenience is not a provenance rule.
 
 **602 school essays from PERSUADE 2.0**, added for #548 as
-`persuade2-ell-en` and `persuade2-nonell-en`. This is **US secondary-school
-English-language-learner (ELL) writing, not adult second-language writing**:
-argumentative essays by students in grades 6 to 12, written for school
-assessments and released as the Kaggle Feedback Prize 2021 training set, in a
+`persuade2-ell-en` and `persuade2-nonell-en`. The ELL half is **US
+secondary-school English-language-learner (ELL) writing, not adult
+second-language writing**. All 602 are argumentative essays by students in
+grades 6 to 12, written for school assessments and released as the Kaggle Feedback Prize 2021 training set, in a
 corpus whose first paper was received on February 8, 2022. Half are by
 students the dataset marks `ell_status` = `Yes`. The other half are non-ELL
 essays paired with them on the same prompt, and on the same grade in 299 of
@@ -212,7 +212,8 @@ lower, so the comparison is descriptive and cannot separate ELL status from
 essay quality or length; the corpus kept only essays of at least 150 words
 with 75% correctly spelled words, so essays below either bar are absent from
 both arms; and Kaggle masked names with tokens
-such as `Generic_Name` (replacing them changed no firing). The data is CC BY
+such as `Generic_Name` (replacing them with a plain name changed no
+document-level type firing). The data is CC BY
 4.0 as of the dataset README's October 27, 2026 revision, which replaced a CC
 BY-NC-SA 4.0 notice; both are quoted in the manifest. These essays are 602 of
 the 981 human documents, so pooled human rates from `fp-measure.js` are no
