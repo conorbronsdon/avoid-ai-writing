@@ -6,6 +6,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- A judgment-only entry, Mannered prose, flags a figure of speech used where a literal phrase would say the same thing more exactly: "a dial worth turning" for "a parameter worth varying." It cites the definition in Anthropic's prompting guide for Claude Fable 5.1 (2026) and Graphite's judge-scored comparison (September and October 2026: Claude Opus 5 and Gemini 3.1 Pro at about 2.5 times the human score, GPT-6 Astra about 1.2, Claude Opus 5.5 about 1.6). Those scores are one model's judgment and are not peer reviewed, so they set no threshold. Literary essays, columns, speeches, fiction, an established figurative voice, and casual idioms pass; a new tolerance-matrix row skips the rule in `casual`. There is no detector type (#508).
+
+### Changed
+
+- Novelty inflation's invented-labels sub-rule now names descriptive compound labels, nouns stacked into a name the text never explains ("the editorial-row layouts," "the deadline friction"), alongside branded concepts. It cites OpenAI's guide for GPT-6 Astra (2026), Clark, Martin and Mahowald (arXiv 2610.29162, 2026; Claude, GPT, GLM and Kimi models) and Reinhart et al. (PNAS 2025; GPT-4o and Llama 3 Instruct). Terms defined on first use, glossary entries, and established domain compounds pass. The sub-rule stays judgment-only (#509).
+
 ## [3.40.0] — 2026-11-29
 
 ### Added
