@@ -18,7 +18,7 @@ counts come from it: 35 verified, 8 approximation, 13 unsupported, 0 unassessed.
 - **unsupported**: not ported. Structural, stylometric, or gated on counts no built-in Vale
   check computes; listed below so the gap is visible.
 
-Ported types ship as 316 patterns across 74 rule files. `manifest.json` also records
+Ported types ship as 320 patterns across 74 rule files. `manifest.json` also records
 the schema version and a SHA-256 of the exported pattern data this style was built from.
 
 The false-positive rates published for the JS detector were measured on the JS
@@ -111,7 +111,7 @@ disclaimers, placeholders) are errors, P1 is a warning, P2 and P3 are suggestion
 | `tier1` | `AvoidAIWriting.Tier1Vocabulary` | substitution | warning | 33 | approximation; single words, with the catalog replacement as the fix |
 | `tier1` | `AvoidAIWriting.Tier1Phrases` | substitution | warning | 21 | approximation; phrase forms |
 | `tier1-clarity` | `AvoidAIWriting.Tier1Clarity` | substitution | suggestion | 8 | approximation; wordiness phrases; `features` omitted (needs the noun/verb check) |
-| `tier2` | `AvoidAIWriting.Tier2Vocabulary` | existence | suggestion | 45 | approximation |
+| `tier2` | `AvoidAIWriting.Tier2Vocabulary` | existence | suggestion | 49 | approximation |
 | `tier3` | `AvoidAIWriting.overuse.*` | occurrence | suggestion | 22 | approximation; one rule per word, max 2 per file |
 | `tier3-phrase` | `AvoidAIWriting.boilerplate.*` | occurrence | suggestion | 10 | approximation; one rule per phrase, max 1 per file |
 | `confidence-calibration` | `AvoidAIWriting.ConfidenceStacking` | occurrence | suggestion | 7 | approximation; max 2 per file |

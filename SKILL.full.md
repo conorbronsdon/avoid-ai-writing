@@ -308,7 +308,7 @@ In replacement tables (`| Replace | With |`), the **Replace** column defines cat
 - **Tier 2 — Flag in clusters.** Individually fine; two or more in the same paragraph meet the cluster threshold. The threshold is an operating rule: no measurement here ties a paragraph-level cluster to authorship. Flag when they appear together; an isolated single occurrence does not meet the threshold and must not be reported as a standalone finding.
 - **Tier 3 — Flag by density.** Common words. Flag a word only when that one word repeats heavily: at least `max(3, floor(wordCount × 0.03))` uses. Round 3% of the total word count down to a whole number, with a minimum of three uses. Count each listed form on its own (`significant` and `significantly` are separate), so several different Tier 3 words that together pass 3% do not trigger the rule. The threshold is deliberately conservative: in a 1,000-word piece, one word has to appear 30 times.
 
-**Match inflected forms.** Each entry below covers the listed word *and its morphological variants* — adverb (`-ly`), gerund/participle (`-ing`), plural, comparative/superlative, and verb conjugations — unless a variant carries a distinct, legitimate meaning. So `genuine` also flags `genuinely`, `leverage` also flags `leveraging` / `leveraged`, `delve` covers `delving`, and `meticulous` covers `meticulously`. When a variant has a separate honest sense (e.g. `real` meaning factual, not the intensifier in "a real improvement"), judge by context rather than matching blindly. For Tier 3 density, keep separately listed forms in separate counts as specified above; this matching guidance does not combine them.
+**Match inflected forms.** Each entry below covers the listed word *and its morphological variants* — adverb (`-ly`), gerund/participle (`-ing`), plural, comparative/superlative, and verb conjugations — unless a variant carries a distinct, legitimate meaning. So `genuine` also flags `genuinely`, `leverage` also flags `leveraging` / `leveraged`, `delve` covers `delving`, and `meticulous` covers `meticulously`. When a variant has a separate honest sense (e.g. `real` meaning factual, not the intensifier in "a real improvement"), judge by context rather than matching blindly. An entry marked *(this form only)* is the exception: it covers that exact form and no variants, because the evidence measured that form and no other. Variants can also carry other senses (`practically` can mean almost). For Tier 3 density, keep separately listed forms in separate counts as specified above; this matching guidance does not combine them.
 
 #### Tier 1 — Default replacements
 
@@ -372,7 +372,7 @@ No frequency ratio is claimed for current models until this repo measures the ra
 | enduring | lasting, long-running (or cite how long) |
 | daunting | hard, difficult, challenging |
 | holistic / holistically | complete, full, whole (or describe what's included) |
-| actionable | practical, useful, concrete |
+| actionable | concrete, specific, useful (or name the next step) |
 | impactful | effective, significant (or describe the impact) |
 | learnings | lessons, findings, takeaways |
 | thought leader / thought leadership | expert, authority (or describe their actual contribution) |
@@ -453,6 +453,12 @@ These words are legitimate on their own. When two or more show up together, the 
 | quietly | cut, or name the concrete contrast |
 | deeply *(significance collocations only — "deeply integrated," "deeply committed," "deeply rooted"; literal uses like "deeply nested" or "cares deeply" never count toward a cluster)* | cut, or name what specifically runs deep |
 | underpinning / underpinnings | basis, foundation, what supports |
+| dependable *(this form only)* | reliable, consistent (or name the record: uptime, failure rate, years in service) |
+| clearer *(this form only; `clear` and `clearly` never count toward a cluster)* | easier to read, easier to follow (or say what changed: shorter steps, labeled axes) |
+| practical *(this form only; `practically` meaning "almost" never counts)* | workable, usable (or name what makes it work: cost, time, number of steps) |
+| steady *(this form only)* | constant, even, regular (or give the rate or range) |
+
+**Evaluative adjectives (added 2026-11-29, #547).** `dependable`, `clearer`, `practical` and `steady` rate something without describing it. Graphite's ["AI Tells"](https://graphite.io/five-percent/research/ai-tells) study (September 2026, with an [October update](https://graphite.io/five-percent/research/ai-tells-opus-5-5-update); an industry study, not peer reviewed) compared 10,000 web articles published before ChatGPT with topic-matched articles from each model. In its October measurement CSV, exact-word rates against the human rate were: `dependable` 59x for GPT-6 Astra and 23x for Claude Opus 5.5; `clearer` 43x for GPT-6 Astra and 14x for Claude Opus 5.5; `practical` 26x for GPT-6 Astra, 11x for Claude Opus 5.5 and 6x for Gemini 3.1 Pro; `steady` 14x for GPT-5 and 11x for Claude Opus 5.5, but only 4x for GPT-6 Astra (models measured in 2025–2026). Gemini 3.1 Pro has no row for `dependable` or `clearer`. All four are common in human prose: `practical` appeared in 288 of about 10,000 human articles. Only the listed forms count, and one of them alone is never a finding. A literal use with a stated property ("Rainfall was steady at two millimeters an hour") is not a rating, though two such uses in one paragraph can still meet the threshold. Treat that as a judgment call and keep the sentence.
 
 #### Tier 3 — Flag only at high density
 
@@ -581,7 +587,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 
 ### Moral-adjective category errors
 - AI glues moral or character adjectives (`honest`, `genuine`, `faithful`, `truthful`) onto non-agentic technical nouns (`shape`, `number`, `representation`, `accuracy`, `curve`, `output`) where the adjective cannot literally modify the noun. "An honest shape" — shapes are not moral agents; it is a category error. The same move appears as the adverb form: "described honestly," "flagged honestly" — the passive voice hides that there is no subject capable of honesty.
-- **Fix:** state a concrete property only when the source establishes it; `realistic` and `clearer` are valid replacements only when those are the intended properties. Otherwise cut the unsupported moral adjective or flag the missing property. Cut empty moral adverbs from passive constructions — "flagged honestly" → "flagged" or "noted" when that preserves the source action.
+- **Fix:** state a concrete property only when the source establishes it; `realistic` and `clearer` are valid replacements only when those are the intended properties (`clearer` is also a Tier 2 watch word, so say what became clearer). Otherwise cut the unsupported moral adjective or flag the missing property. Cut empty moral adverbs from passive constructions — "flagged honestly" → "flagged" or "noted" when that preserves the source action.
 - **Related — ontological slop on assumptions:** "The assumption stops being true." Assumptions do not flip from true to false; they degrade in adequacy. Write "the assumption breaks down" or "no longer holds."
 - **Related — gratuitous universal quantifiers:** "Taught in every first-year biochemistry course" instead of "taught in introductory biochemistry." The universal claim ("every") is unverifiable and unnecessary — it borrows authority from a scope the writer cannot check. Replace with the actual scope or drop the quantifier.
 
@@ -721,7 +727,9 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - Treat a clear hit as P2 copyediting, not evidence of machine authorship. The deterministic detector uses a curated list and excludes code, quoted material, URLs, paths, filenames, and command flags. General attributive-versus-predicate cases stay judgment-only.
 
 ### Cutoff disclaimers
-- "While specific details are limited based on available information," "As of my last update," "I don't have access to real-time data." These are model limitations leaking into prose. Use corrected information only when the user supplies it; otherwise remove the unsupported sentence or flag the gap. Never turn missing information into a confident factual claim.
+- **Source-availability hedges:** "While specific details are limited based on available information," "is not widely documented," "in the available sources." A model that could not find a source says so in the prose, and often goes on to guess what the missing information "likely" is. Wikipedia's ["Signs of AI writing"](https://en.wikipedia.org/w/index.php?title=Wikipedia:Signs_of_AI_writing&oldid=1388199657) (revision 1388199657, 2026-11-27) keeps these hedges as a current sign and names them among the most common signs of new AI-generated text on Wikipedia as of October 2026. Use corrected information only when the user supplies it; otherwise remove the unsupported sentence or flag the gap. Never turn missing information into a confident factual claim. **Carve-out, documented source limits:** a checkable statement of what a named source omits ("The 1890 register does not name the owner") states evidence, not a hedge. Keep it. Naming a source does not cover a broader claim drawn from its silence ("The register does not name the owner, so he likely kept a low profile"): flag the inference. Flag the boilerplate form, where no source is named and the hedge stands in for a search the text never shows.
+- **Historical note, knowledge-cutoff statements (2026-11-29):** "As of my last update," "as of my knowledge cutoff," "I don't have access to real-time data." The first two come from models with a fixed training cutoff. On 2026-10-05 Wikipedia moved its knowledge-cutoff wording to "Historical indicators," now headed "Statements about knowledge cutoffs (2022–2023)" ([revision 1378597190](https://en.wikipedia.org/w/index.php?oldid=1378597190)), and left the source-availability hedge in the current list. The real-time-data phrase reports a different limitation (no live access, not a fixed cutoff); this catalog groups it here, and Wikipedia does not name it. This changes the order of emphasis, not the rule: when one of these phrases appears it is still a near-certain artifact, it gets the same fix, and the detector's `cutoff-disclaimer` type and weight are unchanged.
+- **Detector coverage:** `cutoff-disclaimer` matches the knowledge-cutoff phrases, first-person AI self-identification ("as an AI language model"), professional-advice refusals and "based on available information." It has no pattern for most source-availability hedges ("While specific details are limited"), so those need a reader.
 
 ### Speculative gap-filling
 - Hedged speculation dressed up as background, filling a gap where a fact is missing: "maintains a relatively low public profile," "is believed to have," "likely began his career in," "appears to have studied." These are guesses formatted as statements. Distinct from cutoff disclaimers, which *admit* the gap — this one hides it behind plausible-sounding filler, which is worse because the reader can't tell what's known from what's invented. Cut the speculation, or use a fact supplied in the source or an explicit user correction. Adapted from `blader/humanizer` P21.
@@ -1026,7 +1034,7 @@ Five or more justified vocabulary findings across multiple categories, three or 
 Not all AI-isms are equal. When doing a quick pass or triaging a large document, prioritize by tier:
 
 ### P0 — Credibility killers (fix immediately)
-- Cutoff disclaimers ("As of my last update")
+- Cutoff disclaimers ("While specific details are limited…", or the older "As of my last update")
 - Chatbot artifacts ("I hope this helps!", "Great question!")
 - Vague attributions without sources ("Experts believe")
 - Significance inflation on routine events

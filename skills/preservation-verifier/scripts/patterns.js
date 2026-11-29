@@ -318,7 +318,7 @@ const AIDetector = (() => {
     'daunting': 'hard, difficult',
     'holistic': 'complete, full, whole',
     'holistically': 'completely, fully',
-    'actionable': 'practical, useful, concrete',
+    'actionable': 'concrete, specific, useful',
     'impactful': 'effective, significant',
     'learnings': 'lessons, findings, takeaways',
     'synergy': 'combined effect, benefit of working together',
@@ -540,6 +540,13 @@ const AIDetector = (() => {
     'underpinning': 'basis, foundation',
     'underpinnings': 'basis, foundations',
     'paradigm-shifting': 'changes the basic model, changes how [X] is understood',
+    // Evaluative adjectives (#547): Graphite "AI Tells" (2026, industry study,
+    // not peer reviewed) measured these exact forms in GPT and Claude 2025-2026
+    // models. Exact tokens only: "practically" (almost) and "clear" never count.
+    'dependable': 'reliable, consistent (or name the record)',
+    'clearer': 'easier to read, easier to follow (or say what changed)',
+    'practical': 'workable, usable (or name what makes it work)',
+    'steady': 'constant, even, regular (or give the rate)',
   };
 
   // Conditional Tier 2 entries: everyday words whose AI tell is a specific
