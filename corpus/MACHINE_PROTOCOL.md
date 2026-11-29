@@ -24,7 +24,8 @@ prompt out of the hands of anyone who knows the catalog, fix it from public
 sources before any output exists, and keep the detector away from the text
 until the batch is frozen.
 
-Two legs, as #72 proposes:
+Two legs. #72 proposes them too, with attested contributions as the primary
+set; this protocol departs from that, for the reason given below the table.
 
 | Leg | What it is | Role in claims |
 |---|---|---|
@@ -34,6 +35,11 @@ Two legs, as #72 proposes:
 Leg A shows what people paste into this tool, style instructions included.
 Leg B holds the prompt fixed so that family differences are not prompt
 differences. They answer different questions and are never pooled.
+
+Why leg A is not the primary set here: its contributors choose what to submit,
+write their own prompts, and often know the catalog, which is the bias this
+protocol exists to remove. It remains the best evidence of real use, and the
+maintainer may still rank it first (see the decisions on #72).
 
 ## Blinding
 
@@ -72,7 +78,7 @@ style cues is itself a description of the catalog.
 
 ### Templates
 
-Three or more templates per register, each by a different template author,
+Five or more templates per register, each by a different template author,
 committed before any task is drawn. Each task is assigned a template at random
 with a committed seed, and every family gets the same task and template. A
 template names the writing type and the field slots. Example:
@@ -145,7 +151,8 @@ the gate.
 
 Family means a model developer's lineage (for example OpenAI's GPT,
 Anthropic's Claude, Google's Gemini, Meta's Llama), not the host serving it.
-Two models from one developer count as one family.
+Two models from one developer count as one family. Every batch includes at
+least two families, all run on the same tasks.
 
 Current: A model qualifies for a batch if, on the planned start date, it is
 generally available, it is the developer's flagship or default model, and it
@@ -153,12 +160,18 @@ was released no more than 12 months earlier (18 months for open-weights
 models). The batch plan names the dated model identifiers and pins them for
 the whole batch; floating aliases are not allowed. A family-wide claim needs
 more than one model or snapshot from that family. One endpoint supports a
-claim about that endpoint.
+claim about that endpoint, and that is enough for the #125 revisit, which
+asks whether two current models differ, not whether whole families do.
 
 Interface: Leg B primary runs use each provider's API. Chat UIs can add
 hidden instructions, routing and personalization that a runner cannot see or
 turn off, so chat-UI output forms its own labelled slice and is never pooled
 with API output. Interface is part of the cell key.
+
+Chat-UI runs, in that slice and in leg A where known, use a fresh temporary or
+incognito chat with memory, personalization and custom instructions off, and
+record the model label the UI shows, the plan tier, and the date. A UI label is
+less precise than an API model identifier, and the row says so.
 
 Settings:
 
@@ -246,7 +259,7 @@ every number. Here 100 is a floor, not a target.
 - #125 revisit: at least two current families, each with n ≥ 100 in the
   same cell, from the same tasks and templates in the same window. Family
   differences are reported as paired differences on complete pairs.
-- Concentration: no template, frame source, repository, or leg A
+- Concentration: no single template, frame source, repository, or leg A
   contributor supplies more than 20% of a cell. Runners carry no cap, since
   their prompts and scripts are frozen; runner ID is logged.
 - #70 recalibration needs a split by source cluster: fit on one part, then
@@ -438,6 +451,7 @@ an external JSONL file:
   "model": "provider/model-id-as-returned",
   "family": "…",
   "interface": "api",
+  "generated_at": "2027-01-15T18:04:11Z",
   "task_id": "…",
   "pair_id": "…",
   "template_id": "release-notes-t2",
@@ -485,6 +499,9 @@ The protocol narrows the prompt problem. It does not remove:
   out server-side changes during a batch.
 - Leg A self-selection. Volunteers choose what to submit, and even with a
   neutral call they are not typical users.
+- Length differs by family. Default verbosity varies, and the score's length
+  normalization and the rhythm checks respond to length. Reports include
+  length-matched slices, but length is part of what a family does.
 - The detector runs in one mode. Until a per-register `contextMode` is
   added, results cannot validate the skill's register-specific tolerance
   settings.
