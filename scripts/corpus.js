@@ -262,7 +262,7 @@ async function fetchDoc(doc, force, opts = {}) {
   // The sampler is deterministic, so the cached JSONL and its hash are
   // reproducible from the spec recorded in the manifest.
   if (doc.source.type === 'dataset') {
-    const builders = { raid: './dataset-raid.js', hc3: './dataset-hc3.js' };
+    const builders = { raid: './dataset-raid.js', hc3: './dataset-hc3.js', persuade2: './dataset-persuade.js' };
     if (!builders[doc.source.dataset]) throw new Error(`unknown dataset: ${doc.source.dataset}`);
     const { build } = require(builders[doc.source.dataset]);
     const { jsonl, stats } = await build(doc.source.select, (m) => console.error(m));
