@@ -110,4 +110,17 @@ for (const flag of ['--help', '-h']) {
   assert.ok(help.stdout.includes('--dump-units'), `${flag}: expected usage to name --dump-units`);
 }
 
+// --help/-h given as the value of --unit or --dump-units is still an invalid value, not a help request
+for (const [args, message] of [
+  [['--unit', '-h'], /Invalid --unit option/],
+  [['--unit', '--help'], /Invalid --unit option/],
+  [['--dump-units', '-h'], /Invalid --dump-units option/],
+  [['--dump-units', '--help'], /Invalid --dump-units option/],
+]) {
+  const res = run(args);
+  assert.strictEqual(res.status, 2, `${args.join(' ')}: expected exit status 2`);
+  assert.strictEqual(res.stdout, '', `${args.join(' ')}: expected empty stdout`);
+  assert.match(res.stderr, message, `${args.join(' ')}: expected the existing validation error`);
+}
+
 console.log('fp-measure cli: ok');
