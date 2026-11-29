@@ -4952,6 +4952,34 @@ test('#481: a list-marker line inside a fence does not close it', () => {
   assert.deepEqual(dashCount(fenced + '\n\nThe cutover took one evening and two people, and nothing broke.'), []);
 });
 
+test('#481: an ordered item that does not start at 1 follows block context (review round 1)', () => {
+  const fenced = '2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE;
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    // After a heading, a list starts: the fence closes and the prose counts.
+    assert.deepEqual(dashCount('# Notes\n' + fenced, sourceMode), [4], `after a heading (${sourceMode})`);
+    // The next item of an ordered list, after a wrapped line of the first
+    // item or a nested list.
+    assert.deepEqual(dashCount('1. One\n   wraps here.\n' + fenced, sourceMode), [4], `after a wrapped item (${sourceMode})`);
+    assert.deepEqual(dashCount('1. One\n   - inner\n' + fenced, sourceMode), [4], `after a nested list (${sourceMode})`);
+    // A literal ignore-start marker inside such a fence opens no region.
+    assert.deepEqual(dashCount('# Notes\n2. ~~~\n   <!-- avoid-ai-writing:ignore-start -->\n   ~~~\n\n' + DASH_PROSE, sourceMode), [4],
+      `ignore marker after a heading (${sourceMode})`);
+  }
+});
+
+test('#481: list-item fence openers and their item context (review round 1)', () => {
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    // U+2028 in the info string is part of the info string.
+    assert.deepEqual(dashCount('- ~~~a\u2028b\n  x — y\n  ~~~\n\n' + DASH_PROSE, sourceMode), [4], `U+2028 info (${sourceMode})`);
+    // In a CR-delimited list fence, a literal "<!--" is code.
+    assert.deepEqual(dashCount('- ~~~\r  <!--\r  ~~~\r' + DASH_PROSE, sourceMode), [4], `CR fence comment (${sourceMode})`);
+  }
+  // An indented comment later in the same item is a comment, not indented
+  // code, so rendered mode masks it.
+  assert.deepEqual(dashCount('10. ~~~\n    ~~~\n\n    <!-- x — y — z -->\n\n' + DASH_PROSE, 'rendered-markdown'), [4],
+    'comment later in the item');
+});
+
 // Inputs with no fence on a list item's line. For each, the whole result
 // must be what origin/main reports: the change is confined to that case.
 const UNCHANGED_481 = {
@@ -4973,6 +5001,10 @@ const UNCHANGED_481 = {
   'a comment holding a fence marker': '<!--\n```md\n-->\n\n' + DASH_PROSE,
   'an ignore region around a fence': '<!-- avoid-ai-writing:ignore-start -->\n```\nx — y\n```\n<!-- avoid-ai-writing:ignore-end -->\n\n' + DASH_PROSE,
   'a list-fence line after U+2028': 'Intro.\u2028- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE,
+  'five spaces after a list marker (indented code in the item)': '-     ~~~\n      x — y\n\n' + DASH_PROSE,
+  'five spaces after a list marker, then an ignore marker': '-     ~~~\n      <!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE
+    + '\n\n<!-- avoid-ai-writing:ignore-end -->',
+  'an ordered item after a bullet item (paragraph text)': '- First item\n2. ~~~\n   x — y\n\n' + DASH_PROSE,
   'a list marker inside a top-level fence': '```markdown\n- ```\n  x — y\n```\n\n' + DASH_PROSE,
 };
 
