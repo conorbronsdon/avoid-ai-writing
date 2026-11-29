@@ -341,6 +341,7 @@ instruction-tuned model writing a LinkedIn post, which is the actual use case.
 **No local generation, on purpose.** Generating the positives here would make
 the numbers a measurement of the prompting as much as of the detector, and the
 prompts would inevitably be written by someone who knows the pattern list.
+[MACHINE_PROTOCOL.md](MACHINE_PROTOCOL.md) proposes the controls under which matched generation could be admitted; until it is adopted, this rule stands.
 
 **No claim is release-ready.** Adapting patina's public-claim gate: no number
 from this corpus goes into the README, a release note, or a social post until
