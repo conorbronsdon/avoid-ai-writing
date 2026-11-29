@@ -4409,6 +4409,174 @@ test('formatting: four bold spans fire, three ordinary emphases stay clean', () 
     .filter(i => i.type === 'formatting').length, 0);
 });
 
+// #351: the 91-word glossary from the site audit (six `**Term:** gloss`
+// entries under a heading). #438 took it out of the uniformity sample; its
+// lead terms also leave the bold-overuse count.
+const GLOSSARY_351 = [
+  '**Embedding:** A list of numbers that stands for a piece of text in a search index.',
+  '**Token:** The unit a model reads, usually a word piece of three or four letters.',
+  '**Context window:** The number of tokens the model can see at one time during a call.',
+  '**Temperature:** A setting that controls how much randomness goes into the next token.',
+  '**Latency:** The time between sending a request and getting the first byte of the reply.',
+  '**Throughput:** The number of requests the server can finish in one second under load.',
+];
+const boldFindings = (text, opts) => AIDetector.analyzeText(text, opts).issues
+  .filter((i) => i.type === 'formatting' && /bold phrases$/.test(i.text))
+  .map((i) => i.text);
+
+test('#351: glossary lead terms do not count toward bold overuse', () => {
+  const variants = {
+    'colon inside bold': GLOSSARY_351.join('\n'),
+    'bulleted, colon after bold': GLOSSARY_351.map((d) => '- ' + d.replace(':**', '**:')).join('\n'),
+    'numbered, em dash': GLOSSARY_351.map((d, i) => `${i + 1}. ` + d.replace(':**', '** —')).join('\n'),
+  };
+  for (const [name, body] of Object.entries(variants)) {
+    const text = '## Glossary\n\n' + body;
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(boldFindings(text, { sourceMode }), [], `${name} (${sourceMode})`);
+      if (name === 'colon inside bold') {
+        assert.equal(AIDetector.analyzeText(text, { sourceMode }).issues.length, 0, `the 91-word glossary is clean (${sourceMode})`);
+      }
+    }
+  }
+});
+
+test('#351: bold outside the glossary leads still counts', () => {
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    // Scattered bold in prose.
+    const scattered = [
+      'We moved the **database** to the new host on Friday.',
+      'The **cache** warmed up within an hour, and the **queue** drained by noon.',
+      'Nobody noticed the **outage** window, which was the **point**.',
+    ].join(' ');
+    assert.deepEqual(boldFindings(scattered, { sourceMode }), ['5 bold phrases'], `scattered (${sourceMode})`);
+    // Prose bold beside a glossary: the four prose spans count, the six leads do not.
+    const prose = 'The team kept the **old** names, wrote **short** glosses, and checked **every** term against the **code**.';
+    assert.deepEqual(boldFindings(prose + '\n\n' + GLOSSARY_351.join('\n'), { sourceMode }), ['4 bold phrases'], `prose before (${sourceMode})`);
+    assert.deepEqual(boldFindings(GLOSSARY_351.join('\n') + '\n\n' + prose, { sourceMode }), ['4 bold phrases'], `prose after (${sourceMode})`);
+    // CRLF line ends are read as LF, so the same glossary is exempt.
+    assert.deepEqual(boldFindings(['## Glossary', '', ...GLOSSARY_351, '', prose].join('\r\n'), { sourceMode }),
+      ['4 bold phrases'], `CRLF (${sourceMode})`);
+    // Exactly three entries are enough; the one prose span stays under the
+    // threshold only while all three leads are exempt.
+    assert.deepEqual(boldFindings(GLOSSARY_351.slice(0, 3).join('\n') + '\n\nRead the **log** first.', { sourceMode }), [],
+      `three entries (${sourceMode})`);
+    // Bold inside a gloss refuses the block, so every span counts, leads too.
+    const glossBold = [...GLOSSARY_351];
+    glossBold[1] = '**Token:** The **unit** a model reads, usually a word piece of three or four letters.';
+    assert.deepEqual(boldFindings(prose + '\n\n' + glossBold.join('\n'), { sourceMode }), ['11 bold phrases'], `gloss bold (${sourceMode})`);
+    // Terms that differ only in case are distinct (SI prefixes).
+    const si = ['**m:** milli, one thousandth.', '**M:** mega, one million.', '**k:** kilo, one thousand.', '**G:** giga, one billion.'];
+    assert.deepEqual(boldFindings(si.join('\n') + '\n\nRead the **log** first.', { sourceMode }), [], `case-distinct terms (${sourceMode})`);
+  }
+});
+
+// Inputs the exemption must refuse. For each, the bold finding has to be
+// exactly what origin/main reports. They cover the shapes review found
+// across rounds 2 to 10: labels without a gloss, Setext headings and rules,
+// list and lazy continuation lines, tabs, fences, HTML, CR line ends,
+// repeated labels and unbalanced bold.
+const PARA = 'The worker drains the queue and writes the result to disk.';
+const UNIFORM = Array(4).fill('The worker reads every queued message before it writes the result to disk.').join(' ');
+const ONE_BOLD = 'Read the **log** first.';
+const G3 = GLOSSARY_351.slice(0, 3);
+const L3 = G3.map((d) => '- ' + d);
+const REFUSED_351 = {
+  'bare labels': ['**Before:**', PARA, '**During:**', PARA, '**After:**', PARA, ONE_BOLD].join('\n\n'),
+  'separator-only labels': ['**Alpha**:', PARA, '- **Beta** —', PARA, '**Gamma**:', PARA, ONE_BOLD].join('\n\n'),
+  'Setext label': ['**Before:**\n-------', PARA, '**During:**\n-------', PARA, '**After:**\n-------', PARA, ONE_BOLD].join('\n\n'),
+  'Setext label with prose under it': ['**Before:**\n-------\n' + PARA, '**During:**\n-------\n' + PARA, '**After:**\n-------\n' + PARA, ONE_BOLD].join('\n\n'),
+  'Setext label with text': ['**Before:** Deployment\n=======\n' + PARA, '**During:** Rollout\n=======\n' + PARA, '**After:** Cleanup\n=======\n' + PARA, ONE_BOLD].join('\n\n'),
+  'four labels over one underline': '**Before:** Deployment\n**During:** Rollout\n**After:** Cleanup\n**Later:** Review\n---\n\n' + PARA,
+  'four-column --- continuation': `**Alpha:**\n    ---\nA queue stores jobs.\n${G3.slice(1).join('\n')}\n\n${UNIFORM} ${ONE_BOLD}`,
+  'lazy === under a list item': `- **Alpha:**\n===\nA queue stores jobs.\n${L3.slice(1).join('\n')}\n\n${UNIFORM} ${ONE_BOLD}`,
+  'tab underline under a list item': L3.join('\n') + '\n\t---\n\n' + ONE_BOLD,
+  'unindented --- after a list glossary': L3.join('\n') + '\n---\n\n' + ONE_BOLD,
+  'list Setext with a continuation line (round 10)': `- **Alpha:** A heading\n  **Part:** The subtitle\n  ---\n\n${G3.slice(1).join('\n')}\n\n${ONE_BOLD}`,
+  'label, ___, then prose (round 10)': `**Alpha:**\n___\nThe worker drains the queue.\n${G3.slice(1).join('\n')}\n\n${ONE_BOLD}`,
+  'tab-indented backticks above a glossary (round 10)': '\t```\n\n' + G3.join('\n') + '\n\n' + UNIFORM + ' ' + ONE_BOLD,
+  'tab-indented backticks inside a fence (round 10)': '```\n\t```\n' + G3.join('\n') + '\n**inside** the fence\n```\n',
+  'tab-indented backticks above prose bold': '\t```\n\nRead the **log**, the **queue**, the **cache** and the **disk** first.',
+  'five repeated Note labels': Array(5).fill('**Note:** ' + PARA).join('\n'),
+  'glossary and repeated labels in one block': G3.join('\n') + '\n' + Array(4).fill('**Note:** ' + PARA).join('\n'),
+  'two terms and a prose line': [G3[0], G3[1], 'Read the **log** and the **queue** first.'].join('\n'),
+  'a fenced example in the document': G3.join('\n') + '\n\n```markdown\n**Token:** A quoted example.\n```\n\nRead the **log** and the **queue** first.',
+  'a lone ** inside a fence': '```text\nexponent: 2 ** 8\n```\n\n' + GLOSSARY_351.join('\n') + '\n\n' + ONE_BOLD,
+  'a paragraph line right before the glossary': PARA + '\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
+  'a rule right after the glossary': G3.join('\n') + '\n---\n\n' + ONE_BOLD,
+  'an HTML block around the glossary': '<pre>\n\n' + G3.join('\n') + '\n\n</pre>\n\n' + ONE_BOLD,
+  'an HTML comment boundary': '<!-- note -->\n\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
+  'CR line ends': ['## Glossary', '', ...G3, '', ONE_BOLD].join('\r'),
+  'U+2028 line ends': ['## Glossary', '', ...G3, '', ONE_BOLD].join(' '),
+  'tab-indented entries': G3.map((d) => '\t' + d).join('\n') + '\n\n' + ONE_BOLD,
+  'an odd ** in a gloss': [G3[0], G3[1] + ' 2 ** 8', G3[2]].join('\n') + '\n\n' + ONE_BOLD,
+  'list and plain lines mixed': [L3[0], G3[1], L3[2]].join('\n') + '\n\n' + ONE_BOLD,
+  'a blockquote line right before the glossary': '> quoted\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
+  'an ignore region elsewhere': '<!-- avoid-ai-writing:ignore-start -->\nSpecimen **text**.\n<!-- avoid-ai-writing:ignore-end -->\n\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
+  'a code span that starts in one gloss': [G3[0], G3[1] + ' see `code', '**Context window:** end` of it.'].join('\n') + '\n\n' + ONE_BOLD,
+  'a backslash before bold in a gloss': [G3[0], G3[1] + ' a \\**b** c', G3[2]].join('\n') + '\n\n' + ONE_BOLD,
+  'glosses of separator characters only': '**Alpha:** ---\n**Beta:** ---\n**Gamma:** ---\n\n' + ONE_BOLD,
+  'a trailing unpaired ** after the glossary': ONE_BOLD + '\n\n' + G3.join('\n') + ' **',
+  'a stray ** in earlier prose': 'Use 2 ** 8 for the block size.\n\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
+  'a heading line directly above the glossary': '## Glossary\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
+  'a whitespace line with a tab inside the block': [...G3, ' \t', ...GLOSSARY_351.slice(3)].join('\n') + '\n\n' + ONE_BOLD,
+  'bold that pairs across a gloss (round 13)': ['**A:** Read the **small *printed* label** before loading the case.', '**B:** Holds queued jobs until a worker is free.', '**C:** Records the time when the worker finishes.', '**D:** Names the host that runs the job.', '**E:** Counts the retries left for the job.'].join('\n'),
+  'NEL inside a gloss (round 13)': [G3[0] + '\u0085This is a continuation line.', ...G3.slice(1), GLOSSARY_351[3]].join('\n'),
+  'a vertical tab inside a gloss': [G3[0] + '\u000bThis is a continuation line.', ...G3.slice(1), GLOSSARY_351[3]].join('\n'),
+  'a form feed inside a gloss': [G3[0] + '\u000cThis is a continuation line.', ...G3.slice(1), GLOSSARY_351[3]].join('\n'),
+  'a backslash inside a quoted span in a gloss (round 11)': '**Alpha:** Saves the "path\\name" before the worker starts.\n**Beta:** Holds queued jobs until a worker is free.\n**Gamma:** Records the time when the worker finishes.\n\n' + ONE_BOLD,
+  'a gloss that is entirely a quotation (round 11)': '**Alpha:** "The name stored on disk."\n**Beta:** Holds queued jobs until a worker is free.\n**Gamma:** Records the time when the worker finishes.\n\n' + ONE_BOLD,
+  'a zero-width character in a gloss': [G3[0], G3[1].replace('model', 'mo\u200bdel'), G3[2]].join('\n') + '\n\n' + ONE_BOLD,
+  'a no-break space before a blockquote marker (round 12)': '\u00a0> quoted\n\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
+  'a removed zero-width space with CRLF kept (round 12)': G3.join('\n') + '\n\n' + ONE_BOLD + '\u200b\r\n',
+  'a wrapped entry': [G3[0], G3[1], 'and its second line', G3[2]].join('\n') + '\n\n' + ONE_BOLD,
+};
+
+test('#351: refused inputs give the same bold count as the plain count', () => {
+  // Plain mode does not mask bold, so here the plain count is the number of
+  // "**...**" spans in the input. Fixtures with HTML comments are left to the
+  // origin/main differential below, since comment masking changes the text.
+  for (const [name, text] of Object.entries(REFUSED_351)) {
+    if (text.includes('<!--')) continue;
+    const spans = (text.match(/\*\*[^*]+\*\*/g) || []).length;
+    assert.deepEqual(boldFindings(text), spans > 3 ? [`${spans} bold phrases`] : [], name);
+  }
+});
+
+// The same fixtures, run through origin/main's detector when git can show
+// it. CI checkouts are shallow and have no origin/main, so there the test
+// says it is skipped rather than passing silently.
+test('#351: refused inputs match origin/main exactly (differential)', () => {
+  const { execFileSync } = require('node:child_process');
+  const vm = require('node:vm');
+  let source;
+  try {
+    source = execFileSync('git', ['show', 'origin/main:detector/patterns.js'],
+      { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (err) {
+    // Git ran and exited non-zero: the ref is absent (a shallow clone). Any
+    // other failure, such as EPERM or a missing git binary, is an error.
+    if (typeof err.status !== 'number' || err.code) throw err;
+    console.log('    SKIP #351 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone); the plain-count test above still ran');
+    return;
+  }
+  // Load main's detector in this realm from the git blob, without writing a
+  // file. It has no requires of its own.
+  const mod = { exports: {} };
+  vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
+  const main = mod.exports;
+  let compared = 0;
+  for (const [name, text] of Object.entries(REFUSED_351)) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      // The whole result must match: score, label, every issue with all its
+      // fields (the bold finding's suggestion and severity included), stats.
+      assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
+      compared += 1;
+    }
+  }
+  assert.equal(compared, Object.keys(REFUSED_351).length * 2);
+});
+
 test('confidence-calibration: three raw matches fire, two stay clean', () => {
   const clauses = [
     'Interestingly, the retry completed after the connection reopened.',

@@ -16,13 +16,48 @@ readme="$repo_root/README.md"
 # Detection categories = the `###` entries under "## What to remove or fix",
 # minus the writer-side tests (judgment checks with no detectable form):
 # paragraph-reshuffle immunity, treadmill effect, and rewrite-vs-patch.
+# Lines inside fenced code blocks and HTML comments are skipped, as the
+# catalog contract in detector/categories.test.js skips them, so a quoted
+# example heading is not counted.
 detection_count="$(awk '
-  /^## What to remove or fix/ { inside = 1; next }
-  /^## / { inside = 0 }
-  inside && /^### / {
-    if ($0 ~ /\(structure test\)/) next
-    if ($0 ~ /\(content test\)/) next
-    if ($0 ~ /^### When to rewrite from scratch/) next
+  fence != "" {
+    if ($0 ~ /^ {0,3}(```+|~~~+)[ \t]*$/) {
+      marker = $0; sub(/^ */, "", marker); sub(/[ \t]*$/, "", marker)
+      if (substr(marker, 1, 1) == substr(fence, 1, 1) && length(marker) >= length(fence)) fence = ""
+    }
+    next
+  }
+  incomment {
+    if (index($0, "-->")) incomment = 0
+    next
+  }
+  /^ {0,3}(```+|~~~+)/ {
+    marker = $0; sub(/^ */, "", marker)
+    run = substr(marker, 1, 1); n_run = 0
+    while (substr(marker, n_run + 1, 1) == run) n_run++
+    info = substr(marker, n_run + 1)
+    if (!(run == "`" && index(info, "`"))) { fence = substr(marker, 1, n_run); next }
+  }
+  # Read the line with each comment turned into spaces, as the contract
+  # does, so a heading written after a comment on the same line is indented
+  # past where it would render. A comment that opens and stays open hides
+  # the rest of the line and the lines after it; the text before it is
+  # still read. Headings may be indented up to three spaces.
+  {
+    line = $0
+    while ((s = index(line, "<!--")) > 0) {
+      e = index(substr(line, s + 4), "-->")
+      if (e == 0) { line = substr(line, 1, s - 1); incomment = 1; break }
+      pad = sprintf("%" (e + 6) "s", "")
+      line = substr(line, 1, s - 1) pad substr(line, s + 4 + e + 2)
+    }
+  }
+  line ~ /^ {0,3}##[ \t]+What to remove or fix/ { inside = 1; next }
+  line ~ /^ {0,3}##[ \t]/ { inside = 0 }
+  inside && line ~ /^ {0,3}###[ \t]/ {
+    if (line ~ /\(structure test\)/) next
+    if (line ~ /\(content test\)/) next
+    if (line ~ /^ {0,3}###[ \t]+When to rewrite from scratch/) next
     n++
   }
   END { print n + 0 }
