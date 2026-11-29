@@ -49,12 +49,12 @@ detection_count="$(awk '
       line = substr(line, 1, s - 1) substr(line, s + 4 + e + 2)
     }
   }
-  line ~ /^ {0,3}## What to remove or fix/ { inside = 1; next }
-  line ~ /^ {0,3}## / { inside = 0 }
-  inside && line ~ /^ {0,3}### / {
+  line ~ /^ {0,3}##[ \t]+What to remove or fix/ { inside = 1; next }
+  line ~ /^ {0,3}##[ \t]/ { inside = 0 }
+  inside && line ~ /^ {0,3}###[ \t]/ {
     if (line ~ /\(structure test\)/) next
     if (line ~ /\(content test\)/) next
-    if (line ~ /^ {0,3}### When to rewrite from scratch/) next
+    if (line ~ /^ {0,3}###[ \t]+When to rewrite from scratch/) next
     n++
   }
   END { print n + 0 }

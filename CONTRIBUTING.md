@@ -75,7 +75,8 @@ When you add or remove a detection `###` under `## What to remove or fix` in
 `references/patterns.md` (not judgment-only prose or writer-side tests), CI
 derives the new total and compares it to two literals. A `###` line inside a
 fenced code block or an HTML comment is an example, not a category, and is
-not counted:
+not counted. A judgment-only rule with its own `###` heading counts like any
+other:
 
 1. **`README.md`** — update the `**NN pattern categories**` feature bullet to
    match the derived count.

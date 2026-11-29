@@ -297,8 +297,8 @@ function catalogHeadings(patterns) {
   for (const line of patterns.split('\n')) {
     // Same boundary as scripts/check-pattern-count.sh: a "## " heading that
     // starts with "What to remove or fix".
-    if (/^ {0,3}## /.test(line)) inCatalog = /^ {0,3}## What to remove or fix/.test(line);
-    const m = line.match(/^ {0,3}### (.+?)\s*$/);
+    if (/^ {0,3}##[ \t]/.test(line)) inCatalog = /^ {0,3}##[ \t]+What to remove or fix/.test(line);
+    const m = line.match(/^ {0,3}###[ \t]+(.+?)\s*$/);
     if (m) out.push({ name: m[1], detection: inCatalog && !WRITER_SIDE.some((re) => re.test(m[1])) });
   }
   return out;
@@ -312,11 +312,17 @@ function editorialCards(patterns) {
   let heading = null;
   const lines = patterns.split('\n');
   lines.forEach((line, i) => {
-    const h = line.match(/^ {0,3}### (.+?)\s*$/);
+    const h = line.match(/^ {0,3}###[ \t]+(.+?)\s*$/);
     if (h) heading = h[1];
-    else if (/^ {0,3}## /.test(line)) heading = null;
-    const c = line.match(/^ {0,3}\*\*Editorial decision card: `(ec-[a-z-]+)`\*\*/);
+    else if (/^ {0,3}##[ \t]/.test(line)) heading = null;
+    // 3. Recognize any card declaration, then check its ID, so a mistyped ID
+    // is reported instead of the card being skipped.
+    const c = line.match(/^ {0,3}\*\*Editorial decision card: `([^`]*)`\*\*/);
     if (!c) return;
+    if (!/^ec-[a-z-]+$/.test(c[1])) {
+      cards.push({ id: c[1], heading, types: [], found: true, malformed: false, typesLineCount: 1, badId: true });
+      return;
+    }
     // The card's body runs to the next card or heading. It must hold exactly
     // one **Detector types:** line; a second one could contradict the first.
     let end = lines.length;
@@ -379,10 +385,23 @@ const D_COLUMNS = {
   D4: ['references/patterns.md heading', 'Reason'],
 };
 
+// The tolerance matrix's labels: the rule column, then one per profile.
+const MATRIX_COLUMNS = ['Rule', 'linkedin', 'blog', 'technical-blog', 'investor-email', 'docs', 'casual'];
+
+// 4. A comment inside a table row would be blanked before its cells are
+// split, hiding any pipe it holds; GitHub splits on that pipe. Such rows
+// are reported instead of read.
+const commentedRows = (text) => text.split('\n').filter((line) => /^ {0,3}\|/.test(line) && line.includes('<!--'));
+
 function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const patterns = blankFencedLines(normalize(patternsText));
   const categories = blankFencedLines(normalize(categoriesText));
   const errors = [];
+  for (const [file, text] of [['references/patterns.md', patternsText], ['CATEGORIES.md', categoriesText]]) {
+    for (const row of commentedRows(normalize(text))) {
+      errors.push(`${file} has an HTML comment inside a table row: "${row.slice(0, 60)}"`);
+    }
+  }
   const keySet = new Set(typeKeys);
 
   // D1 to D4 are read only inside "## D.", so a same-named table elsewhere
@@ -405,7 +424,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const d3 = load('CATEGORIES.md section D3', sectionD, /^### D3\./, D_COLUMNS.D3);
   const d4 = load('CATEGORIES.md section D4', sectionD, /^### D4\./, D_COLUMNS.D4);
   // The matrix is the rule column plus one column per context profile.
-  const matrix = load('the references/patterns.md tolerance matrix', patterns, /^### Tolerance matrix\s*$/);
+  const matrix = load('the references/patterns.md tolerance matrix', patterns, /^### Tolerance matrix\s*$/, MATRIX_COLUMNS);
   if (errors.length) return errors;
 
   const headings = catalogHeadings(patterns);
@@ -518,7 +537,10 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const cards = editorialCards(patterns);
   const cardIds = new Set(cards.map((c) => c.id));
   for (const dup of repeats(cards.map((c) => c.id))) errors.push(`references/patterns.md has two editorial cards with ID ${dup}`);
-  for (const card of cards) {
+  for (const card of cards.filter((c) => c.badId)) {
+    errors.push(`editorial card ID "${card.id}" is not lowercase "ec-" plus letters and hyphens`);
+  }
+  for (const card of cards.filter((c) => !c.badId)) {
     if (!card.found) errors.push(`card ${card.id} has no **Detector types:** line`);
     if (card.malformed) errors.push(`card ${card.id} has a malformed **Detector types:** line`);
     if (card.typesLineCount > 1) errors.push(`card ${card.id} has ${card.typesLineCount} **Detector types:** lines`);
@@ -582,8 +604,9 @@ function syntheticCatalog() {
     '### Gamma rule', '- Text.', '',
     '## Context profiles', '',
     '### Tolerance matrix', '',
-    '| Rule | blog |', '|---|---|',
-    '| Alpha rule | strict |', '| Alpha and beta | strict |', '',
+    '| Rule | linkedin | blog | technical-blog | investor-email | docs | casual |', '|---|---|---|---|---|---|---|',
+    '| Alpha rule | strict | strict | strict | strict | strict | strict |',
+    '| Alpha and beta | strict | strict | strict | strict | strict | strict |', '',
   ].join('\n');
   const categories = [
     '## A. Direct mapping', '',
@@ -691,6 +714,14 @@ const COVERAGE_CONTROLS = [
     /^\| Tolerance-matrix rule \| references\/patterns\.md headings \| Alias reason \|$/,
     '| Tolerance-matrix rule | Alias reason | references/patterns.md headings |',
     /CATEGORIES\.md section D2 has columns \[Tolerance-matrix rule \| Alias reason \| references\/patterns\.md headings\]/],
+  ['an unmapped heading with a tab after ###', 'patterns', '### Formatting\n', '###\tForgotten catalog rule\n- A rule nobody mapped.\n\n### Formatting\n',
+    /"Forgotten catalog rule" is neither mapped/],
+  ['swapped tolerance-matrix labels', 'patterns', '| Rule | linkedin | blog |', '| linkedin | Rule | blog |',
+    /tolerance matrix has columns \[linkedin \| Rule \| blog/],
+  ['a card with a mistyped ID', 'patterns', '**Editorial decision card: `ec-copula-sense`**', '**Editorial decision card: `ec-copula-sense2`**',
+    /editorial card ID "ec-copula-sense2" is not lowercase/],
+  ['a comment with a pipe inside a table row', 'categories', '| Uniform paragraph length |', '| Uniform paragraph length <!-- TODO: check profile | heading wording --> |',
+    /CATEGORIES\.md has an HTML comment inside a table row/],
   ['an unmapped heading indented one space', 'patterns', '### Formatting\n', ' ### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n',
     /"Brand-new rule" is neither mapped/],
   ['an unmapped heading indented three spaces', 'patterns', '### Formatting\n', '   ### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n',
