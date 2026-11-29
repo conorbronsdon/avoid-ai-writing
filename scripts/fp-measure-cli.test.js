@@ -87,4 +87,26 @@ assert.strictEqual(mismatch.status, 2);
 assert.strictEqual(mismatch.stdout, '');
 assert.match(mismatch.stderr, /hash mismatch/);
 
+// --help and -h print usage and exit 0 without reading the corpus, even with no corpus/cache
+const noCacheRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-measure-help-'));
+process.on('exit', () => fs.rmSync(noCacheRoot, { recursive: true, force: true }));
+for (const directory of ['scripts', 'detector']) fs.mkdirSync(path.join(noCacheRoot, directory), { recursive: true });
+for (const file of ['scripts/fp-measure.js', 'scripts/fp-preprocess.js', 'scripts/corpus.js', 'detector/patterns.js']) {
+  fs.copyFileSync(path.join(__dirname, '..', file), path.join(noCacheRoot, file));
+}
+for (const flag of ['--help', '-h']) {
+  const help = spawnSync(process.execPath, [path.join(noCacheRoot, 'scripts/fp-measure.js'), flag], { encoding: 'utf8' });
+  assert.strictEqual(help.status, 0, `${flag}: expected exit status 0, stderr: ${help.stderr}`);
+  assert.strictEqual(help.stderr, '', `${flag}: expected empty stderr`);
+  for (const name of ['--json', '--unit', '--dump-units']) {
+    assert.ok(help.stdout.includes(name), `${flag}: expected usage to name ${name}`);
+  }
+}
+
+// An unknown flag still exits 2 with the existing message
+const bogus = run(['--bogus']);
+assert.strictEqual(bogus.status, 2);
+assert.strictEqual(bogus.stdout, '');
+assert.match(bogus.stderr, /Unknown argument\. Use --json, --unit paragraph\|document, or --dump-units PATH\./);
+
 console.log('fp-measure cli: ok');

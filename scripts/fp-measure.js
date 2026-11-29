@@ -385,8 +385,22 @@ function dumpUnits(filename, measured) {
   fs.writeFileSync(filename, lines.map((r) => JSON.stringify(r)).join('\n') + '\n', { flag: 'wx' });
 }
 
+const USAGE = `Usage: node scripts/fp-measure.js [options]
+
+Measure detector false- and true-positive rates on the verified corpus.
+
+Options:
+  --json                       Print the summary as JSON instead of the text report.
+  --unit paragraph|document    Score each paragraph or each whole document (default: paragraph).
+  --dump-units PATH            Write every unit decision as JSONL to PATH (must be a new file).
+  -h, --help                   Show this help and exit.`;
+
 function main() {
   const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(USAGE);
+    return;
+  }
   const UNITS = ['paragraph', 'document'];
   const bad = () => {
     console.error('Error: Invalid --unit option. Pass it once as --unit VALUE, with VALUE either "paragraph" or "document".');
