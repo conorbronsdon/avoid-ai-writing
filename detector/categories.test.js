@@ -304,15 +304,18 @@ function levelTwoBoundaries(lines) {
   let table = false;
   lines.forEach((line, i) => {
     if (/^[ \t]*$/.test(line)) { para = 0; setextOk = true; table = false; return; }
+    // An ATX heading ends a table as well as a paragraph.
+    if (ATX_BOUNDARY_RE.test(line)) { out[i] = i; para = 0; setextOk = true; table = false; return; }
+    if (ATX_HEADING_RE.test(line)) { para = 0; setextOk = true; table = false; return; }
     if (table) return;
-    if (ATX_BOUNDARY_RE.test(line)) { out[i] = i; para = 0; setextOk = true; return; }
     if (SETEXT_UNDERLINE_RE.test(line) && para > 0 && setextOk) { out[i] = i - para; para = 0; return; }
-    if (ATX_HEADING_RE.test(line) || SETEXT_UNDERLINE_RE.test(line) || THEMATIC_BREAK_RE.test(line)) {
+    if (SETEXT_UNDERLINE_RE.test(line) || THEMATIC_BREAK_RE.test(line)) {
       para = 0; setextOk = true; return;
     }
     if (para > 0 && line.includes('|') && TABLE_DELIMITER_RE.test(line)) { table = true; return; }
     if (CONTAINER_START_RE.test(line)) { para = 0; setextOk = false; return; }
-    if (para === 0 && /^(?: {4}|\t)/.test(line)) return;
+    // Four columns of indent, a tab reaching the next stop of four.
+    if (para === 0 && /^(?: {0,3}\t| {4})/.test(line)) return;
     para += 1;
   });
   boundaryCache.set(lines, out);
@@ -944,6 +947,9 @@ const COVERAGE_CONTROLS = [
     '**Detector types:** `hedge-stack` (partial).\n\n- Example\n\n  ###\n\n**Detector types:** `uniformity`.\n',
     /card ec-necessary-uncertainty has 2 \*\*Detector types:\*\* lines/],
   ['indented code then a thematic break in the catalog', 'patterns', '### Formatting\n', '    Example\n---\n\n### Formatting\n', null],
+  ['space-and-tab indented code then a thematic break', 'patterns', '### Formatting\n', ' \tExample\n---\n\n### Formatting\n', null],
+  ['an H2 right after the D1 table', 'categories', '|\n\n### D2. Tolerance-matrix rows\n', '|\n## Appendix\n\n### D2. Tolerance-matrix rows\n',
+    /CATEGORIES\.md section D2 is missing/],
   ['an underline followed by a comment', 'patterns', '### Formatting\n', 'Note\n---<!-- note -->\n\n### Formatting\n', null],
   ['a Setext H1 whose text starts with "|"', 'patterns', '### Formatting\n', '| Appendix\n===\n\n### Formatting\n',
     /D1 row "Formatting" is not a detection heading/],
@@ -992,6 +998,8 @@ const SHELL_CONTROLS = [
   ['a thematic break after a lazy list line', '- an item\nlazy text\n---\n\n', 'same'],
   ['a comment left open after "##"', '##<!-- note\n-->\n\n', 'same'],
   ['indented code then a thematic break', '    Example\n---\n\n', 'same'],
+  ['space-and-tab indented code then a thematic break', ' \tExample\n---\n\n', 'same'],
+  ['an H2 right after a table', '| a | b |\n|---|---|\n| c | d |\n## Appendix\n\n', 'less'],
   ['an underline followed by a comment', 'Note\n---<!-- note -->\n\n', 'same'],
   ['a Setext H1 whose text starts with "|"', '| Appendix\n===\n\n', 'less'],
   ['a bare "##" ended by a lone CR', '##\rAppendix\n\n', 'less'],
@@ -1028,6 +1036,9 @@ test('scripts/check-pattern-count.sh counts the catalog as the contract does', (
     const cases = [
       ...SHELL_CONTROLS.map(([name, insert, relation]) => [name, replaceOnce(patternsSource, '### Formatting\n', insert + '### Formatting\n'), relation]),
       ...SHELL_HEADING_CONTROLS.map(([name, heading, relation]) => [name, replaceOnce(patternsSource, '### Formatting\n', heading), relation]),
+      // A table right before the catalog heading does not hide it.
+      ['a table right before "## What to remove or fix"',
+        replaceOnce(patternsSource, '## What to remove or fix', '| a | b |\n|---|---|\n| c | d |\n## What to remove or fix'), 'same'],
     ];
     for (const [name, patterns, relation] of cases) {
       const count = scriptCount(patterns);

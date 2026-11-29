@@ -84,13 +84,14 @@ detection_count="$(awk '
   {
     boundary = 0
     if (line ~ /^[ \t]*$/) reset_block()
+    else if (line ~ /^ {0,3}#{1,2}([ \t]|$)/) { boundary = 1; para = 0; setext_ok = 1; table = 0 }
+    else if (line ~ /^ {0,3}#{1,6}([ \t]|$)/) { para = 0; setext_ok = 1; table = 0 }
     else if (table) { }
-    else if (line ~ /^ {0,3}#{1,2}([ \t]|$)/) { boundary = 1; para = 0; setext_ok = 1 }
     else if (line ~ /^ {0,3}(=+|-+)[ \t]*$/ && para > 0 && setext_ok) { boundary = 1; para = 0 }
-    else if (line ~ /^ {0,3}#{1,6}([ \t]|$)/ || line ~ /^ {0,3}(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
+    else if (line ~ /^ {0,3}(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
     else if (para > 0 && index(line, "|") && line ~ /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/) table = 1
     else if (line ~ /^ {0,3}(>|[-*+]([ \t]|$)|[0-9]{1,9}[.)]([ \t]|$))/) { para = 0; setext_ok = 0 }
-    else if (para == 0 && line ~ /^(    |\t)/) { }
+    else if (para == 0 && line ~ /^( {0,3}\t|    )/) { }
     else para++
   }
   line ~ /^ {0,3}##[ \t]+What to remove or fix/ { inside = 1; next }
