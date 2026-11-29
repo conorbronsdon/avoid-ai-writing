@@ -271,13 +271,23 @@ function editorialCards(patterns) {
     if (h) heading = h[1];
     const c = line.match(/^\*\*Editorial decision card: `(ec-[a-z-]+)`\*\*/);
     if (!c) return;
-    const typesLine = lines.slice(i + 1, i + 4).find((l) => l.startsWith('**Detector types:**')) || '';
+    // The card's body runs to the next card or heading. It must hold exactly
+    // one **Detector types:** line; a second one could contradict the first.
+    let end = lines.length;
+    for (let j = i + 1; j < lines.length; j++) {
+      if (/^#{2,3} /.test(lines[j]) || /^\*\*Editorial decision card:/.test(lines[j])) { end = j; break; }
+    }
+    const typesLines = lines.slice(i + 1, end).filter((l) => l.startsWith('**Detector types:**'));
+    const typesLine = typesLines[0] || '';
     const value = typesLine.replace('**Detector types:**', '').trim();
     // Either "none" or a comma-separated list of backticked types, each
     // optionally followed by a parenthetical note and a final period.
     const none = /^none(?:\s*\([^)]*\))?\.?$/.test(value);
     const list = value.match(/^((?:`[^`]+`)(?:,\s*`[^`]+`)*)(?:\s*\([^)]*\))?\.?$/);
-    cards.push({ id: c[1], heading, types: list ? backticked(list[1]) : [], found: !!typesLine, malformed: !!typesLine && !none && !list });
+    cards.push({
+      id: c[1], heading, types: list ? backticked(list[1]) : [], found: !!typesLine,
+      malformed: !!typesLine && !none && !list, typesLineCount: typesLines.length,
+    });
   });
   return cards;
 }
@@ -414,9 +424,11 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   }
   const cards = editorialCards(patterns);
   const cardIds = new Set(cards.map((c) => c.id));
+  for (const dup of repeats(cards.map((c) => c.id))) errors.push(`references/patterns.md has two editorial cards with ID ${dup}`);
   for (const card of cards) {
     if (!card.found) errors.push(`card ${card.id} has no **Detector types:** line`);
     if (card.malformed) errors.push(`card ${card.id} has a malformed **Detector types:** line`);
+    if (card.typesLineCount > 1) errors.push(`card ${card.id} has ${card.typesLineCount} **Detector types:** lines`);
     for (const dup of repeats(card.types)) errors.push(`card ${card.id} lists \`${dup}\` twice`);
     if (!cardRows.has(card.id)) {
       errors.push(`card ${card.id} has no D3 row`);
@@ -548,6 +560,14 @@ const COVERAGE_CONTROLS = [
   ['a card type list with plain text after it', 'patterns', '**Detector types:** `hedge-stack` (partial).', '**Detector types:** `hedge-stack` uniformity (partial).', /card ec-necessary-uncertainty has a malformed \*\*Detector types:\*\* line/],
   ['a "none" card that also names a type', 'patterns', '**Detector types:** none (judgment only).\n\n- **Apply:** Check whether different labels', '**Detector types:** none, `hollow-intensifier`.\n\n- **Apply:** Check whether different labels', /card ec-stable-terms has a malformed/],
   ['a D3 key cell with two IDs', 'categories', /^\| `ec-stable-terms` \| \|$/, '| `ec-stable-terms`, `ec-fake` | |', /D3 key cell "`ec-stable-terms`, `ec-fake`" must hold exactly one editorial ID/],
+  ['a card duplicated under the same heading', 'patterns',
+    '**Editorial decision card: `ec-copula-sense`**\n',
+    '**Editorial decision card: `ec-copula-sense`**\n\n**Detector types:** `tier1-clarity` (partial).\n\n**Editorial decision card: `ec-copula-sense`**\n',
+    /two editorial cards with ID ec-copula-sense/],
+  ['a second, conflicting Detector types line', 'patterns',
+    '**Detector types:** `hedge-stack` (partial).\n',
+    '**Detector types:** `hedge-stack` (partial).\n\n**Detector types:** `uniformity`.\n',
+    /card ec-necessary-uncertainty has 2 \*\*Detector types:\*\* lines/],
   ['a duplicated catalog heading', 'patterns', '### Detector mode mapping\n', '### Profile definitions\n\n### Detector mode mapping\n', /two ### headings named "Profile definitions"/],
   ['a duplicated tolerance-matrix row', 'patterns', '| Bold overuse |', '| Em dashes | strict | strict | strict | strict | strict | strict |\n| Bold overuse |', /tolerance matrix has two rows named "Em dashes"/],
   ['a detection heading moved to D4', 'categories',
