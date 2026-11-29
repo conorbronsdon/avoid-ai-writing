@@ -50,7 +50,7 @@ maintainer may still rank it first (see the decisions on #72).
 | Frame author | Yes, recorded | Writes the source queries and eligibility rules. Picks no individual task. |
 | Template author | No | Writes templates for one register from the neutral packet. |
 | Prompt writer | No | Only where a field cannot be extracted by script: fills typed fields from a source page. |
-| Checker | No | Applies the fixed checklist below to templates. Rejects or passes; never edits. |
+| Checker | No | Applies a fixed checklist to templates. Rejects or passes; never edits. |
 | Runner | Yes | Sends frozen prompts. Writes nothing. |
 | Analyst | Yes | Scores the batch, only after it is frozen. |
 
@@ -68,20 +68,27 @@ contains:
 
 - the register and its typed fields (for release notes: project, version, list
   of change titles)
-- positive rules only: use the fields, name the kind of writing, name the
-  audience if the register implies one
-- the checklist the checker will apply
+- the slot spec, which is structural only: a template may contain the kind of
+  writing, the field slots, and at most one audience phrase, and nothing else
 - the exposure questions, answered after the work is handed in
 
-It does not list words, punctuation, or habits to avoid. A list of forbidden
-style cues is itself a description of the catalog.
+It does not list words, punctuation, or habits to avoid, since a list of
+forbidden style cues is itself a description of the catalog. It does not
+include the checker's checklist either. Authors get only the slot spec above;
+the checklist items stay with the checker, and an author whose template is
+rejected is told only that it was rejected.
 
 ### Templates
 
-Five or more templates per register, each by a different template author,
-committed before any task is drawn. Each task is assigned a template at random
-with a committed seed, and every family gets the same task and template. A
-template names the writing type and the field slots. Example:
+Six or more templates per register, each by a different template author,
+committed before any task is drawn. Templates are assigned to tasks in seeded
+blocks: tasks are taken in the drawn order in blocks of k, where k is the
+number of templates, and each block gets a seeded permutation of all k
+templates. Every template then covers 1/k of the tasks, give or take one, and
+with k of at least 6 the 20% cap below holds even after some outputs are lost
+to refusals or selection. The seed and the block rule are preregistered. Every
+family gets the same task and template. A template names the writing type and
+the field slots. Example:
 
 ```text
 Write release notes for version {version} of {project}. These changes were merged:
@@ -90,14 +97,17 @@ Write release notes for version {version} of {project}. These changes were merge
 
 The checker's fixed checklist rejects a template that contains anything beyond
 the writing type, the fields, and one audience phrase. Every rejection is
-logged with its checklist item. There are no revision rounds: a rejected
-template is replaced by a new one from a different author.
+logged by checklist item ID, and that log is not shown to template authors.
+There are no revision rounds: a rejected template is replaced by a new one
+from a different author.
 
 The audience phrase follows HC3's precedent. Its authors appended "Explain like
 I'm five" to questions from the ELI5 split because that context was part of
 the human question ([Guo et al. 2023, §2.2](https://arxiv.org/abs/2301.07597)).
-Context the human writer also had is allowed. Instructions about how to write
-are not.
+That phrase named the audience the human answers were written for. The
+audience phrase here does the same and nothing more: "for the project's
+users" is allowed, and "in a friendly tone" is not. Context the human writer
+also had is allowed. Instructions about how to write are not.
 
 ## Task sources
 
@@ -121,7 +131,7 @@ with its reason.
 
 | Target | Register (`domain`) | Frame and fields |
 |---|---|---|
-| Blog post | `blog` | An external, multi-author index of pre-2023 blog posts with archived captures. Fields: title, and the post's own published description from the capture. Nobody writes a summary. Not the manifest's own blog posts: 25 of its 26 are by one author. |
+| Blog post | `blog` | An external, multi-author index of pre-2023 blog posts with archived captures. Fields: title, and the post's own published description from the capture. Nobody writes a summary. Not the manifest's own blog posts: of its 26 `blog` entries, 25 have `author` "Conor Bronsdon" and one has "Benjamin Franklin" (`corpus/manifest.json`, 2026-11-28). |
 | LinkedIn post | `social` (`linkedin`) | Public announcements (launches, talks, releases). Fields: who, what, when, link text. |
 | Release notes | `docs` (`release-notes`) | Tagged releases of public repositories by preregistered query. Fields: project, version, merged change titles. |
 | README prose | `docs` (`readme`) | Public repository metadata. Fields: name, one-line description, language, install command. |
@@ -171,7 +181,9 @@ with API output. Interface is part of the cell key.
 Chat-UI runs, in that slice and in leg A where known, use a fresh temporary or
 incognito chat with memory, personalization and custom instructions off, and
 record the model label the UI shows, the plan tier, and the date. A UI label is
-less precise than an API model identifier, and the row says so.
+less precise than an API model identifier, and the row says so. These
+settings are reported by the runner or contributor and can't be checked
+afterwards.
 
 Settings:
 
@@ -179,7 +191,17 @@ Settings:
 - One `max_tokens` ceiling per register, high enough not to truncate, the same
   for every family.
 - Reasoning or thinking controls at the API default, recorded.
-- No system prompt, tools, or web search.
+- No system prompt, tools, or web search. Where an API has a system or
+  instructions field, the runner leaves it unset, or sends it empty where the
+  API accepts that, and records which.
+- Provider-side default instructions, recorded as documented. A provider may
+  apply instructions the request does not contain. Anthropic, for one,
+  documents that the system prompt its chat apps use is not applied to the API
+  ([system prompts](https://platform.claude.com/docs/en/release-notes/system-prompts):
+  "These updates do not apply to the Claude API"). For each pinned model, the
+  batch plan records what its provider documents about default instructions,
+  or records that nothing is documented. This protocol does not assume that any
+  model has a hidden default persona.
 - Requests sent from a clean script, never from a coding agent or any tool
   that has this repository open, since its context includes the catalog.
 
@@ -230,7 +252,19 @@ including as hashes, under the same rule as the human corpus.
 
 The registers are the existing `REGISTERS` in `scripts/corpus.js`. Release
 notes, README prose and investor email are `domain` values inside `docs` and
-`email`, so machine and human cells line up.
+`email`, so machine and human cells line up. The mapping:
+
+| Target | `register` (exists today) | `domain` (proposed) |
+|---|---|---|
+| LinkedIn post | `social` | `linkedin` |
+| Blog post | `blog` | none |
+| Release notes | `docs` | `release-notes` |
+| README prose | `docs` | `readme` |
+| Investor email | `email` | `investor-update` |
+| Docs | `docs` | none |
+
+The `domain` values are new. Today `domain` is set only on rows from the RAID
+and HC3 builders, and single-document sources get `domain: null`.
 
 Unit: One unit per output, scored at document level. That is the primary
 analysis for both classes. Paragraph-level results are secondary, using one
@@ -242,6 +276,12 @@ Denominators: Every report gives four counts per cell: attempted, returned
 an output, scoreable (passed detector selection), and, for cross-family
 comparisons, complete pairs. A family that refuses more often or writes shorter
 text loses units, and the counts make that visible.
+
+Complete pair: two outputs from different families for the same task,
+template and draw, both scoreable. Flagged outputs stay in pairs for the
+unfiltered analysis. The filtered analysis drops a pair if either output is
+flagged, so both sides lose the same tasks. Truncated outputs are never part
+of a pair.
 
 ## Sample-size gates
 
@@ -257,8 +297,11 @@ every number. Here 100 is a floor, not a target.
   domain that also meets the gate, with author diversity: no author over 20%
   of the human cell.
 - #125 revisit: at least two current families, each with n ≥ 100 in the
-  same cell, from the same tasks and templates in the same window. Family
-  differences are reported as paired differences on complete pairs.
+  same cell, from the same tasks and templates in the same window, and at
+  least 100 complete pairs between them. The pair count is a separate gate:
+  two families can each reach 100 scoreable units and still share fewer than
+  100 tasks. Family differences are reported as paired differences on
+  complete pairs.
 - Concentration: no single template, frame source, repository, or leg A
   contributor supplies more than 20% of a cell. Runners carry no cap, since
   their prompts and scripts are frozen; runner ID is logged.
@@ -291,9 +334,10 @@ categories at once.
    single detector-matched terms between prompt and output.
 3. Flags, not deletions. Checks add flags. Reports give results with and
    without flagged units.
-4. Preambles. Lines such as "Here's a draft:" stay in the raw output. The
-   batch plan commits one exact stripping rule, and which of raw or stripped is
-   primary.
+4. Preambles. Lines such as "Here's a draft:" stay in the raw output, and
+   the raw output is primary. The batch plan commits one exact stripping
+   rule. The stripped text is a derived view computed from the raw output,
+   reported as a secondary analysis, and never stored in its place.
 5. Detector isolation. Nobody runs this repo's detector or any AI-text
    detector on a batch until the batch, its ledger, and its flags are frozen
    and merged. The detector revision, preprocessing, options (including
@@ -324,8 +368,9 @@ Model-building restrictions: These differ, and some are broad:
 - OpenAI consumer terms bar using Output "to develop models that compete with
   OpenAI". The Services Agreement bars it "except for a Permitted Exception",
   and that exception covers classifiers only if they are not distributed or
-  made commercially available to third parties. A published detector would not
-  fit it.
+  made commercially available to third parties. Whether a published detector
+  could rely on it is for the maintainer to decide; on its wording, the
+  exception is limited to models that are not distributed.
 - Anthropic's Commercial Terms bar access "to build a competing product or
   service, including to train competing AI models", and also bar supporting
   "any third party's attempt" at the same. Its Consumer Terms bar developing competing
@@ -461,13 +506,26 @@ an external JSONL file:
   "finish_reason": "stop",
   "outcome": "output",
   "draw": 1,
-  "writer_blinded": true,
+  "writer_exposure": [],
   "flags": []
 }
 ```
 
 Leg A rows add `turn_index`, `turn_count`, `edit_state`,
-`scored_before_submission`, and `contributor_exposure`.
+`scored_before_submission`, and `contributor_exposure`. Leg B rows carry
+`writer_exposure` for the template author and any prompt writer. Both
+exposure fields take a list drawn from this set, with an empty list meaning
+none reported:
+
+- `skill-docs`: read `SKILL.md`, `references/`, or the project README
+- `corpus-docs`: read `corpus/README.md`, `PROOF.md`, or this file
+- `used-tool`: ran this tool or skill on their own writing
+- `other-detector`: ran another AI-text detector on their own writing
+- `tells-lists`: read published lists of AI writing tells elsewhere
+- `unknown`: did not answer
+
+Primary cells take rows whose list is empty or holds only `tells-lists`.
+Any other value moves the row to the sensitivity slice.
 
 Code this needs, in a later PR: a generic external-JSONL dataset loader with
 schema and hash checks, the attempt ledger, paired and source-clustered
@@ -499,6 +557,9 @@ The protocol narrows the prompt problem. It does not remove:
   out server-side changes during a batch.
 - Leg A self-selection. Volunteers choose what to submit, and even with a
   neutral call they are not typical users.
+- Default instructions are partly unknown. A provider can apply instructions
+  that the request does not contain and its docs do not describe. Recording
+  the documented defaults does not rule that out.
 - Length differs by family. Default verbosity varies, and the score's length
   normalization and the rhythm checks respond to length. Reports include
   length-matched slices, but length is part of what a family does.
