@@ -223,15 +223,19 @@ const backticked = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 // holds only backticked items, so any leftover is an error (a plain-text
 // type would otherwise be dropped silently).
 const strayText = (cell) => (cell || '').replace(/`[^`]+`/g, '').replace(/[,\s]/g, '');
+// A list cell is empty or backticked items joined by ", ". Without the comma,
+// adjacent spans render as one code span on GitHub.
+const badSeparators = (cell) => !/^(?:`[^`]+`(?:, `[^`]+`)*)?$/.test((cell || '').trim());
 
 // The first Markdown table after `startRe`, before the next heading: a
 // header row, a separator row of the same width directly under it, then
 // contiguous body rows. A row starts with a pipe after up to three spaces,
 // as GitHub renders it, and ends with a pipe; cells split on unescaped pipes.
-// With `width`, the header and every body row must have that many cells.
+// With `columns`, the header must have exactly those labels, in order, and
+// every body row the same number of cells.
 // Returns null when `startRe` is not found, { error } when the table is
 // broken, and otherwise { rows } without the first two.
-function tableAfter(text, startRe, width) {
+function tableAfter(text, startRe, columns) {
   const lines = text.split('\n');
   const start = lines.findIndex((line) => startRe.test(line));
   if (start === -1) return null;
@@ -261,8 +265,11 @@ function tableAfter(text, startRe, width) {
     && separator.length === header.length
     && separator.every((cell) => /^:?-+:?$/.test(cell));
   if (!isSeparator) return { error: 'does not open with a header row and a separator row' };
-  if (width !== undefined && header.length !== width) {
-    return { error: `has ${header.length} columns; it needs ${width}` };
+  if (columns !== undefined && header.length !== columns.length) {
+    return { error: `has ${header.length} columns; it needs ${columns.length}` };
+  }
+  if (columns !== undefined && header.some((label, k) => label !== columns[k])) {
+    return { error: `has columns [${header.join(' | ')}]; they must be [${columns.join(' | ')}]` };
   }
   const uneven = rows.slice(2).find((row) => row.length !== header.length);
   if (uneven) return { error: `row "${uneven[0]}" has ${uneven.length} cells; the header has ${header.length}` };
@@ -290,8 +297,8 @@ function catalogHeadings(patterns) {
   for (const line of patterns.split('\n')) {
     // Same boundary as scripts/check-pattern-count.sh: a "## " heading that
     // starts with "What to remove or fix".
-    if (/^## /.test(line)) inCatalog = /^## What to remove or fix/.test(line);
-    const m = line.match(/^### (.+?)\s*$/);
+    if (/^ {0,3}## /.test(line)) inCatalog = /^ {0,3}## What to remove or fix/.test(line);
+    const m = line.match(/^ {0,3}### (.+?)\s*$/);
     if (m) out.push({ name: m[1], detection: inCatalog && !WRITER_SIDE.some((re) => re.test(m[1])) });
   }
   return out;
@@ -305,20 +312,21 @@ function editorialCards(patterns) {
   let heading = null;
   const lines = patterns.split('\n');
   lines.forEach((line, i) => {
-    const h = line.match(/^### (.+?)\s*$/);
+    const h = line.match(/^ {0,3}### (.+?)\s*$/);
     if (h) heading = h[1];
-    else if (/^## /.test(line)) heading = null;
-    const c = line.match(/^\*\*Editorial decision card: `(ec-[a-z-]+)`\*\*/);
+    else if (/^ {0,3}## /.test(line)) heading = null;
+    const c = line.match(/^ {0,3}\*\*Editorial decision card: `(ec-[a-z-]+)`\*\*/);
     if (!c) return;
     // The card's body runs to the next card or heading. It must hold exactly
     // one **Detector types:** line; a second one could contradict the first.
     let end = lines.length;
     for (let j = i + 1; j < lines.length; j++) {
-      if (/^#{2,3} /.test(lines[j]) || /^\*\*Editorial decision card:/.test(lines[j])) { end = j; break; }
+      if (/^ {0,3}#{2,3} /.test(lines[j]) || /^ {0,3}\*\*Editorial decision card:/.test(lines[j])) { end = j; break; }
     }
-    const typesLines = lines.slice(i + 1, end).filter((l) => l.startsWith('**Detector types:**'));
+    // Indented up to three spaces, the line still renders as a paragraph.
+    const typesLines = lines.slice(i + 1, end).filter((l) => /^ {0,3}\*\*Detector types:\*\*/.test(l));
     const typesLine = typesLines[0] || '';
-    const value = typesLine.replace('**Detector types:**', '').trim();
+    const value = typesLine.replace(/^ {0,3}\*\*Detector types:\*\*/, '').trim();
     // Either "none" or a comma-separated list of backticked types, each
     // optionally followed by a parenthetical note and a final period.
     const none = /^none(?:\s*\([^)]*\))?\.?$/.test(value);
@@ -362,6 +370,15 @@ function blankFencedLines(text) {
   return unfenced.replace(/<!--[\s\S]*?(?:-->|$(?![\s\S]))/g, (c) => c.replace(/[^\n]/g, ' '));
 }
 
+// The header labels of D1 to D4. A swapped label would show a column under
+// the wrong name.
+const D_COLUMNS = {
+  D1: ['references/patterns.md heading', 'Editorial IDs', 'Detector types', 'Status'],
+  D2: ['Tolerance-matrix rule', 'references/patterns.md headings', 'Alias reason'],
+  D3: ['Editorial ID', 'Detector types'],
+  D4: ['references/patterns.md heading', 'Reason'],
+};
+
 function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const patterns = blankFencedLines(normalize(patternsText));
   const categories = blankFencedLines(normalize(categoriesText));
@@ -376,17 +393,17 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
     const count = (sectionD.match(new RegExp(`^### ${name}\\.`, 'gm')) || []).length;
     if (count > 1) errors.push(`CATEGORIES.md section D has ${count} "### ${name}." headings`);
   }
-  const load = (where, text, re, width) => {
-    const table = tableAfter(text, re, width);
+  const load = (where, text, re, columns) => {
+    const table = tableAfter(text, re, columns);
     if (!table) errors.push(`${where} is missing`);
     else if (table.error) errors.push(`${where} ${table.error}`);
     else if (!table.rows.length) errors.push(`${where} is empty`);
     return table && !table.error ? table.rows : [];
   };
-  const d1 = load('CATEGORIES.md section D1', sectionD, /^### D1\./, 4);
-  const d2 = load('CATEGORIES.md section D2', sectionD, /^### D2\./, 3);
-  const d3 = load('CATEGORIES.md section D3', sectionD, /^### D3\./, 2);
-  const d4 = load('CATEGORIES.md section D4', sectionD, /^### D4\./, 2);
+  const d1 = load('CATEGORIES.md section D1', sectionD, /^### D1\./, D_COLUMNS.D1);
+  const d2 = load('CATEGORIES.md section D2', sectionD, /^### D2\./, D_COLUMNS.D2);
+  const d3 = load('CATEGORIES.md section D3', sectionD, /^### D3\./, D_COLUMNS.D3);
+  const d4 = load('CATEGORIES.md section D4', sectionD, /^### D4\./, D_COLUMNS.D4);
   // The matrix is the rule column plus one column per context profile.
   const matrix = load('the references/patterns.md tolerance matrix', patterns, /^### Tolerance matrix\s*$/);
   if (errors.length) return errors;
@@ -408,7 +425,9 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
     }
     for (const dup of repeats(row.types)) errors.push(`D1 row "${heading}" lists \`${dup}\` twice`);
     if (strayText(types)) errors.push(`D1 row "${heading}" has unbackticked text in its types cell: "${strayText(types)}"`);
+    else if (badSeparators(types)) errors.push(`D1 row "${heading}" types cell must separate items with ", ": "${types}"`);
     if (strayText(ids)) errors.push(`D1 row "${heading}" has unbackticked text in its editorial IDs cell: "${strayText(ids)}"`);
+    else if (badSeparators(ids)) errors.push(`D1 row "${heading}" editorial IDs cell must separate items with ", ": "${ids}"`);
     for (const dup of repeats(row.ids)) errors.push(`D1 row "${heading}" lists ${dup} twice`);
     if (!['detector', 'judgment'].includes(status)) errors.push(`D1 row "${heading}" has unknown status "${status}"`);
     else if ((status === 'judgment') !== (row.types.length === 0)) {
@@ -494,6 +513,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
     }
     for (const dup of repeats(cardRows.get(id))) errors.push(`D3 row ${id} lists \`${dup}\` twice`);
     if (strayText(types)) errors.push(`D3 row ${id} has unbackticked text in its types cell: "${strayText(types)}"`);
+    else if (badSeparators(types)) errors.push(`D3 row ${id} types cell must separate items with ", ": "${types}"`);
   }
   const cards = editorialCards(patterns);
   const cardIds = new Set(cards.map((c) => c.id));
@@ -574,19 +594,19 @@ function syntheticCatalog() {
     ...detectorOnly.map((t) => `| \`${t}\` | x | y |`), '',
     '## D. Catalog coverage', '',
     '### D1. Detection headings', '',
-    '| Heading | Editorial IDs | Detector types | Status |', '|---|---|---|---|',
+    '| references/patterns.md heading | Editorial IDs | Detector types | Status |', '|---|---|---|---|',
     '| Alpha rule | `ec-alpha` | `tier1`, `tier2` | detector |',
     '| Beta rule | `ec-beta` | `tier1`, `uniformity` | detector |',
     '| Gamma rule | | | judgment |', '',
     '### D2. Tolerance-matrix rows', '',
-    '| Rule | Headings | Alias reason |', '|---|---|---|',
+    '| Tolerance-matrix rule | references/patterns.md headings | Alias reason |', '|---|---|---|',
     '| Alpha rule | Alpha rule | |',
     '| Alpha and beta | Alpha rule; Beta rule | Covers both headings. |', '',
     '### D3. Editorial cards', '',
     '| Editorial ID | Detector types |', '|---|---|',
     '| `ec-alpha` | `tier1` |', '| `ec-beta` | |', '',
     '### D4. Excluded headings', '',
-    '| Heading | Reason |', '|---|---|',
+    '| references/patterns.md heading | Reason |', '|---|---|',
     '| Tolerance matrix | Configuration. |', '',
   ].join('\n');
   return { patterns, categories, readme: '- **3 pattern categories** -' };
@@ -667,6 +687,20 @@ const COVERAGE_CONTROLS = [
     null, /CATEGORIES\.md section D1 has 2 columns; it needs 4/],
   ['a D1 body row with an extra cell', 'categories', new RegExp(`^(\\| ${J_RE} \\| \\| \\| judgment \\|)$`), '$1 extra |',
     new RegExp(`CATEGORIES\\.md section D1 row "${J_RE}" has 5 cells; the header has 4`)],
+  ['swapped D2 column labels', 'categories',
+    /^\| Tolerance-matrix rule \| references\/patterns\.md headings \| Alias reason \|$/,
+    '| Tolerance-matrix rule | Alias reason | references/patterns.md headings |',
+    /CATEGORIES\.md section D2 has columns \[Tolerance-matrix rule \| Alias reason \| references\/patterns\.md headings\]/],
+  ['an unmapped heading indented one space', 'patterns', '### Formatting\n', ' ### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n',
+    /"Brand-new rule" is neither mapped/],
+  ['an unmapped heading indented three spaces', 'patterns', '### Formatting\n', '   ### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n',
+    /"Brand-new rule" is neither mapped/],
+  ['a second Detector types line indented two spaces', 'patterns',
+    '**Detector types:** `hedge-stack` (partial).\n',
+    '**Detector types:** `hedge-stack` (partial).\n\n  **Detector types:** `uniformity`.\n',
+    /card ec-necessary-uncertainty has 2 \*\*Detector types:\*\* lines/],
+  ['adjacent types without a comma', 'categories', '`negative-parallelism`, `hollow-intensifier`', '`negative-parallelism``hollow-intensifier`',
+    /D1 row "Sentence structure" types cell must separate items with ", "/],
   ['an alias without a reason', 'categories', /^\| Em dashes \|([^|]*)\|[^|]*\|$/, '| Em dashes |$1| |', /D2 alias "Em dashes" has no reason/],
   ['an alias whose second heading is missing', 'categories', /^(\| Excessive bullets \| [^;|]+); [^|]+\|/, '$1; Excessive structures |', /D2 row "Excessive bullets" points at "Excessive structures"/],
   ['a plain-text type beside a real one', 'categories', /^(\| Structural issues \| \| `formulaic-opener`), `uniformity`/, '$1, typo-uniformity', /D1 row "Structural issues" has unbackticked text in its types cell: "typo-uniformity"/],
@@ -715,6 +749,9 @@ const COVERAGE_CONTROLS = [
   ['the retired partial status', 'categories', J_ROW, `| ${J} | | | partial |`, new RegExp(`"${J_RE}" has unknown status "partial"`)],
   ['a fenced example heading in the catalog', 'patterns', '### Formatting\n', '```markdown\n### Sample title\n```\n\n### Formatting\n', null],
   ['a commented-out heading in the catalog', 'patterns', '### Formatting\n', '<!--\n### Sample title\n-->\n\n### Formatting\n', null],
+  // scripts/check-pattern-count.sh reads these two the same way.
+  ['a "(structure test)" note inside a comment on a heading', 'patterns', '### Formatting\n', '### Formatting <!-- (structure test) is a separate category -->\n', null],
+  ['a "### " line indented four spaces (indented code)', 'patterns', '### Formatting\n', '    ### Indented code, not a heading\n\n### Formatting\n', null],
 ];
 
 for (const [name, target, from, to, expected] of COVERAGE_CONTROLS) {

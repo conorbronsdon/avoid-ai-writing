@@ -38,18 +38,23 @@ detection_count="$(awk '
     info = substr(marker, n_run + 1)
     if (!(run == "`" && index(info, "`"))) { fence = substr(marker, 1, n_run); next }
   }
-  # A comment that opens and stays open hides the lines after it; the text
-  # before it on its own line is still read.
-  /<!--/ {
-    rest = substr($0, index($0, "<!--") + 4)
-    if (!index(rest, "-->")) incomment = 1
+  # Read the line with its comments removed. A comment that opens and stays
+  # open hides the rest of the line and the lines after it; the text before
+  # it is still read. Headings may be indented up to three spaces.
+  {
+    line = $0
+    while ((s = index(line, "<!--")) > 0) {
+      e = index(substr(line, s + 4), "-->")
+      if (e == 0) { line = substr(line, 1, s - 1); incomment = 1; break }
+      line = substr(line, 1, s - 1) substr(line, s + 4 + e + 2)
+    }
   }
-  /^## What to remove or fix/ { inside = 1; next }
-  /^## / { inside = 0 }
-  inside && /^### / {
-    if ($0 ~ /\(structure test\)/) next
-    if ($0 ~ /\(content test\)/) next
-    if ($0 ~ /^### When to rewrite from scratch/) next
+  line ~ /^ {0,3}## What to remove or fix/ { inside = 1; next }
+  line ~ /^ {0,3}## / { inside = 0 }
+  inside && line ~ /^ {0,3}### / {
+    if (line ~ /\(structure test\)/) next
+    if (line ~ /\(content test\)/) next
+    if (line ~ /^ {0,3}### When to rewrite from scratch/) next
     n++
   }
   END { print n + 0 }
