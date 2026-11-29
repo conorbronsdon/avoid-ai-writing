@@ -387,6 +387,22 @@ function dumpUnits(filename, measured) {
 
 function main() {
   const args = process.argv.slice(2);
+  // A --help/-h that is the value of --unit or --dump-units stays an invalid value (exit 2 below).
+  const wantsHelp = args.some((a, i) => (a === '--help' || a === '-h') && args[i - 1] !== '--unit' && args[i - 1] !== '--dump-units');
+  if (wantsHelp) {
+    console.log([
+      'Usage: node scripts/fp-measure.js [--json] [--unit paragraph|document] [--dump-units PATH]',
+      '',
+      'Measure detector accuracy against the local corpus (see corpus/README.md).',
+      '',
+      'Options:',
+      '  --json                     Print summary metrics as JSON instead of the text report',
+      '  --unit paragraph|document  Score 50-400 word paragraphs (default: paragraph) or whole documents',
+      '  --dump-units PATH          Write unit-level selection and scoring decisions to a new JSONL file (omits corpus text)',
+      '  -h, --help                 Show this help and exit',
+    ].join('\n'));
+    return;
+  }
   const UNITS = ['paragraph', 'document'];
   const bad = () => {
     console.error('Error: Invalid --unit option. Pass it once as --unit VALUE, with VALUE either "paragraph" or "document".');

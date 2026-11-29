@@ -87,4 +87,40 @@ assert.strictEqual(mismatch.status, 2);
 assert.strictEqual(mismatch.stdout, '');
 assert.match(mismatch.stderr, /hash mismatch/);
 
+// Unknown flags must still exit 2 with the current message
+const bogus = run(['--bogus']);
+assert.strictEqual(bogus.status, 2, '--bogus: expected exit status 2');
+assert.strictEqual(bogus.stdout, '', '--bogus: expected empty stdout');
+assert.match(
+  bogus.stderr,
+  /Unknown argument\. Use --json, --unit paragraph\|document, or --dump-units PATH\./,
+  '--bogus: expected current error message',
+);
+
+// --help and -h must exit 0, print usage naming all three flags, and not need corpus/cache/
+fs.rmSync(path.join(fixtureRoot, 'corpus'), { recursive: true, force: true });
+for (const flag of ['--help', '-h']) {
+  const help = run([flag]);
+  assert.strictEqual(help.status, 0, `${flag}: expected exit status 0, stderr: ${help.stderr}`);
+  assert.strictEqual(help.stderr, '', `${flag}: expected empty stderr`);
+  assert.ok(help.stdout.includes('--json'), `${flag}: expected usage to name --json`);
+  assert.ok(help.stdout.includes('--unit'), `${flag}: expected usage to name --unit`);
+  assert.ok(help.stdout.includes('paragraph'), `${flag}: expected usage to mention paragraph`);
+  assert.ok(help.stdout.includes('document'), `${flag}: expected usage to mention document`);
+  assert.ok(help.stdout.includes('--dump-units'), `${flag}: expected usage to name --dump-units`);
+}
+
+// --help/-h given as the value of --unit or --dump-units is still an invalid value, not a help request
+for (const [args, message] of [
+  [['--unit', '-h'], /Invalid --unit option/],
+  [['--unit', '--help'], /Invalid --unit option/],
+  [['--dump-units', '-h'], /Invalid --dump-units option/],
+  [['--dump-units', '--help'], /Invalid --dump-units option/],
+]) {
+  const res = run(args);
+  assert.strictEqual(res.status, 2, `${args.join(' ')}: expected exit status 2`);
+  assert.strictEqual(res.stdout, '', `${args.join(' ')}: expected empty stdout`);
+  assert.match(res.stderr, message, `${args.join(' ')}: expected the existing validation error`);
+}
+
 console.log('fp-measure cli: ok');
