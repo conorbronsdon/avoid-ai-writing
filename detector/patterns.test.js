@@ -1400,6 +1400,8 @@ test('#547: evaluative adjectives cluster as Tier 2 but never fire alone', () =>
   const clusters = [
     ['The new release gives teams a dependable, practical way to ship. Deploys feel steady, and reviews get clearer from day one.', ['dependable', 'practical', 'steady', 'clearer']],
     ['A practical plan matters here. It keeps the rollout steady and the handoffs dependable for every team.', ['practical', 'steady', 'dependable']],
+    // Two hits is the threshold: exactly one new word plus one existing entry.
+    ['The new dashboard is practical, and it helps us streamline the weekly review for every team.', ['practical', 'streamline']],
   ];
   for (const [text, expected] of clusters) {
     const r = AIDetector.analyzeText(text);
@@ -1421,6 +1423,16 @@ test('#547: evaluative adjectives cluster as Tier 2 but never fire alone', () =>
     const r = AIDetector.analyzeText(text);
     assert.ok(!r.tooShort, `fixture must be scored: ${text}`);
     assert.deepEqual(tier2Words(r), [], `must not fire tier2: ${text}`);
+  }
+
+  // Exact forms only: each unlisted variant beside a known Tier 2 word stays
+  // below the threshold, so a variant that started counting would fail here.
+  const variants = ['practically', 'clear', 'clearly', 'steadier', 'steadily', 'dependably'];
+  for (const variant of variants) {
+    const text = `We harness the old scheduler, and the result is ${variant} what the team wanted last spring.`;
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.tooShort, `fixture must be scored: ${text}`);
+    assert.deepEqual(tier2Words(r), [], `variant "${variant}" must not join a tier2 cluster`);
   }
 });
 
