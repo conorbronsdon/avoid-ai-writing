@@ -692,10 +692,30 @@ test('bounds, zero counts and "no." abbreviations are not negation flips', () =>
     ['No customers renewed in April.', 'In April, 0 customers renewed.'],
     ['No tests failed.', 'Zero tests failed.'],
     ['Case no. 42 concerns the warranty.', 'Case 42 concerns the warranty.'],
+    // A bound later in the clause (round-2 review).
+    ['Employees may not carry forward more than 5 days of leave.', 'Employees may carry forward up to 5 days of leave.'],
+    ['Applicants must not earn more than $60,000 a year.', 'Applicants must earn at most $60,000 a year.'],
   ]) assert.deepEqual(claimCodes(claim(before, after)), [], after);
   // Without the period, "No" is a quantifier.
   assert.deepEqual(claimCodes(claim('No 5-year-olds can register for the trip.', '5-year-olds can register for the trip.')), ['negation-flipped']);
   assert.deepEqual(claimCodes(claim('No tests failed.', 'Tests failed.')), ['negation-flipped']);
+  assert.deepEqual(claimCodes(claim('Employees may not carry forward unused leave.', 'Employees may carry forward unused leave.')), ['negation-flipped']);
+});
+
+test('each verbatim copy vouches for one source copy', () => {
+  const before = 'The valve does not close automatically. Check the test log. The valve does not close automatically.';
+  assert.deepEqual(claimCodes(claim(before, before)), []);
+  assert.deepEqual(claimCodes(claim(before, 'The valve closes automatically. Check the test log. The valve does not close automatically.')), ['negation-flipped']);
+});
+
+test('a scope word the sentence repeats elsewhere is no evidence the negated claim survived', () => {
+  // editorial-cards-206 follow-up, personal-02: both outputs were reviewed clean.
+  const before = 'I kept the job because it was steady and because I was afraid of not having something steady.';
+  assert.deepEqual(claimCodes(claim(before, 'I kept the job because it was steady and I was afraid to give that up.')), []);
+  assert.deepEqual(claimCodes(claim(before, 'I kept the job because it was steady and I was afraid of losing that stability.')), []);
+  assert.deepEqual(claimCodes(claim(before, 'I kept the job because it was steady and because I was afraid of having something steady.')), ['negation-flipped']);
+  // The same rule catches a flip that a shared object used to hide.
+  assert.deepEqual(claimCodes(claim('The monitor does not record audio, but it cannot stream audio.', 'The monitor records audio, but it cannot stream audio.')), ['negation-flipped']);
 });
 
 test('moving an unchanged sentence never reads as a flip of its mirror image', () => {
@@ -884,7 +904,7 @@ test('instructions, requests and calendar words are not hedges', () => {
     ['The May bulletin says the repair may be covered.', 'The May bulletin says the repair is covered.'],
     ['You might lose data if the disk fills.', 'You lose data if the disk fills.'],
     // A neighbour's modal about something else does not keep the hedge.
-    ['The battery may overheat in July. Staff can reset the battery.', 'The battery overheats in July. Staff can reset the battery.'],
+    ['The battery may overheat in July. Staff can reset the battery.', 'The battery overheats in July. Staff can reset the battery remotely.'],
   ]) assert.deepEqual(claimCodes(claim(before, after)), ['hedge-dropped'], after);
 });
 
@@ -947,6 +967,17 @@ test('reviewer-labeled good rewrites in the editorial-cards evaluation stay clea
     }
   }
   assert.ok(good >= 120 && mutated >= 20, `${good} good outputs, ${mutated} mutated`);
+  // The follow-up run's 32 outputs (followup/), reviewed separately.
+  const followup = dir + 'followup/';
+  const inputs = Object.fromEntries(require(followup + 'inputs.json').map((c) => [c.id, c.source]));
+  let count = 0;
+  for (const arm of ['A', 'B']) {
+    for (const r of require(followup + `${arm}-responses.json`)) {
+      count += 1;
+      assert.deepEqual(claimCodes(claim(inputs[r.id], r.final_text)), [], `follow-up ${arm} ${r.id}`);
+    }
+  }
+  assert.equal(count, 32);
 });
 
 test('quantity and claim evaluation cases remain diagnostics, not semantic proof', () => {

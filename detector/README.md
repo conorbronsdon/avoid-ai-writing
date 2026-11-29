@@ -344,8 +344,8 @@ loads `./patterns.js` by default. `skipResidual` never bypasses mechanical check
 
 **Mechanical warnings:** heading wording changed, numeric literals added or
 missing, more than 40% of the words dropped, or a sentence lost its negation
-(`negation-flipped` when no content word changed, `negation-dropped`
-otherwise), every hedge (`hedge-dropped`), or the qualifier on a figure
+(`negation-flipped` when the matched sentence has the same content-word
+stems, `negation-dropped` otherwise), every hedge (`hedge-dropped`), or the qualifier on a figure
 (`approximation-dropped`). Claim checks align each
 sentence with its best rewritten match; see
 [preservation validator](../docs/preservation-validator.md) for what stays

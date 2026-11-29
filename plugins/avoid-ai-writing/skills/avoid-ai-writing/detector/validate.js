@@ -399,6 +399,7 @@ const AIDetectorValidate = (() => {
     'rather', 'few', 'fewer', 'less', 'least', 'only', 'anymore', 'false', 'wrong', 'broken',
     'unless', 'against', 'contrary', 'free', 'drop', 'drops', 'dropped', 'remove', 'removes', 'removed',
     'deprecated', 'discontinued', 'retired', 'former', 'formerly', 'ended', 'outside', 'earliest', 'latest', 'until',
+    'lose', 'loses', 'losing', 'lost', 'closed', 'off', 'blocked', 'banned', 'forbidden', 'prohibited',
   ]);
   // Original-side "not" uses that are minimizers the skill rewrites on purpose.
   // The negation is ignored when the next word is one.
@@ -416,7 +417,7 @@ const AIDetectorValidate = (() => {
   const WEAK_MODALS = new Set(['can', 'would', 'should']);
   // "appears to" and "seems to" qualify a claim; bare "appears" may not.
   const HEDGE_VERBS = new Set(['appear', 'appears', 'appeared', 'seem', 'seems', 'seemed']);
-  const APPROXIMATORS = new Set(['approximately', 'about', 'around', 'roughly', 'estimated', 'nearly', 'almost']);
+  const APPROXIMATORS = new Set(['approximately', 'approx', 'about', 'around', 'roughly', 'estimated', 'nearly', 'almost']);
   // "about" after these is a topic, not an approximation ("questions about 5G").
   const TOPICAL = new Set([
     'talk', 'talks', 'talked', 'talking', 'think', 'thinking', 'ask', 'asked', 'asking', 'question',
@@ -462,6 +463,8 @@ const AIDetectorValidate = (() => {
   const WORD = /[\p{L}\p{N}]+(?:['\-.][\p{L}\p{N}]+|,\d{3}(?!\d))*/gu;
   const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|etc|vs|cf|approx|est|no|nos|fig|dr|mr|mrs|ms|st|jr|sr|inc|ltd|co|corp|u\.s|a\.m|p\.m)\.$/i;
   // The corrective half of a contrast frame: "It's Y", "This is Y", "The real story is Y".
+  // A comparison bound after a negation: "not more than 5" is "at most 5".
+  const BOUND_TAIL = /\b(?:more|less|fewer|later|earlier|longer|greater) than\b/;
   const FRAME_OPENER = /^(?:it's|it is|it was|this is|that's|that is|they're|they are|the real|what matters)\b/i;
   const CLOSING_MARKS =/[*_)\]"'”’»]/;
   const POSTING_CAP = 64;
@@ -560,8 +563,11 @@ const AIDetectorValidate = (() => {
       const body = raw.replace(APOSTROPHE, "'");
       const tokens = claimTokens(body);
       const words = tokens.map((t) => t.word);
-      const stems = new Set(words.filter(isContent).map(stem));
-      const sentence = { index, body, tokens, words, stems };
+      const stemList = words.filter(isContent).map(stem);
+      const stems = new Set(stemList);
+      const stemCounts = new Map();
+      for (const st of stemList) stemCounts.set(st, (stemCounts.get(st) || 0) + 1);
+      const sentence = { index, body, tokens, words, stems, stemCounts };
       addClauses(sentence);
       return sentence;
     });
@@ -615,11 +621,21 @@ const AIDetectorValidate = (() => {
       // The negated claim: content words after the negation in its clause, or
       // before it when nothing follows ("Nobody does."). Windows are capped so
       // a run-on sentence of negations stays linear.
-      let scope = words.slice(i + 1, Math.min(sentence.clauseEnd[i], i + 1 + SCOPE_WINDOW)).filter(isContent).slice(0, 6).map(stem);
+      const clauseEnd = Math.min(sentence.clauseEnd[i], i + 1 + SCOPE_WINDOW);
+      // A bound later in the clause ("may not carry more than 5 days") is a
+      // limit, which "up to 5 days" states without a negation.
+      if (BOUND_TAIL.test(words.slice(i + 1, clauseEnd).join(' '))) continue;
+      let scope = words.slice(i + 1, clauseEnd).filter(isContent).slice(0, 6).map(stem);
       if (scope.length === 0) {
         scope = words.slice(Math.max(sentence.clauseStart[i], i - SCOPE_WINDOW), i).filter(isContent).map(stem);
       }
-      if (scope.length) found.push({ index: i, word: w, scope: [...new Set(scope)] });
+      // A scope word the sentence also uses outside the scope ("steady" in
+      // "it was steady and ... not having something steady") is no evidence
+      // that this claim survived, unless it is all the scope has.
+      const inScope = new Map();
+      for (const st of scope) inScope.set(st, (inScope.get(st) || 0) + 1);
+      const distinct = [...inScope.keys()].filter((st) => (sentence.stemCounts.get(st) || 0) <= inScope.get(st));
+      if (scope.length) found.push({ index: i, word: w, scope: distinct.length ? distinct : [...inScope.keys()] });
     }
     return found;
   }
@@ -703,8 +719,10 @@ const AIDetectorValidate = (() => {
       if (HEDGE_EQUIVALENTS.has(w)) p.hedgeLike += 1;
       if (isNumberToken(w)) {
         const before = words.slice(Math.max(0, i - 3), i);
-        const after = words.slice(i + 1, i + 3).join(' ');
-        if (before.some((x) => FIGURE_QUALIFIERS.has(x)) || /^or (?:more|less|fewer|so)\b/.test(after)) p.qualified.add(w);
+        // After the figure, past a unit: "20 kg or so", "80 kg, give or take".
+        const after = words.slice(i + 1, i + 5).join(' ');
+        if (before.some((x) => FIGURE_QUALIFIERS.has(x)) || /^(?:\S+ )?(?:or (?:more|less|fewer|so)|give or take|ish)\b/.test(after)
+          || /\bshy of$/.test(before.join(' '))) p.qualified.add(w);
       }
     }
     for (const m of sentence.body.matchAll(/[~≈<>≤≥]\s?(\d[\d,.]*)/g)) p.qualified.add(m[1].replace(/\.$/, ''));
@@ -747,12 +765,12 @@ const AIDetectorValidate = (() => {
   }
 
   /** The rewritten sentences that carry an original sentence's claim, or null if it was deleted. */
-  function alignedSentences(sentence, total, rewritten, postings) {
+  function alignedSentences(sentence, total, rewritten, postings, used) {
     const scores = new Map();
     for (const s of sentence.stems) {
       const list = postings.get(s);
       if (!list || list.length > POSTING_CAP) continue;
-      for (const id of list) scores.set(id, (scores.get(id) || 0) + 1);
+      for (const id of list) if (!used.has(id)) scores.set(id, (scores.get(id) || 0) + 1);
     }
     let best = -1;
     let bestScore = 0;
@@ -785,24 +803,38 @@ const AIDetectorValidate = (() => {
     const before = claimSentences(original);
     const after = claimSentences(rewritten);
     const postings = new Map();
-    const verbatim = new Set();
+    const verbatim = new Map();
+    // Rewritten sentences a verbatim source sentence already claimed; they
+    // can't also stand in for a reworded copy.
+    const used = new Set();
     for (const s of after) {
-      verbatim.add(s.body.toLowerCase());
+      const key = s.body.toLowerCase();
+      if (!verbatim.has(key)) verbatim.set(key, []);
+      verbatim.get(key).push(s.index);
       for (const st of s.stems) {
         const list = postings.get(st);
         if (!list) postings.set(st, [s.index]);
         else if (list.length <= POSTING_CAP) list.push(s.index);
       }
     }
+    // A sentence that survived word for word kept its claim, wherever it
+    // moved. Each rewritten copy vouches for one source copy, claimed before
+    // any alignment so a reworded copy can't borrow it.
+    const kept = new Set();
+    for (const sentence of before) {
+      const copies = verbatim.get(sentence.body.toLowerCase());
+      if (copies && copies.length) {
+        used.add(copies.shift());
+        kept.add(sentence.index);
+      }
+    }
     const out = { flipped: [], dropped: [], hedges: [], approximations: [] };
     for (const sentence of before) {
-      if (sentence.stems.size === 0) continue;
+      if (sentence.stems.size === 0 || kept.has(sentence.index)) continue;
       const negations = claimNegations(sentence);
       const { hedges, figures } = claimHedges(sentence);
       if (negations.length === 0 && hedges.length === 0 && figures.length === 0) continue;
-      // A sentence that survived word for word kept its claim, wherever it moved.
-      if (verbatim.has(sentence.body.toLowerCase())) continue;
-      const match = alignedSentences(sentence, before.length, after, postings);
+      const match = alignedSentences(sentence, before.length, after, postings, used);
       if (!match) continue;
       const has = (st) => match.aligned.some((s) => s.stems.has(st));
       const quote = sentence.body.length > 90 ? `${sentence.body.slice(0, 87)}...` : sentence.body;
@@ -992,16 +1024,16 @@ const AIDetectorValidate = (() => {
     // ── Claim polarity and certainty, per aligned sentence. ──
     const claims = claimInvariants(original, rewritten);
     if (claims.flipped.length) {
-      warn('negation-flipped', `A sentence kept every content word but no negation is left, which likely reverses the claim: ${quoteSample(claims.flipped)}. Legitimate for a bound such as "at most"; check the source.`);
+      warn('negation-flipped', `Possible reversed claim: the matching rewritten sentence uses the same content words with no negation over them: ${quoteSample(claims.flipped)}. Verify against the source; a bound such as "at most" or an antonym can be correct.`);
     }
     if (claims.dropped.length) {
-      warn('negation-dropped', `The matching rewritten sentence has no negation or negative equivalent: ${quoteSample(claims.dropped)}. Check that the claim was not reversed.`);
+      warn('negation-dropped', `Possible reversed claim: no negation or negative equivalent covers the negated words in the matching rewritten text: ${quoteSample(claims.dropped)}. Verify against the source; an antonym such as "remember" for "don't forget" is correct.`);
     }
     if (claims.hedges.length) {
-      warn('hedge-dropped', `A sentence lost every hedge, so an uncertain claim now reads as fact: ${quoteSample(claims.hedges)}. Cutting a stacked hedge is fine; keep one when the uncertainty is real.`);
+      warn('hedge-dropped', `Possible certainty change: no hedge is left in the matching rewritten text: ${quoteSample(claims.hedges)}. Verify against the source; cutting a stacked hedge or a permission "may" is fine.`);
     }
     if (claims.approximations.length) {
-      warn('approximation-dropped', `An approximate figure now reads as exact: ${quoteSample(claims.approximations)}.`);
+      warn('approximation-dropped', `Possible precision change: an approximate figure has no qualifier in the matching rewritten text: ${quoteSample(claims.approximations)}. Verify against the source.`);
     }
 
     // Keep mechanical preservation independent of the residual policy.

@@ -23,11 +23,11 @@ The validator also checks two claim invariants per sentence. It aligns each
 original sentence with the rewritten sentence that shares most of its content
 words, plus that sentence's neighbours, and stays silent when the claim was
 deleted rather than reworded. A sentence that reappears word for word, even
-elsewhere, kept its claim.
+elsewhere, kept its claim; each rewritten copy vouches for one source copy.
 
 | Code | Fires when |
 |---|---|
-| `negation-flipped` | The matched sentence kept every content word, and no negation covers the negated words: "The patch does not fix the leak" → "The patch fixes the leak". |
+| `negation-flipped` | The matched sentence has the same set of content-word stems, and no negation covers the negated words: "The patch does not fix the leak" → "The patch fixes the leak". |
 | `negation-dropped` | The same loss in a reworded sentence. Antonyms ("not free" → "costs money", "don't forget" → "remember") can be correct. |
 | `hedge-dropped` | A sentence lost every hedge: "may reduce latency" → "reduces latency". |
 | `approximation-dropped` | A figure lost its qualifier: "about 40" became "40". A changed figure is left to `number-missing`. |
@@ -41,8 +41,10 @@ source.
 Polarity is compared per clause. A negation's scope is the content words
 after it in its clause; it counts as kept only when a matched clause with a
 negation, or a negative equivalent the source sentence didn't have, holds
-half of that scope. An unrelated "cannot" elsewhere in the sentence does not
-hide a flip.
+half of that scope. A scope word the source sentence also uses outside the
+scope doesn't count as evidence. An unrelated "cannot" in another clause
+usually doesn't hide a flip, but two predicates joined by a bare "and" share
+one clause.
 
 These stay silent:
 
@@ -50,26 +52,37 @@ These stay silent:
   only the loss of every hedge counts;
 - a contrast frame's dismissed half ("It's not X, it's Y" → "It's Y", "isn't
   just X", "not X but Y"), since the negated words are gone with it;
-- bounds and idioms: "no more than $50" → "at most $50", "if not", "no doubt";
-- contractions, curly apostrophes, reordering, merged or split sentences;
+- bounds and idioms: "no more than $50" → "at most $50", "may not carry more
+  than 5 days" → "may carry up to 5 days", "if not", "no doubt";
+- contractions, curly apostrophes, merged or split sentences, and reordered
+  sentences that kept their wording;
 - negative or hedged equivalents in the rewrite: "excludes", "failed to",
-  "unavailable", "without", "0", "seems", "typically", "on the order of", or a
-  condition the source didn't already have;
+  "unavailable", "without", "0", "losing", "seems", "typically", "on the order
+  of", "20 kg or so", or a condition the source didn't already have;
 - modals after "you" and modal-led requests ("You can run X" → "Run X",
   "Could you send it?" → "Please send it"), `can`, `would` and `should` in a
   sentence with no number, "May" the month, and topical "about" ("questions
   about 5G").
 
 Known gaps: the checks miss an added negation, a double negative collapsed to
-one ("won't submit without an account" → "submits without an account"), a
-hedge kept only in an adjacent sentence that repeats the claim, a sentence
-reworded past half its content words, an abbreviation that ends a sentence
-("in the U.S."), and a sentence repeated more than 64 times.
+one ("won't submit without an account" → "submits without an account"), two
+predicates in one clause ("does not record audio and cannot store video"), a
+hedge kept only in an adjacent sentence that repeats the claim, a modal on a
+different predicate, a qualifier kept on another copy of the same figure, a
+sentence reworded past half its content words, a sentence-final abbreviation
+("in the U.S."), a sentence moved to another section, and a sentence repeated
+more than 64 times. They still warn on some correct edits: antonym recasts
+("Don't forget" → "Remember", "not in service" → "out of service"),
+permission "may" restated ("is allowed to"), and topical "about" after a
+verb ("the briefing was about 4 closures").
 
-Evidence: none of the four codes fires on the 243 source and rewrite pairs in
-`evals/rewrite`. Those pairs include 121 outputs a blind review found free of
-preservation failures (asserted in `detector/validate.test.js`). Stripping
-"not" from the 20 of those that kept one fires every time.
+Evidence: none of the four codes fires on the 275 source and rewrite pairs in
+`evals/rewrite`. They include 91 outputs a blind review judged free of
+preservation failures (121 judgments) and the 32 follow-up outputs, all
+asserted in `detector/validate.test.js`. Stripping the negations or hedges
+from the outputs that kept them fires on 35 of 37 and 16 of 16 pairs. A
+reviewer's adversarial set warned on more of its meaning-preserving pairs
+than that, so treat each warning as a prompt to check, not a finding.
 
 A pass does not verify meaning; check facts and claims separately.
 See the [validator API](../detector/README.md#validateoriginal-rewritten-options--result)
