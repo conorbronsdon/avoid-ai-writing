@@ -155,6 +155,8 @@ In **structure** mode, your job is to:
 2. **Extract the skeleton**: number the beats in order
 3. **Report and assess**: run the five checks and mark each finding a clear problem or a judgment call
 
+**Bundled detector and diff (rewrite, detect, edit).** When Node is available, run `node scripts/detect.js --file <input> --context <mode> --source-mode <plain|rendered-markdown>` from the installed skill directory before the audit, taking `--context` from the [detector mode mapping](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping) and `rendered-markdown` for Markdown input. Treat its hits as candidate matches under the editing contract, and use its counts for rate- and density-based rules. In rewrite and edit modes, once the final text is assembled, run `node scripts/diff-spans.js <original> <final>` and write Changes or Edits made from its hunks, naming the rule behind each. A planned edit with no hunk, or a hunk with no rule, is a verification failure, not a change. If a command cannot run, keep the model-only path: without `detect.js`, say the detector did not run; without `diff-spans.js`, label Changes model-only.
+
 ---
 
 <!-- patterns:catalog -->

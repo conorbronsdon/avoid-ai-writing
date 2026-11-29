@@ -4,7 +4,7 @@
 # Run this after editing SKILL.md. CI fails if the copy is out of sync.
 #
 # The rule is a copy-out artifact: users curl it into their own project's
-# .cursor/rules/, where nothing else from this repo exists. Six spans in
+# .cursor/rules/, where nothing else from this repo exists. Seven spans in
 # SKILL.md point at files in this repo, so the generator rewrites them the
 # same way the claude-code-templates vendoring did (davila7/claude-code-templates#773):
 #   1. "this repo measures the ratios" -> passive form (no repo to measure)
@@ -13,6 +13,7 @@
 #   4. the --style config path (scripts/check-style.js, examples/) -> apply, unverified
 #   5. --style resolution by bare name out of examples/ -> a path only
 #   6. the automatic marks-pass paragraph -> the manual convention, stated once
+#   7. the bundled detector and diff paragraph -> model-only labels
 # Each rewrite is anchored on the exact upstream text and FAILS LOUDLY if the
 # anchor stops matching exactly once — so an upstream edit to one of those
 # spans breaks CI here instead of silently shipping a wrong Cursor rule.
@@ -121,6 +122,12 @@ body = replace_once(
     """**Automatic marks pass (rewrite and edit).** Keep a copy of the original document before rewriting. As part of each editing pass, normalize quotes and apostrophes in the editable prose against that original before reviewing or delivering the result. The command processes all prose it receives; it does not recognize attribution or table semantics. Copy only the editable paragraphs you changed into a scratch file named `<rewritten-prose>`; exclude quoted material, tables, attributed text, and untouched paragraphs. Never pass the complete target document to `--write` when it contains any of those regions. Run `node scripts/normalize-quotes.js <rewritten-prose> --reference <original> --write` from the installed skill directory; no explicit quote target is needed. Double quotes and single quotes/apostrophes are inferred independently from unprotected original prose: majority wins, ties use the first observed style, and no evidence leaves that family unchanged. An explicit house-style quote setting overrides inference with `--quotes straight` or `--quotes curly` (omit `--reference`). Apply the result only to editable spans; quoted material, code, tables and attributed text retain the exemptions above. If the bundled command cannot run, apply the same convention manually and report that the marks pass was not mechanically verified. Detect mode never runs this pass.""",
     """**Marks pass (rewrite and edit).** Keep a copy of the original document before rewriting. As part of each editing pass, normalize quotes and apostrophes in the editable prose you changed, against that original, before reviewing or delivering the result. Infer double quotes and single quotes/apostrophes independently from unprotected original prose: majority wins, ties use the first observed style, and no evidence leaves that family unchanged. An explicit house-style quote setting overrides inference. Apply the convention only to editable spans; quoted material, code, tables and attributed text retain the exemptions above. This standalone rule applies the convention by hand, so report that the marks pass was not mechanically verified. Detect mode never runs this pass.""",
     "span 6 (marks-pass paragraph)",
+)
+body = replace_once(
+    body,
+    """**Bundled detector and diff (rewrite, detect, edit).** When Node is available, run `node scripts/detect.js --file <input> --context <mode> --source-mode <plain|rendered-markdown>` from the installed skill directory before the audit, taking `--context` from the [detector mode mapping](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping) and `rendered-markdown` for Markdown input. Treat its hits as candidate matches under the editing contract, and use its counts for rate- and density-based rules. In rewrite and edit modes, once the final text is assembled, run `node scripts/diff-spans.js <original> <final>` and write Changes or Edits made from its hunks, naming the rule behind each. A planned edit with no hunk, or a hunk with no rule, is a verification failure, not a change. If a command cannot run, keep the model-only path: without `detect.js`, say the detector did not run; without `diff-spans.js`, label Changes model-only.""",
+    """**Detector and diff (rewrite, detect, edit).** This standalone rule has no bundled detector or diff script. Say the detector did not run, and label Changes model-only. Before writing Changes, compare each claimed edit with the final text; a planned edit that the final text does not contain is not a change.""",
+    "span 7 (bundled detector and diff paragraph)",
 )
 
 cursor_fm = f"""---

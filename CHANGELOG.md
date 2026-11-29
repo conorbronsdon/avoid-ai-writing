@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- The skill now runs the detector it ships. The canonical skill directory and the Claude plugin bundle carry `scripts/detect.js`, the same file as the `ai-writing-detector` script, which `scripts/sync-plugin-skill.sh` copies and which finds the engine in either layout. Rewrite, detect and edit modes run it when Node is available, with the `--context` from the detector mode mapping and `rendered-markdown` for Markdown input, treat its hits as candidate matches, and take em dash rates, Tier 3 density and hashtag counts from its output instead of counting by eye. Without Node the model-only path and its "detector did not run" label stay as they were; the directory copy, the Cursor rule and the portable paste file keep that wording. `scripts/detect-parity.test.js` now checks every copy, including one run from a bare copy of the skill directory (#510).
+- `scripts/diff-spans.js` compares the source with the delivered text word by word and prints JSON hunks grouped by source sentence, each marked when it touches frontmatter, fenced or inline code, a blockquote, a table or a URL. It takes those regions from a new `protectedRegions()` export in `detector/validate.js`, so it and the preservation validator agree on them. Rewrite and edit modes run it once the final text is assembled and write Changes, or Edits made, from its hunks. A planned edit with no hunk, or a hunk with no rule, is reported as a verification failure. It targets the #322 failure class, a Changes line for an edit the final text does not contain, where the script runs; without Node, Changes is labeled model-only. CRLF and LF inputs give the same hunks, and rewrapped lines give none (#511).
+
 ## [3.40.0] — 2026-11-29
 
 ### Added
