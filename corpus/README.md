@@ -200,8 +200,8 @@ Exclusions, all recorded rather than quietly dropped:
 `persuade2-ell-en` and `persuade2-nonell-en`. The ELL half is **US
 secondary-school English-language-learner (ELL) writing, not adult
 second-language writing**. All 602 are argumentative essays by students in
-grades 6 to 12, written for school assessments and released as the Kaggle Feedback Prize 2021 training set, in a
-corpus whose first paper was received on February 8, 2022. Half are by
+grades 6 to 12, written for school assessments and released as the Kaggle
+Feedback Prize 2021 training set, in a corpus whose first paper was received on February 8, 2022. Half are by
 students the dataset marks `ell_status` = `Yes`. The other half are non-ELL
 essays paired with them on the same prompt, and on the same grade in 299 of
 the 301 pairs, so the comparison is ELL against non-ELL peers on the same

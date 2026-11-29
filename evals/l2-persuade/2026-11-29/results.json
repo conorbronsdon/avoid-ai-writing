@@ -17,8 +17,8 @@
     "paired": "document unit only: exact two-sided McNemar test on the matched pairs (binomial on discordant pairs, p = 0.5)",
     "bootstrap": "paragraph unit only, where the Katz rule gives an interval: seeded percentile bootstrap of ln(RR) that resamples matched pairs with replacement within each prompt, carrying both essays paragraphs, B = 2000. Draws with a zero count in either arm are dropped, so kept draws are conditional on both counts being positive; the interval is withheld when more than 2.5% of draws are dropped. Revised in review from an independent per-arm essay bootstrap",
     "multipleComparisons": "intervals and p-values are unadjusted; the planned types are listed in `planned`, the rest are screening",
-    "planning": "issue #548 named tier1, uniformity and low-ttr; the task brief for this PR added the vocabulary tiers and hedges; the author added the composite thresholds. The list was fixed before any PERSUADE unit was scored, but no dated record of it predates the measured run",
-    "lengthBands": "post hoc, added after the first tables were read: document-unit rates for the planned types within detector word-count bands 0-299, 300-449 and 450+"
+    "planning": "issue #548 named tier1, uniformity and low-ttr; the task brief for this PR added the vocabulary tiers and hedges; the author added the composite thresholds. The author reports fixing the list before any PERSUADE unit was scored; no dated record of it predates the measured run",
+    "lengthBands": "post hoc, added after the first tables were read: document-unit counts for the planned types within detector word-count bands 0-299, 300-449 and 450+. Descriptive only; they do not isolate length"
   },
   "planned": {
     "vocabulary": [
@@ -46,8 +46,8 @@
   "seed": 20261129,
   "paragraph": {
     "run": {
-      "measuredAt": "1b51f103371e2aa33dd32cdb95f6e9c799b2420a",
-      "manifestHash": "8a6e735d8750ab1d1797a977bda757764170ff9b311fe89f9edac7c360f379e2",
+      "measuredAt": "be1783ec135adc3d6454301c0b888e30910f3b0d",
+      "manifestHash": "908889d289dda896ba0d47fa16ee07c8e1695b5e6596103c5cf02abbc1fbcfa1",
       "unitRecordsSha256": "36fe32b3e39fc37dc618047f572732b1726f48fa781d037f3d44bec493783ae5"
     },
     "n": {
@@ -1464,8 +1464,8 @@
   },
   "document": {
     "run": {
-      "measuredAt": "1b51f103371e2aa33dd32cdb95f6e9c799b2420a",
-      "manifestHash": "8a6e735d8750ab1d1797a977bda757764170ff9b311fe89f9edac7c360f379e2",
+      "measuredAt": "be1783ec135adc3d6454301c0b888e30910f3b0d",
+      "manifestHash": "908889d289dda896ba0d47fa16ee07c8e1695b5e6596103c5cf02abbc1fbcfa1",
       "unitRecordsSha256": "21f01a9a7d869cddb785ea2357507f0b800efa0f720afc89ebc72c879778d444"
     },
     "n": {

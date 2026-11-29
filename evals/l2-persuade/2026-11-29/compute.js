@@ -57,7 +57,7 @@ const FINGERPRINTS = {
     preprocessorHash: '753709529490e2a0afa0790d2958cc404f1f262b1a283db3a516f5a0681b1b61',
   },
 };
-const MEASURED_AT = '1b51f103371e2aa33dd32cdb95f6e9c799b2420a';
+const MEASURED_AT = 'be1783ec135adc3d6454301c0b888e30910f3b0d';
 const UNIT_RECORDS = {
   paragraph: '36fe32b3e39fc37dc618047f572732b1726f48fa781d037f3d44bec493783ae5',
   document: '21f01a9a7d869cddb785ea2357507f0b800efa0f720afc89ebc72c879778d444',
