@@ -138,7 +138,7 @@ mistake their absence for a coverage gap:
 - Performed-insight "X is dead; long live Y" form *(essay titles, supported contrasts, and literal announcements share the wording; judge whether it substitutes for an argument)*
 - Aphorism formulas *(a regex for "X is the Y of Z" would flag ordinary genitive copulas — "Paris is the capital of France")*
 - Mannered prose *(the test is whether a literal phrase was available and would say the same thing more exactly; stock idioms such as "earns its keep" are also ordinary English, and essays, speeches and fiction use figures on purpose)*
-- Novelty inflation's invented-labels sub-rule, including descriptive compound labels and noun stacks *(counting noun runs needs a part-of-speech tagger the detector doesn't have, and whether a label needs a definition depends on what the reader already knows; `novelty-inflation` in §A matches only the novelty-claim phrases)*
+- Novelty inflation's invented-labels sub-rule, including descriptive compound labels and stacked nouns *(counting noun runs needs a part-of-speech tagger the detector doesn't have, and whether a label needs a definition depends on what the reader already knows; `novelty-inflation` in §A matches only the phrases that claim novelty)*
 - Stacked rhetorical questions *(interviews, FAQs, and dialogue stack questions legitimately; a regex can't read register)*
 - Same-opener sentence runs *(whether the anaphora is earned is the whole judgment; pronoun-opener runs are ordinary narration)*
 - Stranded auxiliary contrast *(a single instance is legitimate style; only density across a piece distinguishes voice from tic)*
