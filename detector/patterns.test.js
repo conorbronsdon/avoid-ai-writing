@@ -15,9 +15,27 @@
  */
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const AIDetector = require('./patterns.js');
 
 let failed = 0;
+
+// Snapshots of the whole detector result for the #351 and #481 corpora,
+// in detector/fixtures/differential-snapshots.json (see
+// detector/fixtures/snapshots.js). They replace comparing with
+// origin/main, so the coverage does not depend on git history and runs in
+// shallow CI clones too. scripts/regenerate-detector-snapshots.js rewrites
+// the file; doing so is a deliberate change that the PR must explain, and
+// it is refused under CI.
+const { createSnapshotChecker } = require('./fixtures/snapshots.js');
+const SNAPSHOT_PATH = path.join(__dirname, 'fixtures', 'differential-snapshots.json');
+const snapshotChecker = createSnapshotChecker(SNAPSHOT_PATH, process.env);
+if (snapshotChecker.refusedUnderCi) {
+  console.log('    REGENERATE_DETECTOR_SNAPSHOTS is set under CI: refused; checking the committed snapshots instead');
+}
+const checkSnapshot = (...args) => snapshotChecker.check(...args);
+const SNAPSHOT_HINT = 'differs from detector/fixtures/differential-snapshots.json; if the change is intended, regenerate deliberately (scripts/regenerate-detector-snapshots.js) and explain it in the PR';
 
 function test(name, fn) {
   try {
@@ -4894,7 +4912,7 @@ test('#351: bold outside the glossary leads still counts', () => {
 });
 
 // Inputs the exemption must refuse. For each, the bold finding has to be
-// exactly what origin/main reports. They cover the shapes review found
+// what the detector reported before #351, as pinned by the snapshot. They cover the shapes review found
 // across rounds 2 to 10: labels without a gloss, Setext headings and rules,
 // list and lazy continuation lines, tabs, fences, HTML, CR line ends,
 // repeated labels and unbalanced bold.
@@ -4957,7 +4975,7 @@ const REFUSED_351 = {
 test('#351: refused inputs give the same bold count as the plain count', () => {
   // Plain mode does not mask bold, so here the plain count is the number of
   // "**...**" spans in the input. Fixtures with HTML comments are left to the
-  // origin/main differential below, since comment masking changes the text.
+  // snapshot test below, since comment masking changes the text.
   for (const [name, text] of Object.entries(REFUSED_351)) {
     if (text.includes('<!--')) continue;
     const spans = (text.match(/\*\*[^*]+\*\*/g) || []).length;
@@ -4965,38 +4983,18 @@ test('#351: refused inputs give the same bold count as the plain count', () => {
   }
 });
 
-// The same fixtures, run through origin/main's detector when git can show
-// it. CI checkouts are shallow and have no origin/main, so there the test
-// says it is skipped rather than passing silently.
-test('#351: refused inputs match origin/main exactly (differential)', () => {
-  const { execFileSync } = require('node:child_process');
-  const vm = require('node:vm');
-  let source;
-  try {
-    source = execFileSync('git', ['show', 'origin/main:detector/patterns.js'],
-      { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch (err) {
-    // Git ran and exited non-zero: the ref is absent (a shallow clone). Any
-    // other failure, such as EPERM or a missing git binary, is an error.
-    if (typeof err.status !== 'number' || err.code) throw err;
-    console.log('    SKIP #351 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone); the plain-count test above still ran');
-    return;
-  }
-  // Load main's detector in this realm from the git blob, without writing a
-  // file. It has no requires of its own.
-  const mod = { exports: {} };
-  vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
-  const main = mod.exports;
-  let compared = 0;
+// The same fixtures against their committed snapshot, whole verdict and
+// every finding, in both source modes (#351). The fixed bold-count test
+// above skips the HTML-comment and ignore-region fixtures; this pins them.
+test('#351: refused inputs match their snapshot', () => {
+  const mismatches = [];
   for (const [name, text] of Object.entries(REFUSED_351)) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
-      // The whole result must match: score, label, every issue with all its
-      // fields (the bold finding's suggestion and severity included), stats.
-      assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
-      compared += 1;
+      const key = checkSnapshot('351', name, sourceMode, AIDetector.analyzeText(text, { sourceMode }));
+      if (key) mismatches.push(key);
     }
   }
-  assert.equal(compared, Object.keys(REFUSED_351).length * 2);
+  assert.deepEqual(mismatches, [], SNAPSHOT_HINT);
 });
 
 test('confidence-calibration: three raw matches fire, two stay clean', () => {
@@ -5334,7 +5332,7 @@ test('#481: prose that shares a document with a simple list-item fence is still 
 });
 
 // Each input refuses (or is not the simple shape), so the result must be
-// exactly origin/main's. The second group carries a simple fence next to
+// what the detector reported before #481, as pinned by the snapshot. The second group carries a simple fence next to
 // one refusing construct.
 const UNCHANGED_481 = [
   ['a top-level backtick fence', '```js\nx — y\n```\n\n' + DASH_PROSE],
@@ -5386,8 +5384,9 @@ const UNCHANGED_481 = [
 ];
 
 // Every reproduction from the #483 reviews (Codex rounds 1 to 3, the Codex
-// confirm, Gemini). Each must equal origin/main unless it is a simple shape
-// listed in ACCEPTED_481 with its CommonMark result.
+// confirm, Gemini). Each must match its snapshot (taken where it equals the
+// pre-#481 result), and a simple shape listed in ACCEPTED_481 must also
+// give its CommonMark result.
 const REVIEW_481 = [
   ['r1 heading then 2. with ignore marker', '# Notes\n2. ~~~\n   <!-- avoid-ai-writing:ignore-start -->\n   ~~~\n\n' + DASH_PROSE],
   ['r1 wrapped item then 2.', '1. One\n   wraps here.\n2. ~~~\n   ' + DASH_PROSE],
@@ -5509,52 +5508,27 @@ function declinedOpenerCases() {
 test('#481: the declined-opener class has at least 140 variants', () => {
   assert.ok(declinedOpenerCases().length >= 140);
 });
-test('#481: inputs outside the simple shape match origin/main exactly (differential)', () => {
-  const { execFileSync } = require('node:child_process');
-  const vm = require('node:vm');
-  let source;
-  try {
-    source = execFileSync('git', ['show', 'origin/main:detector/patterns.js'],
-      { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch (err) {
-    // Git ran and exited non-zero: the ref is absent (a shallow clone). Any
-    // other failure, such as EPERM or a missing git binary, is an error.
-    if (typeof err.status !== 'number' || err.code) throw err;
-    console.log('    SKIP #481 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone)');
-    return;
-  }
-  const mod = { exports: {} };
-  vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
-  const main = mod.exports;
+test('#481: inputs outside the simple shape match their snapshot', () => {
+  const mismatches = [];
   let compared = 0;
   let accepted = 0;
   const declined = declinedOpenerCases();
   for (const [name, text] of [...UNCHANGED_481, ...REVIEW_481, ...declined]) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
+      // The simple shapes among the reproductions keep their fixed
+      // CommonMark dash counts as well.
       if (ACCEPTED_481[name]) {
         assert.deepEqual(dashCount(text, sourceMode), ACCEPTED_481[name], `${name} (${sourceMode})`);
         accepted += 1;
-      } else {
-        assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
-        compared += 1;
       }
+      const key = checkSnapshot('481', name, sourceMode, AIDetector.analyzeText(text, { sourceMode }));
+      if (key) mismatches.push(key);
+      compared += 1;
     }
   }
-  assert.equal(compared + accepted, (UNCHANGED_481.length + REVIEW_481.length + declined.length) * 2);
+  assert.deepEqual(mismatches, [], SNAPSHOT_HINT);
+  assert.equal(compared, (UNCHANGED_481.length + REVIEW_481.length + declined.length) * 2);
   assert.equal(accepted, Object.keys(ACCEPTED_481).length * 2, 'every accepted case is in the corpus');
-  // Must still differ: each simple shape is one the pre-fix detector gets
-  // wrong. Once origin/main carries the fix itself (it defines
-  // simpleListFences), the comparison is vacuous; the accepted shapes keep
-  // their fixed expected counts in the test above.
-  if (source.includes('function simpleListFences')) {
-    console.log('    SKIP #481 must-differ check: origin/main already includes the list-item fence fix');
-    return;
-  }
-  for (const [name, fence] of SIMPLE_481) {
-    const eol = fence.includes('\r\n') ? '\r\n' : '\n';
-    const text = fence + eol + eol + DASH_PROSE;
-    assert.notDeepEqual(main.analyzeText(text).issues, AIDetector.analyzeText(text).issues, `${name}: main already reads it`);
-  }
 });
 
 test('#481: the list-item fence scan is linear', () => {
@@ -5565,6 +5539,99 @@ test('#481: the list-item fence scan is linear', () => {
   for (const [name, build] of runs) {
     const { small, large } = timeScaling(build, 1000, { sourceMode: 'rendered-markdown' });
     assert.ok(large < small * 8, `${name}: 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
+
+test('normalization-flag: ordinary zero-width characters in human text do not fire (#528)', () => {
+  const filler = ' We shipped the release on Monday and the team reviewed the logs together afterwards.';
+  const cases = [
+    ['emoji ZWJ sequence', 'My favorite reply was \u{1F469}\u200D\u{1F4BB} and a thumbs up.' + filler],
+    ['leading BOM', '\uFEFFHow to save modern media starts with paying writers.' + filler],
+    ['stray BOM between words', 'The plan worked. \uFEFFThen the budget ran out.' + filler],
+    ['ZWNJ inside a Persian word', 'The word \u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645 means I want.' + filler],
+    ['ZWSP before a line break', 'The plan worked\u200B\nThen the budget ran out.' + filler],
+  ];
+  for (const [name, text] of cases) {
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.issues.some((i) => i.type === 'normalization-flag'), name);
+  }
+});
+
+test('normalization-flag: long runs, lookalike neighbours and combining marks still count (#530 review)', () => {
+  const filler = ' We shipped the release on Monday and the team reviewed the logs together afterwards.';
+  const flagText = (word) => (AIDetector.analyzeText(`We must ${word} into the details.` + filler).issues
+    .find((i) => i.type === 'normalization-flag') || {}).text;
+  assert.equal(flagText('del' + '\u200B'.repeat(18) + 've'), '18 zero-width + 0 homoglyph swaps');
+  assert.equal(flagText('del' + '\u200B'.repeat(40) + 've'), '40 zero-width + 0 homoglyph swaps');
+  assert.equal(flagText('d\u200D\u0435lve'), '1 zero-width + 1 homoglyph swap');
+  assert.equal(flagText('d\u200C\u0435lve'), '1 zero-width + 1 homoglyph swap');
+  assert.equal(flagText('cafe\u0301\u200Bs'), '1 zero-width + 0 homoglyph swaps');
+  assert.equal(flagText('caf\u00E9\u200Bs'), '1 zero-width + 0 homoglyph swaps');
+});
+
+test('normalization-flag: zero-width characters inside a Latin word still fire (#528)', () => {
+  const filler = ' We shipped the release on Monday and the team reviewed the logs together afterwards.';
+  for (const [name, word] of [['ZWSP', 'del\u200Bve'], ['ZWJ', 'del\u200Dve'], ['ZWNJ', 'del\u200Cve'], ['BOM', 'del\uFEFFve']]) {
+    const r = AIDetector.analyzeText(`We must ${word} into the details.` + filler);
+    const flag = r.issues.find((i) => i.type === 'normalization-flag');
+    assert.ok(flag, name);
+    assert.equal(flag.text, '1 zero-width + 0 homoglyph swaps', name);
+  }
+});
+
+test('differential snapshots: every stored entry is still checked', () => {
+  if (snapshotChecker.regenerate) {
+    snapshotChecker.write();
+    console.log(`    wrote ${SNAPSHOT_PATH}`);
+    return;
+  }
+  assert.deepEqual(snapshotChecker.unchecked(), [], 'snapshot entries that no test checks');
+});
+
+test('differential snapshots: under CI, a regenerate request still checks, and a mismatch fails', () => {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'detector-snapshots-'));
+  try {
+    const file = path.join(dir, 'snapshots.json');
+    const result = AIDetector.analyzeText('We moved — slowly — to the new host. Then the disks failed — twice — in one week.');
+    const wrong = JSON.parse(JSON.stringify(result));
+    wrong.score += 1;
+    const stored = `{\n  "g": {\n    "case (plain)": ${JSON.stringify(wrong)}\n  }\n}\n`;
+    fs.writeFileSync(file, stored);
+    const checker = createSnapshotChecker(file, { CI: 'true', REGENERATE_DETECTOR_SNAPSHOTS: '1' });
+    assert.equal(checker.regenerate, false);
+    assert.equal(checker.refusedUnderCi, true);
+    assert.equal(checker.check('g', 'case', 'plain', result), 'case (plain)', 'the wrong stored score must not be accepted');
+    assert.throws(() => checker.write(), /never under CI/);
+    assert.equal(fs.readFileSync(file, 'utf8'), stored, 'the fixture is not rewritten');
+    // Must still pass: without CI the same request regenerates.
+    assert.equal(createSnapshotChecker(file, { REGENERATE_DETECTOR_SNAPSHOTS: '1' }).regenerate, true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('differential snapshots: a missing property differs from one set to undefined', () => {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'detector-snapshots-'));
+  try {
+    const file = path.join(dir, 'snapshots.json');
+    const text = 'We moved slowly to the new host. Then the disks failed twice in one week.';
+    const result = AIDetector.analyzeText(text);
+    assert.ok('sourceModeFallback' in result.stats, 'precondition: the stats carry sourceModeFallback');
+    const writer = createSnapshotChecker(file, { REGENERATE_DETECTOR_SNAPSHOTS: '1' });
+    writer.check('g', 'case', 'plain', result);
+    writer.write();
+    const checker = createSnapshotChecker(file, {});
+    assert.equal(checker.check('g', 'case', 'plain', AIDetector.analyzeText(text)), null);
+    const missing = AIDetector.analyzeText(text);
+    delete missing.stats.sourceModeFallback;
+    assert.equal(checker.check('g', 'case', 'plain', missing), 'case (plain)', 'a dropped property must not match');
+    const lookalike = AIDetector.analyzeText(text);
+    lookalike.stats.sourceModeFallback = { $undefined: true };
+    assert.equal(checker.check('g', 'case', 'plain', lookalike), 'case (plain)', 'a literal marker-shaped object must not match undefined');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
