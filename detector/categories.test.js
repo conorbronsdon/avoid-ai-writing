@@ -280,24 +280,45 @@ function tableAfter(text, startRe, columns) {
 // `## ` heading, or '' when there is none.
 // A level-one or level-two heading ends a section (#484): an ATX "#" or
 // "##" line with up to three spaces of indent, with or without text, or a
-// Setext underline ("===" or "---") under a paragraph line. A "---" after a
-// blank line, a heading, a thematic break, a list item, a table row, a quote
-// or a fence is a thematic break, not a heading. A line that starts with "#"
-// but is no ATX heading ("###_Title" once a comment is filled) is paragraph
-// text. scripts/check-pattern-count.sh reads boundaries the same way.
+// Setext underline ("===" or "---") under paragraph text. One pass in
+// document order tracks the paragraph a line could close: blank lines,
+// headings and thematic breaks end it; a list item or quote starts a
+// container whose lazy lines an underline cannot close; a delimiter row
+// under it makes it a table until the next blank line; a first line
+// indented four columns is indented code. scripts/check-pattern-count.sh
+// runs the same state machine.
 const ATX_BOUNDARY_RE = /^ {0,3}#{1,2}(?:[ \t]|$)/;
+const ATX_HEADING_RE = /^ {0,3}#{1,6}(?:[ \t]|$)/;
 const SETEXT_UNDERLINE_RE = /^ {0,3}(?:=+|-+)[ \t]*$/;
 const THEMATIC_BREAK_RE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
-const isParagraphLine = (line) => line !== undefined && !/^[ \t]*$/.test(line)
-  && !/^ {0,3}(?:#{1,6}(?:[ \t]|$)|[>|]|[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|`{3,}|~{3,})/.test(line)
-  && !SETEXT_UNDERLINE_RE.test(line) && !THEMATIC_BREAK_RE.test(line);
-// The index of the line where a level-one or level-two heading starts, if
-// one ends at line `i` (the underline line for a Setext heading), else -1.
-function boundaryAt(lines, i) {
-  if (ATX_BOUNDARY_RE.test(lines[i])) return i;
-  if (i > 0 && SETEXT_UNDERLINE_RE.test(lines[i]) && isParagraphLine(lines[i - 1])) return i - 1;
-  return -1;
+const TABLE_DELIMITER_RE = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+const CONTAINER_START_RE = /^ {0,3}(?:>|[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$))/;
+const boundaryCache = new WeakMap();
+// For each line, the index where the level-one or level-two heading that
+// ends on it starts (the text line of a Setext heading), or -1.
+function levelTwoBoundaries(lines) {
+  if (boundaryCache.has(lines)) return boundaryCache.get(lines);
+  const out = new Array(lines.length).fill(-1);
+  let para = 0;
+  let setextOk = true;
+  let table = false;
+  lines.forEach((line, i) => {
+    if (/^[ \t]*$/.test(line)) { para = 0; setextOk = true; table = false; return; }
+    if (table) return;
+    if (ATX_BOUNDARY_RE.test(line)) { out[i] = i; para = 0; setextOk = true; return; }
+    if (SETEXT_UNDERLINE_RE.test(line) && para > 0 && setextOk) { out[i] = i - para; para = 0; return; }
+    if (ATX_HEADING_RE.test(line) || SETEXT_UNDERLINE_RE.test(line) || THEMATIC_BREAK_RE.test(line)) {
+      para = 0; setextOk = true; return;
+    }
+    if (para > 0 && line.includes('|') && TABLE_DELIMITER_RE.test(line)) { table = true; return; }
+    if (CONTAINER_START_RE.test(line)) { para = 0; setextOk = false; return; }
+    if (para === 0 && /^(?: {4}|\t)/.test(line)) return;
+    para += 1;
+  });
+  boundaryCache.set(lines, out);
+  return out;
 }
+const boundaryAt = (lines, i) => levelTwoBoundaries(lines)[i];
 
 // The text of the section whose heading line matches `re`, up to the next
 // level-one or level-two heading, or '' when there is none.
@@ -336,10 +357,12 @@ function catalogHeadings(patterns) {
 // A card or Detector-types label in bold with its colon inside the bold or
 // right after it, spaces allowed before the colon (#484). Only the
 // colon-inside form is valid; the others are reported. Bold prose that
-// starts with the label words but has no colon there is not a label.
+// starts with the label words but has no colon there is not a label, and
+// for Detector types the bold must end right after the colon, so
+// "**Detector types: a guide**" is prose too.
 const CARD_LABEL_RE = /^ {0,3}\*\*[ \t]*Editorial decision card[ \t]*(?::|\*\*[ \t]*:)/;
 const CARD_RE = /^ {0,3}\*\*Editorial decision card: `([^`]*)`\*\*/;
-const TYPES_LABEL_RE = /^ {0,3}\*\*[ \t]*Detector types[ \t]*(?::|\*\*[ \t]*:)/;
+const TYPES_LABEL_RE = /^ {0,3}\*\*[ \t]*Detector types[ \t]*(?::[ \t]*\*\*|\*\*[ \t]*:)/;
 const TYPES_RE = /^ {0,3}\*\*Detector types:\*\*/;
 
 // Editorial cards with the `###` heading they sit under and the types their
@@ -370,7 +393,9 @@ function editorialCards(patterns) {
     // one **Detector types:** line; a second one could contradict the first.
     let end = lines.length;
     for (let j = i + 1; j < lines.length; j++) {
-      if (/^ {0,3}###(?:[ \t]|$)/.test(lines[j]) || boundaryAt(lines, j) !== -1 || CARD_LABEL_RE.test(lines[j])) { end = j; break; }
+      const b = boundaryAt(lines, j);
+      if (/^ {0,3}#{2,3}[ \t]/.test(lines[j]) || CARD_LABEL_RE.test(lines[j])) { end = j; break; }
+      if (b !== -1) { end = Math.max(b, i + 1); break; }
     }
     // Indented up to three spaces, the line still renders as a paragraph.
     const typesLines = lines.slice(i + 1, end).filter((l) => TYPES_LABEL_RE.test(l));
@@ -430,13 +455,13 @@ function blankFencedLines(text) {
     let out = line;
     for (let at = out.indexOf('<!--'); at !== -1; at = out.indexOf('<!--')) {
       const close = out.indexOf('-->', at + 4);
-      // A comment left open right after a heading marker ("##<!-- x") still
-      // leaves a paragraph, not a bare heading.
-      if (close === -1) { out = out.slice(0, at) + (/^ {0,3}#{1,6}$/.test(out.slice(0, at)) ? '_' : ''); inComment = true; break; }
-      // Right after a heading marker ("###<!-- x -->Title"), the comment is
-      // filled with "_" rather than spaces: the line renders as a paragraph,
-      // and spaces there would make it a heading (#484).
-      const fill = /^ {0,3}#{1,6}$/.test(out.slice(0, at)) ? '_' : ' ';
+      // Right after a heading marker or a run of underline or break
+      // characters ("###<!-- x -->Title", "---<!-- x -->"), the comment is
+      // filled with "x" rather than spaces: the line renders as paragraph
+      // text, and spaces there would make it a heading, an underline or a
+      // break (#484). A comment left open there leaves an "x" too.
+      const fill = /^ {0,3}(?:#{1,6}|[-=*_][-=*_ \t]*)$/.test(out.slice(0, at)) ? 'x' : ' ';
+      if (close === -1) { out = out.slice(0, at) + (fill === 'x' ? 'x' : ''); inComment = true; break; }
       out = out.slice(0, at) + fill.repeat(close + 3 - at) + out.slice(close + 3);
     }
     return out;
@@ -902,6 +927,7 @@ const COVERAGE_CONTROLS = [
   // scripts/check-pattern-count.sh reads these the same way.
   ['a thematic break after a blank line in the catalog', 'patterns', '### Formatting\n', '---\n\n### Formatting\n', null],
   ['a thematic break after a list item in the catalog', 'patterns', '### Formatting\n', '- an item\n---\n\n### Formatting\n', null],
+  ['a thematic break after a lazy list line in the catalog', 'patterns', '### Formatting\n', '- an item\nlazy text\n---\n\n### Formatting\n', null],
   ['a comment after "### " and its space', 'patterns', '### Formatting\n', '### <!-- note -->Formatting\n', null],
   ['two thematic breaks in a row in the catalog', 'patterns', '### Formatting\n', '***\n---\n\n### Formatting\n', null],
   ['a comment left open after "##"', 'patterns', '### Formatting\n', '##<!-- note\n-->\n\n### Formatting\n', null],
@@ -909,6 +935,20 @@ const COVERAGE_CONTROLS = [
     '**Detector types vary by profile.**\n\n**Detector types:** `tier1-clarity` (partial).', null],
   ['bold prose that starts with "Editorial decision card"', 'patterns', '### Formatting\n',
     '**Editorial decision card examples**\n\n### Formatting\n', null],
+  ['bold prose with a colon after "Detector types"', 'patterns', '**Detector types:** `tier1-clarity` (partial).',
+    '**Detector types: a short guide** explains these names.\n\n**Detector types:** `tier1-clarity` (partial).', null],
+  ['a table row followed by "---" in D4', 'categories', '| Auto-detection cues | Context-profile configuration, not a rule. |',
+    '| Auto-detection cues | Context-profile configuration, not a rule. |\nExtra row\n---', /has a row without a leading pipe: "Extra row/],
+  ['a "###" inside a list between two Detector types lines', 'patterns',
+    '**Detector types:** `hedge-stack` (partial).\n',
+    '**Detector types:** `hedge-stack` (partial).\n\n- Example\n\n  ###\n\n**Detector types:** `uniformity`.\n',
+    /card ec-necessary-uncertainty has 2 \*\*Detector types:\*\* lines/],
+  ['indented code then a thematic break in the catalog', 'patterns', '### Formatting\n', '    Example\n---\n\n### Formatting\n', null],
+  ['an underline followed by a comment', 'patterns', '### Formatting\n', 'Note\n---<!-- note -->\n\n### Formatting\n', null],
+  ['a Setext H1 whose text starts with "|"', 'patterns', '### Formatting\n', '| Appendix\n===\n\n### Formatting\n',
+    /D1 row "Formatting" is not a detection heading/],
+  ['a bare "##" ended by a lone CR', 'patterns', '### Formatting\n', '##\rAppendix\n\n### Formatting\n',
+    /D1 row "Formatting" is not a detection heading/],
   ['a fence marker inside an HTML comment', 'patterns', '### Formatting\n', '<!--\n```md\n-->\n\n### Formatting\n', null],
   ['an unmapped heading after a commented fence marker', 'patterns', '### Formatting\n', '<!--\n```md\n-->\n\n### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n',
     /"Brand-new rule" is neither mapped/],
@@ -949,7 +989,13 @@ const SHELL_CONTROLS = [
   ['a thematic break after a blank line', '---\n\n', 'same'],
   ['two thematic breaks in a row', '***\n---\n\n', 'same'],
   ['a thematic break after a list item', '- an item\n---\n\n', 'same'],
+  ['a thematic break after a lazy list line', '- an item\nlazy text\n---\n\n', 'same'],
   ['a comment left open after "##"', '##<!-- note\n-->\n\n', 'same'],
+  ['indented code then a thematic break', '    Example\n---\n\n', 'same'],
+  ['an underline followed by a comment', 'Note\n---<!-- note -->\n\n', 'same'],
+  ['a Setext H1 whose text starts with "|"', '| Appendix\n===\n\n', 'less'],
+  ['a bare "##" ended by a lone CR', '##\rAppendix\n\n', 'less'],
+  ['a table with a row then "---"', '| a | b |\n|---|---|\n| c | d |\nExtra row\n---\n\n', 'same'],
 ];
 const SHELL_HEADING_CONTROLS = [
   ['"###<!-- note -->Formatting"', '###<!-- note -->Formatting\n', 'one fewer'],
