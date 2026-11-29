@@ -1004,7 +1004,7 @@
         "after": "1. MUST",
         "maxWords": 6000
       },
-      "note": "A Best Current Practice RFC (BCP 14, March 1997) with a single named author, published with no copyright notice beyond the unlimited-distribution status line. Measurement starts after the \"1. MUST\" marker to skip front matter; the full extracted body is 480 words and retains the author address block and page headers/footers.",
+      "note": "A Best Current Practice RFC (BCP 14, March 1997) with a single named author, published with no copyright notice beyond the unlimited-distribution status line. The 480-word sample starts after the \"1. MUST\" marker and retains the author address block and page headers and footers.",
       "added": "2026-11-29",
       "class": "human",
       "sha256": "5c87b8049e7e0316f27285db35d86cc237d0c8f05ce69a2f9855b3abfad7f25b",
