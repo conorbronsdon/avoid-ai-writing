@@ -30,11 +30,28 @@ const { wilson } = require(path.join(ROOT, 'scripts/fp-measure.js'));
 const AIDetector = require(path.join(ROOT, 'detector/patterns.js'));
 
 // Pinned identity of the measured run. A dump from any other revision,
-// manifest or detector is rejected rather than silently summarized.
+// manifest, detector, harness, preprocessor or option set is rejected rather
+// than silently summarized. fp-measure hashes the code files as checked out,
+// so an LF checkout and a Windows CRLF checkout give different fingerprints
+// for the same commit. Both are accepted, as a matched set; their unit
+// records were compared and are byte-identical.
 const EXPECTED = {
   revision: '439a24332ad4769c48d27a7c133d1b221b38d493',
   manifestHash: '2e48c475bf5f66fb600135f5603a72227b12422efca40ab8a39865240f477991',
-  detectorHash: '181f765f87e19c956b25f545cfebe4d595d4353d9cf405c0f7a4151f7cbae137',
+  preprocess: 'current',
+  detectorOptions: { contextMode: 'general', sourceMode: 'plain' },
+};
+const FINGERPRINTS = {
+  lf: {
+    detectorHash: '9318415b8bebbaf1c608d1954997df7b4dd8fff006da6891a265ff3d69b9b3e0',
+    measurementHarnessHash: '604348aa384e471ff80b6a2a786a4a1f0425cc1d1de5393ba0b2181975276701',
+    preprocessorHash: '2efa998566070c475c1d1ebe88ff4bb942389e2a2925e098bfe1fa4e1cf45747',
+  },
+  crlf: {
+    detectorHash: '181f765f87e19c956b25f545cfebe4d595d4353d9cf405c0f7a4151f7cbae137',
+    measurementHarnessHash: '4eb97228e6ac897f940cc9b0bb55e9e0c132ca5526a14b8661fb986a9602864e',
+    preprocessorHash: '753709529490e2a0afa0790d2958cc404f1f262b1a283db3a516f5a0681b1b61',
+  },
 };
 
 // Pre-registered rules (written before the results were read).
@@ -48,7 +65,8 @@ const RULES = {
   noDiscrimination: 'point lift <= 1 and interval spans 1',
   discriminating: 'Katz lower bound > 1',
   machineLeaningUnresolved: 'point lift > 1 and interval spans 1',
-  bootstrap: 'paragraph unit only: seeded percentile bootstrap of ln(lift), resampling source rows (doc + row id) with replacement within each class, B = 2000',
+  bootstrap: 'paragraph unit only, and only where the Katz rule gives an interval: seeded percentile bootstrap of ln(lift), resampling source rows (doc + row id) with replacement within each class, B = 2000. Draws with a zero count in either class are dropped; the interval is withheld when more than 2.5% of draws are dropped, and the kept draws are conditional on both counts being positive',
+  noComparison: 'a cut with no units in one class gives null rate and interval for that class and status no-comparison',
   multipleComparisons: 'intervals are unadjusted across all types; the #513 candidates are the planned comparisons',
 };
 const B = 2000;
@@ -67,7 +85,7 @@ function args() {
   return out;
 }
 
-const sha256File = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 /** ISSUE_WEIGHTS is not exported; read it from the detector source. Missing keys score 2. */
 function issueWeights() {
@@ -82,19 +100,29 @@ function issueWeights() {
   return weights;
 }
 
-function loadDump(file) {
-  const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+function loadDump(file, unit) {
+  const raw = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+  const lines = raw.map((l) => JSON.parse(l));
   const meta = lines[0];
   if (meta.recordKind !== 'meta') throw new Error(file + ': first record is not meta');
+  if (meta.unit !== unit) throw new Error(`${file}: unit is ${meta.unit}, expected ${unit}`);
   for (const [k, v] of Object.entries(EXPECTED)) {
-    if (meta[k] !== v) throw new Error(`${file}: ${k} is ${meta[k]}, expected ${v}`);
+    if (JSON.stringify(meta[k]) !== JSON.stringify(v)) {
+      throw new Error(`${file}: ${k} is ${JSON.stringify(meta[k])}, expected ${JSON.stringify(v)}`);
+    }
+  }
+  const variant = Object.keys(FINGERPRINTS).find((name) =>
+    Object.entries(FINGERPRINTS[name]).every(([k, v]) => meta[k] === v));
+  if (!variant) {
+    throw new Error(file + ': detector, harness or preprocessor fingerprint matches neither the LF nor the CRLF checkout of the pinned revision');
   }
   const unavailable = meta.sources.filter((s) => s.status !== 'verified');
   if (unavailable.length) throw new Error(file + ': unverified sources: ' + unavailable.map((s) => s.doc).join(', '));
   // Scored units only: the same population fp-measure summarizes.
   const units = lines.slice(1).filter((r) => r.recordKind === 'unit' && r.status === 'selected' && r.score !== null)
     .map((r) => ({ ...r, typeSet: new Set(r.types), cluster: r.doc + '#' + r.rowId }));
-  return { meta, units };
+  // Hash of the unit records alone: identical for LF and CRLF checkouts.
+  return { meta, units, variant, unitRecordsSha256: sha256(raw.slice(1).join('\n')) };
 }
 
 const sourceOf = (u) => (u.doc.startsWith('cb-') ? 'maintainer-blog' : u.doc);
@@ -107,6 +135,7 @@ function katz(a, n1, b, n0) {
 
 function classify(h, m) {
   const thin = h.n < RULES.claimCellN || m.n < RULES.claimCellN;
+  if (h.n === 0 || m.n === 0) return { status: 'no-comparison', lift: null, ci: null, thin };
   if (h.k === 0 && m.k === 0) return { status: 'unobserved', lift: null, ci: null, thin };
   if (h.k === 0) return { status: 'machine-only', lift: null, ci: null, thin };
   if (m.k === 0) return { status: 'human-only', lift: null, ci: null, thin };
@@ -127,8 +156,8 @@ function classRate(units, type, withSources) {
   return {
     k: firing.length,
     n: units.length,
-    rate: units.length ? firing.length / units.length : 0,
-    ci: wilson(firing.length, units.length),
+    rate: units.length ? firing.length / units.length : null,
+    ci: units.length ? wilson(firing.length, units.length) : null,
     rows: new Set(firing.map((u) => u.cluster)).size,
     sources: new Set(firing.map(sourceOf)).size,
     // Where the firings came from: one source can carry a whole class rate.
@@ -213,11 +242,15 @@ function bootstrap(units, types, seed) {
     }
   }
   const out = { clusters: { human: hc.length, machine: mc.length }, types: {} };
+  const observed = (cl, t) => cl.reduce((sum, c) => sum + c.k[t], 0);
   for (const t of types) {
     const d = draws[t].sort((x, y) => x - y);
-    // An interval is reported only when no more than 2.5% of draws were
-    // undefined; otherwise one tail of the distribution is missing.
-    const ok = d.length > 0 && undefinedDraws[t] <= 0.025 * B;
+    // The same minimum-count rule as the Katz interval applies. Beyond it, an
+    // interval is reported only when no more than 2.5% of draws were
+    // undefined; otherwise one tail of the distribution is missing. Kept
+    // draws are conditional on both resampled counts being positive.
+    const enough = observed(hc, t) >= RULES.minFiringsForLift && observed(mc, t) >= RULES.minFiringsForLift;
+    const ok = enough && d.length > 0 && undefinedDraws[t] <= 0.025 * B;
     const q = (p) => Math.exp(d[Math.min(d.length - 1, Math.floor(p * d.length))]);
     out.types[t] = { undefinedDraws: undefinedDraws[t], ci: ok ? [q(0.025), q(0.975)] : null };
   }
@@ -235,6 +268,14 @@ function checkAgainstSummary(name, pooled, summary) {
   if (summary.counts.human !== pooled.n.human || summary.counts.machine !== pooled.n.machine) {
     throw new Error(`${name}: unit counts differ from fp-measure summary`);
   }
+  // Coverage: every type exactly once on each side, so a dropped or repeated
+  // type cannot pass the check.
+  const summaryTypes = summary.discrimination.map((d) => d.type);
+  const ours = Object.keys(pooled.types);
+  if (new Set(summaryTypes).size !== summaryTypes.length) throw new Error(`${name}: repeated type in fp-measure summary`);
+  if (summaryTypes.length !== ours.length || ours.some((t) => !summaryTypes.includes(t))) {
+    throw new Error(`${name}: type coverage differs from fp-measure summary`);
+  }
   let checked = 0;
   for (const d of summary.discrimination) {
     const t = pooled.types[d.type];
@@ -251,14 +292,21 @@ function checkAgainstSummary(name, pooled, summary) {
 }
 
 function analyse(unit, dumpFile, summaryFile, weights) {
-  const { meta, units } = loadDump(dumpFile);
+  const { meta, units, variant, unitRecordsSha256 } = loadDump(dumpFile, unit);
   const summary = JSON.parse(fs.readFileSync(summaryFile, 'utf8'));
+  if (summary.unit !== unit || summary.metadata?.revision !== EXPECTED.revision
+    || summary.metadata?.manifestHash !== EXPECTED.manifestHash) {
+    throw new Error(`${summaryFile}: not the ${unit} summary of the pinned revision and manifest`);
+  }
   const types = [...new Set([...Object.keys(AIDetector.TYPE_LABELS), ...units.flatMap((u) => u.types)])].sort();
   const pooled = cut(units, types, true);
   const checked = checkAgainstSummary(unit, pooled, summary);
 
   const bySource = {};
   for (const src of ['raid-en', 'hc3-en']) bySource[src] = cut(units.filter((u) => u.doc === src), types);
+
+  // Sensitivity cut: one author wrote the 25 blog posts.
+  const withoutMaintainerBlog = cut(units.filter((u) => sourceOf(u) !== 'maintainer-blog'), types);
 
   const byRegister = {};
   for (const reg of [...new Set(units.map((u) => u.register))].sort()) {
@@ -280,9 +328,11 @@ function analyse(unit, dumpFile, summaryFile, weights) {
 
   const result = {
     unit,
-    dump: { sha256: sha256File(dumpFile), records: meta.accounting, revision: meta.revision },
+    // The meta line differs between LF and CRLF checkouts; the unit records do not.
+    dump: { unitRecordsSha256, records: meta.accounting, revision: meta.revision },
     knownAnswerCheck: { typesMatched: checked, against: 'fp-measure --json counts and discrimination' },
     pooled,
+    withoutMaintainerBlog,
     bySource,
     byRegister,
     byModel: byModel(units, types),
@@ -296,7 +346,7 @@ function analyse(unit, dumpFile, summaryFile, weights) {
       'hc3-en': bootstrap(units.filter((u) => u.doc === 'hc3-en'), types, SEED + 2),
     };
   }
-  return { result, meta, types };
+  return { result, meta, types, variant };
 }
 
 function main() {
@@ -311,9 +361,8 @@ function main() {
     date: '2026-11-29',
     revision: p.meta.revision,
     manifestHash: p.meta.manifestHash,
-    detectorHash: p.meta.detectorHash,
-    measurementHarnessHash: p.meta.measurementHarnessHash,
-    preprocessorHash: p.meta.preprocessorHash,
+    // Either set identifies the pinned revision; see FINGERPRINTS.
+    acceptedFingerprints: FINGERPRINTS,
     detectorOptions: p.meta.detectorOptions,
     sources: p.meta.sources.map((s) => ({ doc: s.doc, sha256: s.sha256, status: s.status })),
     rules: { ...RULES, bootstrapDraws: B, seed: SEED },

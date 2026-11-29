@@ -3,9 +3,18 @@
  "date": "2026-11-29",
  "revision": "439a24332ad4769c48d27a7c133d1b221b38d493",
  "manifestHash": "2e48c475bf5f66fb600135f5603a72227b12422efca40ab8a39865240f477991",
- "detectorHash": "181f765f87e19c956b25f545cfebe4d595d4353d9cf405c0f7a4151f7cbae137",
- "measurementHarnessHash": "4eb97228e6ac897f940cc9b0bb55e9e0c132ca5526a14b8661fb986a9602864e",
- "preprocessorHash": "753709529490e2a0afa0790d2958cc404f1f262b1a283db3a516f5a0681b1b61",
+ "acceptedFingerprints": {
+  "lf": {
+   "detectorHash": "9318415b8bebbaf1c608d1954997df7b4dd8fff006da6891a265ff3d69b9b3e0",
+   "measurementHarnessHash": "604348aa384e471ff80b6a2a786a4a1f0425cc1d1de5393ba0b2181975276701",
+   "preprocessorHash": "2efa998566070c475c1d1ebe88ff4bb942389e2a2925e098bfe1fa4e1cf45747"
+  },
+  "crlf": {
+   "detectorHash": "181f765f87e19c956b25f545cfebe4d595d4353d9cf405c0f7a4151f7cbae137",
+   "measurementHarnessHash": "4eb97228e6ac897f940cc9b0bb55e9e0c132ca5526a14b8661fb986a9602864e",
+   "preprocessorHash": "753709529490e2a0afa0790d2958cc404f1f262b1a283db3a516f5a0681b1b61"
+  }
+ },
  "detectorOptions": {
   "contextMode": "general",
   "sourceMode": "plain"
@@ -222,7 +231,8 @@
   "noDiscrimination": "point lift <= 1 and interval spans 1",
   "discriminating": "Katz lower bound > 1",
   "machineLeaningUnresolved": "point lift > 1 and interval spans 1",
-  "bootstrap": "paragraph unit only: seeded percentile bootstrap of ln(lift), resampling source rows (doc + row id) with replacement within each class, B = 2000",
+  "bootstrap": "paragraph unit only, and only where the Katz rule gives an interval: seeded percentile bootstrap of ln(lift), resampling source rows (doc + row id) with replacement within each class, B = 2000. Draws with a zero count in either class are dropped; the interval is withheld when more than 2.5% of draws are dropped, and the kept draws are conditional on both counts being positive",
+  "noComparison": "a cut with no units in one class gives null rate and interval for that class and status no-comparison",
   "multipleComparisons": "intervals are unadjusted across all types; the #513 candidates are the planned comparisons",
   "bootstrapDraws": 2000,
   "seed": 20261129
@@ -297,7 +307,7 @@
  "paragraph": {
   "unit": "paragraph",
   "dump": {
-   "sha256": "eafa85029d20d67c810934a65f8785e901157640a43535c2e8986105961e16bc",
+   "unitRecordsSha256": "d218d8adc8cc91458f35cba61d8130a112736dfbaa74ecd71f8ba0e09e6a40d3",
    "records": {
     "selected": 1678,
     "skipped": 1962,
@@ -2469,6 +2479,595 @@
       "bySource": {}
      },
      "status": "human-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    }
+   }
+  },
+  "withoutMaintainerBlog": {
+   "n": {
+    "human": 646,
+    "machine": 775
+   },
+   "types": {
+    "bullet-np-list": {
+     "human": {
+      "k": 0,
+      "n": 646,
+      "rate": 0,
+      "ci": [
+       0,
+       0.005911594456249031
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 7,
+      "n": 775,
+      "rate": 0.00903225806451613,
+      "ci": [
+       0.004381924877872403,
+       0.01852594239578119
+      ],
+      "rows": 7,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "chatbot": {
+     "human": {
+      "k": 0,
+      "n": 646,
+      "rate": 0,
+      "ci": [
+       0,
+       0.005911594456249031
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 6,
+      "n": 775,
+      "rate": 0.007741935483870968,
+      "ci": [
+       0.0035528404721920947,
+       0.016787110552509206
+      ],
+      "rows": 6,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "confidence-calibration": {
+     "human": {
+      "k": 1,
+      "n": 646,
+      "rate": 0.0015479876160990713,
+      "ci": [
+       0.0002733030772933014,
+       0.008715964461134524
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "machine": {
+      "k": 0,
+      "n": 775,
+      "rate": 0,
+      "ci": [
+       0,
+       0.004932453530987558
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "status": "human-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "dev-blog-boilerplate": {
+     "human": {
+      "k": 1,
+      "n": 646,
+      "rate": 0.0015479876160990713,
+      "ci": [
+       0.0002733030772933014,
+       0.008715964461134524
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "machine": {
+      "k": 0,
+      "n": 775,
+      "rate": 0,
+      "ci": [
+       0,
+       0.004932453530987558
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "status": "human-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "em-dash": {
+     "human": {
+      "k": 75,
+      "n": 646,
+      "rate": 0.11609907120743033,
+      "ci": [
+       0.09363397178984499,
+       0.14310310382981373
+      ],
+      "rows": 22,
+      "sources": 8
+     },
+     "machine": {
+      "k": 10,
+      "n": 775,
+      "rate": 0.012903225806451613,
+      "ci": [
+       0.007023553318122471,
+       0.023588062702387988
+      ],
+      "rows": 8,
+      "sources": 1
+     },
+     "status": "inverted",
+     "lift": 0.11113978494623657,
+     "ci": [
+      0.05793195985579898,
+      0.21321653589213552
+     ],
+     "thin": false
+    },
+    "filler": {
+     "human": {
+      "k": 8,
+      "n": 646,
+      "rate": 0.01238390092879257,
+      "ci": [
+       0.00628810945654098,
+       0.02424486965713842
+      ],
+      "rows": 8,
+      "sources": 3
+     },
+     "machine": {
+      "k": 44,
+      "n": 775,
+      "rate": 0.0567741935483871,
+      "ci": [
+       0.04256170505577742,
+       0.0753590634291109
+      ],
+      "rows": 43,
+      "sources": 2
+     },
+     "status": "discriminating",
+     "lift": 4.5845161290322585,
+     "ci": [
+      2.1741213887445885,
+      9.667256044747951
+     ],
+     "thin": false
+    },
+    "fnword-trigram-entropy": {
+     "human": {
+      "k": 0,
+      "n": 646,
+      "rate": 0,
+      "ci": [
+       0,
+       0.005911594456249031
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 2,
+      "n": 775,
+      "rate": 0.0025806451612903226,
+      "ci": [
+       0.0007079766691192246,
+       0.009360309359772914
+      ],
+      "rows": 2,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "generic-conclusion": {
+     "human": {
+      "k": 0,
+      "n": 646,
+      "rate": 0,
+      "ci": [
+       0,
+       0.005911594456249031
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 1,
+      "n": 775,
+      "rate": 0.0012903225806451613,
+      "ci": [
+       0.00022780408313708683,
+       0.007272565696802761
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "hedge-stack": {
+     "human": {
+      "k": 3,
+      "n": 646,
+      "rate": 0.0046439628482972135,
+      "ci": [
+       0.0015805682162063478,
+       0.013564045486579067
+      ],
+      "rows": 3,
+      "sources": 3
+     },
+     "machine": {
+      "k": 4,
+      "n": 775,
+      "rate": 0.005161290322580645,
+      "ci": [
+       0.0020088685394563702,
+       0.013195249987340348
+      ],
+      "rows": 4,
+      "sources": 1
+     },
+     "status": "insufficient-n",
+     "lift": 1.1113978494623655,
+     "ci": null,
+     "thin": false
+    },
+    "hollow-intensifier": {
+     "human": {
+      "k": 10,
+      "n": 646,
+      "rate": 0.015479876160990712,
+      "ci": [
+       0.008429612117383625,
+       0.028258713160653363
+      ],
+      "rows": 8,
+      "sources": 6
+     },
+     "machine": {
+      "k": 10,
+      "n": 775,
+      "rate": 0.012903225806451613,
+      "ci": [
+       0.007023553318122471,
+       0.023588062702387988
+      ],
+      "rows": 10,
+      "sources": 2
+     },
+     "status": "no-discrimination",
+     "lift": 0.8335483870967741,
+     "ci": [
+      0.3491127907097696,
+      1.990196097424712
+     ],
+     "thin": false
+    },
+    "lingering-attention": {
+     "human": {
+      "k": 0,
+      "n": 646,
+      "rate": 0,
+      "ci": [
+       0,
+       0.005911594456249031
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 1,
+      "n": 775,
+      "rate": 0.0012903225806451613,
+      "ci": [
+       0.00022780408313708683,
+       0.007272565696802761
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "low-ttr": {
+     "human": {
+      "k": 0,
+      "n": 646,
+      "rate": 0,
+      "ci": [
+       0,
+       0.005911594456249031
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 10,
+      "n": 775,
+      "rate": 0.012903225806451613,
+      "ci": [
+       0.007023553318122471,
+       0.023588062702387988
+      ],
+      "rows": 10,
+      "sources": 2
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "parenthetical-hedge": {
+     "human": {
+      "k": 1,
+      "n": 646,
+      "rate": 0.0015479876160990713,
+      "ci": [
+       0.0002733030772933014,
+       0.008715964461134524
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "machine": {
+      "k": 1,
+      "n": 775,
+      "rate": 0.0012903225806451613,
+      "ci": [
+       0.00022780408313708683,
+       0.007272565696802761
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "insufficient-n",
+     "lift": 0.8335483870967741,
+     "ci": null,
+     "thin": false
+    },
+    "smart-punct-signature": {
+     "human": {
+      "k": 3,
+      "n": 646,
+      "rate": 0.0046439628482972135,
+      "ci": [
+       0.0015805682162063478,
+       0.013564045486579067
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "machine": {
+      "k": 0,
+      "n": 775,
+      "rate": 0,
+      "ci": [
+       0,
+       0.004932453530987558
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "status": "human-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "template-phrase": {
+     "human": {
+      "k": 0,
+      "n": 646,
+      "rate": 0,
+      "ci": [
+       0,
+       0.005911594456249031
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 2,
+      "n": 775,
+      "rate": 0.0025806451612903226,
+      "ci": [
+       0.0007079766691192246,
+       0.009360309359772914
+      ],
+      "rows": 2,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "tier1": {
+     "human": {
+      "k": 13,
+      "n": 646,
+      "rate": 0.020123839009287926,
+      "ci": [
+       0.011797447542353009,
+       0.03412389698222037
+      ],
+      "rows": 12,
+      "sources": 5
+     },
+     "machine": {
+      "k": 30,
+      "n": 775,
+      "rate": 0.03870967741935484,
+      "ci": [
+       0.027247442981525767,
+       0.054722498018030495
+      ],
+      "rows": 25,
+      "sources": 2
+     },
+     "status": "discriminating",
+     "lift": 1.923573200992556,
+     "ci": [
+      1.0118702655169296,
+      3.6567275328388824
+     ],
+     "thin": false
+    },
+    "tier1-clarity": {
+     "human": {
+      "k": 22,
+      "n": 646,
+      "rate": 0.034055727554179564,
+      "ci": [
+       0.022595611742229578,
+       0.05102479052195295
+      ],
+      "rows": 15,
+      "sources": 9
+     },
+     "machine": {
+      "k": 33,
+      "n": 775,
+      "rate": 0.04258064516129032,
+      "ci": [
+       0.03047807043821632,
+       0.059195619308196806
+      ],
+      "rows": 31,
+      "sources": 2
+     },
+     "status": "machine-leaning-unresolved",
+     "lift": 1.2503225806451614,
+     "ci": [
+      0.7364835787267077,
+      2.122663153432351
+     ],
+     "thin": false
+    },
+    "transition": {
+     "human": {
+      "k": 15,
+      "n": 646,
+      "rate": 0.02321981424148607,
+      "ci": [
+       0.014121007185461778,
+       0.037955683503469194
+      ],
+      "rows": 12,
+      "sources": 6
+     },
+     "machine": {
+      "k": 22,
+      "n": 775,
+      "rate": 0.02838709677419355,
+      "ci": [
+       0.018819837664740144,
+       0.0426067733431978
+      ],
+      "rows": 22,
+      "sources": 2
+     },
+     "status": "machine-leaning-unresolved",
+     "lift": 1.222537634408602,
+     "ci": [
+      0.6395391895999563,
+      2.33699246559117
+     ],
+     "thin": false
+    },
+    "uniformity": {
+     "human": {
+      "k": 11,
+      "n": 646,
+      "rate": 0.017027863777089782,
+      "ci": [
+       0.009534107093004564,
+       0.03023189126721122
+      ],
+      "rows": 10,
+      "sources": 4
+     },
+     "machine": {
+      "k": 59,
+      "n": 775,
+      "rate": 0.07612903225806451,
+      "ci": [
+       0.059477094432425576,
+       0.09696241778674707
+      ],
+      "rows": 59,
+      "sources": 2
+     },
+     "status": "discriminating",
+     "lift": 4.470850439882698,
+     "ci": [
+      2.3688527705724773,
+      8.43805233660373
+     ],
+     "thin": false
+    },
+    "unnecessary-hyphenation": {
+     "human": {
+      "k": 0,
+      "n": 646,
+      "rate": 0,
+      "ci": [
+       0,
+       0.005911594456249031
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 3,
+      "n": 775,
+      "rate": 0.003870967741935484,
+      "ci": [
+       0.0013173091460354114,
+       0.011318893131809015
+      ],
+      "rows": 2,
+      "sources": 2
+     },
+     "status": "machine-only",
      "lift": null,
      "ci": null,
      "thin": false
@@ -5052,15 +5651,12 @@
       "machine": {
        "k": 0,
        "n": 0,
-       "rate": 0,
-       "ci": [
-        0,
-        0
-       ],
+       "rate": null,
+       "ci": null,
        "rows": 0,
        "sources": 0
       },
-      "status": "human-only",
+      "status": "no-comparison",
       "lift": null,
       "ci": null,
       "thin": true
@@ -5080,15 +5676,12 @@
       "machine": {
        "k": 0,
        "n": 0,
-       "rate": 0,
-       "ci": [
-        0,
-        0
-       ],
+       "rate": null,
+       "ci": null,
        "rows": 0,
        "sources": 0
       },
-      "status": "human-only",
+      "status": "no-comparison",
       "lift": null,
       "ci": null,
       "thin": true
@@ -6481,7 +7074,7 @@
  "document": {
   "unit": "document",
   "dump": {
-   "sha256": "2b3734b15c56e3e35b80ea1acf73f6b825623c4ffb1367181795a7f992453b21",
+   "unitRecordsSha256": "85226ac493efbb31eac0b2a1366cc0eb24b19cc809a09944b3205905421ab75c",
    "records": {
     "selected": 894,
     "skipped": 14,
@@ -8587,6 +9180,791 @@
       "bySource": {}
      },
      "status": "human-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    }
+   }
+  },
+  "withoutMaintainerBlog": {
+   "n": {
+    "human": 352,
+    "machine": 517
+   },
+   "types": {
+    "bullet-np-list": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 9,
+      "n": 517,
+      "rate": 0.017408123791102514,
+      "ci": [
+       0.009184870948898383,
+       0.03275033545550557
+      ],
+      "rows": 9,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "chatbot": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 6,
+      "n": 517,
+      "rate": 0.01160541586073501,
+      "ci": [
+       0.005329349265630426,
+       0.025086039981311443
+      ],
+      "rows": 6,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "confidence-calibration": {
+     "human": {
+      "k": 3,
+      "n": 352,
+      "rate": 0.008522727272727272,
+      "ci": [
+       0.0029025935712663777,
+       0.02475465617131571
+      ],
+      "rows": 3,
+      "sources": 3
+     },
+     "machine": {
+      "k": 0,
+      "n": 517,
+      "rate": 0,
+      "ci": [
+       0,
+       0.007375754932017719
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "status": "human-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "cross-para-burstiness": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 11,
+      "n": 517,
+      "rate": 0.02127659574468085,
+      "ci": [
+       0.011921131476420944,
+       0.03769395303295772
+      ],
+      "rows": 11,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "dev-blog-boilerplate": {
+     "human": {
+      "k": 1,
+      "n": 352,
+      "rate": 0.002840909090909091,
+      "ci": [
+       0.0005016534566580937,
+       0.015914639635549222
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "machine": {
+      "k": 0,
+      "n": 517,
+      "rate": 0,
+      "ci": [
+       0,
+       0.007375754932017719
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "status": "human-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "em-dash": {
+     "human": {
+      "k": 26,
+      "n": 352,
+      "rate": 0.07386363636363637,
+      "ci": [
+       0.05090178836838115,
+       0.10602646285351086
+      ],
+      "rows": 26,
+      "sources": 8
+     },
+     "machine": {
+      "k": 8,
+      "n": 517,
+      "rate": 0.015473887814313346,
+      "ci": [
+       0.007861159512686823,
+       0.030234107839229765
+      ],
+      "rows": 8,
+      "sources": 1
+     },
+     "status": "inverted",
+     "lift": 0.2094926350245499,
+     "ci": [
+      0.09595828375811426,
+      0.4573567013782503
+     ],
+     "thin": false
+    },
+    "filler": {
+     "human": {
+      "k": 9,
+      "n": 352,
+      "rate": 0.02556818181818182,
+      "ci": [
+       0.013508516823960986,
+       0.04787160286974542
+      ],
+      "rows": 9,
+      "sources": 3
+     },
+     "machine": {
+      "k": 44,
+      "n": 517,
+      "rate": 0.0851063829787234,
+      "ci": [
+       0.06400737562238776,
+       0.11232569761907375
+      ],
+      "rows": 44,
+      "sources": 2
+     },
+     "status": "discriminating",
+     "lift": 3.3286052009456264,
+     "ci": [
+      1.646111857469752,
+      6.7307774580962025
+     ],
+     "thin": false
+    },
+    "fnword-trigram-entropy": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 6,
+      "n": 517,
+      "rate": 0.01160541586073501,
+      "ci": [
+       0.005329349265630426,
+       0.025086039981311443
+      ],
+      "rows": 6,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "generic-conclusion": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 1,
+      "n": 517,
+      "rate": 0.0019342359767891683,
+      "ci": [
+       0.00034151299633882777,
+       0.010874180988166249
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "hashtag-stuff": {
+     "human": {
+      "k": 1,
+      "n": 352,
+      "rate": 0.002840909090909091,
+      "ci": [
+       0.0005016534566580937,
+       0.015914639635549222
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "machine": {
+      "k": 0,
+      "n": 517,
+      "rate": 0,
+      "ci": [
+       0,
+       0.007375754932017719
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "status": "human-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "hedge-stack": {
+     "human": {
+      "k": 3,
+      "n": 352,
+      "rate": 0.008522727272727272,
+      "ci": [
+       0.0029025935712663777,
+       0.02475465617131571
+      ],
+      "rows": 3,
+      "sources": 3
+     },
+     "machine": {
+      "k": 4,
+      "n": 517,
+      "rate": 0.007736943907156673,
+      "ci": [
+       0.0030126923988921723,
+       0.019722818743074983
+      ],
+      "rows": 4,
+      "sources": 1
+     },
+     "status": "insufficient-n",
+     "lift": 0.9078014184397164,
+     "ci": null,
+     "thin": false
+    },
+    "hollow-intensifier": {
+     "human": {
+      "k": 10,
+      "n": 352,
+      "rate": 0.028409090909090908,
+      "ci": [
+       0.01550289266135798,
+       0.05149770535753582
+      ],
+      "rows": 10,
+      "sources": 7
+     },
+     "machine": {
+      "k": 13,
+      "n": 517,
+      "rate": 0.025145067698259187,
+      "ci": [
+       0.014752616898441255,
+       0.04254234571591213
+      ],
+      "rows": 13,
+      "sources": 2
+     },
+     "status": "no-discrimination",
+     "lift": 0.8851063829787233,
+     "ci": [
+      0.39248167849867316,
+      1.9960506492593564
+     ],
+     "thin": false
+    },
+    "lingering-attention": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 1,
+      "n": 517,
+      "rate": 0.0019342359767891683,
+      "ci": [
+       0.00034151299633882777,
+       0.010874180988166249
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "low-ttr": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 26,
+      "n": 517,
+      "rate": 0.05029013539651837,
+      "ci": [
+       0.03454728806468491,
+       0.07266688223200413
+      ],
+      "rows": 26,
+      "sources": 2
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "parenthetical-hedge": {
+     "human": {
+      "k": 1,
+      "n": 352,
+      "rate": 0.002840909090909091,
+      "ci": [
+       0.0005016534566580937,
+       0.015914639635549222
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "machine": {
+      "k": 1,
+      "n": 517,
+      "rate": 0.0019342359767891683,
+      "ci": [
+       0.00034151299633882777,
+       0.010874180988166249
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "insufficient-n",
+     "lift": 0.6808510638297872,
+     "ci": null,
+     "thin": false
+    },
+    "punct-distribution": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 24,
+      "n": 517,
+      "rate": 0.04642166344294004,
+      "ci": [
+       0.03139073375571992,
+       0.0681435584359944
+      ],
+      "rows": 24,
+      "sources": 2
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "smart-punct-signature": {
+     "human": {
+      "k": 4,
+      "n": 352,
+      "rate": 0.011363636363636364,
+      "ci": [
+       0.004427653914332936,
+       0.02885007415343654
+      ],
+      "rows": 4,
+      "sources": 4
+     },
+     "machine": {
+      "k": 1,
+      "n": 517,
+      "rate": 0.0019342359767891683,
+      "ci": [
+       0.00034151299633882777,
+       0.010874180988166249
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "insufficient-n",
+     "lift": 0.1702127659574468,
+     "ci": null,
+     "thin": false
+    },
+    "speculative-opener": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 1,
+      "n": 517,
+      "rate": 0.0019342359767891683,
+      "ci": [
+       0.00034151299633882777,
+       0.010874180988166249
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "template-phrase": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 2,
+      "n": 517,
+      "rate": 0.0038684719535783366,
+      "ci": [
+       0.0010614941473066249,
+       0.013994138889685809
+      ],
+      "rows": 2,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "tier1": {
+     "human": {
+      "k": 17,
+      "n": 352,
+      "rate": 0.048295454545454544,
+      "ci": [
+       0.030368716651038737,
+       0.07597522964416677
+      ],
+      "rows": 17,
+      "sources": 7
+     },
+     "machine": {
+      "k": 39,
+      "n": 517,
+      "rate": 0.07543520309477757,
+      "ci": [
+       0.05567070104394196,
+       0.10146267693508278
+      ],
+      "rows": 39,
+      "sources": 2
+     },
+     "status": "machine-leaning-unresolved",
+     "lift": 1.5619524405506884,
+     "ci": [
+      0.8982041237050714,
+      2.7161926361221367
+     ],
+     "thin": false
+    },
+    "tier1-clarity": {
+     "human": {
+      "k": 18,
+      "n": 352,
+      "rate": 0.05113636363636364,
+      "ci": [
+       0.03258754017912844,
+       0.07937688444126446
+      ],
+      "rows": 18,
+      "sources": 10
+     },
+     "machine": {
+      "k": 40,
+      "n": 517,
+      "rate": 0.07736943907156674,
+      "ci": [
+       0.05733015645190979,
+       0.10364316057960231
+      ],
+      "rows": 40,
+      "sources": 2
+     },
+     "status": "machine-leaning-unresolved",
+     "lift": 1.5130023640661938,
+     "ci": [
+      0.8820932129700312,
+      2.595163549623259
+     ],
+     "thin": false
+    },
+    "tier2": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 1,
+      "n": 517,
+      "rate": 0.0019342359767891683,
+      "ci": [
+       0.00034151299633882777,
+       0.010874180988166249
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "tier3-phrase": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 1,
+      "n": 517,
+      "rate": 0.0019342359767891683,
+      "ci": [
+       0.00034151299633882777,
+       0.010874180988166249
+      ],
+      "rows": 1,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "title-case-header": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 3,
+      "n": 517,
+      "rate": 0.005802707930367505,
+      "ci": [
+       0.0019753303600812365,
+       0.016920241729398558
+      ],
+      "rows": 3,
+      "sources": 1
+     },
+     "status": "machine-only",
+     "lift": null,
+     "ci": null,
+     "thin": false
+    },
+    "transition": {
+     "human": {
+      "k": 16,
+      "n": 352,
+      "rate": 0.045454545454545456,
+      "ci": [
+       0.028169529274600588,
+       0.07255393869541753
+      ],
+      "rows": 16,
+      "sources": 7
+     },
+     "machine": {
+      "k": 29,
+      "n": 517,
+      "rate": 0.05609284332688588,
+      "ci": [
+       0.039336017735398306,
+       0.07939796971875282
+      ],
+      "rows": 29,
+      "sources": 2
+     },
+     "status": "machine-leaning-unresolved",
+     "lift": 1.2340425531914894,
+     "ci": [
+      0.6805374400601785,
+      2.23773290555874
+     ],
+     "thin": false
+    },
+    "uniformity": {
+     "human": {
+      "k": 8,
+      "n": 352,
+      "rate": 0.022727272727272728,
+      "ci": [
+       0.01156014463448973,
+       0.044199496734029294
+      ],
+      "rows": 8,
+      "sources": 2
+     },
+     "machine": {
+      "k": 137,
+      "n": 517,
+      "rate": 0.26499032882011603,
+      "ci": [
+       0.22878185594631567,
+       0.30466554917647015
+      ],
+      "rows": 137,
+      "sources": 2
+     },
+     "status": "discriminating",
+     "lift": 11.659574468085104,
+     "ci": [
+      5.790400673347799,
+      23.477766815439242
+     ],
+     "thin": false
+    },
+    "unnecessary-hyphenation": {
+     "human": {
+      "k": 0,
+      "n": 352,
+      "rate": 0,
+      "ci": [
+       8.579978613290802e-19,
+       0.01079581476701993
+      ],
+      "rows": 0,
+      "sources": 0
+     },
+     "machine": {
+      "k": 2,
+      "n": 517,
+      "rate": 0.0038684719535783366,
+      "ci": [
+       0.0010614941473066249,
+       0.013994138889685809
+      ],
+      "rows": 2,
+      "sources": 2
+     },
+     "status": "machine-only",
      "lift": null,
      "ci": null,
      "thin": false
@@ -11917,15 +13295,12 @@
       "machine": {
        "k": 0,
        "n": 0,
-       "rate": 0,
-       "ci": [
-        0,
-        0
-       ],
+       "rate": null,
+       "ci": null,
        "rows": 0,
        "sources": 0
       },
-      "status": "human-only",
+      "status": "no-comparison",
       "lift": null,
       "ci": null,
       "thin": true
@@ -11945,15 +13320,12 @@
       "machine": {
        "k": 0,
        "n": 0,
-       "rate": 0,
-       "ci": [
-        0,
-        0
-       ],
+       "rate": null,
+       "ci": null,
        "rows": 0,
        "sources": 0
       },
-      "status": "human-only",
+      "status": "no-comparison",
       "lift": null,
       "ci": null,
       "thin": true
@@ -11973,15 +13345,12 @@
       "machine": {
        "k": 0,
        "n": 0,
-       "rate": 0,
-       "ci": [
-        0,
-        0
-       ],
+       "rate": null,
+       "ci": null,
        "rows": 0,
        "sources": 0
       },
-      "status": "human-only",
+      "status": "no-comparison",
       "lift": null,
       "ci": null,
       "thin": true
@@ -12001,15 +13370,12 @@
       "machine": {
        "k": 0,
        "n": 0,
-       "rate": 0,
-       "ci": [
-        0,
-        0
-       ],
+       "rate": null,
+       "ci": null,
        "rows": 0,
        "sources": 0
       },
-      "status": "human-only",
+      "status": "no-comparison",
       "lift": null,
       "ci": null,
       "thin": true

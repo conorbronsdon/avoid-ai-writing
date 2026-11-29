@@ -32,24 +32,35 @@ writes. It does not run the detector.
     point value is at or below 1 and the interval spans 1. "Separates" means the
     whole interval is above 1.
   - A cell under n = 100 is marked thin in the JSON, following the corpus
-    README's claim bar.
+    README's claim bar. A cut with no units in one class is "no comparison".
 - Clustering. Paragraphs from one source row are not independent. One
   6,000-word book slice gives about 30 paragraphs, and the 25 blog posts share
   one author. For paragraph units, the report adds a seeded bootstrap that
-  resamples source rows within each class (2,000 draws). The JSON records how
+  resamples source rows within each class (2,000 draws). It follows the same
+  5-firing rule. Draws with a zero count in either class are dropped, and the
+  interval is withheld if more than 2.5% of draws are dropped, so the kept
+  draws are conditional on both counts being positive. The JSON records how
   many distinct rows and sources produced each type's firings. Document units
-  are one per row, so their Katz intervals need no such adjustment, though the
-  25 blog documents still share an author.
+  are one per row, which removes the paragraph clustering. Author dependence
+  remains: the 25 blog documents share an author, and the Katz intervals do
+  not account for that.
 - Matched cuts. The pooled human class includes public-domain books, the
   maintainer's blog, two RFCs and two mailing-list messages. None of these has
   a machine counterpart, so pooled lift mixes register with class. HC3 pairs a
   human and a ChatGPT answer to the same question, and RAID ships human rows
-  from the same domains as its generations. Those two cuts are the controlled
-  comparisons; the pooled figures are kept for continuity with the corpus
-  README.
+  from the same domains as its generations. Those two cuts are closer
+  comparisons than the pooled one, but neither is fully matched. The HC3
+  intervals treat the two classes as independent samples and ignore the
+  question pairing. RAID pools its domains without reweighting, and its
+  domain mix differs between the 40 human and 217 machine documents. The
+  pooled figures are kept for continuity with the corpus README.
 - Known-answer check. `compute.js` stops unless its pooled counts equal
-  `fp-measure.js --json` exactly, for all 56 types at both units. The check
-  went red when one human unit in the dump was edited to add an `em-dash`.
+  `fp-measure.js --json` exactly, for every type once and only once at both
+  units (56 types). It also stops on a wrong unit, revision, manifest,
+  detector options or code fingerprint. Each of these went red under a
+  deliberate edit: one human unit given an extra `em-dash`, one type removed
+  from the summary, the paragraph and document dumps swapped, and a changed
+  detector hash.
 - Multiple comparisons. The intervals are not adjusted across the 56 types.
   The #513 candidates are the planned comparisons; treat the rest as screening.
 
@@ -155,21 +166,24 @@ here covers nine models from 2024 and earlier, three of them base models, with
   (11.4–15.9), machine 10/775, 1.3% (0.7–2.4). Lift is 0.10 (0.05–0.18), and
   the row bootstrap gives 0.03–0.21. Documents: human 38/377, 10.1%
   (7.4–13.5), machine 8/517, 1.5% (0.8–3.0), lift 0.15 (0.07–0.33). The human
-  firings come from nine sources, so this is not one author's habit, though the
-  maintainer's blog supplies 47 of the 122 paragraphs. In the paired HC3 cut the
-  rule fired on 17 of 299 human answers and on none of 300 ChatGPT answers
-  (machine upper bound 1.3%). The type already has weight 0, so it no longer
-  moves the score. The finding bears on the rule's framing and severity.
+  firings come from nine sources. The maintainer's blog supplies 47 of the 122
+  paragraphs, and without it the direction holds: 75/646 human paragraphs
+  against 10/775 machine, lift 0.11 (0.06–0.21), and 26/352 human documents
+  against 8/517, lift 0.21 (0.10–0.46). In the HC3 cut the rule fired on 17 of
+  299 human answers and on none of 300 ChatGPT answers (machine upper bound
+  1.3%). The type already has weight 0, so it no longer moves the score. The
+  finding bears on the rule's framing and severity.
 - `tier1` (Tier 1A vocabulary): no separation. Paragraphs: human 36/903,
   4.0% (2.9–5.5), machine 30/775, 3.9% (2.7–5.5), lift 0.97 (0.60–1.56),
   bootstrap 0.50–1.88. Documents: 30/377, 8.0% (5.6–11.1) against 39/517, 7.5%
   (5.6–10.1), lift 0.95 (0.60–1.50). RAID documents give 1.08 (0.48–2.39); HC3
   has too few firings (6/299 human, 4/300 machine). The point estimates sit at
-  1, but the intervals run from about 0.6 to 1.5. These data cannot call the
-  type inverted, and they show no evidence that it separates the classes. It
-  carries weight 5, the same as `uniformity`.
-- Promotional language has no type of its own. The detector reaches it
-  only through brochure words in the `tier1` list (see `detector/CATEGORIES.md`).
+  1, and the pooled Katz intervals run from about 0.6 to 1.5; the bootstrap and
+  RAID intervals are wider. These data cannot call the type inverted, and they
+  show no evidence that it separates the classes. It carries weight 5, the same
+  as `uniformity`.
+- Promotional language has no type of its own. `detector/CATEGORIES.md` lists
+  `tier1` as its detector coverage, through brochure words such as "nestled".
   The dump records types, not matched words, so this report cannot separate
   promotional words from words like "delve" within `tier1`. It makes no
   promotional-language finding.
@@ -181,37 +195,47 @@ here covers nine models from 2024 and earlier, three of them base models, with
   paragraphs and 0.79 (0.36–1.71) on documents.
 - `low-ttr` points the other way on this corpus. It never fired on a
   human unit: 0/377 documents (upper bound 1.0%) against 26/517 machine, 5.0%
-  (3.5–7.3). Restricted to units with at least 200 detector words, where the
-  rule can fire, the figures are 0/126 human (upper bound 3.0%) against 26/260
-  machine, 10.0% (6.9–14.3). Lift is undefined with a zero cell. The machine
-  firings are concentrated: 21 of 26 come from RAID base models (GPT-2 13/40,
-  MPT 5/18, Mistral 3/29). The other six RAID models (ChatGPT, GPT-4, Cohere
-  and the chat versions of Llama, Mistral and MPT) produced none, and HC3 ChatGPT produced 5/300. So the rule costs
-  nothing on these human texts. Its positive weight rests mostly on models
-  without instruction tuning. This corpus cannot test #513's claim that 2026
-  models write with more varied vocabulary than people do.
+  (3.5–7.3). The rule needs 200 tokens. Restricted to units with at least 200
+  detector words, the figures are 0/126 human (upper bound 3.0%) against
+  26/260 machine, 10.0% (6.9–14.3). The detector's word count is a whitespace
+  count and only approximates the rule's own tokenizer. Lift is undefined with
+  a zero cell. The machine firings are concentrated: 21 of 26 come from RAID
+  base models (GPT-2 13/40, MPT 5/18, Mistral 3/29). The other six RAID models
+  (ChatGPT, GPT-4, Cohere and the chat versions of Llama, Mistral and MPT)
+  produced none, and HC3 ChatGPT produced 5/300. So the rule produced no false
+  positives on these human texts, and most of its machine hits came from
+  models without instruction tuning. This corpus cannot test #513's claim that
+  2026 models write with more varied vocabulary than people do.
 
 ### Positive weight, firing only on human text
 
-Each of these firings is a false positive by construction. All are below the
-lift threshold, so the report gives no lift.
+Read as authorship evidence, each of these firings is a false positive: the
+score moves toward "machine" on a text a person wrote. The counts say nothing
+about whether the flagged passage is a style problem. All are below the lift
+threshold, so the report gives no lift.
 
 - `normalization-flag`, weight 9: 4 of 377 documents, all from the maintainer's
   blog, and no paragraph units. Worth reading which characters it matched.
 - `confidence-calibration`, weight 2: 5 of 377 documents from four sources.
-- `hashtag-stuff` (weight 12), `vague-attribution` (5), `dev-blog-boilerplate`,
-  `tier2` and `tier3`: one human firing each, and none on machine units.
+- `hashtag-stuff` (weight 12), `vague-attribution` (5) and
+  `dev-blog-boilerplate` (3): one human firing each, none on machine units.
+- `tier2` and `tier3`: one human paragraph each and no machine paragraphs. At
+  document level `tier2` fired once in each class.
 
 ### Types that separate
 
-These are context for the flags, not candidates. `uniformity` has document lift
-12.49 (6.20–25.16), and 14.29 (6.34–32.18) within HC3. `filler` has document
-lift 3.57 (1.76–7.21); 39 of its 44 machine firings are HC3. `tier1-clarity`,
-the Tier 1B band that the detector does not count as frequency evidence,
-separates within HC3 documents at 2.74 (1.24–6.06) and leans machine without
-resolving elsewhere. Five types fired on 6 to 24 machine documents and no human
-ones: `punct-distribution`, `cross-para-burstiness`, `bullet-np-list`,
-`chatbot` and `fnword-trigram-entropy`.
+These are context for the flags, not candidates, and the separation is
+largely an HC3 result. `uniformity` has document lift 12.49 (6.20–25.16), and
+14.29 (6.34–32.18) within HC3. `filler` has document lift 3.57 (1.76–7.21);
+39 of its 44 machine firings are HC3. Within RAID both have too few human
+firings for an interval, and on RAID paragraphs both point toward human text
+(`uniformity` 2/37 human against 13/365 machine, `filler` 2/37 against 6/365).
+`tier1-clarity`, the Tier 1B band that the detector does not count as
+frequency evidence, separates within HC3 documents at 2.74 (1.24–6.06) and
+leans machine without resolving elsewhere. Five types fired on 6 to 24 machine
+documents and no human ones: `punct-distribution`, `cross-para-burstiness`,
+`bullet-np-list`, `chatbot` and `fnword-trigram-entropy`. A zero cell gives
+them no lift interval.
 
 ### Too few firings to say anything
 
@@ -246,19 +270,20 @@ unobserved.
 - Old models only. Every machine unit predates 2025 (#72): HC3 is December
   2022 ChatGPT and RAID is 2024 or earlier. The machine rates and every lift
   describe those models. They do not test the 2026 measurements cited in #513.
-  The human rates do not depend on model dates, so they stand as false-positive
-  rates for these registers.
+  The human rates do not depend on model dates. They describe the sampled
+  human texts, not human writing in general.
 - Thin registers. `technical-blog` has 20 human paragraphs from one book and
   no machine units. RAID has 37 human paragraphs. Human `docs` and
-  `conversational` units come mostly from HC3, and there are no social or email
-  units. The JSON marks every cell under n = 100. Most per-register lifts fall
-  under the 5-firing rule.
+  `conversational` units come mostly from HC3, whose register labels stand for
+  question domains. There are no social or email units. The JSON marks every
+  cell under n = 100. Most per-register lifts fall under the 5-firing rule.
 - One author carries much of the human class. The maintainer's blog
   supplies 257 of the 903 human paragraphs.
 - Paragraph and document units differ. Paragraph mode drops units under 50
   source tokens (1,884 of them), and document mode keeps short HC3 answers, so
-  the two populations differ and their rates are not interchangeable.
-  Length-gated rules such as `low-ttr` shift most between them.
+  the two populations differ and their rates are not interchangeable. Some
+  rules move a lot between them: machine `uniformity` fires on 7.6% of
+  paragraphs and 26.5% of documents.
 - One detector setting. All runs used `general` context and `plain` source
   mode. The `technical` context exempts some `tier1` words and would give
   different counts.
@@ -269,8 +294,9 @@ unobserved.
 
 The dumps must come from a checkout of the measured revision, because
 `fp-measure.js` stamps `git rev-parse HEAD` into them and `compute.js` rejects
-any other revision, manifest or detector. This report's commit changes no
-detector or harness file, so `compute.js` runs from it against those dumps.
+any other revision, manifest, option set or code fingerprint. This report's
+commit changes no detector or harness file, so `compute.js` runs from it
+against those dumps.
 
 ```bash
 git worktree add /tmp/aaw-439a243 439a24332ad4769c48d27a7c133d1b221b38d493
@@ -286,27 +312,45 @@ node evals/fp-by-rule/2026-11-29/compute.js \
   --out /tmp/results.json
 ```
 
-On November 29, 2026, `www.gutenberg.org` returned HTTP 503 for the nine
-public-domain books. The same paths were downloaded from the
-`gutenberg.pglaf.org` mirror and passed through `stripGutenberg` and
-`applySlice` from `scripts/corpus.js`. All nine matched their manifest hashes,
-and `corpus:verify` passed for all 40 sources. Any mirror is acceptable only if
-that hash check passes. The run used Node 22.23.4.
+The output should match the committed `results.json` byte for byte.
+
+If `www.gutenberg.org` refuses the books, as it did on November 29, 2026 with
+HTTP 503, fetch the same paths from the `gutenberg.pglaf.org` mirror through
+the repo's own fetch path, then run `corpus:verify` again. This writes only
+`corpus/cache/`; the manifest is not touched, and a wrong file fails the
+verify step:
+
+```bash
+node -e "const c=require('./scripts/corpus.js');(async()=>{for(const d of c.readManifest().documents.filter((d)=>d.source.gutenberg)){const r=await c.fetchDoc({...d,source:{...d.source,url:d.source.url.replace('www.gutenberg.org','gutenberg.pglaf.org')}},true,{timeoutMs:1800000});console.log(d.id,r.status,r.sha256===d.sha256)}})()"
+npm run corpus:verify
+```
+
+The mirror served about 1.5 KB/s that day, so this run downloaded the same nine
+URLs with `curl` instead and passed them through `stripGutenberg` and
+`applySlice` from `scripts/corpus.js`. Some downloads stalled before the end
+of the book but past the 6,000-word slice; all nine matched their manifest
+hashes, and `corpus:verify` passed for all 40 sources. The run used Node
+22.23.4.
+
+`fp-measure.js` hashes the code files as checked out, so a Windows checkout
+with `core.autocrlf` and an LF checkout of the same commit give different
+code fingerprints. Both were run. Their unit records were byte-identical, and
+`compute.js` produced the same `results.json` from either.
 
 | Identity | SHA-256 or value |
 |---|---|
 | Revision | `439a24332ad4769c48d27a7c133d1b221b38d493` |
-| Manifest (`fp-measure.js` `manifestHash`) | `2e48c475bf5f66fb600135f5603a72227b12422efca40ab8a39865240f477991` |
-| `corpus/manifest.json` file bytes | `779b6be6bd3baaca2d852a11b7ed3783138a8395f76e8fd333afcc5569469dd6` |
-| Detector and pattern data (`detector/patterns.js`) | `181f765f87e19c956b25f545cfebe4d595d4353d9cf405c0f7a4151f7cbae137` |
-| Measurement harness | `4eb97228e6ac897f940cc9b0bb55e9e0c132ca5526a14b8661fb986a9602864e` |
-| Preprocessor | `753709529490e2a0afa0790d2958cc404f1f262b1a283db3a516f5a0681b1b61` |
-| Paragraph dump | `eafa85029d20d67c810934a65f8785e901157640a43535c2e8986105961e16bc` |
-| Document dump | `2b3734b15c56e3e35b80ea1acf73f6b825623c4ffb1367181795a7f992453b21` |
-| Paragraph `--json` summary | `1019c08a5f8bf22ce425384876dc7fb0cc58a590a6cc9127a554c3ab719862ba` |
-| Document `--json` summary | `77b294af265acaff1f7616ee869a9833d4e2fd98be7279dc74446f4d4f913b88` |
-| `results.json` | `707b0deea2c90ef5e775665d61d5f2f4a026de586955c0d741185c32368c8bfa` |
+| Manifest (`fp-measure.js` `manifestHash`, line-ending independent) | `2e48c475bf5f66fb600135f5603a72227b12422efca40ab8a39865240f477991` |
+| `corpus/manifest.json` bytes, LF / CRLF | `77e1fc016239f9d92e352db0f02b5fe46acbbc207ee254a454cb5de6992bef00` / `779b6be6bd3baaca2d852a11b7ed3783138a8395f76e8fd333afcc5569469dd6` |
+| Detector and pattern data (`detector/patterns.js`), LF / CRLF | `9318415b8bebbaf1c608d1954997df7b4dd8fff006da6891a265ff3d69b9b3e0` / `181f765f87e19c956b25f545cfebe4d595d4353d9cf405c0f7a4151f7cbae137` |
+| Measurement harness, LF / CRLF | `604348aa384e471ff80b6a2a786a4a1f0425cc1d1de5393ba0b2181975276701` / `4eb97228e6ac897f940cc9b0bb55e9e0c132ca5526a14b8661fb986a9602864e` |
+| Preprocessor, LF / CRLF | `2efa998566070c475c1d1ebe88ff4bb942389e2a2925e098bfe1fa4e1cf45747` / `753709529490e2a0afa0790d2958cc404f1f262b1a283db3a516f5a0681b1b61` |
+| Paragraph dump, unit records only | `d218d8adc8cc91458f35cba61d8130a112736dfbaa74ecd71f8ba0e09e6a40d3` |
+| Document dump, unit records only | `85226ac493efbb31eac0b2a1366cc0eb24b19cc809a09944b3205905421ab75c` |
+| `results.json` | `fa2df3aae681f2c73fe407f3b351ea7f4fe644a3099aad07f33dc705489f2bd3` |
 
-Two runs of each dump and summary gave identical bytes, and two runs of
-`compute.js` gave an identical `results.json`. The per-source text hashes are
-in `results.json` under `sources`. No corpus text is committed.
+The unit-record hashes cover every dump line after the first, joined with
+`\n`; the first line carries the code fingerprints and so differs by checkout.
+Two runs of each dump gave identical bytes, and two runs of `compute.js` gave
+an identical `results.json`. The per-source text hashes are in `results.json`
+under `sources`. No corpus text is committed.
