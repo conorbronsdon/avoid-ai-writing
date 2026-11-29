@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.40.0] — 2026-11-29
+
 ### Added
 
 - `--mode structure` audits a piece's order and development: its skeleton. It numbers the beats and runs five checks: beat order, where and how often the thesis or lesson is stated, which threads resolve and which stay open, the tangent count, and named versus vague references. It reports findings only: no rewrite, and no 0–100 score until #70 settles what that number means. The mode is skill-only for now, with no detector category. A new tolerance-matrix row sets it per profile: `docs` skips, as do release notes, changelogs, and migration guides under any profile, because a fixed skeleton is their format; `technical-blog` is relaxed, so tutorial steps that can swap without breaking a dependency are not a beat-order finding; `casual` skips; `linkedin`, `blog`, and `investor-email` are strict. The router Skill keeps structure requests in the canonical Skill instead of sending them to the detector (#81).
