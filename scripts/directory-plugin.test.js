@@ -146,6 +146,20 @@ check('directory copy holds exactly the canonical files, byte for byte', () => {
   assert.deepStrictEqual(parityProblems(directoryRoot), []);
 });
 
+// `claude plugin validate` asks for a square PNG or JPEG of 512 to 2048 px on
+// each side, under 2 MB. The icon is the "A" mark from
+// conorbronsdon/avoid-ai-writing-app; it is not generated, and sync keeps it.
+check('directory copy ships a square PNG icon the validator accepts', () => {
+  const icon = fs.readFileSync(path.join(directoryRoot, '.claude-plugin', 'icon.png'));
+  assert.ok(icon.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), 'icon.png is not a PNG');
+  assert.strictEqual(icon.toString('latin1', 12, 16), 'IHDR');
+  const width = icon.readUInt32BE(16);
+  const height = icon.readUInt32BE(20);
+  assert.strictEqual(width, height, `icon is ${width}x${height}, not square`);
+  assert.ok(width >= 512 && width <= 2048, `icon is ${width} px; the validator wants 512 to 2048`);
+  assert.ok(icon.length < 2 * 1024 * 1024, 'icon is 2 MB or larger');
+});
+
 check('directory manifest keeps the marketplace plugin name and version', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(directoryRoot, '.claude-plugin', 'plugin.json'), 'utf8'));
   const skill = fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8');
