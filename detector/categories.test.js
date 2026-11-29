@@ -345,7 +345,7 @@ function editorialCards(patterns) {
     const typesLines = lines.slice(i + 1, end).filter((l) => TYPES_LABEL_RE.test(l));
     const typesLine = typesLines[0] || '';
     const misplacedColon = !!typesLine && !TYPES_RE.test(typesLine);
-    const value = typesLine.replace(TYPES_LABEL_RE, '').replace(/^\*\*/, '').trim();
+    const value = typesLine.replace(TYPES_LABEL_RE, '').trim();
     // Either "none" or a comma-separated list of backticked types, each
     // optionally followed by a parenthetical note and a final period.
     const none = /^none(?:\s*\([^)]*\))?\.?$/.test(value);
@@ -375,8 +375,10 @@ function blankFencedLines(text) {
   // One pass in document order, the same order scripts/check-pattern-count.sh
   // uses: an open fence or comment hides its lines first, so a fence marker
   // inside a comment opens nothing, and a comment marker inside a fence
-  // opens nothing. Inline comments are removed; an unclosed one hides the
-  // rest of its line and the lines after it, up to a line holding "-->".
+  // opens nothing. Inline comments become spaces, so a heading or table row
+  // written after one on the same line is indented past where it would
+  // render (the line is an HTML block); an unclosed comment hides the rest
+  // of its line and the lines after it, up to a line holding "-->".
   let fence = null;
   let inComment = false;
   return text.split('\n').map((line) => {
@@ -398,7 +400,7 @@ function blankFencedLines(text) {
     for (let at = out.indexOf('<!--'); at !== -1; at = out.indexOf('<!--')) {
       const close = out.indexOf('-->', at + 4);
       if (close === -1) { out = out.slice(0, at); inComment = true; break; }
-      out = out.slice(0, at) + out.slice(close + 3);
+      out = out.slice(0, at) + ' '.repeat(close + 3 - at) + out.slice(close + 3);
     }
     return out;
   }).join('\n');
@@ -730,6 +732,13 @@ const COVERAGE_CONTROLS = [
     '**Detector types:** `hedge-stack` (partial).\n',
     '**Detector types:** `hedge-stack` (partial).\n\n**Detector types**: `uniformity`.\n',
     /card ec-necessary-uncertainty has 2 \*\*Detector types:\*\* lines/],
+  ['an extra ** after a valid Detector types label', 'patterns',
+    '**Detector types:** none (judgment only; `hollow-intensifier`', '**Detector types:**** none (judgment only; `hollow-intensifier`',
+    /card ec-meaningful-actually has a malformed \*\*Detector types:\*\* line/],
+  ['a comment written before the D3 heading on its line', 'categories', /^### D3\. Editorial cards$/, '<!-- Editorial-card mapping -->### D3. Editorial cards',
+    /CATEGORIES\.md section D3 is missing/],
+  ['a comment written before section B\'s header row', 'categories', /^(\| Detector `type` \| Label \| Why it's engine-only \|)$/, '<!-- Detector-only table --> $1',
+    /CATEGORIES\.md section B table/],
   ['a Detector types line with the colon after the bold', 'patterns',
     '**Detector types:** `hedge-stack` (partial).', '**Detector types**: `hedge-stack` (partial).',
     /card ec-necessary-uncertainty has a malformed \*\*Detector types:\*\* line/],

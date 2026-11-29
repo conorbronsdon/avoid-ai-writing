@@ -38,15 +38,18 @@ detection_count="$(awk '
     info = substr(marker, n_run + 1)
     if (!(run == "`" && index(info, "`"))) { fence = substr(marker, 1, n_run); next }
   }
-  # Read the line with its comments removed. A comment that opens and stays
-  # open hides the rest of the line and the lines after it; the text before
-  # it is still read. Headings may be indented up to three spaces.
+  # Read the line with each comment turned into spaces, as the contract
+  # does, so a heading written after a comment on the same line is indented
+  # past where it would render. A comment that opens and stays open hides
+  # the rest of the line and the lines after it; the text before it is
+  # still read. Headings may be indented up to three spaces.
   {
     line = $0
     while ((s = index(line, "<!--")) > 0) {
       e = index(substr(line, s + 4), "-->")
       if (e == 0) { line = substr(line, 1, s - 1); incomment = 1; break }
-      line = substr(line, 1, s - 1) substr(line, s + 4 + e + 2)
+      pad = sprintf("%" (e + 6) "s", "")
+      line = substr(line, 1, s - 1) pad substr(line, s + 4 + e + 2)
     }
   }
   line ~ /^ {0,3}##[ \t]+What to remove or fix/ { inside = 1; next }
