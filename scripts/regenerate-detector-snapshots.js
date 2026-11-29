@@ -12,12 +12,20 @@
  * why; review the diff of the JSON file entry by entry. Never regenerate to
  * make a failing test pass without that explanation.
  *
+ * It refuses to run under CI: a baseline is never rewritten there.
+ *
  * Usage: node scripts/regenerate-detector-snapshots.js
  */
 'use strict';
 
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
+
+const ci = process.env.CI;
+if (ci !== undefined && ci !== '' && ci !== 'false' && ci !== '0') {
+  console.error('regenerate-detector-snapshots: refusing to run under CI (CI is set). Regenerate locally and explain the change in the PR.');
+  process.exit(1);
+}
 
 const test = path.join(__dirname, '..', 'detector', 'patterns.test.js');
 const r = spawnSync(process.execPath, [test], {

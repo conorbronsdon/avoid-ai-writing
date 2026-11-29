@@ -21,43 +21,20 @@ const AIDetector = require('./patterns.js');
 
 let failed = 0;
 
-// Snapshots of the detector's output for the #351 and #481 corpora, in
-// detector/fixtures/differential-snapshots.json. They replace comparing
-// with origin/main, so the coverage does not depend on git history and
-// runs in shallow CI clones too. scripts/regenerate-detector-snapshots.js
-// rewrites the file (REGENERATE_DETECTOR_SNAPSHOTS=1); doing so is a
-// deliberate change that the PR must explain.
+// Snapshots of the whole detector result for the #351 and #481 corpora,
+// in detector/fixtures/differential-snapshots.json (see
+// detector/fixtures/snapshots.js). They replace comparing with
+// origin/main, so the coverage does not depend on git history and runs in
+// shallow CI clones too. scripts/regenerate-detector-snapshots.js rewrites
+// the file; doing so is a deliberate change that the PR must explain, and
+// it is refused under CI.
+const { createSnapshotChecker } = require('./fixtures/snapshots.js');
 const SNAPSHOT_PATH = path.join(__dirname, 'fixtures', 'differential-snapshots.json');
-const REGENERATE_SNAPSHOTS = process.env.REGENERATE_DETECTOR_SNAPSHOTS === '1';
-const snapshots = REGENERATE_SNAPSHOTS ? {} : JSON.parse(fs.readFileSync(SNAPSHOT_PATH, 'utf8'));
-const snapshotsUsed = {};
-// A compact view that still shows any change in what a reader sees: the
-// verdict, every finding with its text, position and severity, and the
-// counts of masked or ignored source.
-function snapshotView(r) {
-  return {
-    score: r.score,
-    label: r.label,
-    document_classification: r.document_classification,
-    confidence_category: r.confidence_category,
-    issues: r.issues.map((i) => [i.type, i.text, i.severity, i.index === undefined ? null : i.index]),
-    // A short-text result carries no patternCount; JSON keeps it as null.
-    stats: [r.stats.wordCount, r.stats.patternCount, r.stats.maskedHtmlComments, r.stats.ignoredRegions]
-      .map((v) => (v === undefined ? null : v)),
-  };
+const snapshotChecker = createSnapshotChecker(SNAPSHOT_PATH, process.env);
+if (snapshotChecker.refusedUnderCi) {
+  console.log('    REGENERATE_DETECTOR_SNAPSHOTS is set under CI: refused; checking the committed snapshots instead');
 }
-// Returns the key when the result differs from its snapshot (or has none),
-// so a test can report every mismatch at once.
-function checkSnapshot(group, name, sourceMode, result) {
-  const key = `${name} (${sourceMode})`;
-  (snapshotsUsed[group] = snapshotsUsed[group] || new Set()).add(key);
-  if (REGENERATE_SNAPSHOTS) {
-    (snapshots[group] = snapshots[group] || {})[key] = snapshotView(result);
-    return null;
-  }
-  const want = snapshots[group] && snapshots[group][key];
-  return want && JSON.stringify(snapshotView(result)) === JSON.stringify(want) ? null : key;
-}
+const checkSnapshot = (...args) => snapshotChecker.check(...args);
 const SNAPSHOT_HINT = 'differs from detector/fixtures/differential-snapshots.json; if the change is intended, regenerate deliberately (scripts/regenerate-detector-snapshots.js) and explain it in the PR';
 
 function test(name, fn) {
@@ -5603,20 +5580,34 @@ test('normalization-flag: zero-width characters inside a Latin word still fire (
 });
 
 test('differential snapshots: every stored entry is still checked', () => {
-  if (REGENERATE_SNAPSHOTS) {
-    // One entry per line, sorted, so a regenerated file diffs by entry.
-    const groups = Object.keys(snapshots).sort().map((group) => `  ${JSON.stringify(group)}: {\n`
-      + Object.keys(snapshots[group]).sort()
-        .map((key) => `    ${JSON.stringify(key)}: ${JSON.stringify(snapshots[group][key])}`).join(',\n')
-      + '\n  }');
-    fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
-    fs.writeFileSync(SNAPSHOT_PATH, `{\n${groups.join(',\n')}\n}\n`);
+  if (snapshotChecker.regenerate) {
+    snapshotChecker.write();
     console.log(`    wrote ${SNAPSHOT_PATH}`);
     return;
   }
-  for (const group of Object.keys(snapshots)) {
-    const stale = Object.keys(snapshots[group]).filter((key) => !(snapshotsUsed[group] && snapshotsUsed[group].has(key)));
-    assert.deepEqual(stale, [], `snapshot entries in ${group} that no test checks`);
+  assert.deepEqual(snapshotChecker.unchecked(), [], 'snapshot entries that no test checks');
+});
+
+test('differential snapshots: under CI, a regenerate request still checks, and a mismatch fails', () => {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'detector-snapshots-'));
+  try {
+    const file = path.join(dir, 'snapshots.json');
+    const result = AIDetector.analyzeText('We moved — slowly — to the new host. Then the disks failed — twice — in one week.');
+    const wrong = JSON.parse(JSON.stringify(result));
+    wrong.score += 1;
+    const stored = `{\n  "g": {\n    "case (plain)": ${JSON.stringify(wrong)}\n  }\n}\n`;
+    fs.writeFileSync(file, stored);
+    const checker = createSnapshotChecker(file, { CI: 'true', REGENERATE_DETECTOR_SNAPSHOTS: '1' });
+    assert.equal(checker.regenerate, false);
+    assert.equal(checker.refusedUnderCi, true);
+    assert.equal(checker.check('g', 'case', 'plain', result), 'case (plain)', 'the wrong stored score must not be accepted');
+    assert.throws(() => checker.write(), /never under CI/);
+    assert.equal(fs.readFileSync(file, 'utf8'), stored, 'the fixture is not rewritten');
+    // Must still pass: without CI the same request regenerates.
+    assert.equal(createSnapshotChecker(file, { REGENERATE_DETECTOR_SNAPSHOTS: '1' }).regenerate, true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
