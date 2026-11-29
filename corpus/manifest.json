@@ -1011,6 +1011,27 @@
       "words": 480
     },
     {
+      "id": "rfc-3986-uri-2005",
+      "title": "Uniform Resource Identifier (URI): Generic Syntax",
+      "author": "Tim Berners-Lee, Roy Fielding, Larry Masinter",
+      "year": 2005,
+      "register": "docs",
+      "class": "human",
+      "authorship": "human-pre-llm",
+      "source": {
+        "type": "url",
+        "url": "https://www.rfc-editor.org/rfc/rfc3986.txt",
+        "license": "Copyright (C) The Internet Society (2005). This document is subject to the rights, licenses and restrictions contained in BCP 78, and except as set forth therein, the authors retain all their rights. See the RFC full copyright statement."
+      },
+      "slice": {
+        "after": "URI) provides a simple and extensible",
+        "maxWords": 6000
+      },
+      "added": "2026-11-29",
+      "sha256": "7bc251dd8bf6f5fe78c4aa88628dcad4eb97048e657d53949150ee3643b6f935",
+      "words": 6000
+    },
+    {
       "id": "w3c-www-talk-session-tracking-1995",
       "title": "Re: Session tracking",
       "author": "Nathaniel Borenstein",
