@@ -54,6 +54,14 @@ const BUDGETS = {
   'detector/CATEGORIES.md': 15,
   'examples/README.md': 10,
   'GLOSSARY.md': 10,
+  // Reference pages split out of the README. Same ceilings as the
+  // comparable docs above; each measured 0 or 1 when it was added.
+  'docs/install.md': 15,
+  'docs/detector-cli-and-action.md': 15,
+  'docs/mcp.md': 10,
+  'docs/preservation-validator.md': 10,
+  'docs/house-style.md': 10,
+  'docs/community.md': 10,
   // Higher than the rest on purpose. A changelog enumerates the pattern names
   // it added ("bustling, intricate, ever-evolving"), unquoted, which the
   // exemption cannot reach, and Keep-a-Changelog headings carry a

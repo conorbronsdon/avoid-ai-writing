@@ -42,12 +42,12 @@ The [glossary](GLOSSARY.md) defines the terms these docs use: word tiers, severi
     * [Install the complete skill directory](#install-the-complete-skill-directory)
     * [Claude Code](#claude-code)
     * [Claude Cowork — install as a plugin](#claude-cowork--install-as-a-plugin)
-    * [Google Antigravity](#google-antigravity)
-    * [OpenClaw](#openclaw)
-    * [Cursor](#cursor)
-    * [Hermes](#hermes)
     * [OpenAI Codex](#openai-codex)
     * [Native ChatGPT and Codex plugin package](#native-chatgpt-and-codex-plugin-package)
+    * [OpenClaw](#openclaw)
+    * [Google Antigravity](#google-antigravity)
+    * [Cursor](#cursor)
+    * [Hermes](#hermes)
     * [Other agents](#other-agents)
     * [Triggering the skill](#triggering-the-skill)
 - [Pattern reference](#pattern-reference)
@@ -67,6 +67,7 @@ The [glossary](GLOSSARY.md) defines the terms these docs use: word tiers, severi
     * [Score a file or piped text from the command line](#score-a-file-or-piped-text-from-the-command-line)
     * [Gate prose in GitHub Actions or pre-commit](#gate-prose-in-github-actions-or-pre-commit)
     * [Use the detector over MCP](#use-the-detector-over-mcp)
+    * [Check that a rewrite kept its content](#check-that-a-rewrite-kept-its-content)
 - [Pre-publish pipeline](#pre-publish-pipeline)
 - [House style is a different job](#house-style-is-a-different-job)
 - [More from me](#more-from-me)
@@ -104,47 +105,19 @@ A one-shot "make this sound human" prompt catches the obvious stuff. This skill 
 
 ### Install the complete skill directory
 
-Use the plugin install below or clone the repository into your agent's skills directory. Keep `SKILL.md` with `references/patterns.md`: the entry file loads the catalog before auditing. The bundled `scripts/`, `detector/`, and `examples/` provide optional mechanical verification.
-
-For a single-file rules field, use [`dist/avoid-ai-writing.md`](./dist/avoid-ai-writing.md) (roughly 150 KB; measure it with `wc -c`). It includes every rule and profile, with manual fallbacks for commands unavailable outside the bundle. Some rules and instructions fields hold far less than that, so check the size limits under [Other agents](#other-agents) before pasting. Do not copy the slim entry file alone. Older installers that fetch only root `SKILL.md` omit its required reference; use a directory install instead.
+Use a plugin install or clone the repository into your agent's skills directory. Keep `SKILL.md` with `references/patterns.md`: the entry file loads the catalog before auditing. Don't copy the entry file alone. The commands below are the quickest path for each host; [`docs/install.md`](docs/install.md) has the full steps, including a single-file version for rules fields.
 
 ### Claude Code
-
-**Option 1: Clone into skills directory**
 
 ```bash
 git clone https://github.com/conorbronsdon/avoid-ai-writing ~/.claude/skills/avoid-ai-writing
 ```
 
-Then invoke it with `/avoid-ai-writing <your text>`.
-
-**Option 2: Copy a self-contained file**
-
-Download `dist/avoid-ai-writing.md` and place it in any directory that Claude Code can read. Reference it in your `CLAUDE.md`:
-
-```markdown
-- Editing for AI patterns → read `path/to/avoid-ai-writing.md`
-```
-
-**Option 3: Use as a slash command**
-
-Optional alias. Claude Code names a command after its file, so use a different name from `avoid-ai-writing`. If you've done Option 1, the skill already answers to `/avoid-ai-writing` and a command file with the same name would collide with it. Create a command file (e.g., `~/.claude/commands/clean-ai-writing.md`):
-
-```markdown
----
-description: Audit and rewrite content to remove AI writing patterns
----
-
-$ARGUMENTS
-
-Read and follow the instructions in ~/.claude/skills/avoid-ai-writing/SKILL.md
-```
-
-Then use `/clean-ai-writing <your text>` in Claude Code.
+Then invoke it with `/avoid-ai-writing <your text>`. [Claude Code options](docs/install.md#claude-code) also cover a self-contained file and a slash-command alias.
 
 ### Claude Cowork — install as a plugin
 
-[Cowork](https://claude.com/product/cowork) loads skills only from **installed plugins** — it doesn't scan `~/.claude/skills/`, so a bare clone (the Claude Code steps above) won't be discovered there. This repo doubles as a single-plugin [marketplace](https://code.claude.com/docs/en/plugin-marketplaces), so install it as a plugin instead:
+Cowork loads skills only from installed plugins, so install this repository's marketplace plugin:
 
 ```bash
 /plugin marketplace add conorbronsdon/avoid-ai-writing
@@ -152,120 +125,47 @@ Then use `/clean-ai-writing <your text>` in Claude Code.
 /reload-plugins   # or restart the session, to activate the skill
 ```
 
-In the Cowork desktop app, do the same from **Customize → Plugins → Add marketplace from GitHub** (`conorbronsdon/avoid-ai-writing`), then install **avoid-ai-writing**. The skill auto-triggers from phrases like "remove AI-isms." New releases arrive when the plugin's version is bumped — run `/plugin marketplace update` to pull them.
-
-The same plugin install works in Claude Code if you'd rather have a versioned, updatable plugin than the file clone above.
-
-The plugin has been submitted to Anthropic's plugin directory and is waiting for review. Until it's listed there, install it from this repository's marketplace as shown above. The directory version comes from `plugins/avoid-ai-writing-directory/`. It has the same skill, catalog and examples but leaves out the bundled Node commands, because the directory accepts only Markdown, text, JSON, YAML and images. Install from the marketplace if you want the deterministic quote, house-style, and preservation checks.
-
-> Prefer not to install a plugin? Copy `dist/avoid-ai-writing.md` into a folder connected to your Cowork session and tell the agent to follow `./avoid-ai-writing.md` — works as a one-off, no auto-trigger.
-
-### Google Antigravity
-
-With the [Antigravity CLI](https://antigravity.google/docs/plugins?tab=cli)
-installed, clone this repository and install its bundled plugin directory:
-
-```bash
-git clone https://github.com/conorbronsdon/avoid-ai-writing
-cd avoid-ai-writing
-agy plugin validate plugins/avoid-ai-writing
-agy plugin install ./plugins/avoid-ai-writing
-agy plugin list
-```
-
-The Antigravity manifest lives in
-`plugins/avoid-ai-writing/.antigravity-plugin/plugin.json`; install
-`plugins/avoid-ai-writing` rather than the repository root. Check that
-`avoid-ai-writing` is enabled in `agy plugin list`; if disabled, run
-`agy plugin enable avoid-ai-writing`. Then ask the agent to audit or rewrite
-a draft using the avoid-ai-writing skill.
-
-**Without the CLI (Antigravity app or IDE):** copy the
-`plugins/avoid-ai-writing` folder from a clone into `.agents/plugins/` at
-the root of a workspace (that project only) or into
-`~/.gemini/config/plugins/` (every workspace). See
-[manual plugin installation](https://antigravity.google/docs/plugins). In
-the IDE, the Customizations dropdown in the agent side panel shows whether
-the plugin's skill loaded.
-
-### OpenClaw
-
-**Option 1: [Install from ClawHub](https://clawhub.ai/conorbronsdon/avoid-ai-writing)**
-
-```bash
-clawhub install avoid-ai-writing
-```
-
-The `clawhub` command is the ClawHub CLI from npm (`npm install -g clawhub`, or run it once with `npx clawhub install avoid-ai-writing`). It installs into `./skills` under the current directory; pass `--workdir` or `--dir` to install somewhere else.
-
-**Option 2: Clone into skills directory**
-
-```bash
-git clone https://github.com/conorbronsdon/avoid-ai-writing ~/.openclaw/skills/avoid-ai-writing
-```
-
-### Cursor
-
-Drop the ported rule into your project's `.cursor/rules/`:
-
-```bash
-mkdir -p .cursor/rules
-curl -o .cursor/rules/avoid-ai-writing.mdc \
-  https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/cursor-rules/avoid-ai-writing.mdc
-```
-
-See [`cursor-rules/README.md`](./cursor-rules/README.md) for activation globs and trigger phrases. The port has the same rules, tier vocabulary, context profiles, and modes as the Claude Code skill, but ships without its scripts: the detector does not run, so audits are model-only, and the preservation validator, `--style` checker, and quote normalizer become manual steps.
-
-### Hermes
-
-Drop the skill into Hermes's skills directory — it then appears automatically as `/avoid-ai-writing`, no registration needed:
-
-```bash
-git clone https://github.com/conorbronsdon/avoid-ai-writing ~/.hermes/skills/writing/avoid-ai-writing
-```
+In the Cowork desktop app, use **Customize → Plugins → Add marketplace from GitHub** (`conorbronsdon/avoid-ai-writing`), then install **avoid-ai-writing**. The same plugin works in Claude Code. [Plugin details](docs/install.md#claude-cowork--install-as-a-plugin) cover updates and the plugin-directory version.
 
 ### OpenAI Codex
-
-Codex reads [Agent Skills](https://developers.openai.com/codex/skills) in the same `SKILL.md` format. Put it in `.agents/skills/` at the repo root, or `~/.agents/skills/` to use it across all your projects:
 
 ```bash
 git clone https://github.com/conorbronsdon/avoid-ai-writing .agents/skills/avoid-ai-writing
 ```
 
+Clone into `~/.agents/skills/` instead to use it across all your projects ([Codex details](docs/install.md#openai-codex)).
+
 ### Native ChatGPT and Codex plugin package
 
-Published in the [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_6a9b77b18b8881918efa9c1255868164); install it there for ChatGPT or Codex.
+Published in the [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_6a9b77b18b8881918efa9c1255868164); install it there for ChatGPT or Codex. The install guide lists [the package's seven Skills and build commands](docs/install.md#native-chatgpt-and-codex-plugin-package).
 
-The [plugin package](./OPENAI_PLUGIN.md) keeps the canonical `SKILL.md` as its editorial authority and provides seven focused Skills:
-
-- `avoid-ai-writing` — uses the canonical audit and rewrite instructions
-- `avoid-ai-writing-router` — routes mixed and multi-stage requests
-- `ai-writing-detector` — runs the bundled deterministic detector
-- `voice-preserving-rewriter` — rewrites returned text while retaining voice
-- `file-edit-in-place` — edits only explicitly named files
-- `preservation-verifier` — checks meaning and constraints before and after a rewrite
-- `false-positive-reviewer` — reviews detector findings that need context
-
-From a cloned checkout, build and validate the package with:
+### OpenClaw
 
 ```bash
-python3 scripts/package-openai-plugin.py . /tmp/avoid-ai-writing.zip --json
-python3 scripts/validate-openai-plugin.py . --json
+clawhub install avoid-ai-writing
 ```
+
+The `clawhub` command comes from npm; see [OpenClaw details](docs/install.md#openclaw) for setup and the clone option.
+
+### Google Antigravity
+
+From a clone, run `agy plugin install ./plugins/avoid-ai-writing`. [Antigravity details](docs/install.md#google-antigravity) cover the CLI and the app.
+
+### Cursor
+
+Copy the ported rule, `cursor-rules/avoid-ai-writing.mdc`, into your project's `.cursor/rules/`. The port has no detector or scripts; see the [Cursor steps](docs/install.md#cursor).
+
+### Hermes
+
+```bash
+git clone https://github.com/conorbronsdon/avoid-ai-writing ~/.hermes/skills/writing/avoid-ai-writing
+```
+
+It then appears as `/avoid-ai-writing` ([Hermes details](docs/install.md#hermes)).
 
 ### Other agents
 
-Use the destination below for your tool. Measure the downloaded file with `wc -c dist/avoid-ai-writing.md` for its exact UTF-8 byte count before comparing byte limits; character limits count characters instead.
-
-| Tool | Where to put it | Size limit |
-|------|-----------------|------------|
-| **Windsurf** | clone the skill directory into `.devin/skills/avoid-ai-writing/` (`.windsurf/skills/avoid-ai-writing/` is also supported) ([skills docs](https://docs.windsurf.com/windsurf/cascade/skills)) | Workspace rule files are limited to 12,000 characters ([rules docs](https://docs.windsurf.com/windsurf/cascade/memories)), so the single file does not fit in `.windsurf/rules/` |
-| **Cline** | `.clinerules/avoid-ai-writing.md` | None documented; rules use context tokens on every task ([docs](https://docs.cline.bot/features/cline-rules)) |
-| **GitHub Copilot** (VS Code) | paste into `.github/copilot-instructions.md` | None documented ([docs](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions)) |
-| **Claude.ai Projects** | paste `dist/avoid-ai-writing.md` into the project's custom instructions | None documented ([docs](https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects)) |
-| **ChatGPT** | install the [native plugin package](#native-chatgpt-and-codex-plugin-package), or upload `dist/avoid-ai-writing.md` as a Custom GPT Knowledge file | A Custom GPT's Instructions field holds far less than the file; do not paste it there |
-
-For a Custom GPT Knowledge upload, add a short instruction directing the GPT to consult `avoid-ai-writing.md` when auditing or rewriting prose. Knowledge files supply reference material; uploading one alone does not activate the skill. Test the GPT in Preview with an example from this README before relying on it ([GPT configuration docs](https://help.openai.com/en/articles/8554397-creating-a-gpt)).
+Windsurf, Cline, GitHub Copilot, Claude.ai Projects, and ChatGPT Custom GPTs take a skill-directory clone or the single file `dist/avoid-ai-writing.md`. Check the [destination and size limit for each tool](docs/install.md#other-agents) before pasting the file into a rules field.
 
 ### Triggering the skill
 
@@ -468,208 +368,23 @@ console.log(score, label, issues.length);
 
 ### Score a file or piped text from the command line
 
-The package also ships a zero-dependency CLI:
-
 ```bash
 npx --package avoid-ai-writing-detector avoid-ai-writing draft.md
-cat draft.md | npx --package avoid-ai-writing-detector avoid-ai-writing --context technical
 ```
 
-After a global install (`npm install -g avoid-ai-writing-detector`) the command
-is available as `avoid-ai-writing` directly.
-
-It prints the complete `analyzeText()` result as JSON and exits 0; usage and I/O
-errors go to stderr with exit code 2. Run `avoid-ai-writing --help` for the
-`--context` and `--source-mode` options.
+The CLI prints the `analyzeText()` result as JSON. [CLI options and exit codes](docs/detector-cli-and-action.md#score-a-file-or-piped-text-from-the-command-line) are in the detector guide.
 
 ### Gate prose in GitHub Actions or pre-commit
 
-The repository also ships a deterministic gate that fails on **finding count per
-file**, not the composite 0–100 score. That keeps CI policy independent of score
-recalibration work such as #70.
-
-[View Avoid AI Writing Gate on the GitHub Marketplace](https://github.com/marketplace/actions/avoid-ai-writing-gate),
-or add it directly to a workflow:
-
-```yaml
-# .github/workflows/prose.yml
-steps:
-  - uses: actions/checkout@v7
-  - id: gate
-    uses: conorbronsdon/avoid-ai-writing@v3.36.0
-    with:
-      glob: "**/*.md"
-      threshold: "6"
-      context: technical
-```
-
-The example pins the release tag. For stricter supply-chain controls, pin
-`uses:` to the full commit SHA for that release.
-
-Step outputs and the gate CLI's `--json` flag require `v3.36.0` or later. On
-`v3.35.0` and earlier, `steps.gate.outputs.*` resolves to empty strings.
-
-The Action exposes step outputs via `$GITHUB_OUTPUT`:
-
-- `pass`: `'true'` when all scanned files are within threshold; `'false'` on a threshold failure or operational error.
-- `total-findings`: total count of deterministic findings across scanned files; unset on an operational error (exit 2).
-- `failed-files`: count of files exceeding the threshold; unset on an operational error (exit 2).
-
-Downstream steps can consume these outputs:
-
-```yaml
-  - name: Report gate summary
-    if: always() && steps.gate.outputs.total-findings != ''
-    run: |
-      echo "Pass: ${{ steps.gate.outputs.pass }}"
-      echo "Total findings: ${{ steps.gate.outputs.total-findings }}"
-      echo "Failed files: ${{ steps.gate.outputs.failed-files }}"
-```
-
-The underlying `avoid-ai-writing-gate` CLI also accepts `--json` to emit structured JSON on stdout:
-
-```json
-{
-  "schemaVersion": 1,
-  "threshold": 6,
-  "context": "technical",
-  "sourceMode": "rendered-markdown",
-  "pass": false,
-  "totalFindings": 9,
-  "failedFiles": 1,
-  "files": [
-    { "path": "README.md", "findings": 2, "pass": true, "types": ["em-dash", "tier1"] },
-    { "path": "docs/guide.md", "findings": 7, "pass": false, "types": ["hedge-stack", "tier1", "tier2"] }
-  ]
-}
-```
-
-Top-level fields report `schemaVersion`, `threshold`, `context`, `sourceMode`, `pass` (boolean), `totalFindings`, `failedFiles`, and `files` (preserving scan order). Each file item reports `path`, `findings`, `pass`, and sorted distinct detector `types`. When no files match the input or glob, `files` is empty with `pass: true`.
-
-`threshold` is the maximum number of deterministic findings allowed in **each**
-file. The shipped default is **6**. The
-[dated gate calibration](evals/gate-calibration/2026-10-15.md) records the measured
-rejection counts, per-register limits and exact detector/corpus revision under
-the Action's `technical` + `rendered-markdown` settings. Set
-`threshold: "0"` explicitly when a project intentionally wants a strict
-zero-findings policy. This is a writing-quality baseline, not an authorship
-classifier calibration.
-
-The default context is `technical`, and Markdown is analyzed with
-`rendered-markdown` source masking.
-
-Pre-commit users can install the repository hook:
-
-```yaml
-repos:
-  - repo: https://github.com/conorbronsdon/avoid-ai-writing
-    rev: v3.36.0
-    hooks:
-      - id: avoid-ai-writing
-```
-
-Set `rev` to a release tag or commit SHA. With a branch name such as `main`,
-pre-commit prints a warning and never updates the hook after the first install.
-Run `pre-commit autoupdate` to move the tag to the newest release. The hook scans
-staged `.md` / `.mdx` files with the same **6-findings** corpus-backed default.
-Use `args` to override the threshold, context, or source mode:
-
-```yaml
-      - id: avoid-ai-writing
-        args: ["--threshold", "0", "--context", "technical", "--source-mode", "plain", "--"]
-```
-
-Pre-commit replaces the hook's default `args: ["--"]` when you provide `args`.
-End an overriding list with `"--"` to protect filenames that begin with a dash.
-The entry keeps its defaults; later options in `args` take precedence.
-
-The gate only **detects**. Preservation validation still requires an original and
-a rewritten file and remains a separate command:
-
-```bash
-node detector/validate.js before.md after.md
-```
-
-That path is relative to a cloned checkout. The npm package ships the same
-file, so after `npm install avoid-ai-writing-detector` run
-`node node_modules/avoid-ai-writing-detector/detector/validate.js before.md after.md`.
-
-When working from a cloned checkout instead of the published npm package:
-
-```bash
-npm test          # run the detector's fixtures (no deps to install)
-```
-
-```js
-const AIDetector = require("./detector/patterns.js");
-const { score, label, issues } = AIDetector.analyzeText("Your text here…");
-```
-
-When the input is a Markdown source file, pass
-`{ sourceMode: "rendered-markdown" }` to exclude initial YAML frontmatter and
-HTML comments from the score while keeping issue offsets aligned with the
-original file. Plain-text behavior remains the default.
-
-To keep a passage out of the score, such as a specimen of AI prose a page
-quotes on purpose, wrap it in ignore markers. They work in every source mode
-and in HTML source:
-
-```html
-<!-- avoid-ai-writing:ignore-start -->
-It's not just a search index, it's a foundation for trust.
-<!-- avoid-ai-writing:ignore-end -->
-```
-
-Each marker must sit on a line of its own. The markers and the text between
-them are blanked before scoring, and `stats.ignoredRegions` counts the regions.
-Markers inside code blocks, HTML `<pre>` or `<code>` elements, YAML
-frontmatter, inline prose, or quotations do nothing. Starts
-nest, so each needs its own end, and a start with no end runs to the end of the
-text. The
-detector reads source text, not rendered HTML, so an HTML-to-text step that
-drops comments also drops the markers.
-
-See [`detector/README.md`](./detector/README.md) for the full `analyzeText` API
-and [`detector/CATEGORIES.md`](./detector/CATEGORIES.md) for the rule ↔ category
-map that keeps `SKILL.md` and the engine in sync.
+The gate fails a file whose deterministic finding count passes a threshold, as a GitHub Action or a pre-commit hook. The [gate guide](docs/detector-cli-and-action.md#gate-prose-in-github-actions-or-pre-commit) has the workflow and hook config, step outputs, the `--json` schema, threshold calibration, Markdown source masking, and ignore markers.
 
 ### Use the detector over MCP
 
-[`avoid-ai-writing-mcp`](https://github.com/conorbronsdon/avoid-ai-writing-mcp)
-wraps the published detector as a local stdio MCP server. It pins one exact
-detector version (see `dependencies` in the MCP repo's `package.json`), so its
-scores can differ from the current CLI. For the current
-rules, use the CLI or the GitHub Action; the MCP server picks up detector
-changes only when it publishes a new release. It exposes two
-read-only tools: `score_text` for a compact result and `audit_text` for the full
-list of findings, suggestions, statistics, and highlighted sentence regions.
-The server calls no model and sends no text to a network service. It
-intentionally has no rewrite tool; rewriting stays in the skill, where the
-agent can apply the full editorial rules and preservation guardrails. The
-[MCP repository](https://github.com/conorbronsdon/avoid-ai-writing-mcp) owns
-the install steps for Claude Code and configuration examples for other MCP
-hosts. The Claude plugin does not include or install the server.
+[`avoid-ai-writing-mcp`](https://github.com/conorbronsdon/avoid-ai-writing-mcp) wraps the published detector as a local stdio MCP server with two read-only tools and no rewrite tool. [`docs/mcp.md`](docs/mcp.md) covers what it exposes and which detector version it runs; the MCP repository owns the install steps.
 
-The engine also ships a preservation validator. `detector/validate.js` checks
-protected content and structure, including code, frontmatter, blockquotes,
-tables, inline code, URLs, paths, and headings. The default gate also blocks
-residual pattern growth for compatibility; that quality signal does not prove
-content damage. Editorial workflows use the advisory policy:
+### Check that a rewrite kept its content
 
-```bash
-node detector/validate.js --residual-policy warn before.md after.md
-```
-
-After `npm install avoid-ai-writing-detector`, the same command is:
-
-```bash
-node node_modules/avoid-ai-writing-detector/detector/validate.js --residual-policy warn before.md after.md
-```
-
-Mechanical errors still fail. Warnings and residual findings remain visible
-for review. A pass does not verify meaning; check facts and claims separately.
-See the [validator API](detector/README.md#validateoriginal-rewritten-options--result)
-for result fields, availability states, and the unchanged default gate.
+`detector/validate.js` compares an original and a rewritten file and checks protected content and structure, such as code, frontmatter, URLs, and headings. [`docs/preservation-validator.md`](docs/preservation-validator.md) has the commands and the advisory policy.
 
 **Does it pass its own pass?** [`PROOF.md`](./PROOF.md) scores this repo's
 documentation with this repo's detector and publishes the result, including two
@@ -694,46 +409,7 @@ For other agents, clone each repo into your skills directory, as in [Installatio
 
 ## House style is a different job
 
-This skill removes AI-writing tells. Enforcing a published style guide is the
-different job: it doesn't do that, and it ships no style guides of its own. The
-optional `--style` input takes a house-style config you supply: a `register` list
-the model applies, and a `mechanics` object whose checkable rules
-`scripts/check-style.js` verifies deterministically (quote form, Latin
-abbreviations, and the `colons`, `semicolons`, and `emDash: "never"` bans gate the
-exit code; heading case, the `emDash: "sparing"` rate, and number spelling
-are advisory). This script requires a cloned checkout. [`examples/`](./examples/) has the schema. You can skip the input
-entirely and put your guide in your agent's context alongside a
-[voice profile](./references/patterns.md#voice-profiles), as instructions rather than as a checked
-rule set.
-
-From a cloned checkout, after a rewrite, `node scripts/normalize-quotes.js draft.md --reference original.md`
-prints prose marks normalized to the original document's convention; add `--write`
-to save it. Explicit `--quotes straight|curly` overrides inference. It shares the
-checker's Markdown protection. See the
-[usage and limits](./examples/README.md#normalize-quote-marks-after-a-rewrite).
-
-If you want Google, Microsoft, Red Hat, or Salesforce style checked in CI,
-[Vale](https://github.com/vale-cli/vale) already covers that. Its
-[package registry](https://github.com/vale-cli/packages) carries
-Vale-compatible implementations of those four, alongside ports of `proselint`,
-`write-good`, and `alex`. The four style-guide packages are MIT-licensed, though
-the guides they implement are not always (see the audit below); the linter ports
-vary, and proselint's is BSD-3-Clause. The two tools do different jobs and
-compose: Vale gates a document against a rule set, applying fixes one alert at a
-time, while this skill rewrites whole passages as you draft. This repository also
-generates a Vale style from the detector's pattern tables;
-[`vale/README.md`](./vale/README.md) covers what it ports and how to install it.
-
-Paywalled guides (Chicago, APA, MLA, AP) have no machine-readable
-implementation here or in Vale, and won't get one here. Nothing in this repo
-could verify that a rewrite is Chicago-compliant, so claiming it would fail the
-same bar [`PROOF.md`](./PROOF.md) holds every other number to. Passing one of
-their names to `--style` bundles nothing; it falls back to the model's own
-knowledge, and `SKILL.md` instructs it to say so and to claim no compliance.
-That is an instruction rather than a checked rule, which is the point: there is
-nothing here to check it against. The
-[license audit](https://github.com/conorbronsdon/avoid-ai-writing/issues/88)
-behind that line is public.
+This skill removes AI-writing tells. It doesn't enforce a published style guide and ships none; the optional `--style` input takes a house-style config you supply. [`docs/house-style.md`](docs/house-style.md) covers that config, the quote normalizer, and why paywalled guides get no implementation here. For Google, Microsoft, Red Hat, or Salesforce style in CI, use [Vale](https://github.com/vale-cli/vale). This repository also generates a Vale style from the detector's pattern tables; [`vale/README.md`](vale/README.md) covers it.
 
 ## More from me
 
@@ -761,13 +437,7 @@ Authored by [Conor Bronsdon](https://github.com/conorbronsdon) · [LinkedIn](htt
 
 ## Community / Multilingual
 
-Community-maintained adaptations are linked here for discovery. Their authors own their rules, evidence, releases, and support; a link does not mean this repository maintains or validates their results.
-
-- **[avoid-ai-writing-multilingual](https://github.com/jurigis/avoid-ai-writing-multilingual)** by [Jürgen Kraus](https://github.com/jurigis) — German (`SKILL-DE.md`), French (`SKILL-FR.md`), Italian (`SKILL-IT.md`), Romanian (`SKILL-RO.md`), and Swedish (`SKILL-SV.md`) adaptations, grounded in native-language research rather than translated from English.
-- **[evitar-escrita-ia](https://github.com/mariorabeloneto/evitar-escrita-ia)** by [Mário Rabelo Neto](https://github.com/mariorabeloneto) — European Portuguese adaptation with dialect and formal-register guidance. Its vocabulary tables are editorial hypotheses, not corpus measurements.
-- **[avoid-ai-writing-ru](https://github.com/mkapyrin/avoid-ai-writing-ru)** by [mkapyrin](https://github.com/mkapyrin) — Russian (ru-RU) adaptation with lexical tiers rebuilt from Russian AI output, rules for bureaucratic style and English calques, and a dash rule that keeps grammatical dashes. Its vocabulary tables come from one maintainer's editing practice, and its held-out evaluations have not yet passed their pre-registered decision rule; see its `LIMITATIONS.md`.
-
-Built an adaptation? See the [language adaptation guidance](CONTRIBUTING.md#language-adaptations), then open an issue with the language, dialect, maintainer, evidence, limitations, and link. We can link independent versions without taking over their maintenance.
+Independently maintained adaptations cover German, French, Italian, Romanian, Swedish, European Portuguese, and Russian. [`docs/community.md`](docs/community.md) lists them with their maintainers and limitations, and explains how to get an adaptation linked.
 
 ## Official sources and sponsorship
 

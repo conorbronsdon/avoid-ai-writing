@@ -153,7 +153,7 @@ authorship or false-positive claims without evidence for that language and
 register. State known limitations, including dialect and formal-register cases.
 Keep the upstream license and attribution when adapting this work.
 
-To request a link in the [community section](README.md#community--multilingual),
+To request a link on the [community page](docs/community.md),
 open an issue with the repository URL, maintainer, language and dialect, a short
 description of the native-language changes, evidence and limitations, and where
 users should report problems. We review links for a clear scope, an accountable
