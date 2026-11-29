@@ -1,6 +1,6 @@
 ---
 name: false-positive-reviewer
-version: 3.40.0
+version: 3.41.0
 license: MIT
 description: Use when a user asks what AI-writing flags mean, whether detector output proves AI authorship, or wants a careful interpretation of possible false positives, especially for academic, hiring, publication, disciplinary, or other consequential decisions.
 ---
