@@ -15,9 +15,50 @@
  */
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const AIDetector = require('./patterns.js');
 
 let failed = 0;
+
+// Snapshots of the detector's output for the #351 and #481 corpora, in
+// detector/fixtures/differential-snapshots.json. They replace comparing
+// with origin/main, so the coverage does not depend on git history and
+// runs in shallow CI clones too. scripts/regenerate-detector-snapshots.js
+// rewrites the file (REGENERATE_DETECTOR_SNAPSHOTS=1); doing so is a
+// deliberate change that the PR must explain.
+const SNAPSHOT_PATH = path.join(__dirname, 'fixtures', 'differential-snapshots.json');
+const REGENERATE_SNAPSHOTS = process.env.REGENERATE_DETECTOR_SNAPSHOTS === '1';
+const snapshots = REGENERATE_SNAPSHOTS ? {} : JSON.parse(fs.readFileSync(SNAPSHOT_PATH, 'utf8'));
+const snapshotsUsed = {};
+// A compact view that still shows any change in what a reader sees: the
+// verdict, every finding with its text, position and severity, and the
+// counts of masked or ignored source.
+function snapshotView(r) {
+  return {
+    score: r.score,
+    label: r.label,
+    document_classification: r.document_classification,
+    confidence_category: r.confidence_category,
+    issues: r.issues.map((i) => [i.type, i.text, i.severity, i.index === undefined ? null : i.index]),
+    // A short-text result carries no patternCount; JSON keeps it as null.
+    stats: [r.stats.wordCount, r.stats.patternCount, r.stats.maskedHtmlComments, r.stats.ignoredRegions]
+      .map((v) => (v === undefined ? null : v)),
+  };
+}
+// Returns the key when the result differs from its snapshot (or has none),
+// so a test can report every mismatch at once.
+function checkSnapshot(group, name, sourceMode, result) {
+  const key = `${name} (${sourceMode})`;
+  (snapshotsUsed[group] = snapshotsUsed[group] || new Set()).add(key);
+  if (REGENERATE_SNAPSHOTS) {
+    (snapshots[group] = snapshots[group] || {})[key] = snapshotView(result);
+    return null;
+  }
+  const want = snapshots[group] && snapshots[group][key];
+  return want && JSON.stringify(snapshotView(result)) === JSON.stringify(want) ? null : key;
+}
+const SNAPSHOT_HINT = 'differs from detector/fixtures/differential-snapshots.json; if the change is intended, regenerate deliberately (scripts/regenerate-detector-snapshots.js) and explain it in the PR';
 
 function test(name, fn) {
   try {
@@ -4885,7 +4926,7 @@ test('#351: bold outside the glossary leads still counts', () => {
 });
 
 // Inputs the exemption must refuse. For each, the bold finding has to be
-// exactly what origin/main reports. They cover the shapes review found
+// what the detector reported before #351, as pinned by the snapshot. They cover the shapes review found
 // across rounds 2 to 10: labels without a gloss, Setext headings and rules,
 // list and lazy continuation lines, tabs, fences, HTML, CR line ends,
 // repeated labels and unbalanced bold.
@@ -4948,7 +4989,7 @@ const REFUSED_351 = {
 test('#351: refused inputs give the same bold count as the plain count', () => {
   // Plain mode does not mask bold, so here the plain count is the number of
   // "**...**" spans in the input. Fixtures with HTML comments are left to the
-  // origin/main differential below, since comment masking changes the text.
+  // snapshot test below, since comment masking changes the text.
   for (const [name, text] of Object.entries(REFUSED_351)) {
     if (text.includes('<!--')) continue;
     const spans = (text.match(/\*\*[^*]+\*\*/g) || []).length;
@@ -4956,47 +4997,18 @@ test('#351: refused inputs give the same bold count as the plain count', () => {
   }
 });
 
-// The same fixtures, run through origin/main's detector when git can show
-// it. CI checkouts are shallow and have no origin/main, so there the test
-// says it is skipped rather than passing silently.
-test('#351: refused inputs match origin/main exactly (differential)', () => {
-  const { execFileSync } = require('node:child_process');
-  const vm = require('node:vm');
-  let source;
-  try {
-    source = execFileSync('git', ['show', 'origin/main:detector/patterns.js'],
-      { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch (err) {
-    // Git ran and exited non-zero: the ref is absent (a shallow clone). Any
-    // other failure, such as EPERM or a missing git binary, is an error.
-    if (typeof err.status !== 'number' || err.code) throw err;
-    console.log('    SKIP #351 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone); the plain-count test above still ran');
-    return;
-  }
-  // Load main's detector in this realm from the git blob, without writing a
-  // file. It has no requires of its own.
-  // This differential guarded the #351 change against origin/main before it
-  // merged. Once main carries the change itself the comparison is main
-  // against main, and on any later branch that changes unrelated behaviour
-  // it fails for no #351 reason. The fixed-expectation tests above keep
-  // the #351 behaviour pinned.
-  if (source.includes('function glossaryLeadStarts')) {
-    console.log('    SKIP #351 differential: origin/main already includes the change');
-    return;
-  }
-  const mod = { exports: {} };
-  vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
-  const main = mod.exports;
-  let compared = 0;
+// The same fixtures against their committed snapshot, whole verdict and
+// every finding, in both source modes (#351). The fixed bold-count test
+// above skips the HTML-comment and ignore-region fixtures; this pins them.
+test('#351: refused inputs match their snapshot', () => {
+  const mismatches = [];
   for (const [name, text] of Object.entries(REFUSED_351)) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
-      // The whole result must match: score, label, every issue with all its
-      // fields (the bold finding's suggestion and severity included), stats.
-      assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
-      compared += 1;
+      const key = checkSnapshot('351', name, sourceMode, AIDetector.analyzeText(text, { sourceMode }));
+      if (key) mismatches.push(key);
     }
   }
-  assert.equal(compared, Object.keys(REFUSED_351).length * 2);
+  assert.deepEqual(mismatches, [], SNAPSHOT_HINT);
 });
 
 test('confidence-calibration: three raw matches fire, two stay clean', () => {
@@ -5334,7 +5346,7 @@ test('#481: prose that shares a document with a simple list-item fence is still 
 });
 
 // Each input refuses (or is not the simple shape), so the result must be
-// exactly origin/main's. The second group carries a simple fence next to
+// what the detector reported before #481, as pinned by the snapshot. The second group carries a simple fence next to
 // one refusing construct.
 const UNCHANGED_481 = [
   ['a top-level backtick fence', '```js\nx — y\n```\n\n' + DASH_PROSE],
@@ -5386,8 +5398,9 @@ const UNCHANGED_481 = [
 ];
 
 // Every reproduction from the #483 reviews (Codex rounds 1 to 3, the Codex
-// confirm, Gemini). Each must equal origin/main unless it is a simple shape
-// listed in ACCEPTED_481 with its CommonMark result.
+// confirm, Gemini). Each must match its snapshot (taken where it equals the
+// pre-#481 result), and a simple shape listed in ACCEPTED_481 must also
+// give its CommonMark result.
 const REVIEW_481 = [
   ['r1 heading then 2. with ignore marker', '# Notes\n2. ~~~\n   <!-- avoid-ai-writing:ignore-start -->\n   ~~~\n\n' + DASH_PROSE],
   ['r1 wrapped item then 2.', '1. One\n   wraps here.\n2. ~~~\n   ' + DASH_PROSE],
@@ -5509,61 +5522,27 @@ function declinedOpenerCases() {
 test('#481: the declined-opener class has at least 140 variants', () => {
   assert.ok(declinedOpenerCases().length >= 140);
 });
-test('#481: inputs outside the simple shape match origin/main exactly (differential)', () => {
-  const { execFileSync } = require('node:child_process');
-  const vm = require('node:vm');
-  let source;
-  try {
-    source = execFileSync('git', ['show', 'origin/main:detector/patterns.js'],
-      { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch (err) {
-    // Git ran and exited non-zero: the ref is absent (a shallow clone). Any
-    // other failure, such as EPERM or a missing git binary, is an error.
-    if (typeof err.status !== 'number' || err.code) throw err;
-    console.log('    SKIP #481 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone)');
-    return;
-  }
-  // This differential guarded the #481 change against origin/main before it
-  // merged. Once main carries the change itself the comparison is main
-  // against main, and on any later branch that changes unrelated behaviour
-  // it fails for no #481 reason. The fixed-expectation tests above keep
-  // the #481 behaviour pinned.
-  if (source.includes('function simpleListFences')) {
-    console.log('    SKIP #481 differential: origin/main already includes the change');
-    return;
-  }
-  const mod = { exports: {} };
-  vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
-  const main = mod.exports;
+test('#481: inputs outside the simple shape match their snapshot', () => {
+  const mismatches = [];
   let compared = 0;
   let accepted = 0;
   const declined = declinedOpenerCases();
   for (const [name, text] of [...UNCHANGED_481, ...REVIEW_481, ...declined]) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
+      // The simple shapes among the reproductions keep their fixed
+      // CommonMark dash counts as well.
       if (ACCEPTED_481[name]) {
         assert.deepEqual(dashCount(text, sourceMode), ACCEPTED_481[name], `${name} (${sourceMode})`);
         accepted += 1;
-      } else {
-        assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
-        compared += 1;
       }
+      const key = checkSnapshot('481', name, sourceMode, AIDetector.analyzeText(text, { sourceMode }));
+      if (key) mismatches.push(key);
+      compared += 1;
     }
   }
-  assert.equal(compared + accepted, (UNCHANGED_481.length + REVIEW_481.length + declined.length) * 2);
+  assert.deepEqual(mismatches, [], SNAPSHOT_HINT);
+  assert.equal(compared, (UNCHANGED_481.length + REVIEW_481.length + declined.length) * 2);
   assert.equal(accepted, Object.keys(ACCEPTED_481).length * 2, 'every accepted case is in the corpus');
-  // Must still differ: each simple shape is one the pre-fix detector gets
-  // wrong. Once origin/main carries the fix itself (it defines
-  // simpleListFences), the comparison is vacuous; the accepted shapes keep
-  // their fixed expected counts in the test above.
-  if (source.includes('function simpleListFences')) {
-    console.log('    SKIP #481 must-differ check: origin/main already includes the list-item fence fix');
-    return;
-  }
-  for (const [name, fence] of SIMPLE_481) {
-    const eol = fence.includes('\r\n') ? '\r\n' : '\n';
-    const text = fence + eol + eol + DASH_PROSE;
-    assert.notDeepEqual(main.analyzeText(text).issues, AIDetector.analyzeText(text).issues, `${name}: main already reads it`);
-  }
 });
 
 test('#481: the list-item fence scan is linear', () => {
@@ -5611,6 +5590,24 @@ test('normalization-flag: zero-width characters inside a Latin word still fire (
     const flag = r.issues.find((i) => i.type === 'normalization-flag');
     assert.ok(flag, name);
     assert.equal(flag.text, '1 zero-width + 0 homoglyph swaps', name);
+  }
+});
+
+test('differential snapshots: every stored entry is still checked', () => {
+  if (REGENERATE_SNAPSHOTS) {
+    // One entry per line, sorted, so a regenerated file diffs by entry.
+    const groups = Object.keys(snapshots).sort().map((group) => `  ${JSON.stringify(group)}: {\n`
+      + Object.keys(snapshots[group]).sort()
+        .map((key) => `    ${JSON.stringify(key)}: ${JSON.stringify(snapshots[group][key])}`).join(',\n')
+      + '\n  }');
+    fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
+    fs.writeFileSync(SNAPSHOT_PATH, `{\n${groups.join(',\n')}\n}\n`);
+    console.log(`    wrote ${SNAPSHOT_PATH}`);
+    return;
+  }
+  for (const group of Object.keys(snapshots)) {
+    const stale = Object.keys(snapshots[group]).filter((key) => !(snapshotsUsed[group] && snapshotsUsed[group].has(key)));
+    assert.deepEqual(stale, [], `snapshot entries in ${group} that no test checks`);
   }
 });
 
