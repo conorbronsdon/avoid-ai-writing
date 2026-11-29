@@ -166,7 +166,7 @@ In **structure** mode, your job is to:
 Not all AI-isms are equal. When doing a quick pass or triaging a large document, prioritize by tier:
 
 ### P0 — Credibility killers (fix immediately)
-- Cutoff disclaimers ("As of my last update")
+- Cutoff disclaimers ("While specific details are limited…", or the older "As of my last update")
 - Chatbot artifacts ("I hope this helps!", "Great question!")
 - Vague attributions without sources ("Experts believe")
 - Significance inflation on routine events

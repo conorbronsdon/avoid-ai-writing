@@ -372,7 +372,7 @@ test('#123: multiline blockquote masking preserves later source offsets', () => 
 
 test('#123: plain mode preserves legacy blockquote paragraph scoring', () => {
   const text = [
-    'We harness practical tools for ordinary work each morning.',
+    'We harness plain tools for ordinary work each morning.',
     '> This quoted material should not count against the author.',
     '> It contains another quoted line for the detector.',
     'We navigate routine problems with care before the daily review.',
@@ -1391,6 +1391,49 @@ test('"deeply" joins a tier2 cluster only in significance collocations', () => {
   const lone = AIDetector.analyzeText('The billing module is deeply integrated with the ledger, so invoice edits show up in both places.');
   const loneTypes = new Set(lone.issues.map((i) => i.type));
   assert.ok(!loneTypes.has('tier2'), 'lone "deeply integrated" must not fire tier2 by itself');
+});
+
+test('#547: evaluative adjectives cluster as Tier 2 but never fire alone', () => {
+  const tier2Words = (r) => r.issues.filter((i) => i.type === 'tier2').map((i) => i.text.toLowerCase());
+
+  // Two or more of dependable / clearer / practical / steady in one paragraph flag.
+  const clusters = [
+    ['The new release gives teams a dependable, practical way to ship. Deploys feel steady, and reviews get clearer from day one.', ['dependable', 'practical', 'steady', 'clearer']],
+    ['A practical plan matters here. It keeps the rollout steady and the handoffs dependable for every team.', ['practical', 'steady', 'dependable']],
+    // Two hits is the threshold: exactly one new word plus one existing entry.
+    ['The new dashboard is practical, and it helps us streamline the weekly review for every team.', ['practical', 'streamline']],
+  ];
+  for (const [text, expected] of clusters) {
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.tooShort, `fixture must be scored: ${text}`);
+    assert.deepEqual(tier2Words(r).sort(), [...expected].sort(), `expected a tier2 cluster: ${text}`);
+  }
+
+  // One listed word used for a stated property, ordinary technical prose,
+  // and unlisted variants ("practically" meaning almost, bare "clear") stay clean.
+  const clean = [
+    'The fix is practical because it needs no schema change and no downtime.',
+    'Rainfall was steady at two millimeters an hour through the night.',
+    'The new font makes the axis labels clearer on small screens.',
+    'This section walks through a practical example of retrying a request with exponential backoff.',
+    'The old pump was dependable for eleven years before the seal finally failed.',
+    'The disk is practically full, and the logs are clear about which job wrote the files.',
+  ];
+  for (const text of clean) {
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.tooShort, `fixture must be scored: ${text}`);
+    assert.deepEqual(tier2Words(r), [], `must not fire tier2: ${text}`);
+  }
+
+  // Exact forms only: each unlisted variant beside a known Tier 2 word stays
+  // below the threshold, so a variant that started counting would fail here.
+  const variants = ['practically', 'clear', 'clearly', 'steadier', 'steadily', 'dependably'];
+  for (const variant of variants) {
+    const text = `We harness the old scheduler, and the result is ${variant} what the team wanted last spring.`;
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.tooShort, `fixture must be scored: ${text}`);
+    assert.deepEqual(tier2Words(r), [], `variant "${variant}" must not join a tier2 cluster`);
+  }
 });
 
 test('bullet-np-list does not fire on prose containing short verb-form bullets', () => {
