@@ -54,7 +54,9 @@ const FINGERPRINTS = {
   },
 };
 
-// Pre-registered rules (written before the results were read).
+// Interval and status rules. The lift, zero-cell and status rules were written
+// before the results were read; the bootstrap minimum-count rule and
+// noComparison were added in review and changed no table figure.
 const RULES = {
   ci: '95% Wilson score interval per class rate (scripts/fp-measure.js wilson, z = 1.96)',
   liftInterval: 'Katz log interval: exp(ln(RR) +/- 1.96 * sqrt(1/a - 1/n1 + 1/b - 1/n0))',

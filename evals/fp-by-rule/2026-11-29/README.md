@@ -22,8 +22,11 @@ writes. It does not run the detector.
 - Rates. Each class rate carries a 95% Wilson interval, using the `wilson`
   function in `fp-measure.js`.
 - Lift. Lift is the machine rate divided by the human rate. Its interval is
-  the Katz log interval. The rules below were fixed before the results were
-  read:
+  the Katz log interval. The 5-firing rule, the zero-cell rule and the four
+  readings below were fixed before the results were read. Two rules were
+  added during review without changing any table figure: the bootstrap
+  follows the 5-firing rule, and an empty class is "no comparison". The
+  by-model and without-blog cuts were also added after the first tables.
   - Lift gets an interval only when both classes have at least 5 firing units.
     Below that the table prints the point value and "too few firings".
   - A zero in one class gives "human only" or "machine only". No continuity
