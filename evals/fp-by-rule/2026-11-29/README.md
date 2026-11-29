@@ -291,7 +291,9 @@ unobserved.
   mode. The `technical` context exempts some `tier1` words and would give
   different counts.
 - No new data. No text was generated and no model was called. Every number
-  comes from the existing hash-pinned corpus.
+  comes from the existing hash-pinned corpus at the pinned revision.
+- The corpus has grown since. Main later added RFC 2119 and RFC 3986 as
+  `docs` seeds (#497, #518). They are not in this measurement.
 
 ## Reproduce
 
