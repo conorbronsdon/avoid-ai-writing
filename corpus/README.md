@@ -126,7 +126,8 @@ buckets are what let that assertion be checked instead of assumed.
 
 Four source groups, chosen for different reasons. The last two are deliberately
 small seed entries: they make the missing-register state visible in the manifest
-without pretending that one document is enough to support a rate.
+without pretending that one document is enough to support a rate. A fifth group,
+a matched English-language-learner slice, follows the exclusions below.
 
 **Nine public-domain works, 1788 to 1907**, sliced to 6,000 words each. Their
 provenance is beyond argument: nothing written in 1859 was machine-generated.
@@ -194,6 +195,28 @@ Exclusions, all recorded rather than quietly dropped:
   snapshot at all; four had candidate slugs that failed the content check. They
   are out rather than included on their current-site text, because a corpus
   whose provenance rule bends for convenience is not a provenance rule.
+
+**602 school essays from PERSUADE 2.0**, added for #548 as
+`persuade2-ell-en` and `persuade2-nonell-en`. This is **US secondary-school
+English-language-learner (ELL) writing, not adult second-language writing**:
+argumentative essays by students in grades 6 to 12, written for school
+assessments and released as the Kaggle Feedback Prize 2021 training set, in a
+corpus whose first paper was received on February 8, 2022. Half are by
+students the dataset marks `ell_status` = `Yes`. The other half are non-ELL
+essays paired with them on the same prompt, and on the same grade in 299 of
+the 301 pairs, so the comparison is ELL against non-ELL peers on the same
+tasks. Both sit in the `academic` register, the closest existing one. The
+limits are large. The dataset does not define ELL beyond the label and gives
+no first language or proficiency level; the ELL essays are shorter and scored
+lower, so language status, proficiency and length are confounded; the corpus
+kept only essays of at least 150 words with 75% correctly spelled words,
+which screens out the weakest writers; and Kaggle masked names with tokens
+such as `Generic_Name` (replacing them changed no firing). The data is CC BY
+4.0 as of the dataset README's October 27, 2026 revision, which replaced a CC
+BY-NC-SA 4.0 notice; both are quoted in the manifest. These essays are 602 of
+the 981 human documents, so pooled human rates from `fp-measure.js` are no
+longer comparable with earlier runs. Results:
+[evals/l2-persuade/2026-11-29](../evals/l2-persuade/2026-11-29/README.md).
 
 ## The machine half
 
