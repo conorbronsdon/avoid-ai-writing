@@ -6,6 +6,9 @@
  *
  *   - every detector `type` (TYPE_LABELS key) must be documented in CATEGORIES.md
  *   - every detector `type` referenced in the CATEGORIES.md tables must be real
+ *   - every `###` heading in references/patterns.md is mapped (section D1) or
+ *     excluded with a reason (D4), every tolerance-matrix row is mapped (D2),
+ *     and every editorial card's detector types match D3 (#206)
  *
  * Add a detector type without documenting it → this fails. Rename/remove a type
  * and leave a stale row → this fails. Dependency-free; runs on node >= 18.
@@ -216,6 +219,10 @@ test('the README severity table names every detector type', () => {
 
 const normalize = (text) => text.replace(/\r\n?/g, '\n');
 const backticked = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+// Text in a list cell outside its backticked items and commas. A list cell
+// holds only backticked items, so any leftover is an error (a plain-text
+// type would otherwise be dropped silently).
+const strayText = (cell) => (cell || '').replace(/`[^`]+`/g, '').replace(/[,\s]/g, '');
 
 // Rows of the first Markdown table after `startRe`, stopping at the next
 // heading. Cells split on unescaped pipes. The header and separator rows are
@@ -312,6 +319,8 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
       if (!keySet.has(type)) errors.push(`D1 row "${heading}" names unknown detector type \`${type}\``);
     }
     for (const dup of repeats(row.types)) errors.push(`D1 row "${heading}" lists \`${dup}\` twice`);
+    if (strayText(types)) errors.push(`D1 row "${heading}" has unbackticked text in its types cell: "${strayText(types)}"`);
+    if (strayText(ids)) errors.push(`D1 row "${heading}" has unbackticked text in its editorial IDs cell: "${strayText(ids)}"`);
     for (const dup of repeats(row.ids)) errors.push(`D1 row "${heading}" lists ${dup} twice`);
     if (!['detector', 'judgment'].includes(status)) errors.push(`D1 row "${heading}" has unknown status "${status}"`);
     else if ((status === 'judgment') !== (row.types.length === 0)) {
@@ -394,6 +403,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
       if (!keySet.has(type)) errors.push(`D3 row ${id} names unknown detector type \`${type}\``);
     }
     for (const dup of repeats(cardRows.get(id))) errors.push(`D3 row ${id} lists \`${dup}\` twice`);
+    if (strayText(types)) errors.push(`D3 row ${id} has unbackticked text in its types cell: "${strayText(types)}"`);
   }
   const cards = editorialCards(patterns);
   const cardIds = new Set(cards.map((c) => c.id));
@@ -494,9 +504,13 @@ test('catalog coverage: many-to-many mappings and aliases are accepted', () => {
 // must report an error that names the broken item, so a parse failure that
 // happens to return errors cannot pass for a real detection.
 const replaceOnce = (text, from, to) => {
-  const at = normalize(text).indexOf(from);
-  assert.ok(at !== -1, `control setup: "${from.slice(0, 60)}" not found`);
   const n = normalize(text);
+  if (from instanceof RegExp) {
+    assert.equal((n.match(new RegExp(from.source, 'gm')) || []).length, 1, `control setup: ${from} must match one line`);
+    return n.replace(new RegExp(from.source, 'm'), to);
+  }
+  const at = n.indexOf(from);
+  assert.ok(at !== -1, `control setup: "${from.slice(0, 60)}" not found`);
   return n.slice(0, at) + to + n.slice(at + from.length);
 };
 const COVERAGE_CONTROLS = [
@@ -507,7 +521,9 @@ const COVERAGE_CONTROLS = [
   ['a removed D2 row', 'categories', '| Bold overuse | Formatting | The "Bold overuse" bullet under Formatting. |\n', '', /tolerance-matrix row "Bold overuse" has no D2 mapping/],
   ['a removed D4 exclusion', 'categories', '| Profile definitions | Context-profile configuration, not a rule. |\n', '', /"Profile definitions" is neither mapped/],
   ['an exclusion without a reason', 'categories', '| Profile definitions | Context-profile configuration, not a rule. |', '| Profile definitions | |', /D4 exclusion "Profile definitions" has no reason/],
-  ['an alias without a reason', 'categories', '| Em dashes | Formatting | The "Em dashes" bullet under Formatting. |', '| Em dashes | Formatting | |', /D2 alias "Em dashes" has no reason/],
+  ['an alias without a reason', 'categories', /^\| Em dashes \|([^|]*)\|[^|]*\|$/, '| Em dashes |$1| |', /D2 alias "Em dashes" has no reason/],
+  ['an alias whose second heading is missing', 'categories', /^(\| Excessive bullets \| [^;|]+); [^|]+\|/, '$1; Excessive structures |', /D2 row "Excessive bullets" points at "Excessive structures"/],
+  ['a plain-text type beside a real one', 'categories', /^(\| Structural issues \| \| `formulaic-opener`), `uniformity`/, '$1, typo-uniformity', /D1 row "Structural issues" has unbackticked text in its types cell: "typo-uniformity"/],
   ['a heading matched by prefix only', 'categories', '| Generic conclusions (P2) |', '| Generic conclusions |', /D1 row "Generic conclusions" matches no ### heading/],
   ['a stale tolerance mapping', 'categories', '| Hedging | Sentence structure |', '| Hedging stuff | Sentence structure |', /D2 row "Hedging stuff" matches no tolerance-matrix row/],
   ['an alias pointing at a missing heading', 'categories', '| Hedging | Sentence structure |', '| Hedging | Sentence structures |', /points at "Sentence structures"/],

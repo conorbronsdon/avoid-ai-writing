@@ -110,9 +110,9 @@ mistake their absence for a coverage gap:
 - Consequence-free "This matters because" / "here's why that matters" restatements (concrete consequences pass)
 - Repeated empty concession pairs under Manufactured punchlines (P2; meaningful concessions and isolated intentional pairs pass)
 - Synonym cycling
-- Superficial -ing analyses *(participle strings and "this represents a broader shift" glosses need reading for what they claim; `emotional-flatline` matches stock reaction openers only)*
+- Superficial -ing analyses *(`tier1` flags listed words such as "showcasing" inside a participle string, but the string itself and the "this represents a broader shift" gloss need reading; `emotional-flatline` matches stock reaction openers only)*
 - Copula avoidance *(`tier1-clarity` replaces some listed inflated verbs, such as "serves as"; telling a copula substitute from its literal sense needs reading, see §D)*
-- Promotional language
+- Promotional language *(`tier1` flags listed brochure words such as "nestled"; whether the rest of a sentence is promotion needs reading)*
 - Context-dependent `actually` as a hollow intensifier *(delete it when it only adds emphasis; keep it when it carries a named correction or expectation gap). The same token performs both jobs, so matching it unconditionally would flag ordinary corrective prose.*
 - Sentence structure: split-sentence negation without a minimizer ("The headline isn't the speed. The real story is Y.") / multi-negation countdown / tailing negation / "not only X but Y" and "not X but Y" correlatives *(the joined "It's not X, it's Y" frame is `negative-parallelism` in §A)*
 - Excessive structure / Inline-header lists / Numbered list inflation, and Structural issues apart from formulaic openings (`formulaic-opener`) and paragraph-length uniformity (`uniformity`)
@@ -126,7 +126,7 @@ mistake their absence for a coverage gap:
 - Self-labeling significance
 - Wall-of-text replies (missing line breaks) *(tried as a detector — "reply-length, >=4 sentences, zero newlines" — and reverted; it fires on any ordinary short paragraph, not just conversational-reply register, so it stayed judgment-only. See the NOTE in `patterns.js` near the bullet-NP-list block)*
 - Recap-flattery opener
-- Acknowledgment loops *(tried as a detector — "you're asking about", "the question of whether", "to answer your question" — and retired (#239): the first opens ordinary replies and support answers ("You're asking about the retry limit. It is five by default..."), the third opens replies to a named earlier question ("To answer your question from Tuesday: the invoice went out on the 3rd..."), and the second is standard academic and analytical English. Both reply openers are document-initial in those examples, so position cannot separate them from the tell. Judging it needs reading whether the restatement adds anything before the answer arrives)*
+- Acknowledgment loops *(`sycophantic` flags a "That's a great question" opener inside one, but the restatement needs reading. The restatement was tried as a detector — "you're asking about", "the question of whether", "to answer your question" — and retired (#239): the first opens ordinary replies and support answers ("You're asking about the retry limit. It is five by default..."), the third opens replies to a named earlier question ("To answer your question from Tuesday: the invoice went out on the 3rd..."), and the second is standard academic and analytical English. Both reply openers are document-initial in those examples, so position cannot separate them from the tell. Judging it needs reading whether the restatement adds anything before the answer arrives)*
 - Narrated candor *(tried as a detector and reverted: the phrasings are shared with idiomatic conflict-of-interest disclosure ("in the interest of full disclosure, I own shares in...") and with the ordinary English comparative ("I'd rather die than let you drive"), so any regex tight enough to avoid those stopped matching the tell. Judging it needs reading whether the clause carries information or only announces that information is coming)*
 - Immaculate typography in casual registers *(folded into the Formatting section — same weak-signal tier as curly quotes, not a standalone category)*
 - Subjectless fragments and agentless passives *(docs and changelog registers are carve-outs — the fragment is the correct form there)*
@@ -169,8 +169,11 @@ has exactly one row in D1 or D4, that D1 holds exactly the headings
 `scripts/check-pattern-count.sh` counts as detection categories, that every
 tolerance-matrix row has a row in
 D2, that every editorial card is listed in D1 and D3, and that every detector
-type in this section is real. A type may map to several headings and a heading
-to several types. Status is `detector` when at least one type implements some
+type in this section is real. A type is listed on a heading when it flags one
+of that heading's own examples of what to cut, including through shared
+vocabulary (a Tier 1 word inside a promotional example). A mention in
+contrast or cross-reference prose ("distinct from X", "covered above") does
+not count. A type may map to several headings and a heading to several types. Status is `detector` when at least one type implements some
 of the rule and `judgment` when none does. Most detector mappings cover only
 part of their rule (section A has the limits); a match never settles whether
 the rule applies.
@@ -180,12 +183,12 @@ the rule applies.
 | references/patterns.md heading | Editorial IDs | Detector types | Status |
 |---|---|---|---|
 | Formatting | | `em-dash`, `formatting`, `smart-punct-signature` | detector |
-| Sentence structure | `ec-supported-contrast`, `ec-meaningful-actually` | `negative-parallelism`, `hollow-intensifier` | detector |
-| Words and phrases to replace | `ec-technical-vocabulary` | `tier1`, `tier1-clarity`, `tier2`, `tier3`, `tier3-phrase`, `tier3-phrase-cluster` | detector |
+| Sentence structure | `ec-supported-contrast`, `ec-meaningful-actually` | `negative-parallelism`, `hollow-intensifier`, `transition`, `filler`, `hedge-stack` | detector |
+| Words and phrases to replace | `ec-technical-vocabulary` | `tier1`, `tier1-clarity`, `tier2`, `tier3`, `tier3-phrase`, `tier3-phrase-cluster`, `generic-conclusion`, `significance-inflation`, `hollow-intensifier` | detector |
 | Template phrases (avoid) | | `template-phrase` | detector |
 | Transition phrases to remove or rewrite | | `transition` | detector |
 | Structural issues | | `formulaic-opener`, `uniformity` | detector |
-| Significance inflation | | `significance-inflation` | detector |
+| Significance inflation | | `significance-inflation`, `tier1` | detector |
 | Aphorism formulas | | | judgment |
 | Generic future-narrative closers | | `future-narrative` | detector |
 | Hedge-stacked predictions | `ec-necessary-uncertainty` | `hedge-stack` | detector |
@@ -200,13 +203,13 @@ the rule applies.
 | Synonym cycling | `ec-stable-terms` | | judgment |
 | Vague attributions | `ec-attribution-gap` | `vague-attribution` | detector |
 | Filler phrases | | `filler` | detector |
-| Generic conclusions (P2) | | `generic-conclusion` | detector |
+| Generic conclusions (P2) | | `generic-conclusion`, `tier1`, `formulaic-opener` | detector |
 | Chatbot artifacts | | `chatbot` | detector |
 | "Let's" constructions | | `lets-construction` | detector |
 | Notability name-dropping | | | judgment |
 | Vague third-party validation | | | judgment |
-| Superficial -ing analyses | | | judgment |
-| Promotional language | | | judgment |
+| Superficial -ing analyses | | `tier1` | detector |
+| Promotional language | | `tier1` | detector |
 | Formulaic challenges | | `tier1` | detector |
 | Speculative scenario openers | | `speculative-opener` | detector |
 | False ranges | | | judgment |
@@ -232,11 +235,11 @@ the rule applies.
 | Rhetorical question openers | | `rhetorical-question` | detector |
 | Parenthetical hedging | | `parenthetical-hedge` | detector |
 | Numbered list inflation | | | judgment |
-| Reasoning chain artifacts | | `reasoning-artifact` | detector |
+| Reasoning chain artifacts | | `reasoning-artifact`, `lets-construction` | detector |
 | Sycophantic tone | | `sycophantic` | detector |
 | Narrated candor | | | judgment |
-| Acknowledgment loops | | | judgment |
-| Confidence calibration phrases | | `confidence-calibration` | detector |
+| Acknowledgment loops | | `sycophantic` | detector |
+| Confidence calibration phrases | | `confidence-calibration`, `tier1`, `transition` | detector |
 | Self-labeling significance | | | judgment |
 | Dramatized contrast against the crowd | | `crowd-contrast` | detector |
 | Wall-of-text replies (missing line breaks) | | | judgment |

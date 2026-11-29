@@ -44,7 +44,7 @@ First decide which kind of rule it is:
 
 - **Regex-detectable** (a phrase, a character, a structural shape) → add it to
   `references/patterns.md`, add the detection to `detector/patterns.js` with a new `type`, and
-  add a row to `detector/CATEGORIES.md`. Cover it with a fixture in
+  add a row to `detector/CATEGORIES.md` section A. Cover it with a fixture in
   `detector/patterns.test.js` (both a true positive and a case that must *not*
   fire).
   The category contract in `detector/categories.test.js` requires each type
@@ -56,6 +56,12 @@ First decide which kind of rule it is:
 - **Judgment-only** (needs reading for meaning — tone, structure, name-dropping)
   → add it to `references/patterns.md` prose and list it under "Skill-only" in
   `detector/CATEGORIES.md`. There is no detector type for these.
+
+Either way, a new `###` heading in `references/patterns.md` needs a row in
+section D1 of `detector/CATEGORIES.md` (its detector types and editorial-card
+IDs, if any), and a new tolerance-matrix row needs a D2 row naming its
+heading. A heading that is not a rule goes in D4 with a reason. The category
+contract test fails until they are there.
 
 If you are unsure which it is, open an issue first and we will sort it out.
 The [pattern proposal form](https://github.com/conorbronsdon/avoid-ai-writing/issues/new?template=pattern_proposal.yml)
@@ -168,8 +174,10 @@ node detector/patterns.test.js
 ```
 
 This runs the engine fixtures and the `CATEGORIES.md` contract checks: every
-detector `type` must be documented, every documented type must be real, and every
-prose statement of the engine `type` total must match the code. All must pass. No
+detector `type` must be documented, every documented type must be real, every
+prose statement of the engine `type` total must match the code, and every
+catalog heading, tolerance-matrix row and editorial card must be mapped in
+section D. All must pass. No
 dependencies to install; Node 18+ only.
 
 ## Documentation drift
