@@ -46,7 +46,7 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `cutoff-disclaimer` | Cutoff disclaimer | Cutoff disclaimers |
 | `false-concession` | False concession | False concession structure |
 | `rhetorical-question` | Rhetorical question | Rhetorical question openers |
-| `formulaic-opener` | Formulaic opener | Formulaic challenges |
+| `formulaic-opener` | Formulaic opener | Structural issues (Formulaic openings: "In the rapidly evolving world of…") |
 | `speculative-opener` | Speculative scenario opener | Speculative scenario openers |
 | `confidence-calibration` | Confidence stacking | Confidence calibration phrases |
 | `hedge-stack` | Hedge-stacked prediction | Hedge-stacked predictions |
@@ -55,7 +55,7 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `bullet-np-list` | Bullet-NP list | Bullet lists of bare noun phrases |
 | `title-case-header` | Title Case header | Title case headings |
 | `em-dash` / `formatting` | Em dash overuse / Formatting | Formatting |
-| `uniformity` | Rhythm uniformity | Rhythm and uniformity |
+| `uniformity` | Rhythm uniformity | Rhythm and uniformity; Structural issues (Uniform paragraph length) |
 | `low-ttr` | Low vocabulary diversity | Vocabulary diversity (stylometric) |
 | `ai-placeholder` | Unfilled placeholder | Unfilled placeholders |
 | `ai-citation-markup` | Chatbot citation markup leak | Chatbot citation markup leaks |
@@ -115,7 +115,7 @@ mistake their absence for a coverage gap:
 - Promotional language
 - Context-dependent `actually` as a hollow intensifier *(delete it when it only adds emphasis; keep it when it carries a named correction or expectation gap). The same token performs both jobs, so matching it unconditionally would flag ordinary corrective prose.*
 - Sentence structure: split-sentence negation without a minimizer ("The headline isn't the speed. The real story is Y.") / multi-negation countdown / tailing negation / "not only X but Y" and "not X but Y" correlatives *(the joined "It's not X, it's Y" frame is `negative-parallelism` in §A)*
-- Structural issues / Excessive structure / Inline-header lists / Numbered list inflation
+- Excessive structure / Inline-header lists / Numbered list inflation, and Structural issues apart from formulaic openings (`formulaic-opener`) and paragraph-length uniformity (`uniformity`)
 - Moral-adjective category errors (including ontological slop on assumptions, gratuitous universal quantifiers)
 - Invented contrast-pair mirroring
 - Hyphenated modifier stacking
@@ -165,7 +165,9 @@ each card's **Detector types** line is a copy of its row in D3, and
 types; this section says which catalog heading each one belongs to.
 
 `categories.test.js` checks that every `###` heading in references/patterns.md
-has exactly one row in D1 or D4, that every tolerance-matrix row has a row in
+has exactly one row in D1 or D4, that D1 holds exactly the headings
+`scripts/check-pattern-count.sh` counts as detection categories, that every
+tolerance-matrix row has a row in
 D2, that every editorial card is listed in D1 and D3, and that every detector
 type in this section is real. A type may map to several headings and a heading
 to several types. Status is `detector` when at least one type implements some
@@ -182,7 +184,7 @@ the rule applies.
 | Words and phrases to replace | `ec-technical-vocabulary` | `tier1`, `tier1-clarity`, `tier2`, `tier3`, `tier3-phrase`, `tier3-phrase-cluster` | detector |
 | Template phrases (avoid) | | `template-phrase` | detector |
 | Transition phrases to remove or rewrite | | `transition` | detector |
-| Structural issues | | | judgment |
+| Structural issues | | `formulaic-opener`, `uniformity` | detector |
 | Significance inflation | | `significance-inflation` | detector |
 | Aphorism formulas | | | judgment |
 | Generic future-narrative closers | | `future-narrative` | detector |
@@ -205,7 +207,7 @@ the rule applies.
 | Vague third-party validation | | | judgment |
 | Superficial -ing analyses | | | judgment |
 | Promotional language | | | judgment |
-| Formulaic challenges | | `formulaic-opener` | detector |
+| Formulaic challenges | | `tier1` | detector |
 | Speculative scenario openers | | `speculative-opener` | detector |
 | False ranges | | | judgment |
 | Inline-header lists | | | judgment |

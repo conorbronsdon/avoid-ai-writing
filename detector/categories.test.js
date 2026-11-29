@@ -236,15 +236,18 @@ function tableAfter(text, startRe) {
   return rows.slice(2);
 }
 
-// `###` headings (not `####`) with whether each sits under the detection
-// catalog, "## What to remove or fix".
+// `###` headings (not `####`), each marked as a detection category or not
+// by the rule scripts/check-pattern-count.sh uses for the README count: under
+// "## What to remove or fix", minus the two writer-side tests and the
+// rewrite-vs-patch procedure. D1 must hold exactly the detection headings.
+const WRITER_SIDE = [/\(structure test\)/, /\(content test\)/, /^When to rewrite from scratch/];
 function catalogHeadings(patterns) {
   const out = [];
-  let detection = false;
+  let inCatalog = false;
   for (const line of patterns.split('\n')) {
-    if (/^## /.test(line)) detection = /^## What to remove or fix\s*$/.test(line);
+    if (/^## /.test(line)) inCatalog = /^## What to remove or fix\s*$/.test(line);
     const m = line.match(/^### (.+?)\s*$/);
-    if (m) out.push({ name: m[1], detection });
+    if (m) out.push({ name: m[1], detection: inCatalog && !WRITER_SIDE.some((re) => re.test(m[1])) });
   }
   return out;
 }
@@ -304,7 +307,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
     const row = { ids: backticked(ids || ''), types: backticked(types || ''), status };
     mapped.set(heading, row);
     if (!headingNames.has(heading)) errors.push(`D1 row "${heading}" matches no ### heading in references/patterns.md`);
-    else if (!headings.find((h) => h.name === heading).detection) errors.push(`D1 row "${heading}" is not under "## What to remove or fix"`);
+    else if (!headings.find((h) => h.name === heading).detection) errors.push(`D1 row "${heading}" is not a detection heading; exclude it in D4`);
     for (const type of row.types) {
       if (!keySet.has(type)) errors.push(`D1 row "${heading}" names unknown detector type \`${type}\``);
     }
@@ -322,6 +325,7 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
     if (excluded.has(heading)) errors.push(`D4 lists "${heading}" twice`);
     excluded.set(heading, reason);
     if (!headingNames.has(heading)) errors.push(`D4 row "${heading}" matches no ### heading in references/patterns.md`);
+    else if (headings.find((h) => h.name === heading).detection) errors.push(`D4 excludes detection heading "${heading}"; map it in D1`);
     if (!reason) errors.push(`D4 exclusion "${heading}" has no reason`);
     if (mapped.has(heading)) errors.push(`"${heading}" is both mapped (D1) and excluded (D4)`);
   }
@@ -512,6 +516,14 @@ const COVERAGE_CONTROLS = [
   ['a type on no heading', 'categories', '| Title case headings | | `title-case-header` | detector |', '| Title case headings | | | judgment |', /type `title-case-header` is on no D1 heading/],
   ['a card whose types differ from D3', 'patterns', '**Detector types:** `hedge-stack` (partial).', '**Detector types:** `uniformity` (partial).', /card ec-necessary-uncertainty lists \[uniformity\] but D3 lists \[hedge-stack\]/],
   ['a card missing from its D1 row', 'categories', '| Copula avoidance | `ec-copula-sense` |', '| Copula avoidance | |', /card ec-copula-sense sits under "Copula avoidance", but that D1 row does not list it/],
+  ['a D1/D4 swap that keeps the total', 'categories',
+    '| Aphorism formulas | | | judgment |\n',
+    '| Paragraph-reshuffle immunity (structure test) | | | judgment |\n',
+    /D1 row "Paragraph-reshuffle immunity \(structure test\)" is not a detection heading/],
+  ['a detection heading moved to D4', 'categories',
+    '| Paragraph-reshuffle immunity (structure test) | A writer-side test of the whole draft, with no text pattern to match. |',
+    '| Aphorism formulas | A writer-side test of the whole draft, with no text pattern to match. |',
+    /D4 excludes detection heading "Aphorism formulas"/],
   ['a removed D3 row', 'categories', '| `ec-stable-terms` | |\n', '', /card ec-stable-terms has no D3 row/],
   ['a card type repeated in place of another', 'patterns', '**Detector types:** `tier1`, `tier2` (partial;', '**Detector types:** `tier1`, `tier1` (partial;', /card ec-technical-vocabulary lists `tier1` twice/],
   ['a D3 type repeated in place of another', 'categories', '| `ec-technical-vocabulary` | `tier1`, `tier2` |', '| `ec-technical-vocabulary` | `tier1`, `tier1` |', /D3 row ec-technical-vocabulary lists `tier1` twice/],
