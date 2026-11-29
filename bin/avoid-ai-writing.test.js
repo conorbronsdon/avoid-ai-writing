@@ -30,12 +30,30 @@ const fromFile = run([file]);
 assert.strictEqual(fromFile.status, 0, fromFile.stderr);
 assert.deepStrictEqual(JSON.parse(fromFile.stdout), stdinJson);
 
-// both options reach analyzeText() and are reflected in stats
-const withOptions = run(["--context", "technical", "--source-mode", "rendered-markdown"], SAMPLE);
+// every option reaches analyzeText() and is reflected in stats
+const withOptions = run(["--context", "technical", "--source-mode", "rendered-markdown", "--destination", "literal-newlines"], SAMPLE);
 assert.strictEqual(withOptions.status, 0, withOptions.stderr);
 const optionsJson = JSON.parse(withOptions.stdout);
 assert.strictEqual(optionsJson.stats.contextMode, "technical");
 assert.strictEqual(optionsJson.stats.sourceMode, "rendered-markdown");
+assert.strictEqual(optionsJson.stats.destination, "literal-newlines");
+
+// --destination arms the hard-wrap scan; without it the same bytes stay silent
+const WRAPPED_LINE = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron,";
+const WRAPPED = [WRAPPED_LINE, WRAPPED_LINE, WRAPPED_LINE].join("\n");
+const armed = run(["--destination", "literal-newlines"], WRAPPED);
+assert.strictEqual(armed.status, 0, armed.stderr);
+const armedJson = JSON.parse(armed.stdout);
+assert.ok(
+  armedJson.issues.some((i) => i.type === "hard-wrap-artifact"),
+  "expected --destination to arm hard-wrap-artifact",
+);
+const unarmed = run([], WRAPPED);
+assert.strictEqual(unarmed.status, 0, unarmed.stderr);
+assert.ok(
+  !JSON.parse(unarmed.stdout).issues.some((i) => i.type === "hard-wrap-artifact"),
+  "expected the scan to stay off without --destination",
+);
 
 // every context the engine and the gate CLI accept is accepted here too
 for (const context of ["general", "technical", "marketing", "personal"]) {
@@ -55,6 +73,10 @@ assert.ok(
 assert.ok(
   help.stdout.includes("--context <general|technical|marketing|personal>"),
   "expected --help to list the same contexts as the gate CLI",
+);
+assert.ok(
+  help.stdout.includes("--destination <literal-newlines>"),
+  "expected --help to document --destination",
 );
 
 // "--" ends option parsing, so dash-prefixed file names still work
@@ -89,6 +111,8 @@ const errorCases = [
   ["missing value", ["--context"]],
   ["invalid context", ["--context", "nope"]],
   ["invalid source mode", ["--source-mode", "nope"]],
+  ["missing destination value", ["--destination"]],
+  ["invalid destination", ["--destination", "nope"]],
   ["multiple files", [file, file]],
   ["unreadable file", [path.join(tmp, "missing.txt")]],
 ];

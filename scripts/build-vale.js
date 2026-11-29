@@ -92,6 +92,7 @@ const STATUS = {
   'title-case-header': ['unsupported', 'Context-mode dependent.'],
   'hashtag-stuff': ['unsupported', 'Count-based.'],
   'smart-punct-signature': ['unsupported', 'Multi-signal composite, style-only.'],
+  'hard-wrap-artifact': ['unsupported', 'Line-run scan over wrapped prose, gated on a destination option Vale does not expose.'],
   'low-ttr': ['unsupported', 'Stylometric.'],
   'punct-distribution': ['unsupported', 'Stylometric.'],
   'fnword-trigram-entropy': ['unsupported', 'Stylometric.'],
