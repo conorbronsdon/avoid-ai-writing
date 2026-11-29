@@ -282,6 +282,9 @@ function checkAgainstSummary(name, pooled, summary) {
     if (!t) throw new Error(`${name}: type ${d.type} missing`);
     const hr = t.human.k / t.human.n;
     const mr = t.machine.k / t.machine.n;
+    if (![d.humanRate, d.machineRate, d.n].every(Number.isFinite)) {
+      throw new Error(`${name}: ${d.type} has a missing or non-numeric value in the fp-measure summary`);
+    }
     if (Math.abs(hr - d.humanRate) > 1e-12 || Math.abs(mr - d.machineRate) > 1e-12) {
       throw new Error(`${name}: ${d.type} rates differ from fp-measure summary`);
     }
@@ -295,8 +298,10 @@ function analyse(unit, dumpFile, summaryFile, weights) {
   const { meta, units, variant, unitRecordsSha256 } = loadDump(dumpFile, unit);
   const summary = JSON.parse(fs.readFileSync(summaryFile, 'utf8'));
   if (summary.unit !== unit || summary.metadata?.revision !== EXPECTED.revision
-    || summary.metadata?.manifestHash !== EXPECTED.manifestHash) {
-    throw new Error(`${summaryFile}: not the ${unit} summary of the pinned revision and manifest`);
+    || summary.metadata?.manifestHash !== EXPECTED.manifestHash
+    || JSON.stringify(summary.metadata?.detectorOptions) !== JSON.stringify(EXPECTED.detectorOptions)
+    || ['detectorHash', 'measurementHarnessHash', 'preprocessorHash'].some((k) => summary.metadata?.[k] !== meta[k])) {
+    throw new Error(`${summaryFile}: not the ${unit} summary of the pinned revision, manifest, options and code as the dump`);
   }
   const types = [...new Set([...Object.keys(AIDetector.TYPE_LABELS), ...units.flatMap((u) => u.types)])].sort();
   const pooled = cut(units, types, true);

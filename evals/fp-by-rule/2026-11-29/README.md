@@ -48,12 +48,13 @@ writes. It does not run the detector.
   maintainer's blog, two RFCs and two mailing-list messages. None of these has
   a machine counterpart, so pooled lift mixes register with class. HC3 pairs a
   human and a ChatGPT answer to the same question, and RAID ships human rows
-  from the same domains as its generations. Those two cuts are closer
-  comparisons than the pooled one, but neither is fully matched. The HC3
-  intervals treat the two classes as independent samples and ignore the
-  question pairing. RAID pools its domains without reweighting, and its
-  domain mix differs between the 40 human and 217 machine documents. The
-  pooled figures are kept for continuity with the corpus README.
+  from its own task domains. Those two cuts are closer comparisons than the
+  pooled one, but neither is fully matched. The HC3 intervals treat the two
+  classes as independent samples and ignore the question pairing. RAID pools
+  its domains without reweighting, and the sample's domains do not overlap
+  fully: its wiki and recipe domains (the `docs` register here) supply 60 of
+  the 217 machine documents and none of the 40 human ones. The pooled figures
+  are kept for continuity with the corpus README.
 - Known-answer check. `compute.js` stops unless its pooled counts equal
   `fp-measure.js --json` exactly, for every type once and only once at both
   units (56 types). It also stops on a wrong unit, revision, manifest,
@@ -197,7 +198,7 @@ here covers nine models from 2024 and earlier, three of them base models, with
   human unit: 0/377 documents (upper bound 1.0%) against 26/517 machine, 5.0%
   (3.5–7.3). The rule needs 200 tokens. Restricted to units with at least 200
   detector words, the figures are 0/126 human (upper bound 3.0%) against
-  26/260 machine, 10.0% (6.9–14.3). The detector's word count is a whitespace
+  26/260 machine, 10.0% (6.9–14.2). The detector's word count is a whitespace
   count and only approximates the rule's own tokenizer. Lift is undefined with
   a zero cell. The machine firings are concentrated: 21 of 26 come from RAID
   base models (GPT-2 13/40, MPT 5/18, Mistral 3/29). The other six RAID models
@@ -212,7 +213,7 @@ here covers nine models from 2024 and earlier, three of them base models, with
 Read as authorship evidence, each of these firings is a false positive: the
 score moves toward "machine" on a text a person wrote. The counts say nothing
 about whether the flagged passage is a style problem. All are below the lift
-threshold, so the report gives no lift.
+threshold, so the report gives no lift interval.
 
 - `normalization-flag`, weight 9: 4 of 377 documents, all from the maintainer's
   blog, and no paragraph units. Worth reading which characters it matched.
@@ -231,8 +232,10 @@ largely an HC3 result. `uniformity` has document lift 12.49 (6.20–25.16), and
 firings for an interval, and on RAID paragraphs both point toward human text
 (`uniformity` 2/37 human against 13/365 machine, `filler` 2/37 against 6/365).
 `tier1-clarity`, the Tier 1B band that the detector does not count as
-frequency evidence, separates within HC3 documents at 2.74 (1.24–6.06) and
-leans machine without resolving elsewhere. Five types fired on 6 to 24 machine
+frequency evidence, separates within HC3 documents at 2.74 (1.24–6.06). It
+leans machine without resolving in the pooled cuts and in HC3 paragraphs.
+Within RAID it has too few human firings for an interval, and on RAID
+paragraphs it fired on 5.4% of human and 4.1% of machine units. Five types fired on 6 to 24 machine
 documents and no human ones: `punct-distribution`, `cross-para-burstiness`,
 `bullet-np-list`, `chatbot` and `fnword-trigram-entropy`. A zero cell gives
 them no lift interval.
