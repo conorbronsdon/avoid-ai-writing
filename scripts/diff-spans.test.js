@@ -15,6 +15,7 @@ const path = require('node:path');
 const SCRIPT = path.join(__dirname, 'diff-spans.js');
 const IMPL = process.env.DIFF_SPANS_IMPL ? path.resolve(process.env.DIFF_SPANS_IMPL) : SCRIPT;
 const { diffSpans } = require(IMPL);
+const { validate } = require(path.join(__dirname, '..', 'detector', 'validate.js'));
 
 const hunksOf = (result) => result.sentences.flatMap((s) => s.hunks);
 const pairs = (result) => hunksOf(result).map((h) => [h.before, h.after]);
@@ -40,6 +41,62 @@ const QUOTE_FINAL = [
   '```',
   '',
 ].join('\n');
+
+// The three inputs from the second #519 review, each a preservation error in
+// validate() that an earlier version reported as zero hunks.
+const CODEX_FIXTURES = {
+  fenceIndent: ['Intro.\n\n```\ncode line\n  more\n```\n', 'Intro.\n\n  ```\n  code line\n    more\n  ```\n'],
+  yamlNesting: ['---\nauthor:\n  name: Ada\n---\nBody text.\n', '---\nauthor:\nname: Ada\n---\nBody text.\n'],
+  quoteJoin: ['Some prose here.\n> Quoted words.\n', 'Some prose here. > Quoted words.\n'],
+};
+// Same failure class: prose joined onto a table header row with no pipes.
+const TABLE_JOIN = ['Intro.\na | b\n--|--\n1 | 2\n', 'Intro. a | b\n--|--\n1 | 2\n'];
+
+// Rewraps of prose paragraphs: no hunk.
+const REWRAPS = [
+  ['One two three four.\n', 'One two\nthree four.\n'],
+  ['One two three four five.\nSix seven.\n', 'One two three\nfour five. Six seven.\n'],
+  ['One two\n   three four.\n', 'One two three four.\n'],
+  ['Trailing space \nthen more.\n', 'Trailing space then\nmore.\n'],
+  ['# Title\n\nA long line of prose\nwrapped here.\n', '# Title\n\nA long line of\nprose wrapped here.\n'],
+];
+
+/**
+ * Every (original, rewritten) string pair detector/validate.test.js passes to
+ * validate(), captured by running that suite with a preload that wraps it.
+ */
+let captured = null;
+function capturedPairs() {
+  if (captured) return captured;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aaw-validate-pairs-'));
+  try {
+    const out = path.join(dir, 'pairs.json');
+    const preload = path.join(dir, 'capture.js');
+    fs.writeFileSync(preload, [
+      "const fs = require('node:fs');",
+      'const mod = require(process.env.CAPTURE_VALIDATE);',
+      'const real = mod.validate;',
+      'const pairs = [];',
+      'mod.validate = function capture(a, b, o) {',
+      "  if (typeof a === 'string' && typeof b === 'string') pairs.push([a, b]);",
+      '  return real.call(this, a, b, o);',
+      '};',
+      "process.on('exit', () => fs.writeFileSync(process.env.CAPTURE_OUT, JSON.stringify(pairs)));",
+    ].join('\n'));
+    const suite = path.join(__dirname, '..', 'detector', 'validate.test.js');
+    const res = spawnSync(process.execPath, ['--require', preload, suite], {
+      encoding: 'utf8',
+      cwd: path.dirname(suite),
+      env: { ...process.env, CAPTURE_VALIDATE: path.join(path.dirname(suite), 'validate.js'), CAPTURE_OUT: out },
+    });
+    assert.strictEqual(res.status, 0, `validate.test.js failed under capture: ${res.stderr}`);
+    captured = JSON.parse(fs.readFileSync(out, 'utf8'));
+    assert.ok(captured.length >= 60, `captured only ${captured.length} validate() pairs`);
+    return captured;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 /** Named behavior cases. Each one is the control for a specific defect. */
 const CASES = {
@@ -101,8 +158,7 @@ const CASES = {
     assert.deepStrictEqual(marked.map((h) => [h.before, h.protected, h.regions]), [
       ['Moreover, the', false, []],
       ['Moreover, we', true, ['blockquote']],
-      // The space before the flag is code, so it goes with the deletion.
-      [' --robust', true, ['fenced-code']],
+      ['--robust', true, ['fenced-code']],
     ]);
     assert.strictEqual(marked[2].sourceLine, 6);
   },
@@ -139,14 +195,55 @@ const CASES = {
     // A Markdown hard break removed.
     const hard = hunksOf(impl('Line one  \nline two.\n', 'Line one\nline two.\n'));
     assert.deepStrictEqual(hard.map((h) => [h.before, h.after, h.whitespace]), [['  \n', '', true]]);
-    // Two paragraphs merged into one.
+    // Two paragraphs merged into one, and an extra blank line.
     const merged = hunksOf(impl('First.\n\nSecond.\n', 'First. Second.\n'));
     assert.deepStrictEqual(merged.map((h) => [h.before, h.after, h.whitespace]), [['\n\n', '', true]]);
+    const blank = hunksOf(impl('First.\n\nSecond.\n', 'First.\n\n\nSecond.\n'));
+    assert.deepStrictEqual(blank.map((h) => [h.before, h.after, h.whitespace]), [['\n\n', '\n\n\n', true]]);
+    // Double spaces inside a prose line.
+    assert.strictEqual(impl('One two.\n', 'One  two.\n').hunkCount, 1);
+    // Joining prose onto a list item or a heading changes the structure.
+    for (const [source, final] of [
+      ['Intro.\n- item one\n', 'Intro. - item one\n'],
+      ['Intro.\n1. item one\n', 'Intro. 1. item one\n'],
+      ['Intro.\n## Next\n', 'Intro. ## Next\n'],
+      ['Title\n=====\n', 'Title =====\n'],
+    ]) {
+      assert.deepStrictEqual(pairs(impl(source, final)), [['\n', '']], JSON.stringify(source));
+    }
+  },
+
+  'indenting a code fence is a protected hunk'(impl) {
+    const [source, final] = CODEX_FIXTURES.fenceIndent;
+    const hunks = hunksOf(impl(source, final));
+    assert.ok(hunks.length >= 1, 'no hunk for a re-indented fence');
+    assert.ok(hunks.every((h) => h.whitespace && h.regions.includes('fenced-code')), JSON.stringify(hunks));
+  },
+
+  'frontmatter indentation is a protected hunk'(impl) {
+    const [source, final] = CODEX_FIXTURES.yamlNesting;
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.regions]), [['\n  ', '\n', ['frontmatter']]]);
+  },
+
+  'joining a quote line onto prose is a protected hunk'(impl) {
+    const [source, final] = CODEX_FIXTURES.quoteJoin;
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.regions]), [['\n', '', ['blockquote']]]);
+  },
+
+  'joining prose onto a table header is a protected hunk'(impl) {
+    assert.deepStrictEqual(hunksOf(impl(...TABLE_JOIN)).map((h) => [h.before, h.after, h.regions]), [['\n', '', ['table']]]);
+  },
+
+  'every validate() preservation error has a hunk'(impl) {
+    const fixtures = [...capturedPairs(), ...Object.values(CODEX_FIXTURES), TABLE_JOIN, [QUOTE_SOURCE, QUOTE_FINAL]];
+    const flagged = fixtures.filter(([a, b]) => !validate(a, b, { skipResidual: true }).preservation.ok);
+    assert.ok(flagged.length >= 40, `expected the validator fixtures to include preservation errors, got ${flagged.length}`);
+    const missed = flagged.filter(([a, b]) => impl(a, b).hunkCount === 0);
+    assert.deepStrictEqual(missed, [], `${missed.length} of ${flagged.length} flagged fixtures had no hunk`);
   },
 
   'a rewrapped paragraph and line endings are not changes'(impl) {
-    assert.strictEqual(impl('One two three four.\n', 'One two\nthree four.\n').hunkCount, 0);
-    assert.strictEqual(impl('First.\n\nSecond.\n', 'First.\n\n\nSecond.\n').hunkCount, 0);
+    for (const [source, final] of REWRAPS) assert.strictEqual(impl(source, final).hunkCount, 0, JSON.stringify(final));
     assert.deepStrictEqual(impl(crlf(QUOTE_SOURCE), crlf(QUOTE_FINAL)), impl(QUOTE_SOURCE, QUOTE_FINAL));
     assert.deepStrictEqual(impl(crlf(QUOTE_SOURCE), QUOTE_FINAL), impl(QUOTE_SOURCE, QUOTE_FINAL));
     assert.strictEqual(impl(crlf(QUOTE_SOURCE), QUOTE_SOURCE).hunkCount, 0);
@@ -271,4 +368,5 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-console.log(`diff-spans: ok (${Object.keys(CASES).length} cases)`);
+const flaggedCount = capturedPairs().filter(([x, y]) => !validate(x, y, { skipResidual: true }).preservation.ok).length;
+console.log(`diff-spans: ok (${Object.keys(CASES).length} cases; ${capturedPairs().length} validator pairs, ${flaggedCount} with preservation errors, each with a hunk)`);

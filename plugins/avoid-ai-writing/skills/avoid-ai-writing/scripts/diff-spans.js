@@ -39,9 +39,11 @@ Output:
               inline code, a blockquote, a table, a URL or a Markdown link
               destination (listed in regions).
 
-Whitespace counts inside code, at paragraph breaks and at Markdown hard breaks
-(two or more spaces before a line end); elsewhere a rewrapped line makes no
-hunk. CRLF and LF compare equal, and a leading BOM is ignored.
+Whitespace is compared exactly, including indentation, blank lines, hard
+breaks and frontmatter, except a soft line break inside a prose paragraph,
+which counts as one space: a rewrapped paragraph makes no hunk. Whitespace
+after the last word is ignored. CRLF and LF compare equal, and a leading BOM
+is ignored.
 
 Words split at spaces and protected-region edges; Chinese and Japanese
 characters compare one at a time. Sentences end at . ! ? 。！？, a blank line
@@ -108,13 +110,50 @@ function lineIndex(text) {
 // characters (and each CJK punctuation mark) is its own token.
 const PIECE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff01-\uff60]|[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff01-\uff60]+/gu;
 
+// A line that starts a Markdown block: list item, quote, fence, ATX
+// heading, HTML, table row, setext underline or thematic break.
+const BLOCK_LINE = /^[ \t]*(?:[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>|```|~~~|#{1,6}(?:[ \t]|$)|<[A-Za-z!/?]|\||(?:=+|-+)[ \t]*$|([*_-])(?:[ \t]*\1){2,}[ \t]*$)/;
+const BLOCK_REGIONS = new Set(['frontmatter', 'fenced-code', 'blockquote', 'table']);
+
+function indentWidth(line) {
+  let width = 0;
+  for (const ch of line) {
+    if (ch === ' ') width += 1;
+    else if (ch === '\t') width += 4 - (width % 4);
+    else break;
+  }
+  return width;
+}
+
+/**
+ * True for the one kind of whitespace that does not matter: a soft line
+ * break between two plain prose lines, with at most one trailing space, where
+ * neither line starts a block, the next line is indented less than 4 columns,
+ * and the break is outside frontmatter, fences, quotes and tables. Markdown
+ * renders it as a space, so a rewrap compares equal.
+ */
+function isSoftBreak(text, start, gap, blocks) {
+  const nl = gap.indexOf('\n');
+  if (nl === -1 || gap.indexOf('\n', nl + 1) !== -1) return false;
+  if (!/^ ?$/.test(gap.slice(0, nl))) return false;
+  const at = start + nl;
+  // A break that ends just before a block (a table header row, say) is part of it.
+  if (blocks[at] || blocks[at + 1]) return false;
+  const prevLine = text.slice(text.lastIndexOf('\n', at - 1) + 1, at);
+  const nextEnd = text.indexOf('\n', at + 1);
+  const nextLine = text.slice(at + 1, nextEnd === -1 ? text.length : nextEnd);
+  if (indentWidth(nextLine) >= 4 || indentWidth(prevLine) >= 4) return false;
+  return !BLOCK_LINE.test(prevLine) && !BLOCK_LINE.test(nextLine);
+}
+
 /**
  * Words are runs of non-space characters, split into single CJK characters
  * and at protected-region edges, so `docs](target)` compares the link text
- * and its destination separately. Whitespace between words becomes a token
- * only where Markdown gives it meaning: inside code (compared exactly), at a
- * paragraph break, or at a hard break. A whitespace token's span stops after
- * its last line end, so the indentation of the next line stays outside it.
+ * and its destination separately. Whitespace is compared exactly: every gap
+ * other than one space becomes a token, including indentation and blank
+ * lines. The exception is a soft line break inside a prose paragraph (see
+ * isSoftBreak), which counts as one space. Whitespace after the last word is
+ * ignored.
  */
 function tokenize(text, regions) {
   const edges = [...new Set(regions.flatMap((r) => [r.start, r.end]))].sort((x, y) => x - y);
@@ -133,25 +172,16 @@ function tokenize(text, regions) {
       push(start, end);
     }
   }
-  const code = regions
-    .filter((r) => r.kind === 'fenced-code' || r.kind === 'inline-code')
-    .sort((a, b) => a.start - b.start);
-  let c = 0;
+  // blocks[i] is 1 when offset i is inside frontmatter, a fence, a quote or a table.
+  const blocks = new Uint8Array(text.length);
+  for (const r of regions) if (BLOCK_REGIONS.has(r.kind)) blocks.fill(1, r.start, r.end);
   const tokens = [];
   for (let w = 0; w < words.length; w += 1) {
-    if (w > 0) {
-      const start = words[w - 1].end;
-      const end = words[w].start;
-      while (c < code.length && code[c].end < end) c += 1;
-      const gap = text.slice(start, end);
-      const lineEnd = start + gap.lastIndexOf('\n') + 1;
-      if (gap && c < code.length && code[c].start <= start && end <= code[c].end) {
-        tokens.push({ key: `c${gap}`, text: gap, start, end, word: false });
-      } else if (/\n[ \t]*\n/.test(gap)) {
-        tokens.push({ key: 'p', text: gap, start, end: lineEnd, word: false });
-      } else if (/^ {2,}\n/.test(gap)) {
-        tokens.push({ key: 'b', text: gap, start, end: lineEnd, word: false });
-      }
+    const start = w > 0 ? words[w - 1].end : 0;
+    const end = words[w].start;
+    const gap = text.slice(start, end);
+    if (gap && gap !== ' ' && !(w > 0 && isSoftBreak(text, start, gap, blocks))) {
+      tokens.push({ key: `s${gap}`, text: gap, start, end, word: false });
     }
     tokens.push(words[w]);
   }
@@ -291,6 +321,18 @@ function sentenceIndexes(text, tokens) {
   return out;
 }
 
+/**
+ * The span a hunk covers for region lookups. A hunk that starts or ends with
+ * whitespace also touches the character beside it, so a line break removed
+ * just before a quote, or the indentation in front of a fence, counts as an
+ * edit to that block.
+ */
+function edgeSpan(tokens, from, to) {
+  const start = tokens[from].start - (tokens[from].word ? 0 : 1);
+  const end = tokens[to - 1].end + (tokens[to - 1].word ? 0 : 1);
+  return [start, end];
+}
+
 function spanText(text, tokens, from, to) {
   return to > from ? text.slice(tokens[from].start, tokens[to - 1].end) : '';
 }
@@ -380,14 +422,14 @@ function diffSpans(source, final, options = {}) {
     const dstStart = h.j0 < fb.length ? fb[h.j0].start : dst.length;
     const kinds = new Set();
     if (h.i1 > h.i0) {
-      for (const k of regionsTouching(srcIndex, srcStart, sa[h.i1 - 1].end)) kinds.add(k);
+      for (const k of regionsTouching(srcIndex, ...edgeSpan(sa, h.i0, h.i1))) kinds.add(k);
     } else if (h.i0 > 0 && h.i0 < sa.length) {
       // An insertion is protected on the source side only when one region
       // holds the tokens on both sides of it.
       for (const k of regionsTouching(srcIndex, sa[h.i0].start, sa[h.i0 - 1].end)) kinds.add(k);
     }
     if (h.j1 > h.j0) {
-      for (const k of regionsTouching(dstIndex, dstStart, fb[h.j1 - 1].end)) kinds.add(k);
+      for (const k of regionsTouching(dstIndex, ...edgeSpan(fb, h.j0, h.j1))) kinds.add(k);
     }
     const regions = [...kinds].sort();
     if (regions.length) protectedHunkCount += 1;
