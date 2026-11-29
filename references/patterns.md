@@ -791,6 +791,7 @@ Rules not listed in the table apply at full strength across all profiles.
 | Real/actual inflation | strict | strict | strict | **extra strict** | relaxed | skip |
 | Moral-adjective category errors | strict | strict | relaxed | strict | relaxed | skip |
 | Invented contrast-pair mirroring | strict | strict | relaxed | strict | relaxed | skip |
+| Structure mode | strict | strict | relaxed (independent tutorial steps can swap) | strict | skip (a fixed skeleton is the docs format) | skip |
 | Subjectless fragments and agentless passives | relaxed (short-form fragments are the register) | strict | relaxed | strict | skip (fragment lists are docs) | skip |
 
 **Technical-blog word table exceptions:** These terms have legitimate technical meaning and should not be flagged in technical context: `robust`, `comprehensive`, `seamless`, `ecosystem`, `leverage` (when discussing actual platform leverage/APIs), `facilitate`, `underpin`, `streamline`, and the noun `harness` in established terms such as `test harness`. Still flag ornamental uses and the listed senses of `delve`, `tapestry`, `beacon`, `embark`, `testament to`, and `game-changer`; `harness` as a stock verb remains subject to its normal rule.
@@ -798,6 +799,13 @@ Rules not listed in the table apply at full strength across all profiles.
 **"Extra strict"** means: review every applicable instance rather than waiting for repetition. The rule's sense and pass conditions still apply. In investor emails, a single unsupported "thriving ecosystem" can undermine the message.
 
 **"Skip"** means: don't audit this category for this profile. The rule doesn't apply or isn't worth the edit.
+
+**The structure mode row** sets how `--mode structure` reports for each profile (see Structure mode below). `strict` reports every finding the mode defines. `relaxed` on `technical-blog` runs every check, but tutorial steps or examples that can swap without breaking a dependency are not beat-order findings. A missing prerequisite or broken transition still is. `skip` returns one line naming the profile and why the mode does not apply, with no report.
+
+- `docs` skips because a README, guide, or reference page follows a fixed skeleton on purpose. Release notes, changelogs, and migration guides skip under any profile for the same reason, as they do under Diff-anchored writing.
+- `blog` is strict, as it is in every row. `linkedin` is strict too: its relaxed and skipped rows cover short-form formatting such as bold hooks, lists, and fragments, while a post's order and repeated points can still be audited.
+- `investor-email` is strict, matching a column that is strict or extra strict in every row. Its fixed update sections are the format; a restated ask or an unresolved promise inside them is still a finding.
+- `casual` skips, as it does almost every row: a chat message or quick reply has no skeleton worth auditing.
 
 ### Auto-detection cues
 
@@ -838,6 +846,26 @@ Each profile is a set of concrete targets, not a vibe:
 
 **How voice composes with context.** Apply context and each rule's pass conditions first. An inferred voice does not reactivate a category the context skips. An explicitly requested voice may authorize its stylistic target in otherwise editable prose, but it does not turn a context-exempt pattern into an AI-ism and cannot override source fidelity or protected content. House-style mechanics control typography after those gates. When applicable voice and context rules set numeric thresholds for the same feature, use the stricter threshold; do not apply a global strictness maximum across different dimensions. Sensible default pairings remain casual↔casual, professional↔linkedin/investor-email, and technical↔docs/technical-blog.
 
+## Structure mode
+
+`--mode structure` audits a piece's order and development: its skeleton. It is read-only and gives no 0–100 score until [#70](https://github.com/conorbronsdon/avoid-ai-writing/issues/70) settles what the score means. Structure mode runs as a model-only audit; say so in the report.
+
+Apply the context profile first. Check the structure mode row of the tolerance matrix. When it says `skip`, or the piece is release notes, a changelog, or a migration guide, return the one-line note the row describes and stop. An explicit `--context` decides the profile. When inferring, and the piece has both step-by-step `docs` cues and `technical-blog` code cues, choose by purpose: reference or setup documentation for a product is `docs`, and a standalone tutorial or a post that argues or narrates is `technical-blog`. Say which you chose. Sentence-level patterns are out of scope here; a user who wants both runs `detect` as well.
+
+**Extract the skeleton.** Number the beats in order. A beat is one move the piece makes: a claim, an example, evidence, an objection, a turn, a recap, or an ask. Consecutive paragraphs that make one move are one beat, and one paragraph can hold two. Describe each beat in a few words from the source's own terms, and locate it by heading or paragraph number. Do not add claims the source does not make.
+
+**Run these five checks.** Report each one, and say so when a check finds no problem. Only a problem the check describes is a finding.
+
+1. **Beat order.** List the numbered beats. Flag a swappable pair of beats when the piece promises a progression or needs a connection the current order fails to make (see Paragraph-reshuffle immunity), and flag transitions the argument needs but lacks (see Missing bridge sentences). Parallel examples, comparisons, and lists the piece presents as parallel can swap and pass. A conventional order, such as problem, approach, result, is not a finding when the content follows it. Under `technical-blog`, independent steps or examples that can swap without breaking a dependency are not findings either; a missing prerequisite or broken transition still is.
+2. **Thesis or lesson statements.** The thesis is the piece's central claim; the lesson is what it tells the reader to take away. Count each statement of either, including two in one beat, and give its beat number and form: first statement, restatement in new words, or closing summary. A first statement plus one closing summary passes. Flag any other restatement that adds no fact, example, or turn (see Treadmill effect). If no beat states a thesis, say so; that is a finding only when the piece reads as an argument.
+3. **Threads.** A thread is a question, promise, setup, or example the piece opens. Mark each one resolved, with the beat where it pays off, or open. An open thread is a finding when the piece said or implied it would return to it. A question the piece leaves open on purpose, and says is open, passes.
+4. **Tangents.** A tangent is a beat that serves neither the piece's main purpose (its thesis, when it has one) nor a thread that advances that purpose; an anecdote that opens and closes its own thread can still be one. Give the count and list each one. An aside the source labels as one ("a side note:") is counted by the same test, then reported as a judgment call.
+5. **Named versus vague references.** A reference is a mention of a source, person, organization, study, product, or event the piece relies on. It is named when the text identifies which one, and vague when it does not ("experts," "many teams," "recent research"). A number does not name its source: in "recent research found 42% agreed," the study is still vague. Count each mention, give both totals, and list the vague ones. A vague attribution is also a finding under Vague attributions.
+
+**Assess.** For each finding, say whether it is a clear problem or a judgment call. When no check finds a problem, say the structure is clean; do not return the source text. A skeleton is a writing signal, not evidence of who wrote the piece; many genres have a fixed shape, and the matrix row covers the ones that skip.
+
+**Return** three sections: **Skeleton** (the numbered beats), **Findings** (the five items above, each with beat numbers), and **Assessment**. State the context profile used and why, that no score is reported, that the audit is model-only, and that zero editing passes were used. Do not propose a new outline unless the user asks. A request to fix the structure is a `rewrite` or `edit` request, and restructuring then needs scope the editing contract permits.
+
 ---
 
 ## Return to the output contract
@@ -849,7 +877,7 @@ detailed audit. Put protected and intentional residuals in Verification.
 Identify the applicable patterns retained in protected passages and why they
 remain; a list of protected region types alone is not a residual report.
 
-Before drafting, if context exceptions leave no justified, authorized edit and
+In rewrite mode, before drafting, if context exceptions leave no justified, authorized edit and
 no separate transformation was requested, copy the source exactly into Final
 rewrite with zero editing passes. Do not make optional clarity or cadence edits
 to text that needs no cleanup; an inferred profile does not request them.
@@ -867,4 +895,5 @@ preservation validator did not run; the assessment is model-only. Use that
 status for unchanged text too. Do not replace it with a generic "no tools"
 statement. No change means zero editing passes. Detect mode returns findings
 and assessment without a rewrite, and reports its model-only status when the
-detector cannot run.
+detector cannot run. Structure mode returns the skeleton report defined
+above, never a rewrite.

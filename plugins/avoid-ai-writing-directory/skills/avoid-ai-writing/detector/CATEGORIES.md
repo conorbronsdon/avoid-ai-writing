@@ -145,6 +145,7 @@ mistake their absence for a coverage gap:
 - Severity tiers (P0 / P1 / P2) *(the engine has a fourth severity, `low` (P3), with no counterpart in the writing rules, and its labels can differ from the skill's tier for the same rule; see the severity table in [`README.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/detector/README.md#severity-and-p-tiers))*
 - Self-reference escape hatch *(the engine applies the quoted-material half: blockquote lines and double-quoted spans are masked before scoring, see [`README.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/detector/README.md). Single-quoted spans and text marked as illustrative stay judgment-only)*
 - Paragraph-reshuffle immunity (structure test) and Treadmill effect / low information density (content test) *(writer-side tests, not text patterns; out of scope for the detector)*
+- Structure mode (`--mode structure`): the skeleton report of beat order, thesis statements, threads, tangents, and named versus vague references *(skill-only first, per #81; a heading outline or repeated-thesis helper joins the detector only once fixtures show it is reliable, each with must-fire and must-not-fire cases)*
 - Output format
 
 > **Partial:** the skill's six context profiles map to the engine's broader
@@ -290,6 +291,7 @@ Separate several headings with semicolons.
 | Moral-adjective category errors | Moral-adjective category errors | |
 | Invented contrast-pair mirroring | Invented contrast-pair mirroring | |
 | Subjectless fragments and agentless passives | Subjectless fragments and agentless passives | |
+| Structure mode | Structural issues; Excessive structure | The row sets profiles for `--mode structure`, which has no `###` heading of its own; its skeleton findings extend these two structural headings. |
 
 ### D3. Editorial cards
 
