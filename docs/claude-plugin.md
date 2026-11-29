@@ -1,7 +1,8 @@
 # Avoid AI Writing: Claude plugin
 
 Avoid AI Writing audits and rewrites prose to remove patterns that read as
-machine-generated. It works in Claude Code, Cowork and the Claude apps.
+machine-generated. It works in Claude Code, Cowork, and Claude chat on the
+web and desktop.
 
 ## What it does
 
@@ -17,8 +18,8 @@ machine-generated. It works in Claude Code, Cowork and the Claude apps.
 
 The skill loads its pattern catalog,
 [`references/patterns.md`](../references/patterns.md), before it audits. The
-catalog lists each pattern with its severity, a fix, and the cases to leave
-alone, such as quoted material, code and technical terms.
+catalog describes each pattern with a fix and the cases to leave alone, such
+as quoted material, code and technical terms.
 
 ## Using it
 
@@ -30,14 +31,16 @@ from requests like these, so no command is needed.
 
 The directory copy holds only Markdown, JSON and an icon. It leaves out the
 bundled Node commands that mechanically check quote style, house-style
-mechanics and preservation, so those checks are applied by hand and reported
-as unverified. To get the bundled commands, install the plugin from this
+mechanics and preservation. Where a mode or config calls for one of those
+checks, the skill applies it by hand and says it was not mechanically
+verified. To get the bundled commands, install the plugin from this
 repository's marketplace instead (see the
 [README](../README.md#claude-cowork--install-as-a-plugin)).
 
 ## Data and support
 
-The plugin is a set of instructions for Claude. It runs no code of its own,
-calls no external service, and stores nothing. See the
+The directory copy is a set of instructions for Claude. It runs no code of
+its own and calls no external service. Claude processes the text you give it
+under your Anthropic account; the developer receives none of it. See the
 [privacy policy](../PRIVACY.md), the [terms](../TERMS.md), and
 [support](../SUPPORT.md) for questions and bug reports.

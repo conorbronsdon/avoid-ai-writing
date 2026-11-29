@@ -13,7 +13,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- The Claude plugin manifest's `documentationUrl` now points to `docs/claude-plugin.md`, a plugin-only page, instead of the README. The README's MCP section no longer prints the server install command; it links to the MCP repository, which owns the install steps. Anthropic's plugin directory refused the plugin because text it reviewed told the user to add an MCP server the plugin does not declare.
+- The Claude plugin manifest's `homepage` and `documentationUrl` now point to `docs/claude-plugin.md`, a plugin-only page, instead of the README. The README's MCP section no longer prints the server install command; it links to the MCP repository, which owns the install steps. Anthropic's plugin directory refused the plugin because text it reviewed told the user to add an MCP server the plugin does not declare.
 
 ### Fixed
 
