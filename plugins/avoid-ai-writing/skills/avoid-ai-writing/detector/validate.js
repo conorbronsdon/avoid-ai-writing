@@ -466,7 +466,14 @@ const AIDetectorValidate = (() => {
   const UPPER_TAIL = new Set(['more', 'greater', 'longer', 'later', 'higher', 'over']);
   const LOWER_TAIL = new Set(['less', 'fewer', 'earlier', 'shorter', 'lower', 'under']);
   // Rewritten-side words that state a bound on the figure after them.
-  const UPPER_LEAD = new Set(['maximum', 'max', 'within', 'under', 'below', 'by', 'before', 'capped']);
+  const UPPER_LEAD = new Set(['maximum', 'max', 'within', 'under', 'below', 'capped']);
+  // "by" and "before" bound only a date or time ("by June 1"); "rose by 10"
+  // is a change, not a limit.
+  const DEADLINE_LEAD = new Set(['by', 'before']);
+  const DEADLINES = new Set([
+    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+    'noon', 'midnight', 'tomorrow', 'tonight', 'today', 'end',
+  ]);
   const LOWER_LEAD = new Set(['minimum', 'min']);
   const FRAME_OPENER = /^(?:it's|it is|it was|this is|that's|that is|they're|they are|the real|what matters)\b/i;
   const CLOSING_MARKS =/[*_)\]"'”’»]/;
@@ -625,7 +632,11 @@ const AIDetectorValidate = (() => {
       if (w === 'up' && next === 'to') add('upper', i + 2);
       else if (w === 'at' && next === 'most') add('upper', i + 2);
       else if (w === 'at' && next === 'least') add('lower', i + 2);
+      else if (w === 'at' && next === 'the' && words[i + 2] === 'most') add('upper', i + 3);
+      else if (w === 'at' && next === 'the' && words[i + 2] === 'least') add('lower', i + 3);
       else if (UPPER_LEAD.has(w)) add('upper', i + 1);
+      else if (DEADLINE_LEAD.has(w) && (MONTHS.has(next) || next === 'may' || DEADLINES.has(next)
+        || /^\d{1,2}(?::\d\d)?$/.test(next || '') && /^(?:a\.m|p\.m|am|pm)$/.test(words[i + 2] || ''))) add('upper', i + 1);
       else if (LOWER_LEAD.has(w)) add('lower', i + 1);
       else if (w === 'or' && i > 0 && ['fewer', 'less', 'earlier', 'sooner'].includes(next)) add('upper', i - 1);
       else if (w === 'or' && i > 0 && ['more', 'greater', 'later', 'longer'].includes(next)) add('lower', i - 1);

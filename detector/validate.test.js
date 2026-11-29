@@ -894,7 +894,14 @@ test('bounds count only in the same direction on the same figure', () => {
     ['Run no more than 10 jobs.', 'Run 10 or fewer jobs.'],
     ['The pump runs not less than 10 minutes.', 'The pump runs at least 10 minutes.'],
     ['Returns are permitted no later than June 1.', 'Returns are permitted by June 1.'],
+    ['The report is due no later than Friday.', 'The report is due by Friday.'],
+    ['The job costs no more than $50.', 'The job costs at the most $50.'],
   ]) assert.deepEqual(claimCodes(claim(before, after)), [], after);
+  // "by" bounds a deadline, not a change (codex confirm on 530a7e9).
+  assert.deepEqual(claimCodes(claim(
+    'The pressure rose by 10 psi, but it is not higher than 10 psi.',
+    'The pressure rose by 10 psi, but it is higher than 10 psi.',
+  )), ['negation-flipped']);
   // The opposite direction reverses the limit (codex confirm on 0441c54).
   assert.deepEqual(claimCodes(claim('The worker does not process more than 10 jobs.', 'The worker processes at least 10 jobs.')), ['negation-dropped']);
   assert.deepEqual(claimCodes(claim('The pump runs not less than 10 minutes.', 'The pump runs at most 10 minutes.')), ['negation-dropped']);
