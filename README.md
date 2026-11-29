@@ -419,6 +419,8 @@ Install both as Claude Code plugins from this repo's marketplace:
 
 For other agents, clone each repo into your skills directory, as in [Installation & Usage](#installation--usage).
 
+For a second opinion, draft with one model family and audit with another: [`docs/cross-model-workflow.md`](docs/cross-model-workflow.md) explains why and how.
+
 ## House style is a different job
 
 This skill removes AI-writing tells. It doesn't enforce a published style guide and ships none; the optional `--style` input takes a house-style config you supply. [`docs/house-style.md`](docs/house-style.md) covers that config, the quote normalizer, and why paywalled guides get no implementation here. For Google, Microsoft, Red Hat, or Salesforce style in CI, use [Vale](https://github.com/vale-cli/vale). This repository also generates a Vale style from the detector's pattern tables; [`vale/README.md`](vale/README.md) covers it.
