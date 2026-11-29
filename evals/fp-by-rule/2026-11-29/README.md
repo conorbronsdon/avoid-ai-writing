@@ -350,7 +350,8 @@ code fingerprints. Both were run. Their unit records were byte-identical, and
 | `results.json` | `fa2df3aae681f2c73fe407f3b351ea7f4fe644a3099aad07f33dc705489f2bd3` |
 
 The unit-record hashes cover every dump line after the first, joined with
-`\n`; the first line carries the code fingerprints and so differs by checkout.
+`\n` with no trailing newline (`tail -n +2 dump.jsonl | head -c -1 | sha256sum`).
+The first line carries the code fingerprints and so differs by checkout.
 Two runs of each dump gave identical bytes, and two runs of `compute.js` gave
 an identical `results.json`. The per-source text hashes are in `results.json`
 under `sources`. No corpus text is committed.
