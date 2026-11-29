@@ -1277,22 +1277,33 @@ const AIDetector = (() => {
   // line. The item's content column is the end of those spaces. Body lines
   // are blank or indented to at least that column; the closer is a run of
   // the same character, at least as long, indented at most three columns
-  // past it, with only spaces after.
+  // past it, with only spaces and tabs after.
   //
-  // Refusal (no list-item fences anywhere): a bare CR, NEL, U+2028 or
-  // U+2029; a zero-width character (normalization would remove it); and,
-  // outside list-item fence bodies and top-level fences, a tab in leading
-  // whitespace, a "<" after up to three spaces or any "<!--" (HTML), a ">"
-  // after up to three spaces (blockquote), a line of only "-", "=", "*",
-  // "_" and spaces (a Setext underline, thematic break or empty item), and
-  // a top-level backtick fence line whose info string holds a backtick (the
+  // Refusal (no list-item fences anywhere): any CR (plain mode's
+  // preprocessing does not keep CRLF text's length), NEL, U+2028 or U+2029;
+  // a tab in any line's leading whitespace; and, outside list-item
+  // fence bodies and top-level fences, any "<" (HTML, including inline
+  // tags that the ignore scan skips across lines), a line of only "-",
+  // "=", "*", "_", spaces and tabs (a Setext
+  // underline, thematic break, frontmatter delimiter or empty item), and a
+  // top-level backtick fence line whose info string holds a backtick (the
   // passes read that line differently). A list-item opener whose closer
-  // does not come before the item ends refuses too.
+  // does not come before the item ends refuses too, and so does a closer
+  // followed by a line that is neither blank nor a list item's line (later
+  // passes would read that line differently once the fence is blanked).
+  //
+  // analyzeText() runs the scan once, on the input as given, and also
+  // refuses any input that a preprocessing pass would change other than by
+  // same-length masking: a line that starts with ">" after any whitespace
+  // (blockquote masking), or anything normalizeText() rewrites, such as a
+  // zero-width character. (Frontmatter opens with a "---" line, which the
+  // scan already refuses.) Every pass then uses those same ranges, so
+  // the passes cannot disagree about where a list-item fence is.
   const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})(.*)$/;
   const SIMPLE_ITEM_RE = /^( {0,3})([-*+]|\d{1,9}[.)])(?: |$)/;
   const TOP_FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-  const LIST_FENCE_REFUSE_TEXT_RE = /\r(?!\n)|[\u0085\u2028\u2029\u200b-\u200d\u2060\ufeff]/;
-  const LIST_FENCE_REFUSE_LINE_RE = /^[ ]*\t|^ {0,3}[<>]|<!--|^ {0,3}[-=*_](?:[ ]*[-=*_])*[ ]*$/;
+  const LIST_FENCE_REFUSE_TEXT_RE = /[\r\u0085\u2028\u2029]|(?:^|\n)[ ]*\t/;
+  const LIST_FENCE_REFUSE_LINE_RE = /<|^ {0,3}[-=*_](?:[ \t]*[-=*_])*[ \t]*$/;
   const listFamily = (marker) => (/\d/.test(marker) ? marker[marker.length - 1] : marker);
   let simpleListCache = { text: null, result: null };
 
@@ -1337,13 +1348,13 @@ const AIDetector = (() => {
           for (let j = i + 1; j < raw.length; j += 1) {
             const b = line(j);
             if (/^ *$/.test(b)) continue;
-            if (/^ *\t/.test(b)) return null;
             const width = /^ */.exec(b)[0].length;
             if (width < content) return null;
-            const c = /^ *(`{3,}|~{3,}) *$/.exec(b);
+            const c = /^ *(`{3,}|~{3,})[ \t]*$/.exec(b);
             if (c && width <= content + 3 && c[1][0] === fenceRun[0] && c[1].length >= fenceRun.length) { close = j; break; }
           }
           if (close === -1) return null;
+          if (close + 1 < raw.length && !/^ *$/.test(line(close + 1)) && !SIMPLE_ITEM_RE.test(line(close + 1))) return null;
           out.push({ start: starts[i], end: starts[close] + line(close).length, closerStart: starts[close] });
           run = { indent: indent.length, family };
           prevBlank = false;
@@ -1374,10 +1385,21 @@ const AIDetector = (() => {
     return out;
   }
 
-  // Set by analyzeText() from the caller's input: false when that input is
-  // refused, so no pass reads list-item fences in text derived from it.
-  let listFencesAllowed = true;
-  const listFencesIn = (text) => (listFencesAllowed ? simpleListFences(text) || [] : []);
+  // Set by analyzeText() from the caller's input: the list-item fences every
+  // pass uses, and the length they are valid for. Each pass text keeps that
+  // length (only same-length masking runs on an accepted input); a pass on
+  // text of another length reads no list-item fences.
+  let inputListFences = [];
+  let inputListLength = -1;
+  const listFencesIn = (text) => (text.length === inputListLength ? inputListFences : []);
+  function decideListFences(input) {
+    const lists = simpleListFences(input);
+    const refused = lists === null
+      || /(?:^|\n)[^\S\n]*>/.test(input)
+      || normalizeText(input).text !== input;
+    inputListFences = refused ? [] : lists;
+    inputListLength = input.length;
+  }
 
   // Main's fence ranges plus the list-item fences: main's pass reads the
   // text with the list-item fences blanked, so their lines open nothing.
@@ -2576,7 +2598,7 @@ const AIDetector = (() => {
     const inputText = text;
     // List-item fences (#481) are read only when the input as given has no
     // construct that could change how they render.
-    listFencesAllowed = simpleListFences(inputText) !== null;
+    decideListFences(inputText);
 
     const VALID_CONTEXT_MODES = new Set(CONTEXT_MODES);
     const requestedMode = options.contextMode === undefined ? 'general' : options.contextMode;

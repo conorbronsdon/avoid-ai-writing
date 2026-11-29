@@ -4881,6 +4881,7 @@ const SIMPLE_481 = [
   ['an ordered item', '1. ~~~\n   code — x\n   ~~~'],
   ['a two-digit ordered item', '10. ```md\n    code — x\n    ```'],
   ['a closer three columns past the content', '+ ~~~\n  code — x\n     ~~~'],
+  ['a closer with a trailing tab', '- ~~~\n  code — x\n  ~~~\t'],
   ['a closer-shaped line four columns past the content', '- ~~~\n  a\n      ~~~\n  b — c\n  ~~~'],
   ['a longer closer', '- ~~~\n  code — x\n  ~~~~~'],
   ['a fence after a blank line', 'Intro.\n\n- ~~~\n  code — x\n  ~~~'],
@@ -4890,7 +4891,6 @@ const SIMPLE_481 = [
   ['a "<!--" in the body', '- ~~~html\n  <!-- c — x\n  ~~~'],
   ['an ignore marker in the body', '- ~~~md\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~'],
   ['a list-marker line in the body', '- ~~~md\n  - ```\n  code — x\n  ~~~'],
-  ['CRLF line ends', '- ~~~\r\n  code — x\r\n  ~~~'],
 ];
 
 test('#481: a simple list-item fence closes, so the prose after it is read', () => {
@@ -4942,11 +4942,14 @@ const UNCHANGED_481 = [
   ['refused: a thematic break', '---\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
   ['refused: a Setext underline', 'Title\n=====\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
   ['refused: an empty item', '-\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: CRLF line ends', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
   ['refused: a bare CR inside a body line', '- ~~~\n  x — y\r~~~\n  ~~~\n\n' + DASH_PROSE],
   ['refused: an item that ends before its closer, beside a simple fence', '- ~~~\n  a — b\nPara\n\n- ~~~\n  c — d\n  ~~~\n\n' + DASH_PROSE],
   ['refused: an opener never closed, after a simple fence', '- ~~~\n  c — d\n  ~~~\n\n' + DASH_PROSE + '\n\n- ~~~\n  a — b'],
   ['refused: a tab after spaces in a body line', '- ~~~\n  \tx — y\n  ~~~\n\n' + DASH_PROSE],
   ['a list opener whose info string holds a backtick', '- ```a`\n  x — y\n  ```\n\n' + DASH_PROSE],
+  ['refused: a thematic break with a trailing tab', '- ~~~\n  x — y\n  ~~~\n\n---\t\n\n' + DASH_PROSE],
+  ['refused: a quote line indented four spaces', '- ~~~\n  code — x\n  ~~~\n\n    > note\n\n' + DASH_PROSE],
   ['refused: a bare CR', '- ~~~\r  x — y\r  ~~~\r\r' + DASH_PROSE],
   ['refused: U+2029', '- ~~~\n  x — y\n  ~~~\n\n\u2029' + DASH_PROSE],
   ['refused: NEL', '- ~~~\n  x — y\n  ~~~\n\n\u0085' + DASH_PROSE],
@@ -5011,11 +5014,26 @@ const REVIEW_481 = [
   ['g13 tab body', '- ~~~\n\tx — y\n\t~~~\n\n' + DASH_PROSE],
   ['g13 third-level nested fence', '- outer\n  - inner\n    - ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE],
   ['g13 bare CR rendered', 'intro\r- ~~~\r  <!--\r  ~~~\r\r' + DASH_PROSE],
+  ['f1 closer with a trailing tab', 'The team checked the server logs yesterday morning and wrote a short report.\n\n10. ```\n    code\n    ```\t\n    Prose after closer — one — two — three.\n    ```\n'],
+  ['f2 tab closer inside a top fence', '```\n\t```\n```\n\n- ```\n  code\n  ```\n\n' + DASH_PROSE],
+  ['f3a indented > after a paragraph', 'Some prose paragraph here.\n    > quoted line\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f3b no-break space before >', 'Some prose paragraph here.\n\n\u00a0> quoted line\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f4a roleplay marker before an item', 'The team checked the server logs yesterday morning and wrote a short report.\n\n*nods*   - ```\n     code — one — two — three\n     ```\n'],
+  ['f4a roleplay line before 2.', 'Some prose paragraph here.\n*nods*\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f4b roleplay marker in a body', '- ```\n  *nods*```\n  code — one\n  ```\n\n' + DASH_PROSE],
+  ['f4c roleplay before a break', '*nods*---\n\n- ~~~\n  <!-- comment\n  ~~~\n\n' + DASH_PROSE],
+  ['f5a frontmatter with tabs', '---\t\ntitle: test\n---\t\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f5b frontmatter hiding a quote', '---\t\ntitle: test\n```\n---\t\n\nSome prose paragraph here.\n> quoted line\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f6 item paragraph right after the closer', '10. ```\n    code\n    ```\n    The code-base is ready and we checked the server logs yesterday morning.'],
+  ['f7a inline <code> before a fence', 'Use the <code> tag carefully.\n\n- ```html\n  </code>\n  <!-- avoid-ai-writing:ignore-start -->\n  ```\n\n' + DASH_PROSE],
+  ['f7b inline <code> with paired markers', 'Use the <code> tag carefully.\n\n- ```html\n  </code>\n  <!-- avoid-ai-writing:ignore-start -->\n  x\n  <!-- avoid-ai-writing:ignore-end -->\n  ```\n\n' + DASH_PROSE],
+  ['f8 code span into a body', 'Use `x\n\n- ~~~\n  y`z\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~\n\n' + DASH_PROSE],
 ];
 // Simple shapes among the reproductions, with the dash counts CommonMark
 // gives (checked against markdown-it 14).
 const ACCEPTED_481 = {
   'g11a comment in a prior fence': [4],
+  'f8 code span into a body': [4],
 };
 
 test('#481: inputs outside the simple shape match origin/main exactly (differential)', () => {
