@@ -118,8 +118,13 @@ function parityProblems(dir) {
   return problems;
 }
 
+// Copies the shipped folder without its icon, so each fixture below controls
+// how many icons it holds whether or not the real folder ships one.
 function copyTree(from, to) {
   fs.cpSync(from, to, { recursive: true });
+  for (const name of ['icon.png', 'icon.jpg', 'icon.jpeg']) {
+    fs.rmSync(path.join(to, '.claude-plugin', name), { force: true });
+  }
 }
 
 let failures = 0;
