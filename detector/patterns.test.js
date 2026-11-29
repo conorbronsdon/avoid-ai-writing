@@ -3934,11 +3934,20 @@ test('#505-#507: the new frames stay linear on adversarial input', () => {
     ['repeated "less as X but"', (n) => `${ordinary} ${'less as a tool but '.repeat(n)}`, 400],
     ['repeated "without sacrificing"', (n) => `${ordinary} ${'without sacrificing '.repeat(n)}`, 1000],
     ['"without compromising" before a space run', (n) => `${ordinary} without compromising quality${' '.repeat(n)}panel`, 20000],
+    ['"is not" before a space run', (n) => `${ordinary} it is not${' '.repeat(n)}x`, 1000],
+    ['"is not just" before a space run', (n) => `${ordinary} it is not just${' '.repeat(n)}x`, 1000],
   ];
   for (const [name, build, base] of attacks) {
     const { small, large } = timeScaling(build, base);
     assert.ok(large < small * 8, `${name}: 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
   }
+});
+
+test('#521: a long masked comment before X keeps the frame', () => {
+  const comment = `<!-- ${'editor note '.repeat(10)}-->`;
+  const text = `It isn't just ${comment} a tool, it's a platform. The team shipped it on Tuesday after a long review.`;
+  const hits = npHits(text, { sourceMode: 'rendered-markdown' });
+  assert.deepEqual(hits.map((i) => i.text.replace(/\s+/g, ' ')), ["isn't just a tool, it's"]);
 });
 
 const SPECIMEN = "In today's ever-evolving landscape, we delve into the intricate tapestry of innovation. It's not just a tool, it's a paradigm.";
