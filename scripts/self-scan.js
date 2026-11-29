@@ -24,6 +24,10 @@
  *   node scripts/self-scan.js --json       # machine-readable
  *   node scripts/self-scan.js --check      # exit 1 if a file exceeds its budget
  *   node scripts/self-scan.js --markdown   # the PROOF.md table body
+ *   node scripts/self-scan.js --help       # this list; no scan
+ *
+ * Any other argument exits 2 before a file is read, so a typo in --check
+ * cannot turn the gate off (#467).
  *
  * Dependency-free; runs on node >= 18.
  */
@@ -295,8 +299,26 @@ function overBudgetDiagnostic(r) {
   return `${r.file} is over budget (${r.exemptScore} > ${r.budget}). Top categories: ${categories}`;
 }
 
+const USAGE = `Usage:
+  node scripts/self-scan.js              table to stdout
+  node scripts/self-scan.js --json       machine-readable
+  node scripts/self-scan.js --check      exit 1 if a file exceeds its budget
+  node scripts/self-scan.js --markdown   the PROOF.md table body
+  node scripts/self-scan.js --help       this list; no scan`;
+
 function main() {
   const args = process.argv.slice(2);
+  const unknown = args.find((a) => !['--json', '--markdown', '--check', '--help', '-h'].includes(a));
+  if (unknown !== undefined) {
+    console.error(`Error: Unknown argument ${JSON.stringify(unknown)}. Use --json, --markdown, --check, or --help.`);
+    process.exitCode = 2;
+    return;
+  }
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(USAGE);
+    return;
+  }
+
   const rows = FILES.map((file) => scanFile(file));
 
   if (args.includes('--json')) {
