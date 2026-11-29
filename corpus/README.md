@@ -225,6 +225,8 @@ current models, not an estimate of it. Nothing here has seen a 2026 model.
 These results used the historical whitespace-flattening preparation path. The
 legacy and repaired paths were compared with a pinned detector in the immutable
 [#290 comparison evidence](https://github.com/conorbronsdon/avoid-ai-writing/tree/39accce14131723c796ee640d88c3fe1b0223815/corpus/reports/fp-preprocessing-86ef5ab3).
+A later per-rule audit at v3.41.0, with matched HC3 and RAID cuts, is in
+[evals/fp-by-rule/2026-11-29](../evals/fp-by-rule/2026-11-29/README.md).
 
 875 human paragraphs, 779 machine paragraphs.
 
