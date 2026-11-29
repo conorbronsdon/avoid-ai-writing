@@ -638,16 +638,12 @@ rules, use the CLI or the GitHub Action; the MCP server picks up detector
 changes only when it publishes a new release. It exposes two
 read-only tools: `score_text` for a compact result and `audit_text` for the full
 list of findings, suggestions, statistics, and highlighted sentence regions.
-
-```bash
-claude mcp add avoid-ai-writing -- npx -y avoid-ai-writing-mcp@0.1.0
-```
-
 The server calls no model and sends no text to a network service. It
 intentionally has no rewrite tool; rewriting stays in the skill, where the
-agent can apply the full editorial rules and preservation guardrails. See the
-[MCP repository](https://github.com/conorbronsdon/avoid-ai-writing-mcp) for
-configuration examples for other MCP hosts.
+agent can apply the full editorial rules and preservation guardrails. The
+[MCP repository](https://github.com/conorbronsdon/avoid-ai-writing-mcp) owns
+the install steps for Claude Code and configuration examples for other MCP
+hosts. The Claude plugin does not include or install the server.
 
 The engine also ships a preservation validator. `detector/validate.js` checks
 protected content and structure, including code, frontmatter, blockquotes,
