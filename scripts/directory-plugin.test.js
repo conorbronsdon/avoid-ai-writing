@@ -33,6 +33,7 @@ const FORBIDDEN_NAMES = new Set([
 const ICON_RE = /^icon\.(?:png|jpe?g)$/;
 const MANIFEST_KEYS = new Set([
   'name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords',
+  'displayName', 'documentationUrl', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl',
 ]);
 
 // Published path -> canonical source. Any other file in the folder fails,
