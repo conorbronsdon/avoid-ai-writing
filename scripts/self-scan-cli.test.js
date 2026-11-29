@@ -87,13 +87,14 @@ fs.writeFileSync(path.join(fixtureRoot, overFile), [
 
 const over = run(['--check']);
 assert.strictEqual(over.status, 1, `over budget: expected exit status 1, stderr: ${over.stderr}`);
-assert.match(over.stderr, /FAIL/, 'over budget: expected FAIL on stderr');
-assert.ok(over.stderr.includes(`over budget: ${overFile}`), `over budget: expected stderr to name ${overFile}`);
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+assert.match(over.stderr, new RegExp(`^FAIL — 1 file\\(s\\) over budget: ${esc(overFile)}\\r?$`, 'm'), `over budget: expected stderr to name only ${overFile}`);
 assert.doesNotMatch(over.stderr, /PASS/, 'over budget: expected no PASS line');
-assert.ok(over.stdout.includes(`${overFile} is over budget (`), 'over budget: expected the diagnostic line under the table');
-assert.match(over.stdout, / OVER\n/, 'over budget: expected the OVER flag on the row');
+assert.match(over.stdout, new RegExp(`^  ${esc(overFile)} is over budget \\(`, 'm'), 'over budget: expected the diagnostic line under the table');
+assert.match(over.stdout, new RegExp(`^  ${esc(overFile)}\\s.*  OVER\\r?$`, 'm'), 'over budget: expected the OVER flag on its own row');
 for (const file of otherFiles) {
-  assert.ok(over.stdout.includes(file), `over budget: expected ${file} to stay in the table`);
+  assert.match(over.stdout, new RegExp(`^  ${esc(file)}\\s+\\d`, 'm'), `over budget: expected ${file} to stay in the table`);
+  assert.doesNotMatch(over.stdout, new RegExp(`^  ${esc(file)}\\s.*  OVER\\r?$`, 'm'), `over budget: ${file} must not be flagged`);
 }
 
 console.log('self-scan cli: ok');
