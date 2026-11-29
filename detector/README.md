@@ -217,6 +217,18 @@ wrapped lines go with it. A label repeated as a lead, such as `**Note:**` on
 every line, is prose and stays in the sample. The five-sentence gate and
 threshold are unchanged.
 
+The bold-overuse count (`formatting: N bold phrases`) skips the bold lead
+terms of a plain glossary, and nothing else. It accepts one shape: a block of
+three or more lines bounded by blank lines, each a single-line
+`**Term:** gloss`, `**Term**: gloss` or `**Term** — gloss` entry with a
+distinct term and a gloss holding a letter or digit, either all list items or
+none. Bold anywhere else still counts; bold inside a gloss refuses the block. Anything outside
+that shape is counted as before: a wrapped or continuation line, a tab, a
+backtick or a backslash in the block, any `**` inside a gloss, or a fence,
+blockquote, HTML or a line end other than LF or CRLF (NEL, vertical tab and form feed included) anywhere in the text,
+or a block that the detector's masking changed (a quoted span in a gloss, for
+example).
+
 ### Typography findings
 
 `smart-punct-signature` is a low-priority style check in `plain` mode: at

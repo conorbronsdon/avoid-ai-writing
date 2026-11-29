@@ -2280,6 +2280,83 @@ const AIDetector = (() => {
     return out + text.slice(last);
   }
 
+  // Glossary lead terms in the bold-overuse count (#351). The exemption
+  // accepts one shape and fails closed: when anything about a block is
+  // ambiguous, it exempts nothing there and the count is the plain one.
+  //
+  // Accepted: a block of three or more consecutive lines, each one entry
+  // with a distinct term. An entry is up to three spaces, an optional list
+  // marker and one space, a bold lead ("**Term:**", "**Term**:" or
+  // "**Term** —"), a space, and a gloss with a letter or digit. Every line
+  // of the block has a list marker or none does. A block is a maximal run of
+  // non-blank lines, so blank lines or the ends of the text bound it; blank
+  // means empty or spaces only, so a whitespace line holding a tab joins the
+  // block and refuses it.
+  //
+  // Refused for the whole input, judged before any masking: a fence marker
+  // or blockquote marker at the start of any line, after any whitespace the
+  // maskers accept (a no-break space included), anything that opens an HTML
+  // tag or comment ("<" before a letter, "/", "!" or "?"; ignore markers
+  // included), a bare CR, NEL (U+0085), U+2028, U+2029, vertical tab or form
+  // feed (CRLF is read as LF),
+  // and any preprocessing other than masking: every character of the masked
+  // text must equal the input's (or its CRLF-as-LF form's) at the same
+  // offset, or be a space a mask wrote there. Refused for a block: any
+  // difference between the masked text and the input inside it, a tab,
+  // backtick or backslash in a line, any "**" in a gloss, and a line that is
+  // not an entry. Every block check reads the input, not the masked text.
+  //
+  // Check 25 skips only a plain-count span that starts at an accepted lead.
+  // A stray "**" earlier in the text shifts every later span off its lead,
+  // so nothing is skipped and the count is the plain one; a shift that
+  // starts inside a block would need an odd "**" in one of its lines.
+  const GLOSSARY_LINE_RE = /^ {0,3}((?:[-*+]|\d{1,9}[.)]) )?\*\*([^\s*](?:[^*\n]*[^\s*])?)(?::\*\*|\*\*:|\*\* —) +(\S.*)$/;
+  const GLOSSARY_REFUSE_RE = /\r(?!\n)|[\u0085\u000b\u000c\u2028\u2029]|<[A-Za-z!?/]|^[^\S\r\n]*>|^[^\S\r\n]*(?:(?:[-*+>]|\d{1,9}[.)])[^\S\r\n]*)*(?:`{3,}|~{3,})/m;
+  const isPlainBlank = (line) => line === undefined || /^ *$/.test(line);
+
+  // Start offsets of the glossary lead spans the bold count may skip.
+  // `input` is the text as given; `text` is what check 25 counts in. Plain
+  // mode reads CRLF as LF, so the input is compared in that form when its
+  // own length does not match.
+  function glossaryLeadStarts(input, text) {
+    const starts = new Set();
+    if (!text.includes('**') || GLOSSARY_REFUSE_RE.test(input)) return starts;
+    const lf = input.replace(/\r\n/g, '\n');
+    // Masks overwrite characters with spaces and keep every offset. Any other
+    // change (a removed zero-width character, a kept CR) shows up as a
+    // mismatch that is not a space, and refuses the text.
+    const maskedFrom = (candidate) => {
+      if (candidate.length !== text.length) return false;
+      for (let k = 0; k < text.length; k++) {
+        if (text[k] !== candidate[k] && text[k] !== ' ') return false;
+      }
+      return true;
+    };
+    const source = maskedFrom(input) ? input : maskedFrom(lf) ? lf : null;
+    if (source === null) return starts;
+    const raw = source.split('\n');
+    const offsets = [];
+    for (let i = 0, at = 0; i < raw.length; i++) { offsets.push(at); at += raw[i].length + 1; }
+    const lines = raw.map((line) => line.replace(/\r$/, ''));
+    for (let i = 0; i < lines.length;) {
+      if (isPlainBlank(lines[i])) { i++; continue; }
+      let j = i;
+      while (j < lines.length && !isPlainBlank(lines[j])) j++;
+      const block = lines.slice(i, j).map((line, k) => ({ line, at: offsets[i + k], m: GLOSSARY_LINE_RE.exec(line) }));
+      const from = offsets[i];
+      const to = offsets[j - 1] + raw[j - 1].length;
+      const ok = block.length >= GLOSSARY_MIN_ENTRIES
+        && text.slice(from, to) === source.slice(from, to)
+        && block.every(({ line, m }) => m && !/[\t`\\]/.test(line)
+          && /[\p{L}\p{N}]/u.test(m[3]) && !m[3].includes('**'))
+        && new Set(block.map(({ m }) => !!m[1])).size === 1
+        && new Set(block.map(({ m }) => m[2])).size === block.length;
+      if (ok) for (const { line, at } of block) starts.add(at + line.indexOf('**'));
+      i = j;
+    }
+    return starts;
+  }
+
   function getSentences(text) {
     return text.split(/[.!?]+/).filter(s => s.trim().length > 5);
   }
@@ -2341,6 +2418,9 @@ const AIDetector = (() => {
     if (typeof text !== 'string') {
       throw new TypeError('analyzeText(text): argument must be a string');
     }
+    // The input as given, before any masking; the glossary exemption in
+    // check 25 refuses on what this contains (#351).
+    const inputText = text;
 
     const VALID_CONTEXT_MODES = new Set(CONTEXT_MODES);
     const requestedMode = options.contextMode === undefined ? 'general' : options.contextMode;
@@ -3197,11 +3277,15 @@ const AIDetector = (() => {
     }
 
     // ── 25. Bold overuse ─────────────────────────────────────────
-    const boldMatches = text.match(/\*\*[^*]+\*\*/g) || [];
-    if (boldMatches.length > 3) {
+    // A glossary's bold lead terms are its layout, not emphasis, and do not
+    // count; see glossaryLeadStarts() for the one accepted shape (#351).
+    const boldMatches = [...text.matchAll(/\*\*[^*]+\*\*/g)];
+    const leads = glossaryLeadStarts(inputText, text);
+    const boldCount = boldMatches.filter((m) => !leads.has(m.index)).length;
+    if (boldCount > 3) {
       issues.push({
         type: 'formatting',
-        text: `${boldMatches.length} bold phrases`,
+        text: `${boldCount} bold phrases`,
         severity: 'medium',
         suggestion: 'Strip bold from most; restructure to lead with key info',
       });
