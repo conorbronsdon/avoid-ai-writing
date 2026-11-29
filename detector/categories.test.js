@@ -133,6 +133,77 @@ for (const [rel, regex] of COUNT_SITES) {
   });
 }
 
+// The README's "Severity and P-tiers" table is the public map of which `type`
+// emits which severity, and a map nothing checks rots in both directions: add
+// a type and the table silently omits it; rename one and the table keeps a
+// dead name. The third column lists the types themselves, sometimes more than
+// once with a parenthetical reason (e.g. `normalization-flag` (roleplay
+// markers)), so this is a name-presence contract only — it does not assert
+// which severity row a type sits in.
+const SEVERITY_HEADING = '### Severity and P-tiers';
+
+// Backticked type names in the third column of the severity table, with
+// parenthetical annotations ignored. Returns a Set, so a type that emits two
+// severities counts once.
+function severityTableTypes(readme) {
+  const lines = readme.split('\n');
+  const start = lines.findIndex((line) => line.trim() === SEVERITY_HEADING);
+  assert.notEqual(
+    start,
+    -1,
+    `detector/README.md: heading "${SEVERITY_HEADING}" not found`
+  );
+
+  // The table lives inside this section: stop at the next heading of the same
+  // or a higher level so a later table's types cannot satisfy this contract.
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^#{1,3}(\s|$)/.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+
+  const types = new Set();
+  for (const line of lines.slice(start + 1, end)) {
+    if (!line.startsWith('|')) continue;
+    const cells = line.split('|');
+    if (cells.length < 5) continue; // not a full three-column row
+    if (/^[\s:-]+$/.test(cells[1])) continue; // separator row
+    if (/`?severity`?/i.test(cells[1])) continue; // header row
+    const typeCell = cells[3] || '';
+    for (const m of typeCell.replace(/\([^)]*\)/g, '').matchAll(/`([^`]+)`/g)) {
+      types.add(m[1].trim());
+    }
+  }
+  return types;
+}
+
+test('the README severity table names every detector type', () => {
+  const readme = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8');
+  const documented = severityTableTypes(readme);
+
+  assert.ok(
+    documented.size > 0,
+    `detector/README.md: no backticked types parsed from the third column of the ` +
+      `"${SEVERITY_HEADING}" table — the table moved or changed shape`
+  );
+
+  const keySet = new Set(typeKeys);
+  const missing = typeKeys.filter((t) => !documented.has(t)).sort();
+  assert.deepEqual(
+    missing,
+    [],
+    `detector types missing from the README severity table: ${missing.join(', ')}`
+  );
+  const stale = [...documented].filter((t) => !keySet.has(t)).sort();
+  assert.deepEqual(
+    stale,
+    [],
+    `README severity table names types that no longer exist: ${stale.join(', ')}`
+  );
+});
+
 if (failed > 0) {
   console.error(`\n${failed} contract check(s) failed.`);
   process.exit(1);
