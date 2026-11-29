@@ -1,0 +1,9 @@
+# Generated from detector/patterns.js (PATTERN_TABLES.types['tradeoff-free-promise']). Do not edit; run scripts/build-vale.js.
+extends: existence
+message: 'Tradeoff-free promise: ''%s''.'
+link: https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  - '\bwithout\s+(?:sacrificing|compromising)\s+(?:on\s+)?(?:(?:the|its|your|their|our|any)\s+)?(?:quality|performance|security|flexibility|speed|control|accuracy|reliability)(?![\w''\x{2019}-])(?!(?:[ \t]+|[ \t]*(?:\r\n|\r|\n)[ \t]*)(?!(?:and|or|nor|of|for|in|on|at|as|to|by|from|with|while|when|whether|even|across|under|over|during|through|so|because|since)\b)[a-z])'

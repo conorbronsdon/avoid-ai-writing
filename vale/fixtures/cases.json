@@ -445,6 +445,19 @@
         "text": "The outage was a config error, and we added a review step for every change after it.",
         "vale": false,
         "detector": false
+      },
+      {
+        "id": "gated-minimizers",
+        "text": "The tool is meant to guide decisions rather than simply report numbers. We fix causes rather than merely patch symptoms.",
+        "vale": false,
+        "detector": true,
+        "why": "Minimizers are gated in the detector (another frame nearby, or two or more in the text), so the Vale style leaves them out."
+      },
+      {
+        "id": "near-miss-bare-rather-than",
+        "text": "Use a queue rather than polling, because polling misses events under load.",
+        "vale": false,
+        "detector": false
       }
     ],
     "DevBlogBoilerplate": [
@@ -472,6 +485,53 @@
         "vale": false,
         "detector": false,
         "why": "U+2012 stays excluded on purpose: a figure dash joins digit groups, not words. If this case flips, the separator class was widened; revisit the #140 boundary."
+      }
+    ],
+    "TradeoffFreePromise": [
+      {
+        "id": "fire",
+        "text": "Our platform lets every team move fast without sacrificing reliability.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "near-miss",
+        "text": "Restart the service without losing data: the queue is persisted to disk first.",
+        "vale": false,
+        "detector": false
+      },
+      {
+        "id": "concrete-head",
+        "text": "You can move out early without compromising the security deposit on the apartment.",
+        "vale": false,
+        "detector": false
+      }
+    ],
+    "LessMoreReframe": [
+      {
+        "id": "fire",
+        "text": "Onboarding now feels less like a checklist and more like a guided tour.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "near-miss-mixed-words",
+        "text": "They cared less about the final score and more like true fans about whether the rookies played.",
+        "vale": false,
+        "detector": false
+      },
+      {
+        "id": "near-miss",
+        "text": "This skill makes your writing sound less like AI to most of the people who read it.",
+        "vale": false,
+        "detector": false
+      },
+      {
+        "id": "double-quoted",
+        "text": "\"It felt less like a meeting and more like an ambush,\" she said after the review.",
+        "vale": true,
+        "detector": false,
+        "why": "The detector masks double-quoted spans; Vale lints quoted prose."
       }
     ],
     "FormulaicOpeners": [

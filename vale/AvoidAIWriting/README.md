@@ -7,8 +7,8 @@ tokens. Do not edit these files by hand.
 
 ## What this is and is not
 
-The detector exposes 54 issue types. `manifest.json` gives each one a status, and these
-counts come from it: 33 verified, 8 approximation, 13 unsupported, 0 unassessed.
+The detector exposes 56 issue types. `manifest.json` gives each one a status, and these
+counts come from it: 35 verified, 8 approximation, 13 unsupported, 0 unassessed.
 
 - **verified**: the detector reports every match of the type's table, with no gating beyond
   the document-wide masking and de-duplication listed under "How alerts differ", and the rule
@@ -18,7 +18,7 @@ counts come from it: 33 verified, 8 approximation, 13 unsupported, 0 unassessed.
 - **unsupported**: not ported. Structural, stylometric, or gated on counts no built-in Vale
   check computes; listed below so the gap is visible.
 
-Ported types ship as 314 patterns across 72 rule files. `manifest.json` also records
+Ported types ship as 316 patterns across 74 rule files. `manifest.json` also records
 the schema version and a SHA-256 of the exported pattern data this style was built from.
 
 The false-positive rates published for the JS detector were measured on the JS
@@ -99,6 +99,8 @@ disclaimers, placeholders) are errors, P1 is a warning, P2 and P3 are suggestion
 | `negation-chain` | `AvoidAIWriting.NegationChain` | existence | warning | 3 |  |
 | `negative-parallelism` | `AvoidAIWriting.NegativeParallelism` | existence | warning | 1 | approximation |
 | `dev-blog-boilerplate` | `AvoidAIWriting.DevBlogBoilerplate` | existence | suggestion | 4 |  |
+| `tradeoff-free-promise` | `AvoidAIWriting.TradeoffFreePromise` | existence | suggestion | 1 |  |
+| `less-more-reframe` | `AvoidAIWriting.LessMoreReframe` | existence | suggestion | 1 |  |
 | `formulaic-opener` | `AvoidAIWriting.FormulaicOpeners` | existence | warning | 5 |  |
 | `speculative-opener` | `AvoidAIWriting.SpeculativeOpeners` | existence | warning | 1 |  |
 | `launch-intro` | `AvoidAIWriting.LaunchIntros` | existence | warning | 2 |  |
@@ -123,7 +125,7 @@ disclaimers, placeholders) are errors, P1 is a warning, P2 and P3 are suggestion
 - `confidence-calibration`: The detector reports each phrase once three or more stack in one text. Shipped as `ConfidenceStacking`, an occurrence rule with the same threshold that gives one alert per file.
 - `tier3-phrase`: Density-gated at two uses. Shipped as `boilerplate/*` occurrence rules with max 1 per document.
 - `unnecessary-hyphenation`: The detector masks file paths, package names and code identifiers before matching; Vale does not. Computed fixes are not carried.
-- `negative-parallelism`: Reveal frames only. A contrast frame counts only when another frame starts within two sentences in the same paragraph, which Vale cannot check.
+- `negative-parallelism`: Reveal frames only. A contrast frame or a minimizer counts only when another frame starts within two sentences in the same paragraph (or, for minimizers, when the text holds two or more), which Vale cannot check.
 
 ## Not ported, and why
 
