@@ -3,10 +3,10 @@
   "source": {
     "path": "detector/patterns.js",
     "export": "PATTERN_TABLES",
-    "sha256": "8dc70698cfd232c1188e9990f6396d7a6d14b444c7e71ad717b9fb162c080a2c"
+    "sha256": "2d564e293b7282ad99c6685f9699ed59bcbf6de058bdb29a6cb92481fa2ccfac"
   },
   "counts": {
-    "verified": 33,
+    "verified": 35,
     "approximation": 8,
     "unsupported": 13,
     "unassessed": 0
@@ -462,7 +462,7 @@
       "rules": [
         "AvoidAIWriting.NegativeParallelism"
       ],
-      "reason": "Reveal frames only. A contrast frame counts only when another frame starts within two sentences in the same paragraph, which Vale cannot check."
+      "reason": "Reveal frames only. A contrast frame or a minimizer counts only when another frame starts within two sentences in the same paragraph (or, for minimizers, when the text holds two or more), which Vale cannot check."
     },
     {
       "type": "dev-blog-boilerplate",
@@ -470,6 +470,24 @@
       "status": "verified",
       "rules": [
         "AvoidAIWriting.DevBlogBoilerplate"
+      ],
+      "reason": ""
+    },
+    {
+      "type": "tradeoff-free-promise",
+      "label": "Tradeoff-free promise",
+      "status": "verified",
+      "rules": [
+        "AvoidAIWriting.TradeoffFreePromise"
+      ],
+      "reason": ""
+    },
+    {
+      "type": "less-more-reframe",
+      "label": "\"Less like X, more like Y\" reframe",
+      "status": "verified",
+      "rules": [
+        "AvoidAIWriting.LessMoreReframe"
       ],
       "reason": ""
     }
