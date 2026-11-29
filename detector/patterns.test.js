@@ -3598,6 +3598,8 @@ test('tradeoff-free-promise: an edit, not authorship evidence', () => {
   assert.equal(tfpHits(text).length, 1, 'precondition: it fires');
   const control = AIDetector.analyzeText(text.replace('without sacrificing quality', 'with the same review steps'));
   assert.equal(r.score, control.score, 'the finding does not move the score');
+  assert.equal(r.document_classification, control.document_classification);
+  assert.deepEqual(r.highlight_sentence_for_ai, control.highlight_sentence_for_ai);
 });
 
 test('tradeoff-free-promise: a quoted promise belongs to the speaker', () => {
