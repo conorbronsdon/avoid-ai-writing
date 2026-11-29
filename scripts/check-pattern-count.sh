@@ -16,7 +16,34 @@ readme="$repo_root/README.md"
 # Detection categories = the `###` entries under "## What to remove or fix",
 # minus the writer-side tests (judgment checks with no detectable form):
 # paragraph-reshuffle immunity, treadmill effect, and rewrite-vs-patch.
+# Lines inside fenced code blocks and HTML comments are skipped, as the
+# catalog contract in detector/categories.test.js skips them, so a quoted
+# example heading is not counted.
 detection_count="$(awk '
+  fence != "" {
+    if ($0 ~ /^ {0,3}(```+|~~~+)[ \t]*$/) {
+      marker = $0; sub(/^ */, "", marker); sub(/[ \t]*$/, "", marker)
+      if (substr(marker, 1, 1) == substr(fence, 1, 1) && length(marker) >= length(fence)) fence = ""
+    }
+    next
+  }
+  incomment {
+    if (index($0, "-->")) incomment = 0
+    next
+  }
+  /^ {0,3}(```+|~~~+)/ {
+    marker = $0; sub(/^ */, "", marker)
+    run = substr(marker, 1, 1); n_run = 0
+    while (substr(marker, n_run + 1, 1) == run) n_run++
+    info = substr(marker, n_run + 1)
+    if (!(run == "`" && index(info, "`"))) { fence = substr(marker, 1, n_run); next }
+  }
+  # A comment that opens and stays open hides the lines after it; the text
+  # before it on its own line is still read.
+  /<!--/ {
+    rest = substr($0, index($0, "<!--") + 4)
+    if (!index(rest, "-->")) incomment = 1
+  }
   /^## What to remove or fix/ { inside = 1; next }
   /^## / { inside = 0 }
   inside && /^### / {

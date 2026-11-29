@@ -340,11 +340,13 @@ const sameSet = (a, b) => {
 };
 const repeats = (list) => list.filter((t, i) => list.indexOf(t) !== i);
 
-// Text with fenced code lines blanked (line count kept), so a heading, table
-// or card quoted inside a fence is not read as part of the mapping.
+// Text with fenced code lines and HTML comments blanked (line count kept),
+// so a heading, table or card quoted in a fence or hidden in a comment is not
+// read as part of the mapping. scripts/check-pattern-count.sh skips the same
+// two constructs when it counts catalog headings.
 function blankFencedLines(text) {
   let open = null;
-  return text.split('\n').map((line) => {
+  const unfenced = text.split('\n').map((line) => {
     const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (open) {
       if (m && m[1][0] === open[0] && m[1].length >= open.length && m[2].trim() === '') open = null;
@@ -356,6 +358,8 @@ function blankFencedLines(text) {
     }
     return line;
   }).join('\n');
+  // An unclosed comment runs to the end, as a renderer hides it.
+  return unfenced.replace(/<!--[\s\S]*?(?:-->|$(?![\s\S]))/g, (c) => c.replace(/[^\n]/g, ' '));
 }
 
 function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
@@ -609,6 +613,16 @@ const replaceOnce = (text, from, to) => {
   assert.ok(at !== -1, `control setup: "${from.slice(0, 60)}" not found`);
   return n.slice(0, at) + to + n.slice(at + from.length);
 };
+// A judgment-only D1 row with no IDs or types, read from the live table so
+// renaming one heading does not break the controls that need such a row.
+const J = (() => {
+  const d1 = normalize(md).split('\n### D1.')[1].split('\n### D2.')[0];
+  const m = d1.match(/^\| ([^|]+?) \| \| \| judgment \|$/m);
+  assert.ok(m, 'control setup: no judgment-only D1 row');
+  return m[1];
+})();
+const J_RE = J.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const J_ROW = `| ${J} | | | judgment |`;
 const COVERAGE_CONTROLS = [
   ['an unmapped detection heading', 'patterns', '### Formatting\n', '### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n', /"Brand-new rule" is neither mapped/],
   ['an unmapped excluded-section heading', 'patterns', '### Auto-detection cues\n', '### Brand-new profile table\n\n### Auto-detection cues\n', /"Brand-new profile table" is neither mapped/],
@@ -622,7 +636,7 @@ const COVERAGE_CONTROLS = [
     /^\|---\|---\|---\|---\|$/, 'A stray note.\n|---|---|---|---|',
     /CATEGORIES\.md section D1 is split by a non-table line between its rows/],
   ['prose between two D1 body rows', 'categories',
-    /^\| Aphorism formulas \| \| \| judgment \|$/, 'A stray note.\n| Aphorism formulas | | | judgment |',
+    new RegExp(`^\\| ${J_RE} \\| \\| \\| judgment \\|$`), `A stray note.\n${J_ROW}`,
     /CATEGORIES\.md section D1 is split by a non-table line between its rows/],
   ['a D1 header with a cell after its final pipe', 'categories',
     /^(\| references\/patterns\.md heading \| Editorial IDs \| Detector types \| Status \|)$/, '$1 extra',
@@ -651,8 +665,8 @@ const COVERAGE_CONTROLS = [
     [[/^\| references\/patterns\.md heading \| Editorial IDs \| Detector types \| Status \|$/, '| references/patterns.md heading | Editorial IDs |'],
       [/^\|---\|---\|---\|---\|$/, '|---|---|']],
     null, /CATEGORIES\.md section D1 has 2 columns; it needs 4/],
-  ['a D1 body row with an extra cell', 'categories', /^(\| Aphorism formulas \| \| \| judgment \|)$/, '$1 extra |',
-    /CATEGORIES\.md section D1 row "Aphorism formulas" has 5 cells; the header has 4/],
+  ['a D1 body row with an extra cell', 'categories', new RegExp(`^(\\| ${J_RE} \\| \\| \\| judgment \\|)$`), '$1 extra |',
+    new RegExp(`CATEGORIES\\.md section D1 row "${J_RE}" has 5 cells; the header has 4`)],
   ['an alias without a reason', 'categories', /^\| Em dashes \|([^|]*)\|[^|]*\|$/, '| Em dashes |$1| |', /D2 alias "Em dashes" has no reason/],
   ['an alias whose second heading is missing', 'categories', /^(\| Excessive bullets \| [^;|]+); [^|]+\|/, '$1; Excessive structures |', /D2 row "Excessive bullets" points at "Excessive structures"/],
   ['a plain-text type beside a real one', 'categories', /^(\| Structural issues \| \| `formulaic-opener`), `uniformity`/, '$1, typo-uniformity', /D1 row "Structural issues" has unbackticked text in its types cell: "typo-uniformity"/],
@@ -660,15 +674,22 @@ const COVERAGE_CONTROLS = [
   ['a stale tolerance mapping', 'categories', '| Hedging | Sentence structure |', '| Hedging stuff | Sentence structure |', /D2 row "Hedging stuff" matches no tolerance-matrix row/],
   ['an alias pointing at a missing heading', 'categories', '| Hedging | Sentence structure |', '| Hedging | Sentence structures |', /points at "Sentence structures"/],
   ['an unknown detector type', 'categories', '| Hashtag stuffing | | `hashtag-stuff` |', '| Hashtag stuffing | | `hashtag-stuffing` |', /unknown detector type `hashtag-stuffing`/],
-  ['a status that contradicts the types', 'categories', '| Aphorism formulas | | | judgment |', '| Aphorism formulas | | | detector |', /"Aphorism formulas": status "detector"/],
-  ['a type on no heading', 'categories', '| Title case headings | | `title-case-header` | detector |', '| Title case headings | | | judgment |', /type `title-case-header` is on no D1 heading/],
+  ['a status that contradicts the types', 'categories', J_ROW, `| ${J} | | | detector |`, new RegExp(`"${J_RE}": status "detector"`)],
+  ['a type on no heading', 'categories', '| Title case headings | | `title-case-header` | detector |', '| Title case headings | | | judgment |',
+    /^detector type `title-case-header` is on no D1 heading and not detector-only \(section B\)$/],
+  ['a section A type on no heading', 'categories', '| Title case headings | | `title-case-header` | detector |', '| Title case headings | | | judgment |',
+    /^section A type `title-case-header` is on no D1 heading$/],
+  ['the D1 table inside an HTML comment', 'categories',
+    [[/^(\| references\/patterns\.md heading \| Editorial IDs \| Detector types \| Status \|)$/, '<!--\n$1'],
+      [/^(\| Vocabulary diversity \(stylometric\) \|[^\n]*)$/, '$1\n-->']],
+    null, /CATEGORIES\.md section D1 is empty/],
   ['a card whose types differ from D3', 'patterns', '**Detector types:** `hedge-stack` (partial).', '**Detector types:** `uniformity` (partial).', /card ec-necessary-uncertainty lists \[uniformity\] but D3 lists \[hedge-stack\]/],
   ['a card missing from its D1 row', 'categories', '| Copula avoidance | `ec-copula-sense` |', '| Copula avoidance | |', /card ec-copula-sense sits under "Copula avoidance", but that D1 row does not list it/],
   ['a D1/D4 swap that keeps the total', 'categories',
-    [['| Aphorism formulas | | | judgment |\n', '| Paragraph-reshuffle immunity (structure test) | | | judgment |\n'],
+    [[J_ROW + '\n', '| Paragraph-reshuffle immunity (structure test) | | | judgment |\n'],
       // The D4 row: two cells, so the D1 row the first step just wrote does
       // not match.
-      [/^\| Paragraph-reshuffle immunity \(structure test\) \|( [^|]+ \|)$/, '| Aphorism formulas |$1']],
+      [/^\| Paragraph-reshuffle immunity \(structure test\) \|( [^|]+ \|)$/, `| ${J} |$1`]],
     null,
     /D1 row "Paragraph-reshuffle immunity \(structure test\)" is not a detection heading/],
   ['a card type list with plain text after it', 'patterns', '**Detector types:** `hedge-stack` (partial).', '**Detector types:** `hedge-stack` uniformity (partial).', /card ec-necessary-uncertainty has a malformed \*\*Detector types:\*\* line/],
@@ -686,16 +707,18 @@ const COVERAGE_CONTROLS = [
   ['a duplicated tolerance-matrix row', 'patterns', '| Bold overuse |', '| Em dashes | strict | strict | strict | strict | strict | strict |\n| Bold overuse |', /tolerance matrix has two rows named "Em dashes"/],
   ['a detection heading moved to D4', 'categories',
     '| Paragraph-reshuffle immunity (structure test) | A writer-side test of the whole draft, with no text pattern to match. |',
-    '| Aphorism formulas | A writer-side test of the whole draft, with no text pattern to match. |',
-    /D4 excludes detection heading "Aphorism formulas"/],
+    `| ${J} | A writer-side test of the whole draft, with no text pattern to match. |`,
+    new RegExp(`D4 excludes detection heading "${J_RE}"`)],
   ['a removed D3 row', 'categories', '| `ec-stable-terms` | |\n', '', /card ec-stable-terms has no D3 row/],
   ['a card type repeated in place of another', 'patterns', '**Detector types:** `tier1`, `tier2` (partial;', '**Detector types:** `tier1`, `tier1` (partial;', /card ec-technical-vocabulary lists `tier1` twice/],
   ['a D3 type repeated in place of another', 'categories', '| `ec-technical-vocabulary` | `tier1`, `tier2` |', '| `ec-technical-vocabulary` | `tier1`, `tier1` |', /D3 row ec-technical-vocabulary lists `tier1` twice/],
-  ['the retired partial status', 'categories', '| Aphorism formulas | | | judgment |', '| Aphorism formulas | | | partial |', /"Aphorism formulas" has unknown status "partial"/],
+  ['the retired partial status', 'categories', J_ROW, `| ${J} | | | partial |`, new RegExp(`"${J_RE}" has unknown status "partial"`)],
+  ['a fenced example heading in the catalog', 'patterns', '### Formatting\n', '```markdown\n### Sample title\n```\n\n### Formatting\n', null],
+  ['a commented-out heading in the catalog', 'patterns', '### Formatting\n', '<!--\n### Sample title\n-->\n\n### Formatting\n', null],
 ];
 
 for (const [name, target, from, to, expected] of COVERAGE_CONTROLS) {
-  test(`catalog coverage control: ${name} fails the check`, () => {
+  test(`catalog coverage control: ${name} ${expected === null ? 'is accepted' : 'fails the check'}`, () => {
     // `from` is one search (string or line regex) or a list of [from, to] pairs.
     const apply = (text) => (Array.isArray(from)
       ? from.reduce((t, [f, r]) => replaceOnce(t, f, r), text)
@@ -703,6 +726,10 @@ for (const [name, target, from, to, expected] of COVERAGE_CONTROLS) {
     const patterns = target === 'patterns' ? apply(patternsSource) : patternsSource;
     const categories = target === 'categories' ? apply(md) : md;
     const errors = checkCatalogCoverage(patterns, categories, readmeSource);
+    if (expected === null) {
+      assert.deepEqual(errors, [], 'a fenced example heading is not a catalog heading');
+      return;
+    }
     assert.ok(errors.some((e) => expected.test(e)),
       `expected an error matching ${expected}; got:\n      ${errors.join('\n      ') || '(none)'}`);
   });
