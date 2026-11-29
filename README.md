@@ -153,7 +153,7 @@ In the Cowork desktop app, do the same from **Customize → Plugins → Add mark
 
 The same plugin install works in Claude Code if you'd rather have a versioned, updatable plugin than the file clone above.
 
-The plugin has been submitted to Anthropic's plugin directory and is waiting for review. Until it's listed there, install it from this repository's marketplace as shown above.
+The plugin has been submitted to Anthropic's plugin directory and is waiting for review. Until it's listed there, install it from this repository's marketplace as shown above. The directory version comes from `plugins/avoid-ai-writing-directory/`. It has the same skill, catalog and examples but leaves out the bundled Node commands, because the directory accepts only Markdown, text, JSON, YAML and images. Install from the marketplace if you want the deterministic quote, house-style, and preservation checks.
 
 > Prefer not to install a plugin? Copy `dist/avoid-ai-writing.md` into a folder connected to your Cowork session and tell the agent to follow `./avoid-ai-writing.md` — works as a one-off, no auto-trigger.
 

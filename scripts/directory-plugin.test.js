@@ -1,0 +1,215 @@
+'use strict';
+
+// Guards plugins/avoid-ai-writing-directory, the copy submitted to Anthropic's
+// Claude plugin directory. The directory accepts only Markdown, text, JSON,
+// YAML and PNG/JPEG/GIF/WebP/ICO files from unverified publishers. It refuses
+// files that start with `#!`, CLAUDE.md and AGENTS.md, package manager files,
+// `.claude-plugin` files other than plugin.json and the icon, and any SVG.
+// scripts/sync-plugin-skill.sh generates the folder; this test checks the
+// rules, the exact file set, and byte parity with the canonical sources.
+
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const directoryRoot = path.join(root, 'plugins', 'avoid-ai-writing-directory');
+
+const ALLOWED_EXTENSIONS = new Set([
+  '.md', '.txt', '.json', '.yaml', '.yml', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico',
+]);
+const FORBIDDEN_NAMES = new Set([
+  'claude.md', 'agents.md',
+  'package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml',
+  'pnpm-workspace.yaml', 'bun.lockb', 'bun.lock', '.npmrc', '.yarnrc', '.yarnrc.yml',
+  'requirements.txt', 'pyproject.toml', 'pipfile', 'pipfile.lock', 'poetry.lock', 'uv.lock',
+  'gemfile', 'gemfile.lock', 'cargo.toml', 'cargo.lock', 'go.mod', 'go.sum',
+]);
+const ICON_RE = /^icon\.(?:png|jpe?g|gif|webp|ico)$/i;
+const MANIFEST_KEYS = new Set([
+  'name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords',
+]);
+
+// Published path -> canonical source. Any other file in the folder fails,
+// apart from an optional .claude-plugin icon.
+const EXPECTED = {
+  '.claude-plugin/plugin.json': 'plugins/avoid-ai-writing/.claude-plugin/plugin.json',
+  'skills/avoid-ai-writing/SKILL.md': 'SKILL.md',
+  'skills/avoid-ai-writing/references/patterns.md': 'references/patterns.md',
+  'skills/avoid-ai-writing/detector/CATEGORIES.md': 'detector/CATEGORIES.md',
+};
+for (const name of fs.readdirSync(path.join(root, 'examples'))) {
+  EXPECTED[`skills/avoid-ai-writing/examples/${name}`] = `examples/${name}`;
+}
+
+function walk(dir, prefix = '') {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walk(abs, rel));
+    else out.push(rel);
+  }
+  return out.sort();
+}
+
+/** Returns a list of directory-rule violations for the folder at `dir`. */
+function directoryViolations(dir) {
+  const problems = [];
+  if (!fs.existsSync(dir)) return [`missing folder: ${dir}`];
+  for (const rel of walk(dir)) {
+    const base = path.posix.basename(rel);
+    const lower = base.toLowerCase();
+    const ext = path.posix.extname(lower);
+    if (!ALLOWED_EXTENSIONS.has(ext)) problems.push(`${rel}: extension "${ext || '(none)'}" is not allowed`);
+    if (FORBIDDEN_NAMES.has(lower)) problems.push(`${rel}: ${base} is not allowed`);
+    if (rel.startsWith('.claude-plugin/') && rel !== '.claude-plugin/plugin.json' && !ICON_RE.test(rel.slice('.claude-plugin/'.length))) {
+      problems.push(`${rel}: only plugin.json and the icon may live in .claude-plugin`);
+    }
+    const head = fs.readFileSync(path.join(dir, rel)).subarray(0, 5);
+    // A UTF-8 byte-order mark before `#!` still reads as a shebang to a scanner.
+    const start = head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf ? 3 : 0;
+    if (head[start] === 0x23 && head[start + 1] === 0x21) problems.push(`${rel}: starts with #!`);
+  }
+  const manifestPath = path.join(dir, '.claude-plugin', 'plugin.json');
+  if (!fs.existsSync(manifestPath)) {
+    problems.push('.claude-plugin/plugin.json is missing');
+  } else {
+    let manifest;
+    try {
+      manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    } catch (err) {
+      problems.push(`.claude-plugin/plugin.json is not valid JSON: ${err.message}`);
+    }
+    if (manifest) {
+      for (const key of Object.keys(manifest)) {
+        if (!MANIFEST_KEYS.has(key)) problems.push(`.claude-plugin/plugin.json: field "${key}" is not accepted`);
+      }
+    }
+  }
+  return problems;
+}
+
+/** Returns differences between the folder at `dir` and the canonical sources. */
+function parityProblems(dir) {
+  const problems = [];
+  const actual = walk(dir).filter((rel) => !/^\.claude-plugin\/icon\./i.test(rel));
+  const expected = Object.keys(EXPECTED).sort();
+  for (const rel of expected) if (!actual.includes(rel)) problems.push(`${rel}: missing`);
+  for (const rel of actual) if (!expected.includes(rel)) problems.push(`${rel}: unexpected file`);
+  for (const rel of expected) {
+    if (!actual.includes(rel)) continue;
+    const copy = fs.readFileSync(path.join(dir, rel));
+    const source = fs.readFileSync(path.join(root, EXPECTED[rel]));
+    if (!copy.equals(source)) problems.push(`${rel}: differs from ${EXPECTED[rel]}`);
+  }
+  return problems;
+}
+
+function copyTree(from, to) {
+  fs.cpSync(from, to, { recursive: true });
+}
+
+let failures = 0;
+function check(name, fn) {
+  try {
+    fn();
+    console.log(`ok - ${name}`);
+  } catch (err) {
+    failures += 1;
+    console.error(`not ok - ${name}\n  ${err.message.split('\n').join('\n  ')}`);
+  }
+}
+
+check('directory copy follows the plugin directory file rules', () => {
+  assert.deepStrictEqual(directoryViolations(directoryRoot), []);
+});
+
+check('directory copy holds exactly the canonical files, byte for byte', () => {
+  assert.deepStrictEqual(parityProblems(directoryRoot), []);
+});
+
+check('directory manifest keeps the marketplace plugin name and version', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(directoryRoot, '.claude-plugin', 'plugin.json'), 'utf8'));
+  const skill = fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8');
+  const skillVersion = (skill.match(/^version:\s*(\S+)/m) || [])[1];
+  assert.strictEqual(manifest.name, 'avoid-ai-writing');
+  assert.ok(skillVersion, 'could not read version from SKILL.md');
+  assert.strictEqual(manifest.version, skillVersion);
+});
+
+check('directory copy ships the skill files the scanner reviews', () => {
+  for (const rel of ['skills/avoid-ai-writing/SKILL.md', 'skills/avoid-ai-writing/references/patterns.md']) {
+    assert.ok(fs.statSync(path.join(directoryRoot, rel)).size > 1000, `${rel} looks empty`);
+  }
+});
+
+// Mutation controls: each change must make the checker report a violation,
+// and the untouched copy must stay clean, so the checks above can fail.
+const MUST_FAIL = [
+  ['a .js file', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/detector/patterns.js'), 'module.exports = {};\n'), /extension "\.js"/],
+  ['an SVG outside the icon slot', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/logo.svg'), '<svg/>'), /extension "\.svg"/],
+  ['an SVG icon', (d) => fs.writeFileSync(path.join(d, '.claude-plugin/icon.svg'), '<svg/>'), /extension "\.svg"/],
+  ['a shebang Markdown file', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/run.md'), '#!/bin/sh\n'), /starts with #!/],
+  ['a shebang after a byte-order mark', (d) => fs.writeFileSync(path.join(d, 'notes.txt'), '﻿#!/usr/bin/env node\n'), /starts with #!/],
+  ['a CLAUDE.md', (d) => fs.writeFileSync(path.join(d, 'CLAUDE.md'), '# x\n'), /CLAUDE\.md is not allowed/],
+  ['a lower-case agents.md', (d) => fs.writeFileSync(path.join(d, 'skills/agents.md'), '# x\n'), /agents\.md is not allowed/],
+  ['a package.json', (d) => fs.writeFileSync(path.join(d, 'package.json'), '{}\n'), /package\.json is not allowed/],
+  ['an extra .claude-plugin file', (d) => fs.writeFileSync(path.join(d, '.claude-plugin/marketplace.json'), '{}\n'), /only plugin\.json and the icon/],
+  ['an extensionless file', (d) => fs.writeFileSync(path.join(d, 'LICENSE'), 'MIT\n'), /extension "\(none\)"/],
+  ['a manifest field the directory refuses', (d) => {
+    const p = path.join(d, '.claude-plugin/plugin.json');
+    const m = JSON.parse(fs.readFileSync(p, 'utf8'));
+    m.mcpServers = {};
+    fs.writeFileSync(p, JSON.stringify(m));
+  }, /field "mcpServers" is not accepted/],
+];
+
+check('rule checker accepts the untouched copy and an icon.png', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aaw-directory-'));
+  try {
+    copyTree(directoryRoot, tmp);
+    fs.writeFileSync(path.join(tmp, '.claude-plugin/icon.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    assert.deepStrictEqual(directoryViolations(tmp), []);
+    assert.deepStrictEqual(parityProblems(tmp), []);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+for (const [label, mutate, expected] of MUST_FAIL) {
+  check(`rule checker rejects ${label}`, () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aaw-directory-'));
+    try {
+      copyTree(directoryRoot, tmp);
+      mutate(tmp);
+      const problems = directoryViolations(tmp);
+      assert.ok(problems.some((p) => expected.test(p)), `expected ${expected}, got ${JSON.stringify(problems)}`);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+}
+
+check('parity check rejects an edited, missing, or extra file', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aaw-directory-'));
+  try {
+    copyTree(directoryRoot, tmp);
+    fs.appendFileSync(path.join(tmp, 'skills/avoid-ai-writing/SKILL.md'), '\nforked line\n');
+    fs.rmSync(path.join(tmp, 'skills/avoid-ai-writing/detector/CATEGORIES.md'));
+    fs.writeFileSync(path.join(tmp, 'skills/avoid-ai-writing/notes.md'), '# x\n');
+    const problems = parityProblems(tmp);
+    assert.ok(problems.includes('skills/avoid-ai-writing/SKILL.md: differs from SKILL.md'), JSON.stringify(problems));
+    assert.ok(problems.includes('skills/avoid-ai-writing/detector/CATEGORIES.md: missing'), JSON.stringify(problems));
+    assert.ok(problems.includes('skills/avoid-ai-writing/notes.md: unexpected file'), JSON.stringify(problems));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+if (failures) {
+  console.error(`\n${failures} directory-plugin check(s) failed`);
+  process.exit(1);
+}
+console.log('\ndirectory-plugin: all checks passed');
