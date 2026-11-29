@@ -1393,7 +1393,7 @@ const AIDetector = (() => {
   //
   // Refusal (no list-item fences anywhere): any CR (plain mode's
   // preprocessing does not keep CRLF text's length), NEL, U+2028 or U+2029;
-  // a tab in any line's leading whitespace; and, outside accepted list-item
+  // any tab character; and, outside accepted list-item
   // fence bodies and top-level fences, any "<" (HTML, including inline
   // tags that the ignore scan skips across lines), a line of only "-",
   // "=", "*", "_", spaces and tabs (a Setext underline, thematic break,
@@ -1425,7 +1425,7 @@ const AIDetector = (() => {
   // before a fence run, at any indent.
   const FENCE_LIKE_LINE_RE = /^ *(?:(?:[-*+]|\d{1,9}[.)]) +)*(?:`{3,}|~{3,})/;
   const COLUMN_ZERO_FENCE_RE = /^(?:`{3,}|~{3,})/;
-  const LIST_FENCE_REFUSE_TEXT_RE = /[\r\u0085\u2028\u2029]|(?:^|\n)[ ]*\t/;
+  const LIST_FENCE_REFUSE_TEXT_RE = /[\r\t\u0085\u2028\u2029]/;
   const LIST_FENCE_REFUSE_LINE_RE = /<|^ {0,3}[-=*_](?:[ \t]*[-=*_])*[ \t]*$/;
   const listFamily = (marker) => (/\d/.test(marker) ? marker[marker.length - 1] : marker);
   let simpleListCache = { text: null, result: null };
