@@ -622,9 +622,10 @@ const AIDetector = (() => {
     // copy makes the same promise, and the measured model lift is small
     // (2.6x to 7.8x), so it is an edit, not authorship evidence (#506).
     'tradeoff-free-promise': 0,
-    // "Less like X, more like Y" reframe. A single hit is the tell, but it was
-    // measured in one model family only, so weighted like dev-blog-boilerplate.
-    'less-more-reframe': 3,
+    // "Less like X, more like Y" reframe. It rests on one study of one model
+    // family, and human technical, legal and philosophical prose uses the
+    // frame, so it is style guidance with no authorship weight (#507, #520).
+    'less-more-reframe': 0,
     'formulaic-opener': 8,
     // Speculative scenario opener ("Imagine a world where…"). Weighted like
     // formulaic-opener: a single strong opener tell the length divisor would
@@ -1205,18 +1206,34 @@ const AIDetector = (() => {
     new RegExp(NP_NEG + "\\s+" + NP_MINIMIZER + "\\s+" + NP_BODY + "[.!]\\s+" + NP_RESTATE, 'gi'),
   ];
   // Minimizer contrasts (#505): "rather than merely / simply / just" and the
-  // copular "is not simply". Each dismisses a weaker reading nobody proposed,
-  // so they flag on sight like a reveal, and they count as frames for the
-  // contrast gate. Bare "rather than" and "X, not Y" are not matched: both are
-  // everywhere in technical and academic prose. A "not simply" that starts a
-  // full reveal or contrast frame is reported once, as that frame. "is not
-  // simply X but Y" is the ordinary correlative, as "not only X but Y" is, so
-  // a "but" later in the same clause (within 80 characters) skips the match:
-  // the human control corpus holds "The luxuriously rich are not simply kept
-  // comfortably warm, but unnaturally hot" (Thoreau, 1854).
+  // copular "is not simply". Each can dismiss a weaker reading nobody
+  // proposed, but technical, legal and philosophical prose uses one for a real
+  // contrast ("the compiler emits a warning rather than simply aborting"), so
+  // a minimizer is gated like a contrast: it flags only when another frame
+  // starts nearby or when the text holds two or more minimizers. A single one
+  // passes. Bare "rather than" and "X, not Y" are not matched at all. A "not
+  // simply" that starts a full reveal or contrast frame is that frame.
+  //
+  // The copular form skips:
+  //   correlatives  "is not simply X but / nor / rather / though Y" or a
+  //                 semicolon later in the clause (within 160 characters; one
+  //                 line break, a dot inside a token such as "U.S", and a
+  //                 dot after a listed abbreviation such as "Sec." do not end
+  //                 the clause). The human
+  //                 control corpus holds "The luxuriously rich are not simply
+  //                 kept comfortably warm, but unnaturally hot" (Thoreau, 1854).
+  //   idioms        "simply connected / typed / supported / transitive ...",
+  //                 where "simply" is a technical term, not a minimizer.
+  const NP_SIMPLY_IDIOM = "(?:connected|typed|supported|transitive|transitively|ordered|closed|normal|solvable|laced|reducible|graded|periodic)";
+  const NP_ABBREV = "(?:u\\.s|u\\.k|e\\.g|i\\.e|etc|vs|sec|secs|art|no|nos|cf|inc|ltd|co|corp|mr|mrs|ms|dr|st|ch|para|fig|al|approx|dept|ed|eds|vol|pp)";
+  const NP_CLAUSE_CHAR = "(?:[^.!?;:\\r\\n]|\\.(?=\\S)|(?<=\\b" + NP_ABBREV + ")\\.|\\r?\\n(?![ \\t]*\\r?\\n))";
   const NEGATIVE_PARALLELISM_MINIMIZER = [
     /\brather\s+than\s+(?:merely|simply|just)\b/gi,
-    new RegExp(NP_NEG + "\\s+simply\\b(?![^.!?;:\\n]{0,80}\\bbut\\b)", 'gi'),
+    new RegExp(
+      NP_NEG + "\\s+simply\\b(?![\\s-]+" + NP_SIMPLY_IDIOM + "\\b)" +
+      "(?!" + NP_CLAUSE_CHAR + "{0,160}(?:\\b(?:but|nor|rather|though)\\b|;))",
+      'gi'
+    ),
   ];
   // Two frames pair when their starting sentences are at most this many
   // sentences apart: the same sentence, the next, or the one after.
@@ -1224,15 +1241,21 @@ const AIDetector = (() => {
   // A blank line in LF, CRLF, or CR-only text.
   const NP_PARAGRAPH_BREAK = /(?:\r\n|\r(?!\n)|\n)[ \t]*(?:\r\n|\r|\n)/;
 
-  // Reveals always flag. A contrast flags only when some other frame, reveal
-  // or contrast, starts nearby. Sentence indexes come from the same coarse
-  // splitter the highlight regions use.
-  function negativeParallelismIssues(text, reveals, contrasts) {
-    // Apply the proximity gate to the same distinct frames the caller reports.
-    const distinctReveals = deduplicateIssues(reveals);
-    const distinctContrasts = deduplicateIssues(contrasts);
-    if (distinctContrasts.length === 0 || distinctReveals.length + distinctContrasts.length < 2) return distinctReveals;
-    const frames = [...distinctReveals, ...distinctContrasts];
+  // Reveals always flag. A contrast or a minimizer flags only when another
+  // frame with different text (a distinct finding) starts nearby; minimizers
+  // also flag when the text holds two or more of them. Pairing runs on every
+  // raw match position, and only the output is deduplicated, so a repeated
+  // frame earlier in the text cannot hide a later pair (#520). Every kept
+  // position is recorded in highlightAt, so highlights use the matched spans
+  // rather than every later occurrence of a short string. Sentence indexes come
+  // from the same coarse splitter the highlight regions use.
+  function negativeParallelismIssues(text, reveals, contrasts, minimizers = [], highlightAt = null) {
+    const frames = [
+      ...reveals.map((issue) => ({ issue, kind: 'reveal' })),
+      ...contrasts.map((issue) => ({ issue, kind: 'contrast' })),
+      ...minimizers.map((issue) => ({ issue, kind: 'minimizer' })),
+    ];
+    if (frames.length === 0) return [];
     const starts = splitSentenceSpans(text).map(([start]) => start);
     const sentenceOf = (index) => {
       let lo = 0;
@@ -1244,18 +1267,36 @@ const AIDetector = (() => {
       }
       return lo;
     };
-    const sentences = frames.map((frame) => sentenceOf(frame.index));
+    const sentences = frames.map((frame) => sentenceOf(frame.issue.index));
     // Paired frames must also share a paragraph: no blank line between them.
     const sameParagraph = (a, b) => !NP_PARAGRAPH_BREAK.test(text.slice(Math.min(a, b), Math.max(a, b)));
-    const paired = distinctContrasts.filter((contrast, c) => {
-      const i = distinctReveals.length + c;
-      return sentences.some((other, j) =>
-        j !== i
-        && frames[j].index !== contrast.index
-        && Math.abs(other - sentences[i]) <= NP_WINDOW_SENTENCES
-        && sameParagraph(frames[j].index, contrast.index));
-    });
-    return [...distinctReveals, ...paired].sort((a, b) => a.index - b.index);
+    const key = (issue) => issue.text.toLowerCase();
+    const paired = (i) => frames.some((other, j) =>
+      j !== i
+      && key(other.issue) !== key(frames[i].issue)
+      && Math.abs(sentences[j] - sentences[i]) <= NP_WINDOW_SENTENCES
+      && sameParagraph(other.issue.index, frames[i].issue.index));
+    const repeatedMinimizers = minimizers.length >= 2;
+    const kept = frames
+      .filter((frame, i) => frame.kind === 'reveal'
+        || (frame.kind === 'minimizer' && repeatedMinimizers)
+        || paired(i))
+      .map((frame) => frame.issue)
+      .sort((a, b) => a.index - b.index);
+    const out = [];
+    const firstByKey = new Map();
+    for (const issue of kept) {
+      const k = key(issue);
+      const first = firstByKey.get(k);
+      if (first) {
+        if (highlightAt) highlightAt.get(first).push(issue.index);
+        continue;
+      }
+      firstByKey.set(k, issue);
+      if (highlightAt) highlightAt.set(issue, [issue.index]);
+      out.push(issue);
+    }
+    return out;
   }
 
   // ─── Tradeoff-free promises (#506) ─────────────────────────────────
@@ -1270,11 +1311,14 @@ const AIDetector = (() => {
   // losing" and "without requiring" have too many literal uses (data,
   // downtime) and stay judgment-only.
   const TFP_QUALITY = "(?:quality|performance|security|flexibility|speed|control|accuracy|reliability)";
-  const TFP_NEXT_OK = "(?:and|or|nor|of|for|in|on|at|as|to|by|from|with|while|when|whether|even|across|under|so|because|since)";
+  const TFP_NEXT_OK = "(?:and|or|nor|of|for|in|on|at|as|to|by|from|with|while|when|whether|even|across|under|over|during|through|so|because|since)";
+  // One line break counts as a space, so a hard-wrapped "security\ndeposit"
+  // stays clean; a blank line ends the paragraph and the phrase.
+  const TFP_GAP = "(?:[ \\t]+|[ \\t]*\\r?\\n[ \\t]*)";
   const TRADEOFF_FREE_PROMISE = [
     new RegExp(
       "\\bwithout\\s+(?:sacrificing|compromising)\\s+(?:on\\s+)?(?:(?:the|its|your|their|our|any)\\s+)?" +
-      TFP_QUALITY + "(?![\\w'\\u2019-])(?![ \\t]+(?!" + TFP_NEXT_OK + "\\b)[a-z])",
+      TFP_QUALITY + "(?![\\w'\\u2019-])(?!" + TFP_GAP + "(?!" + TFP_NEXT_OK + "\\b)[a-z])",
       'gi'
     ),
   ];
@@ -1284,14 +1328,18 @@ const AIDetector = (() => {
   // The joined frame moves a thing from a plain category into a flattering
   // one without saying what changed. X is capped at 40 characters with no
   // clause punctuation or line break: the stock frame swaps two short
-  // categories, and a longer X is usually a real argument. Each gap is at
-  // most three whitespace characters, so a long space run cannot make the
-  // scan quadratic. Quoted speech is masked before matching. A real
-  // comparison followed by its concrete difference ("less like teaching and
-  // more like crowd control: forty students, one room, no aide") still
-  // matches; that residue is accepted and left to the skill's judgment.
+  // categories, and a longer X is usually a real argument. Both halves use
+  // the same preposition (like / like, about / about, as / as), so "less
+  // about the score and more like fans" is not the frame. Each gap is at most
+  // three whitespace characters, so a long space run cannot make the scan
+  // quadratic. Quoted speech is masked before matching. A real comparison
+  // followed by its concrete difference ("less like teaching and more like
+  // crowd control: forty students, one room, no aide") still matches; that
+  // residue is accepted and left to the skill's judgment. No backreference:
+  // the Vale port joins tokens, which would renumber a capture group.
+  const LMR_X = "\\s{1,3}[^,.;:!?\\n]{1,40}?,?\\s{1,3}(?:and|but)\\s{1,3}more\\s{1,3}";
   const LESS_MORE_REFRAME = [
-    /\bless\s{1,3}(?:like|about|as)\s{1,3}[^,.;:!?\n]{1,40}?,?\s{1,3}(?:and|but)\s{1,3}more\s{1,3}(?:like|about|as)\b/gi,
+    new RegExp("\\bless\\s{1,3}(?:like" + LMR_X + "like|about" + LMR_X + "about|as" + LMR_X + "as)\\b", 'gi'),
   ];
 
   // ─── Dev-blog boilerplate ──────────────────────────────────────────
@@ -2754,14 +2802,17 @@ const AIDetector = (() => {
     const stagedDiscoveryIssues = matchPatterns(text, STAGED_DISCOVERY, 'performed-insight', 'medium');
     issues.push(...stagedDiscoveryIssues);
     issues.push(...matchPatterns(text, NEGATION_CHAIN, 'negation-chain', 'high'));
-    // Reveals flag alone; contrasts need a nearby frame. See NEGATIVE_PARALLELISM_*.
+    // Reveals flag alone; contrasts and minimizers need a nearby frame. See
+    // NEGATIVE_PARALLELISM_*. highlightAt maps a reported issue to the match
+    // positions buildSentenceRegions should highlight instead of a text search.
+    const highlightAt = new Map();
     // A minimizer that starts inside a full frame is that frame, not a second one.
     const npReveals = matchPatterns(text, NEGATIVE_PARALLELISM_REVEAL, 'negative-parallelism', 'high');
     const npContrasts = matchPatterns(text, NEGATIVE_PARALLELISM_CONTRAST, 'negative-parallelism', 'high');
     const npFrames = [...npReveals, ...npContrasts];
     const npMinimizers = matchPatterns(text, NEGATIVE_PARALLELISM_MINIMIZER, 'negative-parallelism', 'high')
       .filter((m) => !npFrames.some((f) => m.index >= f.index && m.index < f.index + f.text.length));
-    issues.push(...negativeParallelismIssues(text, [...npReveals, ...npMinimizers], npContrasts));
+    issues.push(...negativeParallelismIssues(text, npReveals, npContrasts, npMinimizers, highlightAt));
     issues.push(...matchPatterns(text, TRADEOFF_FREE_PROMISE, 'tradeoff-free-promise', 'medium'));
     issues.push(...matchPatterns(text, LESS_MORE_REFRAME, 'less-more-reframe', 'medium'));
     issues.push(...matchPatterns(text, DEV_BLOG_BOILERPLATE, 'dev-blog-boilerplate', 'medium'));
@@ -3389,7 +3440,7 @@ const AIDetector = (() => {
     // merge adjacent flagged sentences into contiguous regions for UI
     // highlighting. Borrowed from GPTZero's sentence-highlighting model
     // — gives users "this paragraph is AI" rather than scattered hits.
-    const regions = buildSentenceRegions(text, deduped, sourceMode === 'rendered-markdown');
+    const regions = buildSentenceRegions(text, deduped, sourceMode === 'rendered-markdown', highlightAt);
 
     // Stats derived from the same deduped list so tier counts + patternCount
     // sum to `deduped.length`. Previously patternCount subtracted
@@ -3513,7 +3564,7 @@ const AIDetector = (() => {
     return spans;
   }
 
-  function buildSentenceRegions(text, issues, trimBoundaryWhitespace = false) {
+  function buildSentenceRegions(text, issues, trimBoundaryWhitespace = false, highlightAt = null) {
     // Split text into sentences with source offsets preserved so the UI
     // can highlight spans accurately. Sentence boundaries are coarse
     // (.!?) — fine for highlighting, not for linguistic correctness.
@@ -3568,6 +3619,22 @@ const AIDetector = (() => {
       if (NON_HIGHLIGHT_TYPES.has(issue.type)) continue;
       if ((ISSUE_WEIGHTS[issue.type] ?? 2) === 0) continue;
       const needle = issue.text.toLowerCase();
+      // A gated finding highlights only the positions that passed its gate.
+      // A text search would also hit exempted matches of the same short
+      // string ("is not simply X, but Y").
+      const fixed = highlightAt && highlightAt.get(issue);
+      if (fixed) {
+        for (const at of fixed) {
+          for (let i = 0; i < sentences.length; i++) {
+            if (at >= sentences[i].start && at < sentences[i].end) {
+              hits[i].count++;
+              hits[i].weight += ISSUE_WEIGHTS[issue.type] ?? 2;
+              break;
+            }
+          }
+        }
+        continue;
+      }
       let idx = 0;
       let matched = false;
       while ((idx = lowerText.indexOf(needle, idx)) !== -1) {
@@ -3838,6 +3905,7 @@ const AIDetector = (() => {
       return value;
     };
     const NP_GATE = 'Reported only when another negative-parallelism frame starts within two sentences in the same paragraph.';
+    const NP_MINIMIZER_GATE = 'Reported only when another negative-parallelism frame starts within two sentences in the same paragraph, or when the text holds two or more minimizers.';
     return freeze({
       schemaVersion: '0.1.0',
       types: {
@@ -3899,7 +3967,7 @@ const AIDetector = (() => {
         'negative-parallelism': {
           patterns: [
             ...list(NEGATIVE_PARALLELISM_REVEAL),
-            ...list(NEGATIVE_PARALLELISM_MINIMIZER),
+            ...NEGATIVE_PARALLELISM_MINIMIZER.map((r) => ({ ...re(r), gate: NP_MINIMIZER_GATE })),
             ...NEGATIVE_PARALLELISM_CONTRAST.map((r) => ({ ...re(r), gate: NP_GATE })),
           ],
         },

@@ -3,7 +3,7 @@
   "source": {
     "path": "detector/patterns.js",
     "export": "PATTERN_TABLES",
-    "sha256": "716099cf9a4a53e268d697be79719b133a491dfa14d50d2228fa6b15ec98b079"
+    "sha256": "da419a8ba8265236c93760eabca9cc3fa126d985086c87ebe52a5536b133b367"
   },
   "counts": {
     "verified": 35,
@@ -462,7 +462,7 @@
       "rules": [
         "AvoidAIWriting.NegativeParallelism"
       ],
-      "reason": "Reveal frames only. A contrast frame counts only when another frame starts within two sentences in the same paragraph, which Vale cannot check."
+      "reason": "Reveal frames only. A contrast frame or a minimizer counts only when another frame starts within two sentences in the same paragraph (or, for minimizers, when the text holds two or more), which Vale cannot check."
     },
     {
       "type": "dev-blog-boilerplate",
