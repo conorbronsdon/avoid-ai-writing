@@ -1194,8 +1194,11 @@ const AIDetector = (() => {
   // comma or sentence punctuation, so a frame cannot reach across clauses.
   const NP_NEG = "(?:\\b(?:is|are|was|were)(?:n['\\u2019]t|\\s+not)|\\b(?:it|this|that|they|he|she|we|you)['\\u2019](?:s|re)\\s+not)";
   const NP_MINIMIZER = "(?:just|merely|simply)";
-  const NP_BODY = "[^,;:.!?\\n\\u2014\\u2013]{1,80}?";
-  const NP_JOIN = "(?:\\s*[,;:]|\\s*[\\u2014\\u2013]|\\s+--)\\s*";
+  // Start and end X on a non-whitespace character so the leading \\s+ and the
+  // whitespace before NP_JOIN are disjoint from NP_BODY: otherwise a long
+  // space run after "is not" or "is not just" backtracks quadratically (#521).
+  const NP_BODY = "[^\\s,;:.!?\\u2014\\u2013](?:[^,;:.!?\\n\\u2014\\u2013]{0,78}?[^\\s,;:.!?\\u2014\\u2013])??";
+  const NP_JOIN = "(?:[,;:\\u2014\\u2013]|\\s+(?:[,;:\\u2014\\u2013]|--))\\s*";
   const NP_RESTATE = "(?:it|this|that|they)(?:['\\u2019](?:s|re)|\\s+(?:is|are|was|were))\\b";
   const NEGATIVE_PARALLELISM_REVEAL = [
     new RegExp(NP_NEG + "\\s+" + NP_MINIMIZER + "\\s+" + NP_BODY + NP_JOIN + NP_RESTATE, 'gi'),

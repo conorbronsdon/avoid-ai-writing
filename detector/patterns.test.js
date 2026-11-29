@@ -3893,10 +3893,79 @@ test('#505-#507: the new frames stay linear on adversarial input', () => {
     ['repeated "less as X but"', (n) => `${ordinary} ${'less as a tool but '.repeat(n)}`, 400],
     ['repeated "without sacrificing"', (n) => `${ordinary} ${'without sacrificing '.repeat(n)}`, 1000],
     ['"without compromising" before a space run', (n) => `${ordinary} without compromising quality${' '.repeat(n)}panel`, 20000],
+    ['"is not" before a space run (#521)', (n) => `${ordinary} It is not${' '.repeat(n)}x`, 20000],
+    ['"is not just" before a space run (#521)', (n) => `${ordinary} It is not just${' '.repeat(n)}x`, 20000],
+    ['"is not X" before a space run (#521)', (n) => `${ordinary} It is not a${' '.repeat(n)}x`, 20000],
   ];
   for (const [name, build, base] of attacks) {
     const { small, large } = timeScaling(build, base);
     assert.ok(large < small * 8, `${name}: 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
+
+test('#521: negative-parallelism long space run finishes within a tight time bound', () => {
+  const ordinary = 'one two three four five six seven eight nine ten';
+  for (const [label, text] of [
+    ['contrast "is not" + 20k spaces', `${ordinary} It is not${' '.repeat(20000)}x`],
+    ['reveal "is not just" + 20k spaces', `${ordinary} It is not just${' '.repeat(20000)}x`],
+    ['contrast "is not a" + 20k spaces', `${ordinary} It is not a${' '.repeat(20000)}x`],
+  ]) {
+    const started = performance.now();
+    const r = AIDetector.analyzeText(text);
+    const elapsed = performance.now() - started;
+    assert.equal(r.tooShort, undefined, `${label}: input must be scored`);
+    assert.deepEqual(r.issues.filter((i) => i.type === 'negative-parallelism'), [], label);
+    assert.ok(elapsed < 500, `${label}: took ${elapsed.toFixed(1)}ms (expected < 500ms)`);
+  }
+});
+
+test('#521: negative-parallelism positive, negative, and boundary cases stay intact', () => {
+  // Single-character, two-character, and 80-character bodies match; 81-char does not.
+  assert.deepEqual(
+    npHits(`It isn't just X, it's Y.${NP_TAIL}`).map((i) => i.text),
+    ["isn't just X, it's"],
+  );
+  assert.deepEqual(
+    npHits(`It isn't just XY, it's Z.${NP_TAIL}`).map((i) => i.text),
+    ["isn't just XY, it's"],
+  );
+  const body80 = 'a'.repeat(80);
+  assert.deepEqual(
+    npHits(`It isn't just ${body80}, it's Y.${NP_TAIL}`).map((i) => i.text),
+    [`isn't just ${body80}, it's`],
+  );
+  const body81 = 'a'.repeat(81);
+  assert.deepEqual(npHits(`It isn't just ${body81}, it's Y.${NP_TAIL}`), []);
+
+  // Joiner variants: spaced/unspaced punctuation, dashes, double hyphen, indented wrap.
+  for (const [sentence, expected] of [
+    ["It isn't just speed—it's trust.", "isn't just speed—it's"],
+    ["It isn't just speed — it's trust.", "isn't just speed — it's"],
+    ["It isn't just speed–it's trust.", "isn't just speed–it's"],
+    ["It isn't just speed -- it's trust.", "isn't just speed -- it's"],
+    ["It's not just a search index,\n    it's a foundation for trust.", "It's not just a search index,\n    it's"],
+    // Lazy body stops at the first joiner rather than spanning to a later comma.
+    ["It isn't just a cache -- it's a store, it's a platform.", "isn't just a cache -- it's"],
+    // Extra space before a minimizer still matches once as a reveal.
+    ["It is not  just a tool, it's a platform.", "is not  just a tool, it's"],
+  ]) {
+    assert.deepEqual(npHits(`${sentence}${NP_TAIL}`).map((i) => i.text), [expected], sentence);
+  }
+
+  // Paired plain contrasts still match across joiners; unspaced "--", empty
+  // whitespace-only bodies, lone plain contrasts, and correlatives stay clean.
+  assert.deepEqual(
+    npHits("It isn't X, it's Y. The issue isn't A -- it's B.").map((i) => i.text),
+    ["isn't X, it's", "isn't A -- it's"],
+  );
+  for (const clean of [
+    "It isn't just speed--it's trust.",
+    "It is not   , it's fine. The problem is not   , it's fine.",
+    "It isn't raining, it's snowing.",
+    'The problem is not the code but the process, and nobody disputes that.',
+    'The result is not only faster but also cheaper for the whole team.',
+  ]) {
+    assert.deepEqual(npHits(`${clean}${NP_TAIL}`), [], clean);
   }
 });
 

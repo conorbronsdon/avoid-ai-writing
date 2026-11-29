@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Remove quadratic backtracking from the `negative-parallelism` reveal and contrast regexes when a negated copula (`is not`, `is not just`) is followed by a long run of spaces. The body now starts and ends on a non-whitespace character and the joiner alternation no longer repeats leading whitespace scans, keeping `analyzeText()` linear on long space runs while preserving matching behavior (#521).
+
 ## [3.41.0] — 2026-11-29
 
 ### Added
