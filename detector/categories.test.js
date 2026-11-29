@@ -224,9 +224,10 @@ const backticked = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 // type would otherwise be dropped silently).
 const strayText = (cell) => (cell || '').replace(/`[^`]+`/g, '').replace(/[,\s]/g, '');
 
-// Rows of the first Markdown table after `startRe`, stopping at the next
-// heading. Cells split on unescaped pipes. The header and separator rows are
-// dropped.
+// The first Markdown table after `startRe`, stopping at the next heading.
+// Cells split on unescaped pipes. Returns null when `startRe` is not found,
+// { malformed: true } when the table does not open with a header row and a
+// separator row of the same width, and otherwise { rows } without those two.
 function tableAfter(text, startRe) {
   const lines = text.split('\n');
   const start = lines.findIndex((line) => startRe.test(line));
@@ -240,7 +241,22 @@ function tableAfter(text, startRe) {
     }
     rows.push(line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim()));
   }
-  return rows.slice(2);
+  const [header, separator] = rows;
+  const isSeparator = separator && separator.length > 0
+    && separator.length === header.length
+    && separator.every((cell) => /^:?-+:?$/.test(cell));
+  if (!isSeparator) return { malformed: true, rows: [] };
+  return { malformed: false, rows: rows.slice(2) };
+}
+
+// The text of the `## ` section whose heading matches `re`, up to the next
+// `## ` heading, or '' when there is none.
+function sectionText(text, re) {
+  const start = text.search(re);
+  if (start === -1) return '';
+  const rest = text.slice(start + 1);
+  const end = rest.search(/^## /m);
+  return text.slice(start, end === -1 ? text.length : start + 1 + end);
 }
 
 // `###` headings (not `####`), each marked as a detection category or not
@@ -252,7 +268,9 @@ function catalogHeadings(patterns) {
   const out = [];
   let inCatalog = false;
   for (const line of patterns.split('\n')) {
-    if (/^## /.test(line)) inCatalog = /^## What to remove or fix\s*$/.test(line);
+    // Same boundary as scripts/check-pattern-count.sh: a "## " heading that
+    // starts with "What to remove or fix".
+    if (/^## /.test(line)) inCatalog = /^## What to remove or fix/.test(line);
     const m = line.match(/^### (.+?)\s*$/);
     if (m) out.push({ name: m[1], detection: inCatalog && !WRITER_SIDE.some((re) => re.test(m[1])) });
   }
@@ -307,15 +325,22 @@ function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
   const errors = [];
   const keySet = new Set(typeKeys);
 
-  const d1 = tableAfter(categories, /^### D1\./);
-  const d2 = tableAfter(categories, /^### D2\./);
-  const d3 = tableAfter(categories, /^### D3\./);
-  const d4 = tableAfter(categories, /^### D4\./);
-  const matrix = tableAfter(patterns, /^### Tolerance matrix\s*$/);
-  for (const [name, table] of [['D1', d1], ['D2', d2], ['D3', d3], ['D4', d4]]) {
-    if (!table || !table.length) errors.push(`CATEGORIES.md section ${name} is missing or empty`);
-  }
-  if (!matrix || !matrix.length) errors.push('references/patterns.md has no tolerance matrix table');
+  // D1 to D4 are read only inside "## D.", so a same-named table elsewhere
+  // in the file cannot stand in for them.
+  const sectionD = sectionText(categories, /^## D\./m);
+  if (!sectionD) errors.push('CATEGORIES.md has no "## D." section');
+  const load = (where, text, re) => {
+    const table = tableAfter(text, re);
+    if (!table) errors.push(`${where} is missing`);
+    else if (table.malformed) errors.push(`${where} does not open with a header row and a separator row`);
+    else if (!table.rows.length) errors.push(`${where} is empty`);
+    return table && !table.malformed ? table.rows : [];
+  };
+  const d1 = load('CATEGORIES.md section D1', sectionD, /^### D1\./);
+  const d2 = load('CATEGORIES.md section D2', sectionD, /^### D2\./);
+  const d3 = load('CATEGORIES.md section D3', sectionD, /^### D3\./);
+  const d4 = load('CATEGORIES.md section D4', sectionD, /^### D4\./);
+  const matrix = load('the references/patterns.md tolerance matrix', patterns, /^### Tolerance matrix\s*$/);
   if (errors.length) return errors;
 
   const headings = catalogHeadings(patterns);
@@ -462,6 +487,11 @@ const readmeSource = fs.readFileSync(path.join(__dirname, '../README.md'), 'utf8
 
 test('catalog coverage: every ### heading, matrix row and card is mapped in section D', () => {
   assert.deepEqual(checkCatalogCoverage(patternsSource, md, readmeSource), []);
+  // The catalog boundary matches scripts/check-pattern-count.sh, which reads
+  // any "## " heading that starts with "What to remove or fix".
+  const suffixed = normalize(patternsSource).replace(/^## What to remove or fix$/m, '## What to remove or fix (catalog)');
+  assert.notEqual(suffixed, normalize(patternsSource), 'control setup: catalog heading not found');
+  assert.deepEqual(checkCatalogCoverage(suffixed, md, readmeSource), []);
 });
 
 // A minimal synthetic catalog that uses every legitimate mapping shape: a
@@ -538,7 +568,12 @@ const COVERAGE_CONTROLS = [
   ['an unmapped excluded-section heading', 'patterns', '### Auto-detection cues\n', '### Brand-new profile table\n\n### Auto-detection cues\n', /"Brand-new profile table" is neither mapped/],
   ['an unmapped tolerance-matrix row', 'patterns', '| Em dashes |', '| Brand-new matrix rule | strict | strict | strict | strict | strict | strict |\n| Em dashes |', /tolerance-matrix row "Brand-new matrix rule" has no D2 mapping/],
   ['a removed D1 row', 'categories', '| Hashtag stuffing | | `hashtag-stuff` | detector |\n', '', /"Hashtag stuffing" is neither mapped/],
-  ['a removed D2 row', 'categories', '| Bold overuse | Formatting | The "Bold overuse" bullet under Formatting. |\n', '', /tolerance-matrix row "Bold overuse" has no D2 mapping/],
+  ['a removed D2 row', 'categories', /^\| Bold overuse \|[^\n]*\n/, '', /tolerance-matrix row "Bold overuse" has no D2 mapping/],
+  ['a D1 table without its separator row', 'categories',
+    /^\|---\|---\|---\|---\|\n(?=\| Formatting \|)/, '| Placeholder | | | judgment |\n',
+    /CATEGORIES\.md section D1 does not open with a header row and a separator row/],
+  ['section D tables moved out of section D', 'categories', /^### D1\. Detection headings$/, '## Appendix\n\n### D1. Detection headings',
+    /CATEGORIES\.md section D1 is missing/],
   ['a removed D4 exclusion', 'categories', '| Profile definitions | Context-profile configuration, not a rule. |\n', '', /"Profile definitions" is neither mapped/],
   ['an exclusion without a reason', 'categories', '| Profile definitions | Context-profile configuration, not a rule. |', '| Profile definitions | |', /D4 exclusion "Profile definitions" has no reason/],
   ['an alias without a reason', 'categories', /^\| Em dashes \|([^|]*)\|[^|]*\|$/, '| Em dashes |$1| |', /D2 alias "Em dashes" has no reason/],
