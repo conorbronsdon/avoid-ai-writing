@@ -1,8 +1,8 @@
 {
   "generated_by": "evals/l2-persuade/2026-11-29/compute.js",
   "rules": {
-    "ci": "95% Wilson score interval per group rate (scripts/fp-measure.js wilson, z = 1.96)",
-    "ratio": "rate ratio with a Katz log interval, exp(ln(RR) +/- 1.96 * sqrt(1/a - 1/n1 + 1/b - 1/n0)), only when both groups have at least 5 firing units",
+    "ci": "95% Wilson score interval per group rate (scripts/fp-measure.js wilson, z = 1.96). Nominal: it treats units as independent, which paragraphs within one essay are not, and it ignores the pairing",
+    "ratio": "rate ratio with a Katz log interval, exp(ln(RR) +/- 1.96 * sqrt(1/a - 1/n1 + 1/b - 1/n0)), only when both groups have at least 5 firing units. Nominal, as for ci",
     "minFirings": 5,
     "claimCellN": 100,
     "readings": {
@@ -15,8 +15,9 @@
       "unobserved": "fires on neither arm"
     },
     "paired": "document unit only: exact two-sided McNemar test on the matched pairs (binomial on discordant pairs, p = 0.5)",
-    "bootstrap": "paragraph unit only, where the Katz rule gives an interval: seeded percentile bootstrap of ln(RR), resampling essays with replacement within each arm, B = 2000; withheld when more than 2.5% of draws have a zero count",
+    "bootstrap": "paragraph unit only, where the Katz rule gives an interval: seeded percentile bootstrap of ln(RR) that resamples matched pairs with replacement within each prompt, carrying both essays paragraphs, B = 2000. Draws with a zero count in either arm are dropped, so kept draws are conditional on both counts being positive; the interval is withheld when more than 2.5% of draws are dropped. Revised in review from an independent per-arm essay bootstrap",
     "multipleComparisons": "intervals and p-values are unadjusted; the planned types are listed in `planned`, the rest are screening",
+    "planning": "issue #548 named tier1, uniformity and low-ttr; the task brief for this PR added the vocabulary tiers and hedges; the author added the composite thresholds. The list was fixed before any PERSUADE unit was scored, but no dated record of it predates the measured run",
     "lengthBands": "post hoc, added after the first tables were read: document-unit rates for the planned types within detector word-count bands 0-299, 300-449 and 450+"
   },
   "planned": {
@@ -45,11 +46,8 @@
   "seed": 20261129,
   "paragraph": {
     "run": {
-      "revision": "1b76590764e6981f9b4f41fea391d41dec827b52",
-      "manifestHash": "bf7a716c5811af3267a63cbc1f8ffa93e8224b49809cf03de7804bc8c5105caf",
-      "detectorHash": "d75a2d9e83bdf3ee53e9c7cd33fe752ca85842e0908c88d9a4fba2001c096a97",
-      "measurementHarnessHash": "4eb97228e6ac897f940cc9b0bb55e9e0c132ca5526a14b8661fb986a9602864e",
-      "preprocessorHash": "753709529490e2a0afa0790d2958cc404f1f262b1a283db3a516f5a0681b1b61",
+      "measuredAt": "1b51f103371e2aa33dd32cdb95f6e9c799b2420a",
+      "manifestHash": "8a6e735d8750ab1d1797a977bda757764170ff9b311fe89f9edac7c360f379e2",
       "unitRecordsSha256": "36fe32b3e39fc37dc618047f572732b1726f48fa781d037f3d44bec493783ae5"
     },
     "n": {
@@ -122,8 +120,8 @@
           ],
           "bootstrap": {
             "ci": [
-              0.11561382598331345,
-              1.535012285012285
+              0.13788487282463188,
+              1.4167650531286893
             ],
             "dropped": 10
           }
@@ -187,8 +185,8 @@
           ],
           "bootstrap": {
             "ci": [
-              0.3267597087378641,
-              1.3388021125969212
+              0.32983652417169335,
+              1.4062206646223168
             ],
             "dropped": 0
           }
@@ -350,8 +348,8 @@
           ],
           "bootstrap": {
             "ci": [
-              0.7944184830561093,
-              1.6883116883116882
+              0.8127962085308058,
+              1.649732246798603
             ],
             "dropped": 0
           }
@@ -562,10 +560,10 @@
           ],
           "bootstrap": {
             "ci": [
-              0.2553606237816764,
-              1.862756952841596
+              0.28632685524586765,
+              1.783291976840364
             ],
-            "dropped": 1
+            "dropped": 0
           }
         },
         "ellVsExisting": {
@@ -774,8 +772,8 @@
           ],
           "bootstrap": {
             "ci": [
-              0.5049751243781094,
-              1.0114095740529743
+              0.49428212479463973,
+              1.0486005641136906
             ],
             "dropped": 0
           }
@@ -888,10 +886,10 @@
           ],
           "bootstrap": {
             "ci": [
-              0.12497830237805932,
-              1.3925531914893616
+              0.12147480351363847,
+              1.4347437425506555
             ],
-            "dropped": 18
+            "dropped": 9
           }
         },
         "ellVsExisting": {
@@ -1339,8 +1337,8 @@
           ],
           "bootstrap": {
             "ci": [
-              0.5464116251482799,
-              0.9985753362206519
+              0.5416328885008731,
+              1.0027559928973069
             ],
             "dropped": 0
           }
@@ -1404,8 +1402,8 @@
           ],
           "bootstrap": {
             "ci": [
-              0.6360292926347169,
-              1.3887158820296759
+              0.6354614131239816,
+              1.3950819672131147
             ],
             "dropped": 0
           }
@@ -1466,11 +1464,8 @@
   },
   "document": {
     "run": {
-      "revision": "1b76590764e6981f9b4f41fea391d41dec827b52",
-      "manifestHash": "bf7a716c5811af3267a63cbc1f8ffa93e8224b49809cf03de7804bc8c5105caf",
-      "detectorHash": "d75a2d9e83bdf3ee53e9c7cd33fe752ca85842e0908c88d9a4fba2001c096a97",
-      "measurementHarnessHash": "4eb97228e6ac897f940cc9b0bb55e9e0c132ca5526a14b8661fb986a9602864e",
-      "preprocessorHash": "753709529490e2a0afa0790d2958cc404f1f262b1a283db3a516f5a0681b1b61",
+      "measuredAt": "1b51f103371e2aa33dd32cdb95f6e9c799b2420a",
+      "manifestHash": "8a6e735d8750ab1d1797a977bda757764170ff9b311fe89f9edac7c360f379e2",
       "unitRecordsSha256": "21f01a9a7d869cddb785ea2357507f0b800efa0f720afc89ebc72c879778d444"
     },
     "n": {
@@ -1497,12 +1492,10 @@
     "length": {
       "arms": {
         "ell": {
-          "detectorWordsMedian": 292,
-          "atLeast200": 255
+          "detectorWordsMedian": 292
         },
         "non-ell": {
-          "detectorWordsMedian": 362,
-          "atLeast200": 273
+          "detectorWordsMedian": 362
         }
       },
       "bands": [
@@ -2321,12 +2314,45 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 1,
           "ellOnly": 4,
           "nonEllOnly": 11,
           "neither": 285,
           "mcnemarP": 0.11846923828125
+        },
+        "byPrompt": {
+          "Exploring Venus": {
+            "ell": 2,
+            "nonEll": 5
+          },
+          "Community service": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Summer projects": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "The Face on Mars": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Facial action coding system": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Driverless cars": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Seeking multiple opinions": {
+            "ell": 0,
+            "nonEll": 1
+          }
         }
       },
       {
@@ -2388,12 +2414,61 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 15,
           "nonEllOnly": 24,
           "neither": 262,
           "mcnemarP": 0.19959086691960692
+        },
+        "byPrompt": {
+          "Driverless cars": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Exploring Venus": {
+            "ell": 5,
+            "nonEll": 3
+          },
+          "Summer projects": {
+            "ell": 2,
+            "nonEll": 7
+          },
+          "Car-free cities": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Grades for extracurricular activities": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Community service": {
+            "ell": 2,
+            "nonEll": 1
+          },
+          "Seeking multiple opinions": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Does the electoral college work?": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "The Face on Mars": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Distance learning": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Facial action coding system": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          }
         }
       },
       {
@@ -2446,13 +2521,13 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 0,
           "neither": 301,
           "mcnemarP": 1
-        }
+        },
+        "byPrompt": {}
       },
       {
         "type": "tier3",
@@ -2504,13 +2579,13 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 0,
           "neither": 301,
           "mcnemarP": 1
-        }
+        },
+        "byPrompt": {}
       },
       {
         "type": "transition",
@@ -2571,7 +2646,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 27,
           "ellOnly": 40,
           "nonEllOnly": 50,
@@ -2629,7 +2703,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 4,
           "nonEllOnly": 4,
@@ -2687,7 +2760,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 1,
           "nonEllOnly": 1,
@@ -2745,7 +2817,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 1,
           "ellOnly": 5,
           "nonEllOnly": 1,
@@ -2812,7 +2883,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 9,
           "nonEllOnly": 15,
@@ -2870,7 +2940,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 1,
@@ -2928,7 +2997,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 0,
@@ -2986,7 +3054,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 1,
@@ -3053,12 +3120,65 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 2,
           "ellOnly": 15,
           "nonEllOnly": 25,
           "neither": 259,
           "mcnemarP": 0.1538599441628321
+        },
+        "byPrompt": {
+          "\"A Cowboy Who Rode the Waves\"": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Seeking multiple opinions": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Does the electoral college work?": {
+            "ell": 2,
+            "nonEll": 0
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "The Face on Mars": {
+            "ell": 2,
+            "nonEll": 4
+          },
+          "Summer projects": {
+            "ell": 3,
+            "nonEll": 2
+          },
+          "Distance learning": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Car-free cities": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Facial action coding system": {
+            "ell": 3,
+            "nonEll": 3
+          },
+          "Exploring Venus": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Driverless cars": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Grades for extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Cell phones at school": {
+            "ell": 0,
+            "nonEll": 2
+          }
         }
       },
       {
@@ -3111,13 +3231,13 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 0,
           "neither": 301,
           "mcnemarP": 1
-        }
+        },
+        "byPrompt": {}
       },
       {
         "type": "hashtag-stuff",
@@ -3169,7 +3289,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 0,
@@ -3230,12 +3349,49 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 5,
           "nonEllOnly": 14,
           "neither": 282,
           "mcnemarP": 0.063568115234375
+        },
+        "byPrompt": {
+          "Exploring Venus": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Seeking multiple opinions": {
+            "ell": 2,
+            "nonEll": 2
+          },
+          "Summer projects": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Driverless cars": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Community service": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Distance learning": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "The Face on Mars": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Does the electoral college work?": {
+            "ell": 0,
+            "nonEll": 1
+          }
         }
       },
       {
@@ -3288,7 +3444,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 1,
@@ -3346,7 +3501,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 1,
           "nonEllOnly": 0,
@@ -3404,7 +3558,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 1,
@@ -3462,13 +3615,13 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 0,
           "neither": 301,
           "mcnemarP": 1
-        }
+        },
+        "byPrompt": {}
       },
       {
         "type": "smart-punct-signature",
@@ -3520,7 +3673,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 0,
@@ -3581,7 +3733,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 1,
           "ellOnly": 8,
           "nonEllOnly": 22,
@@ -3642,7 +3793,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 4,
           "ellOnly": 16,
           "nonEllOnly": 30,
@@ -3700,12 +3850,37 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 1,
           "ellOnly": 14,
           "nonEllOnly": 1,
           "neither": 285,
           "mcnemarP": 0.0009765625
+        },
+        "byPrompt": {
+          "Distance learning": {
+            "ell": 7,
+            "nonEll": 0
+          },
+          "Grades for extracurricular activities": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Summer projects": {
+            "ell": 4,
+            "nonEll": 0
+          },
+          "\"A Cowboy Who Rode the Waves\"": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Community service": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Cell phones at school": {
+            "ell": 1,
+            "nonEll": 0
+          }
         }
       },
       {
@@ -3758,7 +3933,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 1,
@@ -3816,7 +3990,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 0,
@@ -3874,7 +4047,6 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 0,
           "nonEllOnly": 1,
@@ -3941,12 +4113,69 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 4,
           "ellOnly": 19,
           "nonEllOnly": 30,
           "neither": 248,
           "mcnemarP": 0.15240777196147803
+        },
+        "byPrompt": {
+          "Driverless cars": {
+            "ell": 4,
+            "nonEll": 3
+          },
+          "Seeking multiple opinions": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Does the electoral college work?": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Summer projects": {
+            "ell": 4,
+            "nonEll": 3
+          },
+          "Distance learning": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "The Face on Mars": {
+            "ell": 2,
+            "nonEll": 3
+          },
+          "Car-free cities": {
+            "ell": 4,
+            "nonEll": 3
+          },
+          "Exploring Venus": {
+            "ell": 2,
+            "nonEll": 8
+          },
+          "Community service": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Facial action coding system": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Cell phones at school": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Grades for extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "\"A Cowboy Who Rode the Waves\"": {
+            "ell": 0,
+            "nonEll": 1
+          }
         }
       },
       {
@@ -3999,12 +4228,33 @@
         },
         "paired": {
           "pairs": 301,
-          "incomplete": 0,
           "both": 0,
           "ellOnly": 3,
           "nonEllOnly": 4,
           "neither": 294,
           "mcnemarP": 1
+        },
+        "byPrompt": {
+          "Summer projects": {
+            "ell": 2,
+            "nonEll": 1
+          },
+          "Exploring Venus": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Distance learning": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Driverless cars": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "The Face on Mars": {
+            "ell": 0,
+            "nonEll": 1
+          }
         }
       }
     ],

@@ -9,7 +9,12 @@
  * space replaced by a space. It reports, per arm and type, how many essays
  * change firing state. It prints counts only, never text.
  *
- * Usage: node evals/l2-persuade/2026-11-29/artifact-check.js [--json]
+ * Usage: node evals/l2-persuade/2026-11-29/artifact-check.js [--json] [--control]
+ *
+ * --control is the positive control: it replaces each mask with a Tier 1
+ * phrase instead of a name, which must change `tier1` on some essays. If it
+ * reports no change, the check cannot see a change and its clean result
+ * means nothing.
  */
 
 const path = require('node:path');
@@ -20,7 +25,8 @@ const { prepareUnits } = require(path.join(ROOT, 'scripts/fp-preprocess.js'));
 const AIDetector = require(path.join(ROOT, 'detector/patterns.js'));
 
 const MASK = /\b(?:Generic_[A-Za-z]+|[A-Z]+_NAME)\b/g;
-const clean = (text) => text.replace(MASK, 'Jordan').replace(/ /g, ' ');
+const CONTROL = process.argv.includes('--control');
+const clean = (text) => text.replace(MASK, CONTROL ? 'a rich tapestry to delve into' : 'Jordan').replace(/\u00a0/g, ' ');
 
 function typesOf(text) {
   const [unit] = prepareUnits(text, 'document').decisions;

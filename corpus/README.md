@@ -208,9 +208,10 @@ the 301 pairs, so the comparison is ELL against non-ELL peers on the same
 tasks. Both sit in the `academic` register, the closest existing one. The
 limits are large. The dataset does not define ELL beyond the label and gives
 no first language or proficiency level; the ELL essays are shorter and scored
-lower, so language status, proficiency and length are confounded; the corpus
-kept only essays of at least 150 words with 75% correctly spelled words,
-which screens out the weakest writers; and Kaggle masked names with tokens
+lower, so the comparison is descriptive and cannot separate ELL status from
+essay quality or length; the corpus kept only essays of at least 150 words
+with 75% correctly spelled words, so essays below either bar are absent from
+both arms; and Kaggle masked names with tokens
 such as `Generic_Name` (replacing them changed no firing). The data is CC BY
 4.0 as of the dataset README's October 27, 2026 revision, which replaced a CC
 BY-NC-SA 4.0 notice; both are quoted in the manifest. These essays are 602 of
