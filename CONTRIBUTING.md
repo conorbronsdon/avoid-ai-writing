@@ -119,10 +119,19 @@ an asserted one can't. Put the links in the PR description or inline in the rule
 
 When the source measured specific models, name the model family and the year next
 to the claim (for example, "GPT-4o and Llama, 2025"). The catalog is one list for
-every model family; there are no per-family variants, because the corpus has no
-measured per-family differences yet and an editor often can't tell which model
-wrote a draft (#125). Revisit that once #72 has at least two current families
-with 100 or more units each.
+every model family, with no per-family variants: an editor often can't tell which
+model wrote a draft. External studies now report large per-family differences,
+so a rule measured in one family should say so (#125). This is revisited once
+#72 has at least two current families with 100 or more units each.
+
+How much evidence a change needs depends on its direction:
+
+- **Adding guidance or a new rule:** one source can be enough, including an
+  industry study or a model vendor's own prompting guide. Name the source,
+  the model family and the year, and say when it isn't peer reviewed.
+- **Demoting or removing a rule, or dropping its authorship framing:** cite
+  at least two independent sources that agree. A single study isn't enough to
+  take a rule away.
 
 ## Language adaptations
 
