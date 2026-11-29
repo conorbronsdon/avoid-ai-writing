@@ -64,12 +64,18 @@ python_bin="$(command -v python3 || command -v python)"
 # Claude plugin directory copy: Markdown and JSON only. The directory accepts
 # Markdown, text, JSON, YAML and a few image types, so this copy ships the
 # skill, catalog, category map and examples without the bundled commands.
-# The folder is rebuilt from scratch so a stray file cannot survive a sync;
-# scripts/directory-plugin.test.js checks the result. The manifest is a copy of
-# the marketplace plugin's, so its version moves with each release.
+# Everything in the folder except a .claude-plugin icon is deleted and rebuilt,
+# so a stray file cannot survive a sync; scripts/directory-plugin.test.js checks
+# the result. The manifest is a copy of the marketplace plugin's, so its
+# version moves with each release.
 directory_root="$repo_root/plugins/avoid-ai-writing-directory"
 directory_skill="$directory_root/skills/avoid-ai-writing"
-rm -rf "$directory_root/skills" "$directory_root/.claude-plugin/plugin.json"
+if [ -d "$directory_root" ]; then
+  find "$directory_root" -mindepth 1 -maxdepth 1 ! -name .claude-plugin -exec rm -rf {} +
+  if [ -d "$directory_root/.claude-plugin" ]; then
+    find "$directory_root/.claude-plugin" -mindepth 1 -maxdepth 1       ! -name icon.png ! -name icon.jpg ! -name icon.jpeg -exec rm -rf {} +
+  fi
+fi
 mkdir -p "$directory_root/.claude-plugin" "$directory_skill/references" "$directory_skill/detector"
 cp "$repo_root/plugins/avoid-ai-writing/.claude-plugin/plugin.json" "$directory_root/.claude-plugin/plugin.json"
 cp "$src" "$directory_skill/SKILL.md"

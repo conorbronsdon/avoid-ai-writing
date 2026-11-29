@@ -26,7 +26,10 @@ const FORBIDDEN_NAMES = new Set([
   'requirements.txt', 'pyproject.toml', 'pipfile', 'pipfile.lock', 'poetry.lock', 'uv.lock',
   'gemfile', 'gemfile.lock', 'cargo.toml', 'cargo.lock', 'go.mod', 'go.sum',
 ]);
-const ICON_RE = /^icon\.(?:png|jpe?g|gif|webp|ico)$/i;
+// `claude plugin validate` accepts only a square PNG or JPEG icon ("SVG and
+// WebP are not accepted"), so an SVG icon fails here even though the file
+// rules exempt the icon from the SVG ban.
+const ICON_RE = /^icon\.(?:png|jpe?g)$/i;
 const MANIFEST_KEYS = new Set([
   'name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords',
 ]);
@@ -94,7 +97,7 @@ function directoryViolations(dir) {
 /** Returns differences between the folder at `dir` and the canonical sources. */
 function parityProblems(dir) {
   const problems = [];
-  const actual = walk(dir).filter((rel) => !/^\.claude-plugin\/icon\./i.test(rel));
+  const actual = walk(dir).filter((rel) => !/^\.claude-plugin\/icon\.(?:png|jpe?g)$/i.test(rel));
   const expected = Object.keys(EXPECTED).sort();
   for (const rel of expected) if (!actual.includes(rel)) problems.push(`${rel}: missing`);
   for (const rel of actual) if (!expected.includes(rel)) problems.push(`${rel}: unexpected file`);
@@ -151,8 +154,9 @@ const MUST_FAIL = [
   ['a .js file', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/detector/patterns.js'), 'module.exports = {};\n'), /extension "\.js"/],
   ['an SVG outside the icon slot', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/logo.svg'), '<svg/>'), /extension "\.svg"/],
   ['an SVG icon', (d) => fs.writeFileSync(path.join(d, '.claude-plugin/icon.svg'), '<svg/>'), /extension "\.svg"/],
+  ['a WebP icon', (d) => fs.writeFileSync(path.join(d, '.claude-plugin/icon.webp'), 'RIFF'), /only plugin\.json and the icon/],
   ['a shebang Markdown file', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/run.md'), '#!/bin/sh\n'), /starts with #!/],
-  ['a shebang after a byte-order mark', (d) => fs.writeFileSync(path.join(d, 'notes.txt'), '﻿#!/usr/bin/env node\n'), /starts with #!/],
+  ['a shebang after a byte-order mark', (d) => fs.writeFileSync(path.join(d, 'notes.txt'), `${String.fromCharCode(0xfeff)}#!/usr/bin/env node\n`), /starts with #!/],
   ['a CLAUDE.md', (d) => fs.writeFileSync(path.join(d, 'CLAUDE.md'), '# x\n'), /CLAUDE\.md is not allowed/],
   ['a lower-case agents.md', (d) => fs.writeFileSync(path.join(d, 'skills/agents.md'), '# x\n'), /agents\.md is not allowed/],
   ['a package.json', (d) => fs.writeFileSync(path.join(d, 'package.json'), '{}\n'), /package\.json is not allowed/],
