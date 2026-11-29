@@ -989,6 +989,28 @@
       "words": 1549
     },
     {
+      "id": "rfc-2119-keywords-1997",
+      "title": "Key words for use in RFCs to Indicate Requirement Levels",
+      "author": "Scott Bradner",
+      "year": 1997,
+      "register": "docs",
+      "authorship": "human-pre-llm",
+      "source": {
+        "type": "url",
+        "url": "https://www.rfc-editor.org/rfc/rfc2119.txt",
+        "license": "No copyright notice in the RFC; its Status of this Memo says \"Distribution of this memo is unlimited.\""
+      },
+      "slice": {
+        "after": "1. MUST",
+        "maxWords": 6000
+      },
+      "note": "A Best Current Practice RFC (BCP 14, March 1997) with a single named author, published with no copyright notice beyond the unlimited-distribution status line. The 480-word sample starts after the \"1. MUST\" marker and retains the author address block and page headers and footers.",
+      "added": "2026-11-29",
+      "class": "human",
+      "sha256": "5c87b8049e7e0316f27285db35d86cc237d0c8f05ce69a2f9855b3abfad7f25b",
+      "words": 480
+    },
+    {
       "id": "w3c-www-talk-session-tracking-1995",
       "title": "Re: Session tracking",
       "author": "Nathaniel Borenstein",
