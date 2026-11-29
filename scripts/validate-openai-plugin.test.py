@@ -479,7 +479,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
 print("all OpenAI plugin validation tests passed")
 
 # Missing split references and transitive imports must fail packaged validation.
-for rel in ("references/patterns.md", "scripts/markdown-prose.js", "scripts/normalize-quotes.js"):
+for rel in ("references/patterns.md", "scripts/markdown-prose.js", "scripts/normalize-quotes.js", "scripts/diff-spans.js", "scripts/detect.js"):
     with tempfile.TemporaryDirectory() as temp_dir:
         root = Path(temp_dir)
         make_valid_plugin_root(root)

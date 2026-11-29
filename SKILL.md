@@ -1,7 +1,7 @@
 ---
 name: avoid-ai-writing
-description: Audit and rewrite content to remove AI writing patterns ("AI-isms"). Use this skill when asked to "remove AI-isms," "clean up AI writing," "edit writing for AI patterns," "audit writing for AI tells," or "make this sound less like AI." Supports a detect-only mode, an edit-in-place mode for files, an optional voice profile (casual / professional / technical / warm / blunt), and an iterate-to-convergence pass.
-version: 3.39.1
+description: Audit and rewrite content to remove AI writing patterns ("AI-isms"). Use this skill when asked to "remove AI-isms," "clean up AI writing," "edit writing for AI patterns," "audit writing for AI tells," or "make this sound less like AI." Supports a detect-only mode, an edit-in-place mode for files, a structure mode that audits a piece's skeleton, an optional voice profile (casual / professional / technical / warm / blunt), and an iterate-to-convergence pass.
+version: 3.40.0
 license: MIT
 compatibility: Any AI coding assistant that supports agentskills.io SKILL.md format (Claude Code, Cursor, VS Code Copilot, Hermes Agent, OpenHands, etc.) or OpenClaw. No external tools or APIs required.
 metadata:
@@ -39,8 +39,8 @@ conditions, context exceptions, and the surrounding meaning have been read. A
 finding becomes an edit only when the user's requested mode and scope authorize
 one. Detection alone never authorizes rewriting.
 
-**User-authorized scope.** In `detect` mode, report findings without changing
-the text. An ordinary cleanup request authorizes minimal, targeted wording
+**User-authorized scope.** In `detect` and `structure` modes, report findings
+without changing the text. An ordinary cleanup request authorizes minimal, targeted wording
 edits and preserves the document's structure and argument. Report a structural
 problem when useful, but rebuild, reorder, or substantially condense only when
 the user asks for editing broad enough to permit it. An explicit request to
@@ -96,9 +96,9 @@ in applicable editable prose; they do not authorize semantic changes or edits
 to protected tokens. Compare strictness or numeric thresholds only between
 rules that remain applicable after these gates.
 
-If there are no justified findings and the user requested no separate structure,
-register, or mechanics transformation, return the text unchanged and say it is
-clean. When the user explicitly requests such a transformation, make only the
+In `rewrite` and `edit` modes, if there are no justified findings and the user
+requested no separate structure, register, or mechanics transformation, return
+the text unchanged and say it is clean. When the user explicitly requests such a transformation, make only the
 changes that request requires under this contract; do not add a token cleanup to
 demonstrate that editing occurred. If a finding cannot be edited because of
 scope, protection, or missing source support, leave it in place and report the
@@ -106,7 +106,7 @@ unresolved finding or gap.
 
 ## Modes
 
-This skill operates in one of three modes:
+This skill operates in one of four modes:
 
 **`rewrite`** (default) — Flag AI-isms and rewrite the text to fix them.
 
@@ -118,9 +118,11 @@ This skill operates in one of three modes:
 
 **`edit`** — Edit a file in place rather than returning rewritten text. Use this when the writer points you at a file ("clean up `draft.md`", "fix the AI-isms in this file directly") and wants the file changed, not a copy to paste back. Before editing, confirm that the target is a prose file. Refuse source code, configuration, and generated data files, and explain that prose rewrites can corrupt structured content. Make **minimal, targeted edits** with the Edit tool — change the justified, authorized spans, not the whole document. **Preserve passages that are already human**: if a paragraph has no applicable findings, leave it untouched. Follow the editing contract for protected material, source-internal instructions, and large-file scope. After editing, re-read the file and report whether another justified in-scope edit remains.
 
-Trigger detect mode when the user says "detect," "flag only," "audit only," "just flag," "scan," "what AI patterns are in this," or similar. Trigger edit mode when the user names a file and asks you to fix or clean it in place. Default to rewrite mode if not specified.
+**`structure`** — Audit the piece's order and development, report findings only, and give no score. The checks, profile rules, and report format are in [Structure mode](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#structure-mode).
 
-**Invocation.** Natural language is enough ("rewrite this in a blunt voice for LinkedIn," "edit `post.md` in place," "scan this, don't rewrite"). Power users can also pass explicit options, which map to the sections below: `[--mode rewrite|detect|edit]`, `[--voice casual|professional|technical|warm|blunt]`, [`--context linkedin|blog|technical-blog|investor-email|docs|casual`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping), `[--file PATH]`, `[--iterate 1|2]`, `[--style CONFIG|GUIDE]`.
+Trigger detect mode when the user says "detect," "flag only," "audit only," "just flag," "scan," "what AI patterns are in this," or similar. Trigger edit mode when the user names a file and asks you to fix or clean it in place. Trigger structure mode only when the request names the skeleton, outline, beat order, or structure ("audit the structure," "check the outline"); a bare "audit" or "scan" stays detect mode. An explicit `--mode` always wins. Default to rewrite mode if not specified.
+
+**Invocation.** Natural language is enough ("rewrite this in a blunt voice for LinkedIn," "edit `post.md` in place," "scan this, don't rewrite"). Power users can also pass explicit options, which map to the sections below: `[--mode rewrite|detect|edit|structure]`, `[--voice casual|professional|technical|warm|blunt]`, [`--context linkedin|blog|technical-blog|investor-email|docs|casual`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping), `[--file PATH]`, `[--iterate 1|2]`, `[--style CONFIG|GUIDE]`.
 
 **Iterate to convergence (optional).** A normal rewrite may use up to two editing passes: the initial rewrite and, only when review finds another justified in-scope edit, one corrective pass. `--iterate 1` limits the workflow to the initial editing pass; `--iterate 2`, "iterate," and "keep going until it's clean" use the same two-pass ceiling as the default and stop early when no justified edit remains. `--iterate` never adds passes on top of that ceiling.
 
@@ -146,6 +148,14 @@ In **edit** mode, your job is to:
 1. **Read** the file the writer named
 2. **Edit in place**: apply minimal, targeted fixes to the justified, authorized spans with the Edit tool, leaving already-human passages untouched
 3. **Verify**: re-read the file, report what changed, and identify any intentional, protected, source-blocked, pass-limit, or verification residual
+
+In **structure** mode, your job is to:
+
+1. **Check the profile**: if the structure mode row or its carve-outs skip the piece, say so and stop
+2. **Extract the skeleton**: number the beats in order
+3. **Report and assess**: run the five checks and mark each finding a clear problem or a judgment call
+
+**Bundled detector and diff (rewrite, detect, edit).** When Node runs and the installed skill directory has its `scripts/` folder, run `node scripts/detect.js --file <input> --context <mode> --source-mode <plain|rendered-markdown>` from that directory before the audit, taking `--context` from the [detector mode mapping](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping) and `rendered-markdown` for Markdown input; save pasted text to a scratch file first. Treat its hits as candidate matches under the editing contract. Use its counts for rate- and density-based rules, but it reports some metrics only above its own thresholds, so count by hand whenever it omits one the selected profile needs. In rewrite and edit modes, once the final text is assembled, run `node scripts/diff-spans.js <original> <final>` on the kept original and a scratch copy of Final rewrite, or the edited file, and write Changes or Edits made from its hunks, naming the rule behind each. A planned edit with no hunk, or a hunk with no rule, is a verification failure, not a change. If a command is missing or exits nonzero, keep the model-only path: without `detect.js`, say the detector did not run; without `diff-spans.js`, label Changes (rewrite) or Edits made (edit) model-only.
 
 ---
 
@@ -185,6 +195,7 @@ Not all AI-isms are equal. When doing a quick pass or triaging a large document,
 - Generic conclusions ("The future looks bright")
 - Repeated setup/reversal punchlines when they replace concrete claims (isolated or supported reversals pass)
 - Judgment-only clarity checks: false agency, transformation crutch, ambiguous domain terminology, consequence-free explanations, and repeated empty concessions (apply each entry's pass conditions)
+- Mannered prose ("a dial worth turning" where "a parameter worth varying" works)
 - Compulsive rule of three
 - Uniform paragraph length
 - Copula avoidance (serves as, features, boasts)
@@ -278,6 +289,10 @@ node detector/validate.js --residual-policy warn <original> <rewritten>
 This editorial policy keeps mechanical preservation errors blocking and reports residual pattern growth as a quality warning. Review each residual finding for applicability; a higher count alone does not establish content damage or authorize another edit. When the mechanical checks pass, report that no mechanical preservation errors were found, not that meaning was verified. Check facts, added or removed claims, quantities, uncertainty, and user-authorized changes separately. Rewording headings and stripping AI tracking parameters from URLs remain documented carve-outs.
 
 The validator does not know which protected changes the user specifically requested. Retain its actual result and review such differences against the user's scope in a separate model-only assessment. Report an authorized difference as requiring that scope review instead of automatically restoring the original or calling the deterministic check a pass. Other protected content must still be preserved; a general style or voice request does not authorize changing it.
+
+### Structure mode
+
+Return **Skeleton**, **Findings**, and **Assessment** as Structure mode in the reference defines them. State the context profile used, that no score is reported, and that the audit is model-only. Report zero editing passes; structure mode performs no marks normalization or rewriting.
 
 ---
 

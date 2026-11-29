@@ -38,7 +38,7 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `lets-construction` | "Let's" opener | "Let's" constructions |
 | `reasoning-artifact` | Reasoning artifact | Reasoning chain artifacts |
 | `significance-inflation` | Significance inflation | Significance inflation — *partial; the evolution-of shape requires an immediately preceding inflating word (such as "chapter", "milestone", "role", "turning point"); bare and neutral uses stay clean regardless of the following object; see references/patterns.md* |
-| `novelty-inflation` | Novelty inflation | Novelty inflation *(the invented-concept-labels sub-rule is LLM-judgment only — open-ended coinages aren't regex-matchable)* |
+| `novelty-inflation` | Novelty inflation | Novelty inflation *(the invented-labels sub-rule, including descriptive compound labels, is LLM-judgment only — open-ended coinages aren't regex-matchable; see §C)* |
 | `real-actual-inflation` | "Real/actual" inflation | "Real/actual" adjective inflation |
 | `vague-attribution` | Vague attribution | Vague attributions |
 | `emotional-flatline` | Stock reaction framing | Stock reaction framing *(stable API type; style-only for authorship scoring under the precision-first evidence policy)* |
@@ -137,6 +137,8 @@ mistake their absence for a coverage gap:
 - Manufactured punchlines and staccato drama (including repeated setup/reversal punchlines: P2 only when repetition replaces concrete claims; supported reversals and intentional comedy, fiction, speeches, and quotations pass)
 - Performed-insight "X is dead; long live Y" form *(essay titles, supported contrasts, and literal announcements share the wording; judge whether it substitutes for an argument)*
 - Aphorism formulas *(a regex for "X is the Y of Z" would flag ordinary genitive copulas — "Paris is the capital of France")*
+- Mannered prose *(the test is whether a literal phrase was available and would say the same thing more exactly; stock idioms such as "earns its keep" are also ordinary English, and essays, speeches and fiction use figures on purpose)*
+- Novelty inflation's invented-labels sub-rule, including descriptive compound labels and stacked nouns *(counting noun runs needs a part-of-speech tagger the detector doesn't have, and whether a label needs a definition depends on what the reader already knows; `novelty-inflation` in §A matches only the phrases that claim novelty)*
 - Stacked rhetorical questions *(interviews, FAQs, and dialogue stack questions legitimately; a regex can't read register)*
 - Same-opener sentence runs *(whether the anaphora is earned is the whole judgment; pronoun-opener runs are ordinary narration)*
 - Stranded auxiliary contrast *(a single instance is legitimate style; only density across a piece distinguishes voice from tic)*
@@ -145,6 +147,7 @@ mistake their absence for a coverage gap:
 - Severity tiers (P0 / P1 / P2) *(the engine has a fourth severity, `low` (P3), with no counterpart in the writing rules, and its labels can differ from the skill's tier for the same rule; see the severity table in [`README.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/detector/README.md#severity-and-p-tiers))*
 - Self-reference escape hatch *(the engine applies the quoted-material half: blockquote lines and double-quoted spans are masked before scoring, see [`README.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/detector/README.md). Single-quoted spans and text marked as illustrative stay judgment-only)*
 - Paragraph-reshuffle immunity (structure test) and Treadmill effect / low information density (content test) *(writer-side tests, not text patterns; out of scope for the detector)*
+- Structure mode (`--mode structure`): the skeleton report of beat order, thesis statements, threads, tangents, and named versus vague references *(skill-only first, per #81; a heading outline or repeated-thesis helper joins the detector only once fixtures show it is reliable, each with must-fire and must-not-fire cases)*
 - Output format
 
 > **Partial:** the skill's six context profiles map to the engine's broader
@@ -192,6 +195,7 @@ the rule applies.
 | Structural issues | | `formulaic-opener`, `uniformity` | detector |
 | Significance inflation | | `significance-inflation`, `tier1` | detector |
 | Aphorism formulas | | | judgment |
+| Mannered prose | | | judgment |
 | Generic future-narrative closers | | `future-narrative` | detector |
 | Hedge-stacked predictions | `ec-necessary-uncertainty` | `hedge-stack` | detector |
 | "Real/actual" adjective inflation | | `real-actual-inflation`, `hollow-intensifier` | detector |
@@ -289,7 +293,10 @@ Separate several headings with semicolons.
 | Real/actual inflation | "Real/actual" adjective inflation | Short name for the heading. |
 | Moral-adjective category errors | Moral-adjective category errors | |
 | Invented contrast-pair mirroring | Invented contrast-pair mirroring | |
+| Mannered prose | Mannered prose | |
+| Invented labels | Novelty inflation | The invented-labels sub-rule under Novelty inflation; the rest of that heading keeps full strength in every profile. |
 | Subjectless fragments and agentless passives | Subjectless fragments and agentless passives | |
+| Structure mode | Structural issues; Excessive structure | The row sets profiles for `--mode structure`, which has no `###` heading of its own; its skeleton findings extend these two structural headings. |
 
 ### D3. Editorial cards
 

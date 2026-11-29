@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '..');
 /** Default `npm test` suites, in run order. */
 const SUITES = [
   'scripts/flatten-skill.test.js',
+  'scripts/patterns-contents.test.js',
   'scripts/editorial-cards.test.js',
   'scripts/reference-loading.test.js',
   'detector/patterns.test.js',
@@ -19,6 +20,7 @@ const SUITES = [
   'scripts/build-vale.test.js',
   'scripts/vale-cases.test.js',
   'scripts/normalize-quotes.test.js',
+  'scripts/diff-spans.test.js',
   'scripts/verify-release-versions.test.js',
   'scripts/fp-measure.test.js',
   'scripts/fp-preprocess.test.js',

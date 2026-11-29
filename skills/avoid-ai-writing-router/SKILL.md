@@ -1,8 +1,8 @@
 ---
 name: avoid-ai-writing-router
-version: 3.39.1
+version: 3.40.0
 license: MIT
-description: Use when a request combines AI-writing audit, rewrite, file editing, voice preservation, false-positive interpretation, verification, or when the user invokes Avoid AI Writing without naming a mode.
+description: Use when a request combines AI-writing audit, structure audit, rewrite, file editing, voice preservation, false-positive interpretation, verification, or when the user invokes Avoid AI Writing without naming a mode.
 ---
 
 # Avoid AI Writing Router
@@ -40,12 +40,15 @@ Never mark an execution field as `executed` without host evidence.
 
 ## Primary routing
 
-1. Scan, detect, audit, score, or flag-only requests go to `ai-writing-detector`.
-2. Returned-text rewrite, humanize, clean-up, or remove-AI-isms requests go to `voice-preserving-rewriter`.
-3. A named file plus an explicit request to change that file goes to `file-edit-in-place`.
-4. Original plus rewrite, before/after comparison, or preservation validation goes to `preservation-verifier`.
-5. Claims about proving AI use, cheating, fraud, dishonesty, hiring suitability, or similar consequential conclusions go to `false-positive-reviewer`.
-6. Explicit invocation of the original Skill may remain in `avoid-ai-writing` unless the request clearly needs a specialized stage.
+Check an explicit `--mode` first, then the rules below in order.
+
+1. A structure, skeleton, or outline audit, or `--mode structure`, goes to `avoid-ai-writing`, which owns structure mode. A profile or genre skip returned by that mode completes the route.
+2. Other scan, detect, audit, score, or flag-only requests go to `ai-writing-detector`.
+3. Returned-text rewrite, humanize, clean-up, or remove-AI-isms requests go to `voice-preserving-rewriter`.
+4. A named file plus an explicit request to change that file goes to `file-edit-in-place`.
+5. Original plus rewrite, before/after comparison, or preservation validation goes to `preservation-verifier`.
+6. Claims about proving AI use, cheating, fraud, dishonesty, hiring suitability, or similar consequential conclusions go to `false-positive-reviewer`.
+7. Explicit invocation of the original Skill may remain in `avoid-ai-writing` unless the request clearly needs a specialized stage.
 
 ## Multi-stage sequencing
 

@@ -3,9 +3,10 @@
 `skill-graph.json` is the machine-readable source of truth. This table explains the same routes for human review. Cross-stage state follows `handoff-contract.md`.
 
 <!-- BEGIN GENERATED GRAPH ROUTES -->
-<!-- skill-graph-sha256: 76ffc6c17019c9337918cb9f309e2767073a47462bd00b600b29734ee591e929 -->
+<!-- skill-graph-sha256: b11d8b01f321bbb3204cebb6c04a4f6c0f7a2d5db9416fd6f82ad5a52e5dbba1 -->
 | Type | From | To | When | Max reentries |
 | --- | --- | --- | --- | --- |
+| ROUTE | `avoid-ai-writing-router` | `avoid-ai-writing` | `structure_audit` |  |
 | ROUTE | `avoid-ai-writing-router` | `ai-writing-detector` | `detect_or_audit_only` |  |
 | ROUTE | `avoid-ai-writing-router` | `voice-preserving-rewriter` | `rewrite_returned_text` |  |
 | ROUTE | `avoid-ai-writing-router` | `file-edit-in-place` | `mutate_named_file` |  |
@@ -23,6 +24,7 @@
 
 | Intent | Primary owner | Allowed follow-up | Stop condition |
 | --- | --- | --- | --- |
+| structure, skeleton, or outline audit (`--mode structure`) | `avoid-ai-writing` | return to router if the user then asks to fix the structure | skeleton report returned, or the one-line profile or genre skip |
 | detect, scan, audit, score, flag only | `ai-writing-detector` | feed findings into a requested rewrite/edit stage, or escalate interpretation when needed | findings returned |
 | rewrite returned text | `voice-preserving-rewriter` | `preservation-verifier` when before/after verification is part of the workflow | rewrite and required verification complete |
 | modify an explicitly named file | `file-edit-in-place` | `preservation-verifier` after a real mutation when a before snapshot exists | authorized mutation and required verification complete |
