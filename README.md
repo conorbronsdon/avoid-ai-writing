@@ -67,7 +67,7 @@ The [glossary](GLOSSARY.md) defines the terms these docs use: word tiers, severi
     * [Score a file or piped text from the command line](#score-a-file-or-piped-text-from-the-command-line)
     * [Gate prose in GitHub Actions or pre-commit](#gate-prose-in-github-actions-or-pre-commit)
     * [Use the detector over MCP](#use-the-detector-over-mcp)
-    * [Check that a rewrite kept its content](#check-that-a-rewrite-kept-its-content)
+    * [Check protected content after a rewrite](#check-protected-content-after-a-rewrite)
 - [Pre-publish pipeline](#pre-publish-pipeline)
 - [House style is a different job](#house-style-is-a-different-job)
 - [More from me](#more-from-me)
@@ -113,7 +113,7 @@ Use a plugin install or clone the repository into your agent's skills directory.
 git clone https://github.com/conorbronsdon/avoid-ai-writing ~/.claude/skills/avoid-ai-writing
 ```
 
-Then invoke it with `/avoid-ai-writing <your text>`. [Claude Code options](docs/install.md#claude-code) also cover a self-contained file and a slash-command alias.
+Then invoke it with `/avoid-ai-writing <your text>`. For a versioned plugin you can update with `/plugin marketplace update`, use the marketplace commands under Cowork below instead. [Claude Code options](docs/install.md#claude-code) also cover a self-contained file and a slash-command alias.
 
 ### Claude Cowork — install as a plugin
 
@@ -133,7 +133,7 @@ In the Cowork desktop app, use **Customize → Plugins → Add marketplace from 
 git clone https://github.com/conorbronsdon/avoid-ai-writing .agents/skills/avoid-ai-writing
 ```
 
-Clone into `~/.agents/skills/` instead to use it across all your projects ([Codex details](docs/install.md#openai-codex)).
+Run it from your repository's root. Clone into `~/.agents/skills/` instead to use it across all your projects.
 
 ### Native ChatGPT and Codex plugin package
 
@@ -142,18 +142,23 @@ Published in the [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_
 ### OpenClaw
 
 ```bash
-clawhub install avoid-ai-writing
+npx clawhub install avoid-ai-writing
 ```
 
-The `clawhub` command comes from npm; see [OpenClaw details](docs/install.md#openclaw) for setup and the clone option.
+This installs into `./skills` under the current directory. [OpenClaw details](docs/install.md#openclaw) cover a global `clawhub` install, other target directories, and the clone option.
 
 ### Google Antigravity
 
-From a clone, run `agy plugin install ./plugins/avoid-ai-writing`. [Antigravity details](docs/install.md#google-antigravity) cover the CLI and the app.
+With the Antigravity CLI, run `agy plugin install ./plugins/avoid-ai-writing` from a clone. Without it, copy the `plugins/avoid-ai-writing` folder into `.agents/plugins/` in a workspace or `~/.gemini/config/plugins/` for every workspace. [Antigravity details](docs/install.md#google-antigravity) cover validation and enabling the plugin.
 
 ### Cursor
 
-Copy the ported rule, `cursor-rules/avoid-ai-writing.mdc`, into your project's `.cursor/rules/`. The port has no detector or scripts; see the [Cursor steps](docs/install.md#cursor).
+```bash
+mkdir -p .cursor/rules
+curl -o .cursor/rules/avoid-ai-writing.mdc \n  https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/cursor-rules/avoid-ai-writing.mdc
+```
+
+The port has no detector or scripts, so audits are model-only ([Cursor details](docs/install.md#cursor)).
 
 ### Hermes
 
@@ -161,11 +166,11 @@ Copy the ported rule, `cursor-rules/avoid-ai-writing.mdc`, into your project's `
 git clone https://github.com/conorbronsdon/avoid-ai-writing ~/.hermes/skills/writing/avoid-ai-writing
 ```
 
-It then appears as `/avoid-ai-writing` ([Hermes details](docs/install.md#hermes)).
+It then appears as `/avoid-ai-writing`.
 
 ### Other agents
 
-Windsurf, Cline, GitHub Copilot, Claude.ai Projects, and ChatGPT Custom GPTs take a skill-directory clone or the single file `dist/avoid-ai-writing.md`. Check the [destination and size limit for each tool](docs/install.md#other-agents) before pasting the file into a rules field.
+Windsurf, Cline, GitHub Copilot, and Claude.ai Projects take a skill-directory clone or the single file `dist/avoid-ai-writing.md`. A ChatGPT Custom GPT takes the file as a Knowledge upload plus an instruction to consult it. Check the [destination and size limit for each tool](docs/install.md#other-agents) before pasting the file into a rules field.
 
 ### Triggering the skill
 
@@ -372,19 +377,19 @@ console.log(score, label, issues.length);
 npx --package avoid-ai-writing-detector avoid-ai-writing draft.md
 ```
 
-The CLI prints the `analyzeText()` result as JSON. [CLI options and exit codes](docs/detector-cli-and-action.md#score-a-file-or-piped-text-from-the-command-line) are in the detector guide.
+The CLI prints the `analyzeText()` result as JSON. The detector guide covers [piped input, global install, and exit codes](docs/detector-cli-and-action.md#score-a-file-or-piped-text-from-the-command-line).
 
 ### Gate prose in GitHub Actions or pre-commit
 
-The gate fails a file whose deterministic finding count passes a threshold, as a GitHub Action or a pre-commit hook. The [gate guide](docs/detector-cli-and-action.md#gate-prose-in-github-actions-or-pre-commit) has the workflow and hook config, step outputs, the `--json` schema, threshold calibration, Markdown source masking, and ignore markers.
+The gate fails a file whose deterministic finding count exceeds a threshold, as a GitHub Action or a pre-commit hook. The [gate guide](docs/detector-cli-and-action.md#gate-prose-in-github-actions-or-pre-commit) has the workflow and hook config, step outputs, the `--json` schema, threshold calibration, Markdown source masking, and ignore markers.
 
 ### Use the detector over MCP
 
-[`avoid-ai-writing-mcp`](https://github.com/conorbronsdon/avoid-ai-writing-mcp) wraps the published detector as a local stdio MCP server with two read-only tools and no rewrite tool. [`docs/mcp.md`](docs/mcp.md) covers what it exposes and which detector version it runs; the MCP repository owns the install steps.
+[`avoid-ai-writing-mcp`](https://github.com/conorbronsdon/avoid-ai-writing-mcp) wraps the published detector as a local stdio MCP server with two read-only tools and no rewrite tool. [`docs/mcp.md`](docs/mcp.md) covers what it exposes and how it pins its detector version; the MCP repository owns the install steps.
 
-### Check that a rewrite kept its content
+### Check protected content after a rewrite
 
-`detector/validate.js` compares an original and a rewritten file and checks protected content and structure, such as code, frontmatter, URLs, and headings. [`docs/preservation-validator.md`](docs/preservation-validator.md) has the commands and the advisory policy.
+`detector/validate.js` compares an original and a rewritten file and checks protected content and structure, such as code, frontmatter, URLs, and headings. A pass does not verify meaning. [`docs/preservation-validator.md`](docs/preservation-validator.md) has the commands and the advisory policy.
 
 **Does it pass its own pass?** [`PROOF.md`](./PROOF.md) scores this repo's
 documentation with this repo's detector and publishes the result, including two
