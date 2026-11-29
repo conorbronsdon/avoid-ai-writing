@@ -555,7 +555,7 @@ async function asyncTest(name, fn) {
     assert.equal(ell.stats.source.mangled_id_rows_dropped, csvRows.filter((l) => l.includes('4.45649E+11')).length);
     assert.equal(ell.stats.source.mangled_ids_with_more_than_one_text, 0);
     assert.equal(ell.stats.source.essays, 14);
-    assert.ok(![...e, ...n].some((r) => /^C0|E\+/.test(r.essay_id_comp)));
+    assert.ok(![...e, ...n].some((r) => r.essay_id_comp.startsWith('C0') || r.essay_id_comp.includes('E+')));
     // Seeded: the exact draw is pinned.
     assert.deepEqual(e.map((r) => r.essay_id_comp), ['A00000000002', 'A00000000003', 'B00000000001', 'B00000000002']);
     assert.deepEqual(n.map((r) => r.essay_id_comp), ['A00000000004', 'A00000000005', 'B00000000003', 'B00000000005']);
