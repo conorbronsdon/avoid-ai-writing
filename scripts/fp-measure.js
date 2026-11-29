@@ -387,22 +387,6 @@ function dumpUnits(filename, measured) {
 
 function main() {
   const args = process.argv.slice(2);
-  // A --help/-h that is the value of --unit or --dump-units stays an invalid value (exit 2 below).
-  const wantsHelp = args.some((a, i) => (a === '--help' || a === '-h') && args[i - 1] !== '--unit' && args[i - 1] !== '--dump-units');
-  if (wantsHelp) {
-    console.log([
-      'Usage: node scripts/fp-measure.js [--json] [--unit paragraph|document] [--dump-units PATH]',
-      '',
-      'Measure detector accuracy against the local corpus (see corpus/README.md).',
-      '',
-      'Options:',
-      '  --json                     Print summary metrics as JSON instead of the text report',
-      '  --unit paragraph|document  Score 50-400 word paragraphs (default: paragraph) or whole documents',
-      '  --dump-units PATH          Write unit-level selection and scoring decisions to a new JSONL file (omits corpus text)',
-      '  -h, --help                 Show this help and exit',
-    ].join('\n'));
-    return;
-  }
   const UNITS = ['paragraph', 'document'];
   const bad = () => {
     console.error('Error: Invalid --unit option. Pass it once as --unit VALUE, with VALUE either "paragraph" or "document".');
@@ -432,9 +416,26 @@ function main() {
   const consumed = new Set();
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--unit' || args[i] === '--dump-units') { consumed.add(i); consumed.add(++i); }
-    else if (args[i] === '--json') consumed.add(i);
+    else if (args[i] === '--json' || args[i] === '--help' || args[i] === '-h') consumed.add(i);
   }
   if (consumed.size !== args.length) throw new Error('Unknown argument. Use --json, --unit paragraph|document, or --dump-units PATH.');
+  // Help runs after validation, so a bad --unit or --dump-units value still exits 2,
+  // and before measure(), so it never reads the corpus. Validation above already
+  // rejects -h/--help as the value of --unit or --dump-units.
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log([
+      'Usage: node scripts/fp-measure.js [--json] [--unit paragraph|document] [--dump-units PATH]',
+      '',
+      'Measure detector accuracy against the local corpus (see corpus/README.md).',
+      '',
+      'Options:',
+      '  --json                     Print summary metrics as JSON instead of the text report',
+      '  --unit paragraph|document  Score 50-400 word paragraphs (default: paragraph) or whole documents',
+      '  --dump-units PATH          Write unit-level selection and scoring decisions to a new JSONL file (omits corpus text)',
+      '  -h, --help                 Show this help and exit',
+    ].join('\n'));
+    return;
+  }
   const measured = measure({ unit });
   if (dump) dumpUnits(dump, measured);
   const s = summarize(measured);
