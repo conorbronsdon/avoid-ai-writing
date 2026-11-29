@@ -1281,39 +1281,66 @@ const AIDetector = (() => {
   // most three columns of indent past the content column and nothing after
   // it but spaces and tabs; a list-marker line never closes.
   const LIST_FENCE_RE = /^([ \t]{0,3})((?:[-*+]|(\d{1,9})([.)]))[ \t]{1,4})(`{3,}|~{3,})([^\n]*)$/;
-  const LIST_ITEM_LINE_RE = /^([ \t]*)(?:[-*+]|\d{1,9}([.)]))(?:[ \t]|$)/;
+  // A list item's first line: indent, marker (with the number of an
+  // ordered one), the spaces after it, and whether text follows.
+  const LIST_ITEM_LINE_RE = /^([ \t]*)([-*+]|(\d{1,9})[.)])(?:([ \t]+)(.?)|$)/;
   // A line after which a paragraph cannot continue: an ATX heading, a
-  // thematic break or Setext underline, or a fence line.
+  // thematic break or Setext underline, or a fence line. (A lone "-" reads
+  // as an empty bullet item, which allows the start as well.)
   const BLOCK_END_RE = /^[ \t]{0,3}(?:#{1,6}(?:[ \t]|$)|([-*_])(?:[ \t]*\1){2,}[ \t]*$|=+[ \t]*$|`{3,}|~{3,})/;
   const isBlankLine = (line) => /^[ \t]*$/.test(line);
+  // Past this many nested look-backs an ordered item is read as text, as
+  // the detector read it before #481.
+  const ORDERED_LOOKBACK_LIMIT = 200;
 
-  // Whether an ordered item that does not start at 1, with delimiter
-  // `delim` and `indent` columns of indent, may start at line start `at`.
-  // It may at the start of the text, after a blank line or a block that ends
-  // a paragraph, and as the next item of an ordered list with the same
-  // delimiter: the nearest list-item line before it, through paragraph
-  // text, indented no deeper than it. Otherwise it would interrupt a
-  // paragraph, so it is paragraph text. The walk stops at that list-item
-  // line, so each line is read at most once per document.
-  function orderedItemMayStart(text, at, delim, indent) {
+  // Whether an ordered item that does not start at 1, indented `indent`
+  // columns, may start at line start `at`. CommonMark refuses it only when
+  // it would interrupt an open paragraph: one at the top level, or one in a
+  // list item it would sit inside (indented to that item's content). So:
+  // it may start at the start of the text or after a blank line or a block
+  // that ends a paragraph. After paragraph text, walk back to the nearest
+  // line that really starts a list item; the start is refused when there is
+  // none or when the candidate is indented into that item, and allowed when
+  // it sits left of the item's content (a new item of an enclosing list).
+  // `memo` caches each line's answer, so each line is read once per scan.
+  function orderedItemMayStart(text, at, indent, memo, depth = 0) {
+    if (depth > ORDERED_LOOKBACK_LIMIT) return false;
     for (let first = true; ; first = false) {
       if (at <= 0) return first;
       const line = lineBefore(text, at);
       if (isBlankLine(line) || BLOCK_END_RE.test(line)) return first;
-      const item = LIST_ITEM_LINE_RE.exec(line);
-      if (item && item[1].length <= indent) return item[2] === delim;
       at = previousLineStart(text, at);
+      const item = LIST_ITEM_LINE_RE.exec(line);
+      if (item && isListItemStart(text, at, item, memo, depth)) {
+        const spaces = item[4] === undefined ? 0 : item[4].length;
+        const content = item[1].length + item[2].length + (spaces >= 1 && spaces <= 4 && item[5] ? spaces : 1);
+        return indent < content;
+      }
     }
   }
 
+  // Whether the list-item-shaped line `item`, at line start `at`, starts a
+  // list item: a bullet or "1." always does; another number when
+  // orderedItemMayStart allows it.
+  function isListItemStart(text, at, item, memo, depth) {
+    if (item[3] === undefined || Number(item[3]) === 1) return true;
+    if (memo.has(at)) return memo.get(at);
+    const result = orderedItemMayStart(text, at, item[1].length, memo, depth + 1);
+    memo.set(at, result);
+    return result;
+  }
+
   // The list-item fence that opens on `line`, which starts at offset `at`
-  // in `text`, or null.
-  function listFenceOpener(line, text, at) {
+  // in `text`, or null. `memo` is one scan's orderedItemMayStart cache.
+  function listFenceOpener(line, text, at, memo) {
     const m = LIST_FENCE_RE.exec(line.replace(/\r$/, ''));
     if (!m) return null;
-    const [, indent, marker, number, delim, run, rest] = m;
+    const [, indent, marker, number, , run, rest] = m;
     if (run[0] === '`' && rest.includes('`')) return null;
-    if (number !== undefined && Number(number) !== 1 && !orderedItemMayStart(text, at, delim, indent.length)) return null;
+    if (number !== undefined && Number(number) !== 1) {
+      if (!memo.has(at)) memo.set(at, orderedItemMayStart(text, at, indent.length, memo));
+      if (!memo.get(at)) return null;
+    }
     return { char: run[0], len: run.length, content: indent.length + marker.length };
   }
 
@@ -1389,18 +1416,25 @@ const AIDetector = (() => {
     // not after U+2028 or U+2029.
     const listRe = /^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])[ \t]{1,4}(?:`{3,}|~{3,})[^\r\n]*$/gm;
     const ranges = [];
+    const memo = new Map();
     let open = null;
     let m;
-    // The next list-item opener at or after `from`, cached so the search
-    // never rescans text it has already passed.
+    // The next list-item opener and the next line `re` matches at or after
+    // `from`, each cached so the search never rescans text it has passed.
     let nextItem;
+    let nextTop;
+    const findTop = (from) => {
+      if (nextTop !== undefined && (nextTop === null || nextTop.index >= from)) return nextTop;
+      re.lastIndex = from;
+      return (nextTop = re.exec(text));
+    };
     const findItem = (from) => {
       if (nextItem !== undefined && (nextItem === null || nextItem.index >= from)) return nextItem;
       listRe.lastIndex = from;
       for (let found = listRe.exec(text); found !== null; found = listRe.exec(text)) {
         const at = found.index;
         if (at > 0 && text[at - 1] !== '\n' && text[at - 1] !== '\r') continue;
-        const fence = listFenceOpener(found[0], text, at);
+        const fence = listFenceOpener(found[0], text, at, memo);
         if (fence) return (nextItem = { index: at, end: at + found[0].length, fence });
       }
       return (nextItem = null);
@@ -1409,8 +1443,9 @@ const AIDetector = (() => {
       if (!open) {
         // Take whichever opener comes first: a list-item fence or a line the
         // original pattern matches.
-        const item = findItem(re.lastIndex);
-        const top = re.exec(text);
+        const from = re.lastIndex;
+        const item = findItem(from);
+        const top = findTop(from);
         if (item && (!top || item.index < top.index)) {
           const extent = listFenceExtent(text, item.fence, item.end);
           ranges.push([item.index, extent.end]);
@@ -1420,6 +1455,8 @@ const AIDetector = (() => {
         }
         if (top === null) break;
         m = top;
+        re.lastIndex = top.index + top[0].length;
+        nextTop = undefined;
       } else {
         m = re.exec(text);
         if (m === null) break;
@@ -1575,6 +1612,7 @@ const AIDetector = (() => {
     let inIndentedBlock = false;
     let previousBlank = true;
     let listContext = false;
+    const listMemo = new Map();
     let maskedHtmlComments = 0;
     const commentClosings = [];
     let closingCursor = 0;
@@ -1629,13 +1667,14 @@ const AIDetector = (() => {
         ) openFence = null;
       }
       if (!openFence && !fencedLine) {
-        const list = fenceMatch ? null : listFenceOpener(visibleLine, source, offset);
+        const list = fenceMatch ? null : listFenceOpener(visibleLine, source, offset, listMemo);
         if (list) {
           fencedLine = true;
           openFence = { list };
-          // The opener is a list item's line, so indented lines after the
-          // fence belong to the item, not to indented code.
+          // The opener is a list item's line: it ends any indented code
+          // block, and indented lines after the fence belong to the item.
           listContext = true;
+          inIndentedBlock = false;
         } else if (fenceMatch) {
           fencedLine = true;
           openFence = { char: fenceMatch[1][0], length: fenceMatch[1].length };
@@ -1804,6 +1843,7 @@ const AIDetector = (() => {
     let prevBlank = true;
     let inIndented = false;
     let listContext = false;
+    const listMemo = new Map();
 
     while (pos < n) {
       if (pos > lineEnd) {
@@ -1815,7 +1855,7 @@ const AIDetector = (() => {
           const line = text.slice(pos, lineEnd);
           const blank = line.trim() === '';
           const fence = MARKER_FENCE_RE.exec(line);
-          const listFence = fence ? null : listFenceOpener(line, text, pos);
+          const listFence = fence ? null : listFenceOpener(line, text, pos, listMemo);
           if (listFence) {
             // A list-item fence (#481) hides its lines up to its closer or
             // to the line that ends its item.

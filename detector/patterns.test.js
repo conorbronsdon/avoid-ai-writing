@@ -4980,6 +4980,36 @@ test('#481: list-item fence openers and their item context (review round 1)', ()
     'comment later in the item');
 });
 
+test('#481: an ordered item that does not start at 1 is refused only where it would interrupt a paragraph (review round 2)', () => {
+  const fenced = (indent) => `${indent}~~~\n${indent}   x — y\n${indent}   ~~~\n\n` + DASH_PROSE;
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    // A new list after a bullet item, after a list with another
+    // delimiter, and after a Setext heading underlined with one "-".
+    assert.deepEqual(dashCount('- First item\n2. ' + fenced(''), sourceMode), [4], `after a bullet item (${sourceMode})`);
+    assert.deepEqual(dashCount('1. First\n2) ' + fenced(''), sourceMode), [4], `after another delimiter (${sourceMode})`);
+    assert.deepEqual(dashCount('Title\n-\n2. ' + fenced(''), sourceMode), [4], `after a Setext heading (${sourceMode})`);
+    // "2. items left." continues the paragraph, so "3. ~~~" does too, and
+    // the bare "   ~~~" opens an ordinary fence that runs to the end.
+    assert.deepEqual(dashCount('There were\n2. items left.\n3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, sourceMode), [1],
+      `after a refused item (${sourceMode})`);
+    // Indented into an item, it would interrupt that item's paragraph: no
+    // fence opens, so the dash after it is prose too.
+    assert.deepEqual(dashCount('1. Parent\n   2. ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE, sourceMode), [5],
+      `inside an item's paragraph (${sourceMode})`);
+  }
+  // The opener ends an indented code block before it, so a comment later in
+  // the item is masked.
+  assert.deepEqual(dashCount('    old code\n\n10. ~~~\n    ~~~\n\n    <!-- x — y -->\n\n' + DASH_PROSE, 'rendered-markdown'), [4],
+    'after indented code');
+});
+
+test('#481: a run of list-item fences scans in linear time (review round 2)', () => {
+  const build = (n) => '10. ~~~\n    ~~~\n'.repeat(n) + '\n' + DASH_PROSE;
+  const { small, large } = timeScaling(build, 1000);
+  assert.ok(large < small * 8,
+    `4x list fences took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+});
+
 // Inputs with no fence on a list item's line. For each, the whole result
 // must be what origin/main reports: the change is confined to that case.
 const UNCHANGED_481 = {
@@ -5004,7 +5034,6 @@ const UNCHANGED_481 = {
   'five spaces after a list marker (indented code in the item)': '-     ~~~\n      x — y\n\n' + DASH_PROSE,
   'five spaces after a list marker, then an ignore marker': '-     ~~~\n      <!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE
     + '\n\n<!-- avoid-ai-writing:ignore-end -->',
-  'an ordered item after a bullet item (paragraph text)': '- First item\n2. ~~~\n   x — y\n\n' + DASH_PROSE,
   'a list marker inside a top-level fence': '```markdown\n- ```\n  x — y\n```\n\n' + DASH_PROSE,
 };
 
