@@ -1,6 +1,6 @@
 ---
 name: avoid-ai-writing
-description: Audit and rewrite content to remove AI writing patterns ("AI-isms"). Use this skill when asked to "remove AI-isms," "clean up AI writing," "edit writing for AI patterns," "audit writing for AI tells," or "make this sound less like AI." Supports a detect-only mode, an edit-in-place mode for files, an optional voice profile (casual / professional / technical / warm / blunt), and an iterate-to-convergence pass.
+description: Audit and rewrite content to remove AI writing patterns ("AI-isms"). Use this skill when asked to "remove AI-isms," "clean up AI writing," "edit writing for AI patterns," "audit writing for AI tells," or "make this sound less like AI." Supports a detect-only mode, an edit-in-place mode for files, a structure mode that audits a piece's skeleton, an optional voice profile (casual / professional / technical / warm / blunt), and an iterate-to-convergence pass.
 version: 3.39.1
 license: MIT
 compatibility: Any AI coding assistant that supports agentskills.io SKILL.md format (Claude Code, Cursor, VS Code Copilot, Hermes Agent, OpenHands, etc.) or OpenClaw. No external tools or APIs required.
@@ -96,9 +96,9 @@ in applicable editable prose; they do not authorize semantic changes or edits
 to protected tokens. Compare strictness or numeric thresholds only between
 rules that remain applicable after these gates.
 
-If there are no justified findings and the user requested no separate structure,
-register, or mechanics transformation, return the text unchanged and say it is
-clean. When the user explicitly requests such a transformation, make only the
+In `rewrite` and `edit` modes, if there are no justified findings and the user
+requested no separate structure, register, or mechanics transformation, return
+the text unchanged and say it is clean. When the user explicitly requests such a transformation, make only the
 changes that request requires under this contract; do not add a token cleanup to
 demonstrate that editing occurred. If a finding cannot be edited because of
 scope, protection, or missing source support, leave it in place and report the
@@ -118,7 +118,7 @@ This skill operates in one of four modes:
 
 **`edit`** — Edit a file in place rather than returning rewritten text. Use this when the writer points you at a file ("clean up `draft.md`", "fix the AI-isms in this file directly") and wants the file changed, not a copy to paste back. Before editing, confirm that the target is a prose file. Refuse source code, configuration, and generated data files, and explain that prose rewrites can corrupt structured content. Make **minimal, targeted edits** with the Edit tool — change the justified, authorized spans, not the whole document. **Preserve passages that are already human**: if a paragraph has no applicable findings, leave it untouched. Follow the editing contract for protected material, source-internal instructions, and large-file scope. After editing, re-read the file and report whether another justified in-scope edit remains.
 
-**`structure`** — Audit the piece's order and development: beat order, where and how often the thesis or lesson is stated, which threads resolve and which stay open, the tangent count, and named versus vague references. Report findings only. Never rewrite, and give no score. The procedure and profile rules are in [Structure mode](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#structure-mode).
+**`structure`** — Audit the piece's order and development, report findings only, and give no score. The checks, profile rules, and report format are in [Structure mode](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#structure-mode).
 
 Trigger detect mode when the user says "detect," "flag only," "audit only," "just flag," "scan," "what AI patterns are in this," or similar. Trigger edit mode when the user names a file and asks you to fix or clean it in place. Trigger structure mode when the user asks about a piece's skeleton, outline, or shape ("audit the structure," "does this argument hold together"); that request takes structure mode even when it says "audit." An explicit `--mode` always wins. Default to rewrite mode if not specified.
 

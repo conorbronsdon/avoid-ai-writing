@@ -1,6 +1,6 @@
 ---
 name: avoid-ai-writing
-description: Audit and rewrite content to remove AI writing patterns ("AI-isms"). Use this skill when asked to "remove AI-isms," "clean up AI writing," "edit writing for AI patterns," "audit writing for AI tells," or "make this sound less like AI." Supports a detect-only mode, an edit-in-place mode for files, an optional voice profile (casual / professional / technical / warm / blunt), and an iterate-to-convergence pass.
+description: Audit and rewrite content to remove AI writing patterns ("AI-isms"). Use this skill when asked to "remove AI-isms," "clean up AI writing," "edit writing for AI patterns," "audit writing for AI tells," or "make this sound less like AI." Supports a detect-only mode, an edit-in-place mode for files, a structure mode that audits a piece's skeleton, an optional voice profile (casual / professional / technical / warm / blunt), and an iterate-to-convergence pass.
 version: 3.39.1
 license: MIT
 compatibility: Any AI coding assistant that supports agentskills.io SKILL.md format (Claude Code, Cursor, VS Code Copilot, Hermes Agent, OpenHands, etc.) or OpenClaw. No external tools or APIs required.
@@ -92,9 +92,9 @@ in applicable editable prose; they do not authorize semantic changes or edits
 to protected tokens. Compare strictness or numeric thresholds only between
 rules that remain applicable after these gates.
 
-If there are no justified findings and the user requested no separate structure,
-register, or mechanics transformation, return the text unchanged and say it is
-clean. When the user explicitly requests such a transformation, make only the
+In `rewrite` and `edit` modes, if there are no justified findings and the user
+requested no separate structure, register, or mechanics transformation, return
+the text unchanged and say it is clean. When the user explicitly requests such a transformation, make only the
 changes that request requires under this contract; do not add a token cleanup to
 demonstrate that editing occurred. If a finding cannot be edited because of
 scope, protection, or missing source support, leave it in place and report the
@@ -114,7 +114,7 @@ This skill operates in one of four modes:
 
 **`edit`** — Edit a file in place rather than returning rewritten text. Use this when the writer points you at a file ("clean up `draft.md`", "fix the AI-isms in this file directly") and wants the file changed, not a copy to paste back. Before editing, confirm that the target is a prose file. Refuse source code, configuration, and generated data files, and explain that prose rewrites can corrupt structured content. Make **minimal, targeted edits** with the Edit tool — change the justified, authorized spans, not the whole document. **Preserve passages that are already human**: if a paragraph has no applicable findings, leave it untouched. Follow the editing contract for protected material, source-internal instructions, and large-file scope. After editing, re-read the file and report whether another justified in-scope edit remains.
 
-**`structure`** — Audit the piece's order and development: beat order, where and how often the thesis or lesson is stated, which threads resolve and which stay open, the tangent count, and named versus vague references. Report findings only. Never rewrite, and give no score. The procedure and profile rules are in [Structure mode](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#structure-mode).
+**`structure`** — Audit the piece's order and development, report findings only, and give no score. The checks, profile rules, and report format are in [Structure mode](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#structure-mode).
 
 Trigger detect mode when the user says "detect," "flag only," "audit only," "just flag," "scan," "what AI patterns are in this," or similar. Trigger edit mode when the user names a file and asks you to fix or clean it in place. Trigger structure mode when the user asks about a piece's skeleton, outline, or shape ("audit the structure," "does this argument hold together"); that request takes structure mode even when it says "audit." An explicit `--mode` always wins. Default to rewrite mode if not specified.
 
@@ -1011,7 +1011,7 @@ Rules not listed in the table apply at full strength across all profiles.
 
 - `docs` skips because a README, guide, or reference page follows a fixed skeleton on purpose. Release notes, changelogs, and migration guides skip under any profile for the same reason, as they do under Diff-anchored writing.
 - `blog` is strict, as it is in every row. `linkedin` is strict too: its relaxed and skipped rows cover short-form formatting such as bold hooks, lists, and fragments, while a post's order and repeated points can still be audited.
-- `investor-email` is strict, like every row in its column. Its fixed update sections are the format; a restated ask or an unresolved promise inside them is still a finding.
+- `investor-email` is strict, matching a column that is strict or extra strict in every row. Its fixed update sections are the format; a restated ask or an unresolved promise inside them is still a finding.
 - `casual` skips, as it does almost every row: a chat message or quick reply has no skeleton worth auditing.
 
 ### Auto-detection cues
@@ -1055,9 +1055,9 @@ Each profile is a set of concrete targets, not a vibe:
 
 ## Structure mode
 
-`--mode structure` audits a piece's order and development: its skeleton. It reports findings and never edits the text: no rewrite, no marks pass, zero editing passes. It gives no 0–100 score until [#70](https://github.com/conorbronsdon/avoid-ai-writing/issues/70) settles what the score means. Structure mode runs as a model-only audit; say so in the report.
+`--mode structure` audits a piece's order and development: its skeleton. It is read-only and gives no 0–100 score until [#70](https://github.com/conorbronsdon/avoid-ai-writing/issues/70) settles what the score means. Structure mode runs as a model-only audit; say so in the report.
 
-Apply the context profile first. Check the structure mode row of the tolerance matrix. When it says `skip`, or the piece is release notes, a changelog, or a migration guide, return the one-line note the row describes and stop. Sentence-level patterns are out of scope here; a user who wants both runs `detect` as well.
+Apply the context profile first. Check the structure mode row of the tolerance matrix. When it says `skip`, or the piece is release notes, a changelog, or a migration guide, return the one-line note the row describes and stop. An explicit `--context` decides the profile. When inferring, and the piece has both step-by-step `docs` cues and `technical-blog` code cues, choose by purpose: reference or setup material for a product is `docs`, and a post that argues or narrates is `technical-blog`. Say which you chose. Sentence-level patterns are out of scope here; a user who wants both runs `detect` as well.
 
 **Extract the skeleton.** Number the beats in order. A beat is one move the piece makes: a claim, an example, evidence, an objection, a turn, a recap, or an ask. Consecutive paragraphs that make one move are one beat, and one paragraph can hold two. Describe each beat in a few words from the source's own terms, and locate it by heading or paragraph number. Do not add claims the source does not make.
 
@@ -1066,7 +1066,7 @@ Apply the context profile first. Check the structure mode row of the tolerance m
 1. **Beat order.** List the numbered beats. Flag adjacent beats that could swap places without loss (see Paragraph-reshuffle immunity) and transitions the argument needs but lacks (see Missing bridge sentences). A conventional order, such as problem, approach, result, is not a finding when the content follows it. Under `technical-blog`, independent steps or examples that can swap without breaking a dependency are not findings either; a missing prerequisite or broken transition still is.
 2. **Thesis or lesson statements.** The thesis is the piece's central claim; the lesson is what it tells the reader to take away. Count each statement of either, including two in one beat, and give its beat number and form: first statement, restatement in new words, or closing summary. A first statement plus one closing summary passes. Flag any other restatement that adds no fact, example, or turn (see Treadmill effect). If no beat states a thesis, say so; that is a finding only when the piece reads as an argument.
 3. **Threads.** A thread is a question, promise, setup, or example the piece opens. Mark each one resolved, with the beat where it pays off, or open. An open thread is a finding when the piece said or implied it would return to it. A question the piece leaves open on purpose, and says is open, passes.
-4. **Tangents.** A tangent is a beat that serves neither the thesis nor a thread that advances it; an anecdote that opens and closes its own thread can still be one. Give the count and list each one. An aside the source labels as one ("a side note:") is counted by the same test, then reported as a judgment call.
+4. **Tangents.** A tangent is a beat that serves neither the piece's main purpose (its thesis, when it has one) nor a thread that advances that purpose; an anecdote that opens and closes its own thread can still be one. Give the count and list each one. An aside the source labels as one ("a side note:") is counted by the same test, then reported as a judgment call.
 5. **Named versus vague references.** A reference is a mention of a source, person, organization, study, product, or event the piece relies on. It is named when the text identifies which one, and vague when it does not ("experts," "many teams," "recent research"). A number does not name its source: in "recent research found 42% agreed," the study is still vague. Count each mention, give both totals, and list the vague ones. A vague attribution is also a finding under Vague attributions.
 
 **Assess.** For each finding, say whether it is a clear problem or a judgment call. When no check finds a problem, say the structure is clean; do not return the source text. A skeleton is a writing signal, not evidence of who wrote the piece; many genres have a fixed shape, and the matrix row covers the ones that skip.
@@ -1084,7 +1084,7 @@ detailed audit. Put protected and intentional residuals in Verification.
 Identify the applicable patterns retained in protected passages and why they
 remain; a list of protected region types alone is not a residual report.
 
-Before drafting, if context exceptions leave no justified, authorized edit and
+In rewrite mode, before drafting, if context exceptions leave no justified, authorized edit and
 no separate transformation was requested, copy the source exactly into Final
 rewrite with zero editing passes. Do not make optional clarity or cadence edits
 to text that needs no cleanup; an inferred profile does not request them.

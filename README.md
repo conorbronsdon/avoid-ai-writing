@@ -289,7 +289,7 @@ In **detect mode**, the skill returns two sections:
 
 Trigger detect mode with: "detect," "flag only," "audit only," "just flag," "scan," or similar.
 
-In **structure mode** (`--mode structure`), the skill returns the numbered **Skeleton**, five **Findings** (beat order, thesis statements, threads, tangents, named versus vague references), and an **Assessment**. It never edits the text. The [tolerance matrix](./references/patterns.md#tolerance-matrix) sets which context profiles it applies to.
+In **structure mode** (`--mode structure`), the skill returns the numbered **Skeleton**, **Findings** from five checks (beat order, thesis statements, threads, tangents, named versus vague references), and an **Assessment**. A check with no problem says so. It never edits the text. The [tolerance matrix](./references/patterns.md#tolerance-matrix) sets which context profiles it applies to.
 
 ## Pattern reference
 
