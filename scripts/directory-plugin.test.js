@@ -62,7 +62,14 @@ function walk(dir, prefix = '') {
 function directoryViolations(dir) {
   const problems = [];
   if (!fs.existsSync(dir)) return [`missing folder: ${dir}`];
-  for (const rel of walk(dir)) {
+  const files = walk(dir);
+  const icons = files.filter((rel) => rel.startsWith('.claude-plugin/') && ICON_RE.test(rel.slice('.claude-plugin/'.length)));
+  if (icons.length > 1) problems.push(`.claude-plugin holds ${icons.length} icons; keep one: ${icons.join(', ')}`);
+  for (const rel of files) {
+    if (fs.lstatSync(path.join(dir, rel)).isSymbolicLink()) {
+      problems.push(`${rel}: is a symlink; ship regular files only`);
+      continue;
+    }
     const base = path.posix.basename(rel);
     const lower = base.toLowerCase();
     const ext = path.posix.extname(lower);
@@ -161,6 +168,10 @@ const MUST_FAIL = [
     fs.rmSync(path.join(d, '.claude-plugin/icon.png'), { force: true });
     fs.writeFileSync(path.join(d, '.claude-plugin/icon.PNG'), 'x');
   }, /only plugin\.json and the icon/],
+  ['two icons', (d) => {
+    fs.writeFileSync(path.join(d, '.claude-plugin/icon.png'), 'x');
+    fs.writeFileSync(path.join(d, '.claude-plugin/icon.jpg'), 'x');
+  }, /holds 2 icons/],
   ['a WebP icon', (d) => fs.writeFileSync(path.join(d, '.claude-plugin/icon.webp'), 'RIFF'), /only plugin\.json and the icon/],
   ['a shebang Markdown file', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/run.md'), '#!/bin/sh\n'), /starts with #!/],
   ['a shebang after a byte-order mark', (d) => fs.writeFileSync(path.join(d, 'notes.txt'), `${String.fromCharCode(0xfeff)}#!/usr/bin/env node\n`), /starts with #!/],
@@ -202,6 +213,29 @@ for (const [label, mutate, expected] of MUST_FAIL) {
     }
   });
 }
+
+check('rule checker rejects a symlink in place of a shipped file', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aaw-directory-'));
+  try {
+    copyTree(directoryRoot, tmp);
+    const rel = 'skills/avoid-ai-writing/SKILL.md';
+    fs.rmSync(path.join(tmp, rel));
+    try {
+      fs.symlinkSync(path.join(root, 'SKILL.md'), path.join(tmp, rel), 'file');
+    } catch (err) {
+      // Windows without Developer Mode cannot create symlinks; CI on Linux can.
+      if (err.code === 'EPERM') {
+        console.log('  (skipped: this system cannot create symlinks)');
+        return;
+      }
+      throw err;
+    }
+    const problems = directoryViolations(tmp);
+    assert.ok(problems.includes(`${rel}: is a symlink; ship regular files only`), JSON.stringify(problems));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
 
 check('parity check rejects an edited, missing, or extra file', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aaw-directory-'));

@@ -79,7 +79,10 @@ done
 if [ -d "$directory_root" ]; then
   find "$directory_root" -mindepth 1 -maxdepth 1 ! -name .claude-plugin -exec rm -rf {} +
   if [ -d "$directory_root/.claude-plugin" ]; then
-    find "$directory_root/.claude-plugin" -mindepth 1 -maxdepth 1       ! -name icon.png ! -name icon.jpg ! -name icon.jpeg -exec rm -rf {} +
+    # Keep only a regular-file icon; a symlinked icon is removed too.
+    find "$directory_root/.claude-plugin" -mindepth 1 -maxdepth 1 \
+      \( -type l -o \( ! -name icon.png ! -name icon.jpg ! -name icon.jpeg \) \) \
+      -exec rm -rf {} +
   fi
 fi
 mkdir -p "$directory_root/.claude-plugin" "$directory_skill/references" "$directory_skill/detector"
