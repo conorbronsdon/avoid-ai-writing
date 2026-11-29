@@ -117,6 +117,13 @@ first seem (smart quotes, for instance, are a typing-time default on macOS and i
 Word, not a publication-step artifact). A claim with a citation can be verified;
 an asserted one can't. Put the links in the PR description or inline in the rule.
 
+When the source measured specific models, name the model family and the year next
+to the claim (for example, "GPT-4o and Llama, 2025"). The catalog is one list for
+every model family; there are no per-family variants, because the corpus has no
+measured per-family differences yet and an editor often can't tell which model
+wrote a draft (#125). Revisit that once #72 has at least two current families
+with 100 or more units each.
+
 ## Language adaptations
 
 This skill and its deterministic detector are calibrated for English. Start a
