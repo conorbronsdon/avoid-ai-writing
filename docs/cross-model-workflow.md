@@ -11,8 +11,8 @@ A model can favor its own output when it judges it. Panickssery, Bowman and Feng
 (arXiv:2404.13076, 2024), define self-preference as an evaluator that "scores
 its own outputs higher than others' while human annotators consider them of
 equal quality". On news summarization (CNN/DailyMail and XSum), GPT-4,
-GPT-3.5 Turbo and Llama 2 favored their own summaries over those of other
-models and humans. After fine-tuning GPT-3.5 Turbo and Llama 2 for
+GPT-3.5 Turbo and Llama-2-7b-chat showed self-preference in the paper's
+pairwise comparisons, most strongly against the human-written summaries. After fine-tuning GPT-3.5 Turbo and Llama 2 for
 self-recognition, the authors found "a linear correlation between self-recognition capability and the strength of
 self-preference bias". The paper lists one limitation that matters here: it
 did not control for the summaries' actual quality with human annotation.
