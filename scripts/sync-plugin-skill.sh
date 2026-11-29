@@ -61,6 +61,38 @@ done
 # sync and the drift check cannot diverge.
 python_bin="$(command -v python3 || command -v python)"
 "$python_bin" "$repo_root/scripts/validate-openai-plugin.py" --strip-frontmatter-metadata "$src" > "$openai_dest"
+# Claude plugin directory copy: Markdown and JSON only. The directory accepts
+# Markdown, text, JSON, YAML and a few image types, so this copy ships the
+# skill, catalog, category map and examples without the bundled commands.
+# Everything in the folder except a .claude-plugin icon is deleted and rebuilt,
+# so a stray file cannot survive a sync; scripts/directory-plugin.test.js checks
+# the result. The manifest is a copy of the marketplace plugin's, so its
+# version moves with each release.
+directory_root="$repo_root/plugins/avoid-ai-writing-directory"
+directory_skill="$directory_root/skills/avoid-ai-writing"
+for path in "$directory_root" "$directory_root/.claude-plugin" "$directory_root/skills"; do
+  if [ -L "$path" ]; then
+    echo "refusing to sync through a symlink: $path" >&2
+    exit 1
+  fi
+done
+if [ -d "$directory_root" ]; then
+  find "$directory_root" -mindepth 1 -maxdepth 1 ! -name .claude-plugin -exec rm -rf {} +
+  if [ -d "$directory_root/.claude-plugin" ]; then
+    # Keep only a regular-file icon; a symlink or directory with an icon
+    # name is removed too.
+    find "$directory_root/.claude-plugin" -mindepth 1 -maxdepth 1 \
+      \( ! -type f -o \( ! -name icon.png ! -name icon.jpg ! -name icon.jpeg \) \) \
+      -exec rm -rf {} +
+  fi
+fi
+mkdir -p "$directory_root/.claude-plugin" "$directory_skill/references" "$directory_skill/detector"
+cp "$repo_root/plugins/avoid-ai-writing/.claude-plugin/plugin.json" "$directory_root/.claude-plugin/plugin.json"
+cp "$src" "$directory_skill/SKILL.md"
+cp "$repo_root/references/patterns.md" "$directory_skill/references/patterns.md"
+cp "$categories_src" "$directory_skill/detector/CATEGORIES.md"
+cp -R "$examples_src" "$directory_skill/examples"
+
 cp "$patterns_src" "$detector_patterns_dest"
 cp "$patterns_src" "$verifier_patterns_dest"
 cp "$validate_src" "$verifier_validate_dest"
@@ -117,4 +149,4 @@ if [ "$skill_version" != "$package_version" ]; then
   exit 1
 fi
 
-echo "synced: canonical Skill + bundled commands/examples + detector + preservation resources + plugin versions ($skill_version)"
+echo "synced: canonical Skill + bundled commands/examples + detector + preservation resources + directory copy + plugin versions ($skill_version)"

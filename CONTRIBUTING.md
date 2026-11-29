@@ -262,7 +262,14 @@ the version bump only when the release is ready.
    differs from the OpenAI manifest.
 3. Run `bash scripts/sync-plugin-skill.sh && bash scripts/sync-cursor-rules.sh`.
    The first script fails when a manifest or `package.json` version differs
-   from `SKILL.md`.
+   from `SKILL.md`. It also rebuilds `plugins/avoid-ai-writing-directory/`,
+   the copy submitted to Anthropic's plugin directory, and copies the Claude
+   manifest into it, so that copy's version follows step 2 without a separate
+   edit.
 4. Run `npm test` and `python3 scripts/validate-openai-plugin.py . --json`.
+   `scripts/directory-plugin.test.js` fails if the directory copy drifts or
+   holds a file type the directory refuses.
+5. After the release merges, open the submission in the plugin directory and
+   choose **Submit latest version** so the listing picks up the new version.
 
 If a release run fails, follow [the release recovery procedure](docs/releasing.md).

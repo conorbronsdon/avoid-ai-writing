@@ -36,6 +36,7 @@ const SUITES = [
   'scripts/check-detect-audit.test.js',
   'scripts/cursor-description-parity.test.js',
   'scripts/carve-out-recall.test.js',
+  'scripts/directory-plugin.test.js',
 ];
 
 function resolveSuite(arg) {

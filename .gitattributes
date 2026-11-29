@@ -19,12 +19,14 @@ docs/research/hape-2026-11/*.json -text
 # scripts/sync-cursor-rules.sh (edit the canonical sources instead); marking
 # them collapses their diffs on GitHub and drops them from language stats.
 # Keep these globs narrow: cursor-rules/README.md, the hand-written sub-skill
-# SKILL.md files, skills/avoid-ai-writing/agents/openai.yaml and the plugin
+# SKILL.md files, skills/avoid-ai-writing/agents/openai.yaml and the hand-written plugin
 # manifests are not generated.
 SKILL.full.md linguist-generated=true
 dist/avoid-ai-writing.md linguist-generated=true
 cursor-rules/avoid-ai-writing.mdc linguist-generated=true
 plugins/avoid-ai-writing/skills/avoid-ai-writing/** linguist-generated=true
+plugins/avoid-ai-writing-directory/skills/avoid-ai-writing/** linguist-generated=true
+plugins/avoid-ai-writing-directory/.claude-plugin/plugin.json linguist-generated=true
 skills/avoid-ai-writing/SKILL.md linguist-generated=true
 skills/avoid-ai-writing/references/** linguist-generated=true
 skills/avoid-ai-writing/detector/** linguist-generated=true
