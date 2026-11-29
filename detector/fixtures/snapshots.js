@@ -29,6 +29,15 @@ function sortKeys(value) {
   return value;
 }
 
+// JSON drops a property whose value is undefined and writes NaN and
+// Infinity as null, so a snapshot could not tell a missing field from one
+// set to undefined. Encode those values explicitly before comparing.
+function encodeUnrepresentable(key, value) {
+  if (value === undefined) return { $undefined: true };
+  if (typeof value === 'number' && !Number.isFinite(value)) return { $number: String(value) };
+  return value;
+}
+
 // The text of a snapshot file: groups and entries sorted, one entry a line.
 function formatSnapshots(snapshots) {
   const groups = Object.keys(snapshots).sort().map((group) => `  ${JSON.stringify(group)}: {\n`
@@ -54,7 +63,7 @@ function createSnapshotChecker(file, env) {
     check(group, name, sourceMode, result) {
       const key = `${name} (${sourceMode})`;
       (used[group] = used[group] || new Set()).add(key);
-      const view = sortKeys(JSON.parse(JSON.stringify(result)));
+      const view = sortKeys(JSON.parse(JSON.stringify(result, encodeUnrepresentable)));
       if (regenerate) {
         (snapshots[group] = snapshots[group] || {})[key] = view;
         return null;
@@ -80,4 +89,4 @@ function createSnapshotChecker(file, env) {
   };
 }
 
-module.exports = { createSnapshotChecker, formatSnapshots, sortKeys };
+module.exports = { createSnapshotChecker, formatSnapshots, sortKeys, encodeUnrepresentable };

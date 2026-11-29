@@ -5611,6 +5611,27 @@ test('differential snapshots: under CI, a regenerate request still checks, and a
   }
 });
 
+test('differential snapshots: a missing property differs from one set to undefined', () => {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'detector-snapshots-'));
+  try {
+    const file = path.join(dir, 'snapshots.json');
+    const text = 'We moved slowly to the new host. Then the disks failed twice in one week.';
+    const result = AIDetector.analyzeText(text);
+    assert.ok('sourceModeFallback' in result.stats, 'precondition: the stats carry sourceModeFallback');
+    const writer = createSnapshotChecker(file, { REGENERATE_DETECTOR_SNAPSHOTS: '1' });
+    writer.check('g', 'case', 'plain', result);
+    writer.write();
+    const checker = createSnapshotChecker(file, {});
+    assert.equal(checker.check('g', 'case', 'plain', AIDetector.analyzeText(text)), null);
+    const missing = AIDetector.analyzeText(text);
+    delete missing.stats.sourceModeFallback;
+    assert.equal(checker.check('g', 'case', 'plain', missing), 'case (plain)', 'a dropped property must not match');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 if (failed > 0) {
   console.error(`\n${failed} test(s) failed`);
   process.exit(1);
