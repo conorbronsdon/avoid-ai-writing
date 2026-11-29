@@ -1190,14 +1190,21 @@ const AIDetector = (() => {
   // The restated pronoun is the gate. "not only X but (also) Y" and "not X
   // but Y" are ordinary correlatives and are not matched: on the human
   // control corpus "not only ... but" appeared 16 times in 143k human words
-  // against 5 in 115k machine words. X is capped at 80 characters with no
-  // comma or sentence punctuation, so a frame cannot reach across clauses.
+  // against 5 in 115k machine words. X starts on a non-space (and ends on one
+  // before NP_JOIN), so the gaps around X cannot make the scan quadratic or
+  // rescan a trailing space run, and is capped at 80 characters with no comma
+  // or sentence punctuation, so a frame cannot reach across clauses.
   const NP_NEG = "(?:\\b(?:is|are|was|were)(?:n['\\u2019]t|\\s+not)|\\b(?:it|this|that|they|he|she|we|you)['\\u2019](?:s|re)\\s+not)";
   const NP_MINIMIZER = "(?:just|merely|simply)";
-  // Start and end X on a non-whitespace character so the leading \\s+ and the
-  // whitespace before NP_JOIN are disjoint from NP_BODY: otherwise a long
-  // space run after "is not" or "is not just" backtracks quadratically (#521).
+  // Start and end X on a non-whitespace character before NP_JOIN so leading
+  // \\s+ and the whitespace before NP_JOIN are disjoint from X, avoiding
+  // quadratic backtracking and repeated space-run scans (#521). Internal
+  // spaces remain allowed for multi-word bodies ("a search index").
   const NP_BODY = "[^\\s,;:.!?\\u2014\\u2013](?:[^,;:.!?\\n\\u2014\\u2013]{0,78}?[^\\s,;:.!?\\u2014\\u2013])??";
+  // Split-sentence reveals end directly on [.!], which never overlaps with
+  // trailing whitespace, so the simpler leading-non-space body preserves
+  // matches with a space or masked HTML comment right before the period.
+  const NP_BODY_SPLIT = "(?=\\S)[^,;:.!?\\n\\u2014\\u2013]{1,80}?";
   const NP_JOIN = "(?:[,;:\\u2014\\u2013]|\\s+(?:[,;:\\u2014\\u2013]|--))\\s*";
   const NP_RESTATE = "(?:it|this|that|they)(?:['\\u2019](?:s|re)|\\s+(?:is|are|was|were))\\b";
   const NEGATIVE_PARALLELISM_REVEAL = [
@@ -1206,7 +1213,7 @@ const AIDetector = (() => {
   const NEGATIVE_PARALLELISM_CONTRAST = [
     new RegExp(NP_NEG + "\\s+(?!" + NP_MINIMIZER + "\\b)" + NP_BODY + NP_JOIN + NP_RESTATE, 'gi'),
     // Split-sentence reveal: the restatement opens the next sentence.
-    new RegExp(NP_NEG + "\\s+" + NP_MINIMIZER + "\\s+" + NP_BODY + "[.!]\\s+" + NP_RESTATE, 'gi'),
+    new RegExp(NP_NEG + "\\s+" + NP_MINIMIZER + "\\s+" + NP_BODY_SPLIT + "[.!]\\s+" + NP_RESTATE, 'gi'),
   ];
   // Minimizer contrasts (#505): "rather than merely / simply / just" and the
   // copular "is not simply". Each can dismiss a weaker reading nobody

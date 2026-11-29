@@ -3893,9 +3893,10 @@ test('#505-#507: the new frames stay linear on adversarial input', () => {
     ['repeated "less as X but"', (n) => `${ordinary} ${'less as a tool but '.repeat(n)}`, 400],
     ['repeated "without sacrificing"', (n) => `${ordinary} ${'without sacrificing '.repeat(n)}`, 1000],
     ['"without compromising" before a space run', (n) => `${ordinary} without compromising quality${' '.repeat(n)}panel`, 20000],
-    ['"is not" before a space run (#521)', (n) => `${ordinary} It is not${' '.repeat(n)}x`, 20000],
-    ['"is not just" before a space run (#521)', (n) => `${ordinary} It is not just${' '.repeat(n)}x`, 20000],
-    ['"is not X" before a space run (#521)', (n) => `${ordinary} It is not a${' '.repeat(n)}x`, 20000],
+    ['"is not" before a space run (#521)', (n) => `${ordinary} it is not${' '.repeat(n)}x`, 20000],
+    ['"is not just" before a space run (#521)', (n) => `${ordinary} it is not just${' '.repeat(n)}x`, 20000],
+    ['"is not X" before a space run (#521)', (n) => `${ordinary} it is not a${' '.repeat(n)}x`, 20000],
+    ['"is not just X" before a space run (#521)', (n) => `${ordinary} it is not just a${' '.repeat(n)}x`, 20000],
   ];
   for (const [name, build, base] of attacks) {
     const { small, large } = timeScaling(build, base);
@@ -3903,24 +3904,40 @@ test('#505-#507: the new frames stay linear on adversarial input', () => {
   }
 });
 
-test('#521: negative-parallelism long space run finishes within a tight time bound', () => {
+test('#521: negative-parallelism space runs scale linearly and stay bounded at 80k spaces', () => {
   const ordinary = 'one two three four five six seven eight nine ten';
-  for (const [label, text] of [
-    ['contrast "is not" + 20k spaces', `${ordinary} It is not${' '.repeat(20000)}x`],
-    ['reveal "is not just" + 20k spaces', `${ordinary} It is not just${' '.repeat(20000)}x`],
-    ['contrast "is not a" + 20k spaces', `${ordinary} It is not a${' '.repeat(20000)}x`],
+  for (const [label, build] of [
+    ['contrast "is not" + spaces', (n) => `${ordinary} It is not${' '.repeat(n)}x`],
+    ['reveal "is not just" + spaces', (n) => `${ordinary} It is not just${' '.repeat(n)}x`],
+    ['contrast "is not a" + spaces', (n) => `${ordinary} It is not a${' '.repeat(n)}x`],
+    ['reveal "is not just a" + spaces', (n) => `${ordinary} It is not just a${' '.repeat(n)}x`],
   ]) {
+    // 4x input (20k -> 80k spaces): linear scaling stays well under 8x while a
+    // quadratic scan grows ~16x and takes minutes at 80k spaces.
+    const { small, large } = timeScaling(build, 20000);
+    assert.ok(
+      large < small * 8,
+      `${label}: 20k->80k took ${(large / small).toFixed(1)}x (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`,
+    );
+    const largeText = build(80000);
     const started = performance.now();
-    const r = AIDetector.analyzeText(text);
+    const r = AIDetector.analyzeText(largeText);
     const elapsed = performance.now() - started;
-    assert.equal(r.tooShort, undefined, `${label}: input must be scored`);
+    assert.equal(r.tooShort, undefined, `${label}: 80k input must be scored`);
     assert.deepEqual(r.issues.filter((i) => i.type === 'negative-parallelism'), [], label);
-    assert.ok(elapsed < 500, `${label}: took ${elapsed.toFixed(1)}ms (expected < 500ms)`);
+    assert.ok(elapsed < 500, `${label}: 80k spaces took ${elapsed.toFixed(1)}ms (expected < 500ms)`);
   }
 });
 
+test('#521: a long masked comment before X keeps the frame', () => {
+  const comment = `<!-- ${'editor note '.repeat(10)}-->`;
+  const text = `It isn't just ${comment} a tool, it's a platform. The team shipped it on Tuesday after a long review.`;
+  const hits = npHits(text, { sourceMode: 'rendered-markdown' });
+  assert.deepEqual(hits.map((i) => i.text.replace(/\s+/g, ' ')), ["isn't just a tool, it's"]);
+});
+
 test('#521: negative-parallelism positive, negative, and boundary cases stay intact', () => {
-  // Single-character, two-character, and 80-character bodies match; 81-char does not.
+  // Single-character, two-character, multi-word, and 80-character bodies match; 81-char does not.
   assert.deepEqual(
     npHits(`It isn't just X, it's Y.${NP_TAIL}`).map((i) => i.text),
     ["isn't just X, it's"],
@@ -3934,15 +3951,29 @@ test('#521: negative-parallelism positive, negative, and boundary cases stay int
     npHits(`It isn't just ${body80}, it's Y.${NP_TAIL}`).map((i) => i.text),
     [`isn't just ${body80}, it's`],
   );
+  const multiWord80 = `${'a '.repeat(39)}ab`;
+  assert.equal(multiWord80.length, 80);
+  assert.deepEqual(
+    npHits(`It isn't just ${multiWord80}, it's Y.${NP_TAIL}`).map((i) => i.text),
+    [`isn't just ${multiWord80}, it's`],
+  );
   const body81 = 'a'.repeat(81);
   assert.deepEqual(npHits(`It isn't just ${body81}, it's Y.${NP_TAIL}`), []);
 
-  // Joiner variants: spaced/unspaced punctuation, dashes, double hyphen, indented wrap.
+  // Previous positive reveal examples (including multi-word bodies) and joiner variants.
   for (const [sentence, expected] of [
+    ["It's not just a search index, it's a foundation for trust.", "It's not just a search index, it's"],
+    ["It isn't just raining, it's pouring.", "isn't just raining, it's"],
+    ["This isn't just about speed — it's about trust.", "isn't just about speed — it's"],
+    ['The release was not merely a patch; it was a rewrite.', 'was not merely a patch; it was'],
+    ['It’s not simply a cache: it’s the source of truth.', 'It’s not simply a cache: it’s'],
+    ["These dashboards aren't simply reports -- they're the operating plan.", "aren't simply reports -- they're"],
+    ["The new layer isn't just faster, this is a different way to work.", "isn't just faster, this is"],
     ["It isn't just speed—it's trust.", "isn't just speed—it's"],
     ["It isn't just speed — it's trust.", "isn't just speed — it's"],
     ["It isn't just speed–it's trust.", "isn't just speed–it's"],
     ["It isn't just speed -- it's trust.", "isn't just speed -- it's"],
+    ["It isn't just a tool , it's a platform.", "isn't just a tool , it's"],
     ["It's not just a search index,\n    it's a foundation for trust.", "It's not just a search index,\n    it's"],
     // Lazy body stops at the first joiner rather than spanning to a later comma.
     ["It isn't just a cache -- it's a store, it's a platform.", "isn't just a cache -- it's"],
@@ -3952,21 +3983,52 @@ test('#521: negative-parallelism positive, negative, and boundary cases stay int
     assert.deepEqual(npHits(`${sentence}${NP_TAIL}`).map((i) => i.text), [expected], sentence);
   }
 
-  // Paired plain contrasts still match across joiners; unspaced "--", empty
-  // whitespace-only bodies, lone plain contrasts, and correlatives stay clean.
+  // Paired plain contrasts and split-sentence reveals (including trailing space/masked comment before ".").
+  assert.deepEqual(
+    npHits("It isn't raining, it's snowing. The problem isn't the bus, it's the schedule. We walked home.").map((i) => i.text),
+    ["isn't raining, it's", "isn't the bus, it's"],
+  );
   assert.deepEqual(
     npHits("It isn't X, it's Y. The issue isn't A -- it's B.").map((i) => i.text),
     ["isn't X, it's", "isn't A -- it's"],
   );
+  assert.deepEqual(
+    npHits("It's not just a tool, it's a platform. The rollout isn't just fast. It's invisible to users.").map((i) => i.text),
+    ["It's not just a tool, it's", "isn't just fast. It's"],
+  );
+  assert.deepEqual(
+    npHits(
+      "It isn't just a <!-- note -->. It's a platform. It's not just a cache, it's a store.",
+      { sourceMode: 'rendered-markdown' },
+    ).map((i) => i.text.replace(/\s+/g, ' ')),
+    ["isn't just a . It's", "It's not just a cache, it's"],
+  );
+
+  // Previous negative examples (unspaced "--", lone plain contrasts, correlatives)
+  // and the documented leading-whitespace X changes stay clean.
   for (const clean of [
     "It isn't just speed--it's trust.",
-    "It is not   , it's fine. The problem is not   , it's fine.",
     "It isn't raining, it's snowing.",
+    "This isn't about money, it's about respect, and the union said so plainly at the meeting.",
+    "The new layer isn't just faster. It's a different way to think about retrieval for every team.",
+    'Clean energy is cheaper than ever, and fossil fuels are not only bad for our environment, they’re a losing bet in the long run as well as the short term.',
     'The problem is not the code but the process, and nobody disputes that.',
     'The result is not only faster but also cheaper for the whole team.',
+    "It's not just a tool but a whole workflow, according to the vendor's own documentation page.",
+    "It's not just me who noticed the delay; the support queue doubled over the same weekend.",
+    "This isn't just a bug; its effects spread to every downstream service we operate in the region.",
+    // Documented #521 behavior change: blank/whitespace-only bodies no longer match.
+    "It isn't just   , it's fine.",
+    "It is not   , it's fine. That was not   , it's fine.",
   ]) {
     assert.deepEqual(npHits(`${clean}${NP_TAIL}`), [], clean);
   }
+  // Documented #521 behavior change: double space before "just-in-time" no longer
+  // lets a contrast skip the minimizer guard.
+  assert.deepEqual(
+    npHits("It is not  just-in-time, it's slow. It isn't just a tool, it's a platform.").map((i) => i.text),
+    ["isn't just a tool, it's"],
+  );
 });
 
 const SPECIMEN = "In today's ever-evolving landscape, we delve into the intricate tapestry of innovation. It's not just a tool, it's a paradigm.";
