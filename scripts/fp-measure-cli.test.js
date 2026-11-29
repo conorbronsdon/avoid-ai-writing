@@ -108,6 +108,9 @@ for (const flag of ['--help', '-h']) {
   assert.ok(help.stdout.includes('paragraph'), `${flag}: expected usage to mention paragraph`);
   assert.ok(help.stdout.includes('document'), `${flag}: expected usage to mention document`);
   assert.ok(help.stdout.includes('--dump-units'), `${flag}: expected usage to name --dump-units`);
+  assert.ok(help.stdout.includes('--unit paragraph|document'), `${flag}: expected --unit syntax`);
+  assert.ok(help.stdout.includes('default: paragraph'), `${flag}: expected the --unit default`);
+  assert.ok(help.stdout.includes('--dump-units PATH'), `${flag}: expected --dump-units syntax`);
 }
 
 // --help/-h given as the value of --unit or --dump-units is still an invalid value, not a help request
@@ -122,5 +125,20 @@ for (const [args, message] of [
   assert.strictEqual(res.stdout, '', `${args.join(' ')}: expected empty stdout`);
   assert.match(res.stderr, message, `${args.join(' ')}: expected the existing validation error`);
 }
+
+// A bad option value still wins over a separate help flag; valid flags plus help still print help
+for (const [args, message] of [
+  [['--unit', 'typo', '--help'], /Invalid --unit option/],
+  [['--dump-units', '--json', '-h'], /Invalid --dump-units option/],
+  [['--bogus', '--help'], /Unknown argument/],
+]) {
+  const res = run(args);
+  assert.strictEqual(res.status, 2, `${args.join(' ')}: expected exit status 2`);
+  assert.strictEqual(res.stdout, '', `${args.join(' ')}: expected empty stdout`);
+  assert.match(res.stderr, message, `${args.join(' ')}: expected the existing validation error`);
+}
+const jsonHelp = run(['--json', '--unit', 'document', '-h']);
+assert.strictEqual(jsonHelp.status, 0, `--json --unit document -h: expected exit 0, stderr: ${jsonHelp.stderr}`);
+assert.ok(jsonHelp.stdout.startsWith('Usage:'), '--json --unit document -h: expected usage text');
 
 console.log('fp-measure cli: ok');
