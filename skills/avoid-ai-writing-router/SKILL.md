@@ -42,7 +42,7 @@ Never mark an execution field as `executed` without host evidence.
 
 Check an explicit `--mode` first, then the rules below in order.
 
-1. A structure, skeleton, or outline audit, or `--mode structure`, goes to `avoid-ai-writing`, which owns structure mode. A profile skip returned by that mode completes the route.
+1. A structure, skeleton, or outline audit, or `--mode structure`, goes to `avoid-ai-writing`, which owns structure mode. A profile or genre skip returned by that mode completes the route.
 2. Other scan, detect, audit, score, or flag-only requests go to `ai-writing-detector`.
 3. Returned-text rewrite, humanize, clean-up, or remove-AI-isms requests go to `voice-preserving-rewriter`.
 4. A named file plus an explicit request to change that file goes to `file-edit-in-place`.
