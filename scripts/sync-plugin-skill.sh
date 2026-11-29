@@ -6,6 +6,8 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 src="$repo_root/SKILL.md"
+# The contents list in references/patterns.md is generated from its headings.
+node "$repo_root/scripts/patterns-contents.js"
 node "$repo_root/scripts/flatten-skill.js"
 claude_dest="$repo_root/plugins/avoid-ai-writing/skills/avoid-ai-writing/SKILL.md"
 openai_dest="$repo_root/skills/avoid-ai-writing/SKILL.md"
