@@ -39,7 +39,7 @@ differences. They answer different questions and are never pooled.
 Why leg A is not the primary set here: its contributors choose what to submit,
 write their own prompts, and often know the catalog, which is the bias this
 protocol exists to remove. It remains the best evidence of real use, and the
-maintainer may still rank it first (see the decisions on #72).
+maintainer may still rank it first (see Decisions, below).
 
 ## Blinding
 
@@ -368,9 +368,9 @@ Model-building restrictions: These differ, and some are broad:
 - OpenAI consumer terms bar using Output "to develop models that compete with
   OpenAI". The Services Agreement bars it "except for a Permitted Exception",
   and that exception covers classifiers only if they are not distributed or
-  made commercially available to third parties. Whether a published detector
-  could rely on it is for the maintainer to decide; on its wording, the
-  exception is limited to models that are not distributed.
+  made commercially available to third parties. On its wording, the
+  exception is limited to models that are not distributed. The maintainer's
+  decision on these clauses is recorded below.
 - Anthropic's Commercial Terms bar access "to build a competing product or
   service, including to train competing AI models", and also bar supporting
   "any third party's attempt" at the same. Its Consumer Terms bar developing competing
@@ -382,12 +382,16 @@ Model-building restrictions: These differ, and some are broad:
   2026), which govern consumer services, bar "using AI-generated content from
   our services to develop machine learning models or related AI technology".
 
-Measuring a rule-based detector is not obviously any of these. Fitting its
-weights to the outputs (#70) is closer to "related AI technology", and
-publishing the outputs lets others train on them. Both are open questions for
-the maintainer. Not checked here, and to be checked before use: the Gemini
-app's own terms, and the terms of other developers (Meta, Mistral, xAI,
-DeepSeek and others).
+Maintainer decision, 2026-11-29: collection proceeds with OpenAI, Anthropic
+and Google models. The maintainer treats fitting a rule-based detector's score
+weights on these outputs (#70) as outside the model-building clauses quoted
+above, including Google's "related AI technology" clause. This is the
+maintainer's decision, recorded as such. It is not a legal conclusion drawn by
+this file, and every other statement in this section remains a record of what
+the pages say. Publishing outputs, which lets others train on them, is
+handled by the access terms described under Storage, below. Not checked here, and
+to be checked before use: the Gemini app's own terms, and the terms of other
+developers (Meta, Mistral, xAI, DeepSeek and others).
 
 Automation: OpenAI's consumer terms forbid users to "automatically or
 programmatically extract data or Output". Anthropic's Consumer Terms forbid
@@ -421,25 +425,25 @@ allow it.
 
 ## Storage
 
-A human source can be re-fetched from its URL. A sampled generation cannot, so
-a hash alone lets only its holder audit it.
+Maintainer decision, 2026-11-29: outputs are hosted outside this repository
+under a separate data license. The host is, for example, a GitHub release
+asset or a dataset page that states its data license. The release is
+immutable and carries per-row AI labels, attribution, access terms, and a
+takedown route. Access terms, not copyright, carry any no-training condition.
+This repository keeps only hashes and metadata: the manifest records the URL
+and sha256, as it does for RAID and HC3, so `corpus.js fetch` and `verify` can
+check the hosted copy. Consent records and raw API responses stay in
+restricted storage.
 
-Options:
+Rejected options:
 
-1. Commit outputs to this repository. Fully auditable, but puts model text
-   under a repository whose blanket license is MIT, which suits neither the
-   provider terms above nor third-party text in prompts.
-2. Host outputs externally under a separate data license and access terms,
-   with an immutable release, per-row AI labels, attribution, and a takedown
-   route. The manifest records the URL and sha256, as it does for RAID and HC3.
-   Access terms, not copyright, carry any no-training condition.
-3. Holder-only hashes, as for private human sources. Auditable by the
-   holder only.
+- Committing outputs here was rejected because the repository's blanket MIT
+  license suits neither the provider terms above nor third-party text in
+  prompts.
+- Hash-only storage was rejected because a generation, unlike a human source,
+  cannot be re-fetched, so only its holder could audit it.
 
-Recommendation: option 2 for leg B and for leg A contributions whose authors
-agree to release. Option 3 only for leg A text that cannot be released; those
-units are reported separately and are excluded from public claim cells.
-Consent records and raw API responses stay in restricted storage either way.
+So leg A text that its contributor will not let be hosted is not collected.
 
 ## Reproducibility
 
@@ -533,6 +537,34 @@ intervals, the seeded one-paragraph-per-output rule, a preregistered
 `contextMode` per register, and the contamination checks. Each should be
 exercised on a fixture through `fetch`, `verify` and `fp-measure.js` before
 any collection.
+
+## Decisions
+
+Recorded by the maintainer on 2026-11-29:
+
+- Storage: external hosting under a separate data license, with hashes and
+  metadata in this repository. See Storage, above.
+- Provider terms: proceed with OpenAI, Anthropic and Google. The maintainer
+  treats fitting the detector's score weights on these outputs as outside the
+  quoted model-building clauses. See Provider terms, above.
+
+Still open:
+
+- Funding. Either central API credits pay for leg B runs, or volunteers run
+  them on their own API keys. Central credits make it easier to pin models,
+  interleave runs and keep one ledger. Volunteer keys cost the project
+  nothing, but runs are harder to pin and coordinate. At the floor of six
+  targets × about 120 tasks × two families, a batch is about 1,440 calls, and
+  two models per family doubles that. No choice has been made.
+- Leg A's role: a separately reported sample, as here, or the primary set, as
+  #72 first proposed.
+- Models per family: one, which is enough for the #125 revisit, or more, which
+  a claim about a whole family needs.
+- The blind side: who writes and hosts the packet, recruits at least six
+  template authors per register who haven't read the catalog, and finds the
+  checker.
+- Further families: Meta, Mistral, xAI, DeepSeek or others, each after its
+  terms are checked.
 
 ## Bias that remains
 
