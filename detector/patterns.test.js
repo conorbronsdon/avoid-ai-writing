@@ -3487,6 +3487,419 @@ test('negative-parallelism: a quoted frame belongs to the speaker', () => {
   assert.equal(npHits(text.replace(/"/g, '')).length, 1, 'precondition: unquoted frame fires');
 });
 
+// #505: the minimizer contrasts. A single minimizer passes; it flags only
+// next to another frame or when the text holds two or more (#520).
+const NP_TAIL = ' The team shipped it on Tuesday after a long review.';
+const NP_MINIMIZER_EXAMPLES = [
+  ['The redesign treats onboarding as a relationship rather than merely a checklist.', 'rather than merely'],
+  ['The tool is meant to guide decisions rather than simply report numbers.', 'rather than simply'],
+  ['The goal is to understand the system rather than simply patch it.', 'rather than simply'],
+  ['Call the customer rather than just sending another email.', 'rather than just'],
+  ['The problem is not simply a matter of funding for the program.', 'is not simply'],
+  ['It’s not simply a dashboard for the support team.', 'It’s not simply'],
+  ['These reports are not simply summaries for the board.', 'are not simply'],
+];
+
+test('negative-parallelism: one minimizer alone passes', () => {
+  for (const [sentence] of NP_MINIMIZER_EXAMPLES) {
+    assert.deepEqual(npHits(sentence + NP_TAIL), [], sentence);
+  }
+});
+
+test('negative-parallelism: two minimizers in one text both flag', () => {
+  for (const [sentence, frame] of NP_MINIMIZER_EXAMPLES) {
+    const second = 'Later, the team chose to rewrite it rather than merely patch the old module.';
+    const text = `${sentence}${NP_TAIL}\n\n${second}`;
+    const expected = frame === 'rather than merely' ? [frame] : [frame, 'rather than merely'];
+    assert.deepEqual(npHits(text).map((i) => i.text), expected, sentence);
+  }
+  // A repeated minimizer string counts twice: the repetition is the tic.
+  const repeated = 'We guide decisions rather than simply report numbers. We fix causes rather than simply patch symptoms.';
+  assert.deepEqual(npHits(repeated).map((i) => i.text), ['rather than simply']);
+});
+
+test('negative-parallelism: a minimizer next to a contrast frame flags with it', () => {
+  const paired = npHits("It isn't raining, it's snowing. We stayed in rather than just waiting at the stop.");
+  assert.deepEqual(paired.map((i) => i.text), ["isn't raining, it's", 'rather than just']);
+  const alone = npHits("It isn't raining, it's snowing. We stayed in rather than waiting at the stop.");
+  assert.deepEqual(alone, [], 'precondition: the plain correction alone stays clean');
+  const minimizerAlone = npHits('It snowed all day. We stayed in rather than just waiting at the stop.');
+  assert.deepEqual(minimizerAlone, [], 'precondition: the minimizer alone stays clean');
+  // Next to a reveal, which flags on its own, the minimizer flags too.
+  const withReveal = npHits("It isn't just raining, it's pouring. We stayed in rather than simply waiting.");
+  assert.deepEqual(withReveal.map((i) => i.text), ["isn't just raining, it's", 'rather than simply']);
+  // A blank line between them breaks the pair.
+  const apart = npHits("It isn't raining, it's snowing.\n\nWe stayed in rather than just waiting at the stop.");
+  assert.deepEqual(apart, []);
+});
+
+test('negative-parallelism: bare "rather than", "X, not Y" and correlatives stay clean', () => {
+  // Each is checked twice: alone, and beside two real minimizers, where a
+  // false match would raise the count and flag.
+  const minimizers = 'We guide decisions rather than simply report numbers. We fix causes rather than merely patch symptoms.';
+  for (const text of [
+    'Use a queue rather than polling, because polling misses events under load.',
+    'This is a mitigation, not a fix: the root cause is still open.',
+    'The test checks the parsed value rather than the raw string.',
+    // From the issue's Idea section: the bare "X, not Y" form is judgment-only.
+    'Treat onboarding as a relationship, not a checklist.',
+    // "not simply" outside a copula, and "just" or "simply" away from "rather than".
+    'Testing should be a habit and not simply a release step for the team.',
+    'I would rather wait than rush it, and simply asking for more time worked.',
+    'The fix was simply to restart the worker rather than the whole cluster.',
+    // "not simply X but / nor / rather / though Y" and "not simply X; Y" are correlatives.
+    'The servers were not simply slow, but unreachable for most of the hour.',
+    'The problem is not simply funding but staffing, according to the audit.',
+    'The delay is not simply a staffing gap, nor is it only a budget problem.',
+    'The rule is not simply strict, rather it is vague about who decides.',
+    'The bug is not simply a typo, though the typo made it easy to find.',
+    'The drift is not simply noise; the sensor reads high on cold mornings.',
+    // Abbreviations and a long clause before the "but" do not end the clause.
+    'The trade dispute is not simply about U.S. tariff schedules, but about how customs courts classify goods.',
+    'The motion is not simply about Sec. 230 immunity, but about whether the defendant induced the breach.',
+    'The statute is not simply a codification of the common-law duty of care as understood in nineteenth-century maritime courts, but a new remedy.',
+    // "simply" as a technical term.
+    'A torus is not simply connected, which is why the loop cannot shrink.',
+    'System F is not simply typed in the sense of the lambda calculus.',
+    'The beam is not simply supported at either end of the span.',
+    'That Lie algebra is not simply laced, so its Dynkin diagram has a double edge.',
+    'The action is not simply-transitive on pairs of points.',
+    'The group is not simply generated by its two reflections in this case.',
+    'The series is not simply convergent at the boundary of the disk.',
+    'The ruling is not simply about Brown v. Board, but about how later courts read it.',
+    'The claim is not simply a 42 U.S.C. 1983 action, but a contract dispute as well.',
+    'The view is not simply Prof. Hart\'s, but the one most of the faculty held.',
+    'The quote is not simply from p. 42, but repeated through the whole chapter.',
+    'The meeting is not simply at 10:30, but at a ratio of 2:1 rooms per team.',
+    'The plan is not simply cheaper, yet it still covers every site.',
+  ]) {
+    assert.deepEqual(npHits(text + NP_TAIL).map((i) => i.text), [], text);
+    assert.deepEqual(npHits(`${minimizers} ${text}`).map((i) => i.text), ['rather than simply', 'rather than merely'], `beside minimizers: ${text}`);
+  }
+});
+
+test('negative-parallelism: correlative and idiom guards survive a hard wrap (#520)', () => {
+  const minimizers = 'We guide decisions rather than simply report numbers. We fix causes rather than merely patch symptoms.';
+  for (const eol of ['\n', '\r\n', '\r']) {
+    const wrapped = `The luxuriously rich are not simply kept comfortably warm,${eol}but unnaturally hot, as I said before.`;
+    assert.deepEqual(npHits(`${minimizers} ${wrapped}`).map((i) => i.text), ['rather than simply', 'rather than merely'], JSON.stringify(eol));
+    const idiom = `A torus is not simply${eol}connected, which is why the loop cannot shrink.`;
+    assert.deepEqual(npHits(`${minimizers} ${idiom}`).map((i) => i.text), ['rather than simply', 'rather than merely'], `idiom ${JSON.stringify(eol)}`);
+  }
+  // Must still fire: a blank line ends the clause, so a "but" in the next
+  // paragraph does not excuse the minimizer.
+  const nextParagraph = `${minimizers} The roof is not simply old\n\nbut the budget can wait until spring.`;
+  assert.deepEqual(npHits(nextParagraph).map((i) => i.text), ['rather than simply', 'rather than merely', 'is not simply']);
+});
+
+test('negative-parallelism: a repeated frame does not hide a later pair (#520)', () => {
+  // Pairing runs on every match position before deduplication.
+  const text = [
+    'The goal is to understand the system rather than simply patch it after every incident.',
+    '',
+    'Second paragraph about completely unrelated maintenance work on the database cluster in Virginia.',
+    '',
+    'Third paragraph describing how backups rotate across cold storage buckets each Sunday night.',
+    '',
+    "It isn't raining, it's snowing. We stayed inside rather than simply waiting at the bus stop.",
+  ].join('\n');
+  assert.deepEqual(npHits(text).map((i) => i.text), ['rather than simply', "isn't raining, it's"]);
+  // Control: with one minimizer the late pair still flags.
+  const control = text.replace('rather than simply patch', 'instead of patching');
+  assert.deepEqual(npHits(control).map((i) => i.text), ["isn't raining, it's", 'rather than simply']);
+  // Identical contrasts still need a distinct partner.
+  assert.deepEqual(npHits("It isn't raining, it's snowing. It isn't raining, it's snowing."), []);
+});
+
+test('negative-parallelism: highlights cover only the frames that passed the gate (#520)', () => {
+  const regionSentences = (text) => {
+    const r = AIDetector.analyzeText(text);
+    return r.highlight_sentence_for_ai.map((g) => text.slice(g.start, g.end).trim());
+  };
+  // Two minimizers fire. A later exempted "is not simply ... but" correlative,
+  // two sentences of clean filler away, must not be highlighted.
+  const text = [
+    'We guide decisions rather than simply report numbers for the board.',
+    'The problem is not simply a matter of funding for the municipal library system.',
+    'The committee met on Tuesday morning to review the roof repair estimates.',
+    'The contractor sent three bids, and the lowest one came in under budget.',
+    'The roof contract is not simply a cost issue, but a safety requirement under local code.',
+  ].join(' ');
+  const hits = npHits(text).map((i) => i.text);
+  assert.deepEqual(hits, ['rather than simply', 'is not simply'], 'precondition: two minimizers fire');
+  const regions = regionSentences(text);
+  assert.ok(regions.length >= 1, 'precondition: the firing sentences are highlighted');
+  assert.ok(regions.every((g) => !g.includes('roof contract')), `exempted correlative highlighted: ${JSON.stringify(regions)}`);
+  // A lone split-sentence frame later in the text is not highlighted either.
+  const split = [
+    'We guide decisions rather than simply report numbers for the board.',
+    "The delay isn't simply bad luck for the shipping schedule.",
+    'Unrelated sentence one about warehouses and pallet counts.',
+    'Unrelated sentence two about customs paperwork and dock cranes.',
+    "The rollout isn't simply fast. It's invisible to users.",
+  ].join(' ');
+  assert.equal(npHits(split).length, 2, 'precondition: two minimizers fire');
+  assert.ok(regionSentences(split).every((g) => !g.includes('rollout')), 'lone split frame highlighted');
+});
+
+test('negative-parallelism: the gate keeps true findings the guards used to drop (#520 round 2)', () => {
+  for (const [text, expected] of [
+    // "rather than" is not the correlative "rather".
+    ['The redesign is not simply cosmetic — it guides users rather than merely listing links.', ['is not simply', 'rather than merely']],
+    ['The problem is not simply a budget gap, so the team chose to rebuild rather than simply patch the module.', ['is not simply', 'rather than simply']],
+    ['The issue is not simply latency, and engineers fix root causes rather than just retrying failed jobs.', ['is not simply', 'rather than just']],
+    // Adverbial "rather" is not a correlative either.
+    ["It isn't raining, it's snowing. The problem is not simply the cold, we are rather late to start the drive.", ["isn't raining, it's", 'is not simply']],
+    // A sentence end before closing punctuation still ends the clause.
+    ['**The problem is not simply funding.** But the board never asked. We rebuild systems rather than merely patching them.', ['is not simply', 'rather than merely']],
+    ['(The problem is not simply funding.) But the board never asked. We rebuild systems rather than merely patching them.', ['is not simply', 'rather than merely']],
+    ['The problem is not simply funding.[1] But the board never asked. We rebuild systems rather than merely patching them.', ['is not simply', 'rather than merely']],
+    ["The problem is not simply funding.' But the board never asked. We rebuild systems rather than merely patching them.", ['is not simply', 'rather than merely']],
+    ["It isn't raining, it's snowing. (The problem is not simply weather.) But the forecast missed the freeze.", ["isn't raining, it's", 'is not simply']],
+    // A minimizer nested in a lone contrast frame still counts.
+    ["The problem isn't that teams rebuild rather than merely tweak the config, it's that the deadline moved.\n\nWe also fix root causes rather than simply patching symptoms.",
+      ["isn't that teams rebuild rather than merely tweak the config, it's", 'rather than merely', 'rather than simply']],
+  ]) {
+    assert.deepEqual(npHits(text).map((i) => i.text), expected, text);
+  }
+  // Must still exempt: a clause-leading "rather" is a correlative.
+  assert.deepEqual(npHits('The rule is not simply strict, rather it is vague. We fix causes rather than merely patch symptoms.').map((i) => i.text), []);
+});
+
+test('negative-parallelism: a real contrast in the minimizer form passes alone (#505)', () => {
+  // Philosophy and criticism use the form for a real contrast. One instance
+  // passes; a piece with two such contrasts still fires (disclosed residue).
+  const text = 'Popper attacks verificationism rather than merely refining it.';
+  assert.deepEqual(npHits(text + NP_TAIL), []);
+  const two = `${text} He rejects induction rather than simply restricting it.`;
+  assert.deepEqual(npHits(two).map((i) => i.text), ['rather than merely', 'rather than simply']);
+});
+
+test('negative-parallelism: a "not simply" inside a full frame is reported once', () => {
+  for (const [text, frame] of [
+    ["These dashboards aren't simply reports -- they're the operating plan.", "aren't simply reports -- they're"],
+    ['It’s not simply a cache: it’s the source of truth.', 'It’s not simply a cache: it’s'],
+  ]) {
+    assert.deepEqual(npHits(text + NP_TAIL).map((i) => i.text), [frame], text);
+  }
+  // The split-sentence form keeps its existing gate: alone it stays clean.
+  const split = "The rollout isn't simply fast. It's invisible to users.";
+  assert.deepEqual(npHits(split + NP_TAIL), []);
+  const pairedSplit = npHits(`${split} The cache isn't a store, it's a buffer.`);
+  assert.deepEqual(pairedSplit.map((i) => i.text), ["isn't simply fast. It's", "isn't a store, it's"]);
+});
+
+test('negative-parallelism: a quoted minimizer belongs to the speaker', () => {
+  const text = 'The vendor said, "We guide decisions rather than simply report numbers," and then "we fix causes rather than merely patch symptoms."';
+  assert.deepEqual(npHits(text), []);
+  assert.equal(npHits(text.replace(/"/g, '')).length, 2, 'precondition: unquoted minimizers fire');
+});
+
+// Human prose from the #520 adversarial review: technical, academic, legal,
+// philosophy and marketing written by people. None may produce a
+// negative-parallelism finding. The weight-0 types may flag; each expected
+// flag is listed and justified, and none moves the score.
+const HUMAN_520 = [
+  // technical
+  ['A torus is not simply connected because a loop around its central hole cannot be contracted to a point in the surface.', []],
+  ['System F is not simply typed; its universal quantification lets you write polymorphic functions over arbitrary types in the language.', []],
+  ['Because both ends are welded to the column flange, the girder is not simply supported and carries a negative bending moment at the joint.', []],
+  ['This nonlinear boundary-value equation is not simply solvable in closed form, so the solver runs Newton iteration at each step.', []],
+  ['The compiler emits a warning rather than simply aborting the build, so a deprecated flag never blocks a release.', []],
+  ['PostgreSQL tracks tuple visibility per transaction snapshot rather than merely locking the whole table for every write.', []],
+  // The frame matches; style-only, and the concrete difference follows.
+  ['Profiling showed the regression was less about CPU time and more about lock contention in the connection pool.', ['less-more-reframe']],
+  // The frame matches; style-only, and "movable pointers to commits" is the concrete difference.
+  ['Git branches work less like copied directories on disk and more like lightweight movable pointers to commits.', ['less-more-reframe']],
+  // "the security of" a concrete object still matches the closed list; weight 0.
+  ['You can rotate TLS certificates on a live load balancer without compromising the security of active client sessions.', ['tradeoff-free-promise']],
+  ['The scheduler retries the job rather than just failing it, and it logs each attempt with the exit code.', []],
+  // academic
+  ['The alternating group A5 is not simply transitive on ordered pairs of elements, though it acts transitively on single points.', []],
+  ['The discrepancy in radiocarbon dates is not simply measurement noise; reservoir effects in marine shells shift apparent ages by centuries.', []],
+  ['The trade dispute is not simply about U.S. tariff schedules, but about how customs courts classify partially assembled goods.', []],
+  // The frame matches; style-only, and the institution is then defined.
+  ['Weber characterized the modern state less as a voluntary contract and more as an institution that claims a monopoly on legitimate force.', ['less-more-reframe']],
+  ['The survey asked respondents to rank the options rather than merely tick the ones they had heard of.', []],
+  // legal
+  ['The motion is not simply about Sec. 230 immunity, but about whether the defendant affirmatively induced the contract breach.', []],
+  ['The statute is not simply a codification of the common-law duty of care as understood in nineteenth-century maritime courts, but a new remedy.', []],
+  ['Section 4 requires the trustee to invest prudently rather than merely holding estate cash in a non-interest account.', []],
+  // The frame matches; style-only. A legal characterization the skill keeps.
+  ['The court treated the notice covenant less as a condition precedent and more as an independent promise.', ['less-more-reframe']],
+  // "control of" a concrete account; weight 0, the skill keeps contract clauses.
+  ['Any amendment to the escrow agreement must preserve lender priority without compromising control of the pledged collateral accounts.', ['tradeoff-free-promise']],
+  // "the accuracy of" a record; weight 0, the skill keeps it as literal.
+  ['The agency may issue interim guidance without sacrificing the accuracy of the rulemaking record under review.', ['tradeoff-free-promise']],
+  // philosophy
+  ['For Aristotle, eudaimonia is not simply a pleasant mental state, nor can it be judged over the span of a single afternoon.', []],
+  ["Hume's argument is not simply skeptical about induction in the abstract, rather it asks whether custom alone supplies rational warrant.", []],
+  // The frame matches; style-only, a scholarly paraphrase of Rawls.
+  ['Rawls frames justice as fairness less as a metaphysical doctrine and more as a political conception for a plural society.', ['less-more-reframe']],
+  ['Popper attacks verificationism rather than merely refining it.', []],
+  ['Kant is not simply restating Hume, though he begins from the same problem about causation.', []],
+  // marketing written by people
+  ['Our onboarding pairs you with a staff engineer on day one rather than just sending you a link to the wiki.', []],
+  // The frame matches; style-only, and "what the team actually finished" is the concrete difference.
+  ['Our weekly check-in tool is less about tracking every billable minute and more about seeing what the team actually finished.', ['less-more-reframe']],
+  ['They cared less about the final score and more like true fans about whether the rookies got playing time.', []],
+  ['The bakery sells day-old loaves at half price rather than simply throwing them out at closing.', []],
+];
+
+test('#520: human technical, academic, legal, philosophy and marketing prose', () => {
+  const NEW = ['negative-parallelism', 'tradeoff-free-promise', 'less-more-reframe'];
+  for (const [text, expected] of HUMAN_520) {
+    const r = AIDetector.analyzeText(text);
+    assert.deepEqual(r.issues.filter((i) => NEW.includes(i.type)).map((i) => i.type), expected, text);
+    // The weight-0 flags do not move the score: the same text without the
+    // matched phrase scores the same.
+    for (const issue of r.issues.filter((i) => NEW.includes(i.type))) {
+      const control = AIDetector.analyzeText(text.replace(issue.text, 'with care for'));
+      assert.equal(r.score, control.score, `score moved: ${text}`);
+    }
+  }
+  // The copular samples together hold no minimizer, so they cannot reach the
+  // two-minimizer threshold as one document either.
+  const copular = HUMAN_520.map(([t]) => t).filter((t) => /not simply/.test(t)).join(' ');
+  assert.deepEqual(npHits(copular), []);
+});
+
+// #506: tradeoff-free promises.
+const tfpHits = (text, options) => AIDetector.analyzeText(text, options)
+  .issues.filter((i) => i.type === 'tradeoff-free-promise');
+
+test('tradeoff-free-promise: "without sacrificing / compromising" + an abstract quality flags', () => {
+  for (const [sentence, phrase] of [
+    ['Our platform lets you move fast without sacrificing reliability.', 'without sacrificing reliability'],
+    ['Automate your reporting without compromising accuracy.', 'without compromising accuracy'],
+    ['Teams can ship faster without sacrificing quality.', 'without sacrificing quality'],
+    ['It scales to millions of users without compromising security.', 'without compromising security'],
+    ['Scale up without compromising on the quality of your code.', 'without compromising on the quality'],
+    ['Grow your traffic without sacrificing performance as you scale.', 'without sacrificing performance'],
+    ['Add new regions without sacrificing speed or control.', 'without sacrificing speed'],
+    ['Admins delegate tasks without sacrificing control over production clusters.', 'without sacrificing control'],
+    ['The battery pack stays cool without compromising reliability during summer heatwaves.', 'without compromising reliability'],
+    ['Teams ship faster without compromising security through automated policy checks.', 'without compromising security'],
+  ]) {
+    assert.deepEqual(tfpHits(sentence + NP_TAIL).map((i) => i.text), [phrase], sentence);
+  }
+  assert.equal(AIDetector.TYPE_LABELS['tradeoff-free-promise'], 'Tradeoff-free promise');
+});
+
+test('tradeoff-free-promise: concrete objects, "losing" and "requiring" stay clean', () => {
+  for (const text of [
+    'Restart the service without losing data: the queue is persisted to disk first.',
+    'The migration runs without requiring downtime because it copies rows in batches.',
+    'The parties may share the report without compromising the confidentiality obligations in section 4.',
+    // A listed quality noun that modifies a concrete head is a concrete object.
+    'You can move out early without compromising the security deposit on the apartment.',
+    'Resize the window without sacrificing control panel space on smaller screens.',
+    // Unlisted qualities stay judgment calls.
+    'The ledger adds transparency without compromising privacy for account holders.',
+  ]) {
+    assert.deepEqual(tfpHits(text + NP_TAIL).map((i) => i.text), [], text);
+  }
+});
+
+test('tradeoff-free-promise: a hard-wrapped concrete head stays clean (#520)', () => {
+  for (const eol of ['\n', '\r\n', '\r']) {
+    for (const text of [
+      `You can move out early without compromising the security${eol}deposit on the apartment, given thirty days notice.`,
+      `Technicians can swap the backup battery without compromising the control${eol}panel wiring inside the main cabinet.`,
+    ]) {
+      assert.deepEqual(tfpHits(text).map((i) => i.text), [], JSON.stringify(text));
+    }
+  }
+  // Must still fire: a blank line ends the phrase, and a wrapped preposition is fine.
+  assert.equal(tfpHits('Ship faster without compromising security\n\nDeposits are handled by the billing team.').length, 1);
+  assert.equal(tfpHits('Ship faster without compromising security\nfor every customer on the plan.').length, 1);
+});
+
+test('tradeoff-free-promise: an edit, not authorship evidence', () => {
+  const text = 'Teams can ship faster without sacrificing quality, and the dashboard updates every hour for the whole group.';
+  const r = AIDetector.analyzeText(text);
+  assert.equal(tfpHits(text).length, 1, 'precondition: it fires');
+  const control = AIDetector.analyzeText(text.replace('without sacrificing quality', 'with the same review steps'));
+  assert.equal(r.score, control.score, 'the finding does not move the score');
+  assert.equal(r.document_classification, control.document_classification);
+  assert.deepEqual(r.highlight_sentence_for_ai, control.highlight_sentence_for_ai);
+});
+
+test('tradeoff-free-promise: a quoted promise belongs to the speaker', () => {
+  const text = 'The pitch deck promised "faster releases without sacrificing quality" on every slide we saw.';
+  assert.deepEqual(tfpHits(text), []);
+  assert.equal(tfpHits(text.replace(/"/g, '')).length, 1, 'precondition: unquoted promise fires');
+});
+
+// #507: "less like X, more like Y" reframes.
+const lmrHits = (text, options) => AIDetector.analyzeText(text, options)
+  .issues.filter((i) => i.type === 'less-more-reframe');
+
+test('less-more-reframe: the joined frame flags', () => {
+  for (const [sentence, frame] of [
+    ['Onboarding now feels less like a checklist and more like a guided tour.', 'less like a checklist and more like'],
+    ['The release is less about features and more about trust.', 'less about features and more about'],
+    ['The new dashboard feels less like a report and more like a conversation.', 'less like a report and more like'],
+    ['Think of it less as a tool and more as a teammate.', 'less as a tool and more as'],
+    ['The launch was less about the price, but more about the timing.', 'less about the price, but more about'],
+  ]) {
+    assert.deepEqual(lmrHits(sentence + NP_TAIL).map((i) => i.text), [frame], sentence);
+  }
+  assert.equal(AIDetector.TYPE_LABELS['less-more-reframe'], '"Less like X, more like Y" reframe');
+});
+
+test('less-more-reframe: an incomplete frame and quoted speech stay clean', () => {
+  for (const text of [
+    'This skill makes your writing sound less like AI.',
+    '"It felt less like a meeting and more like an ambush," she said.',
+    'The new build uses less memory and more threads than the old one.',
+    // Mismatched prepositions are not the frame (#520).
+    'They cared less about the final score and more like true fans about whether the rookies got playing time.',
+    'It reads less like a manual and more as a set of notes for the next shift.',
+    // X longer than 40 characters is outside the frame by design.
+    'We should talk less about the small rise in clinic visits reported last spring and more about road deaths.',
+    // Clause punctuation inside X breaks the frame.
+    'It felt less like a plan. More like a guess, honestly, from the start.',
+  ]) {
+    assert.deepEqual(lmrHits(text + NP_TAIL).map((i) => i.text), [], text);
+  }
+});
+
+test('less-more-reframe: style guidance with no authorship weight (#520)', () => {
+  const text = 'Onboarding now feels less like a checklist and more like a guided tour for every new hire on the team.';
+  const r = AIDetector.analyzeText(text);
+  assert.equal(lmrHits(text).length, 1, 'precondition: it fires');
+  const control = AIDetector.analyzeText(text.replace('less like a checklist and more like', 'shaped like'));
+  assert.equal(r.score, control.score, 'the finding does not move the score');
+  assert.equal(r.document_classification, control.document_classification);
+  assert.deepEqual(r.highlight_sentence_for_ai, control.highlight_sentence_for_ai);
+});
+
+test('less-more-reframe: a real comparison with its concrete difference is disclosed residue (#507)', () => {
+  // The skill keeps this by judgment; the detector accepts the false positive.
+  const text = 'After the reorg, the job became less like teaching and more like crowd control: forty students, one room, no aide.';
+  assert.deepEqual(lmrHits(text).map((i) => i.text), ['less like teaching and more like']);
+});
+
+test('#505-#507: the new frames stay linear on adversarial input', () => {
+  const ordinary = 'one two three four five six seven eight nine ten';
+  const attacks = [
+    ['repeated "less like" prefix', (n) => `${ordinary} ${'less like '.repeat(n)}`, 1000],
+    ['"less like" before a space run', (n) => `${ordinary} less like a${' '.repeat(n)}and more like x`, 20000],
+    ['repeated "rather than"', (n) => `${ordinary} ${'rather than '.repeat(n)}`, 1000],
+    ['repeated "is not simply"', (n) => `${ordinary} ${'it is not simply '.repeat(n)}`, 500],
+    ['"is not simply" before abbreviations and wraps', (n) => `${ordinary} ${'it is not simply U.S. Sec.\nx '.repeat(n)}`, 400],
+    ['"rather than" before a space run', (n) => `${ordinary} rather than${' '.repeat(n)}just x`, 20000],
+    ['repeated "less as X but"', (n) => `${ordinary} ${'less as a tool but '.repeat(n)}`, 400],
+    ['repeated "without sacrificing"', (n) => `${ordinary} ${'without sacrificing '.repeat(n)}`, 1000],
+    ['"without compromising" before a space run', (n) => `${ordinary} without compromising quality${' '.repeat(n)}panel`, 20000],
+  ];
+  for (const [name, build, base] of attacks) {
+    const { small, large } = timeScaling(build, base);
+    assert.ok(large < small * 8, `${name}: 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
+
 const SPECIMEN = "In today's ever-evolving landscape, we delve into the intricate tapestry of innovation. It's not just a tool, it's a paradigm.";
 const IGNORE_START = '<!-- avoid-ai-writing:ignore-start -->';
 const IGNORE_END = '<!-- avoid-ai-writing:ignore-end -->';
@@ -4861,6 +5274,290 @@ test('#212: template-phrase stays clean on concrete adjectives before step', () 
   }
 });
 
+
+// #481: a fenced code block opened on a list item's own line ("- ~~~md",
+// "1. ```js"). fenceRanges(), the HTML-comment masker and the ignore-marker
+// scan missed the opener and read its closer as a new fence that never
+// closed, hiding the rest of the document from every check that skips code.
+// The fix is fail-closed (simpleListFences in patterns.js): it recognizes one
+// simple shape, and refuses any input with a construct that could change how
+// that shape renders, reading such input exactly as before.
+const DASH_PROSE = 'We moved — slowly — to the new host. Then the disks failed — twice — in one week.';
+const dashCount = (text, sourceMode) => AIDetector.analyzeText(text, { sourceMode }).issues
+  .filter((i) => i.type === 'em-dash').map((i) => Number(i.text.match(/^\d+/)[0]));
+
+// Simple shapes. Each fence closes, so the four prose dashes after it count
+// and the dashes inside it do not.
+const SIMPLE_481 = [
+  ['a bullet with a tilde fence', '- ~~~markdown\n  code — x\n  ~~~'],
+  ['a star with a backtick fence', '* ```js\n  code — x\n  ```'],
+  ['an ordered item', '1. ~~~\n   code — x\n   ~~~'],
+  ['a two-digit ordered item', '10. ```md\n    code — x\n    ```'],
+  ['a closer three columns past the content', '+ ~~~\n  code — x\n     ~~~'],
+  ['a closer-shaped line four columns past the content', '- ~~~\n  a\n      ~~~\n  b — c\n  ~~~'],
+  ['a longer closer', '- ~~~\n  code — x\n  ~~~~~'],
+  ['a fence after a blank line', 'Intro.\n\n- ~~~\n  code — x\n  ~~~'],
+  ['a sibling of an earlier item', '1. a\n2. ~~~\n   code — x\n   ~~~'],
+  ['two sibling fences', '- ~~~\n  a — b\n  ~~~\n- ~~~\n  c — d\n  ~~~'],
+  ['a blank line in the body', '- ~~~\n  a — b\n\n  c — d\n  ~~~'],
+  ['a "<!--" in the body', '- ~~~html\n  <!-- c — x\n  ~~~'],
+  // Refusals apply outside accepted bodies: a "<" or an underline-only
+  // line inside one is code (Codex review of the fail-closed head).
+  ['a "<" in the body', '- ~~~\n  x < y\n  ~~~'],
+  ['an underline-only line in the body', '- ~~~\n  ---\n  ~~~'],
+  ['an ignore marker in the body', '- ~~~md\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~'],
+  ['a list-marker line in the body', '- ~~~md\n  - ```\n  code — x\n  ~~~'],
+];
+
+test('#481: a simple list-item fence closes, so the prose after it is read', () => {
+  for (const [name, fence] of SIMPLE_481) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const eol = fence.includes('\r\n') ? '\r\n' : '\n';
+      assert.deepEqual(dashCount(fence + eol + eol + DASH_PROSE, sourceMode), [4], `${name} (${sourceMode})`);
+    }
+  }
+});
+
+test('#481: prose that shares a document with a simple list-item fence is still detected', () => {
+  // Must still fire: dashes before the fence, and in an item after it.
+  const text = 'We moved — slowly — on.\n\n- ~~~\n  code — x\n  ~~~\n- then — twice — it failed.\n\n' + DASH_PROSE;
+  for (const sourceMode of ['plain', 'rendered-markdown']) assert.deepEqual(dashCount(text, sourceMode), [8], sourceMode);
+});
+
+// Each input refuses (or is not the simple shape), so the result must be
+// exactly origin/main's. The second group carries a simple fence next to
+// one refusing construct.
+const UNCHANGED_481 = [
+  ['a top-level backtick fence', '```js\nx — y\n```\n\n' + DASH_PROSE],
+  ['a top-level tilde fence, unclosed', '~~~\nx — y\n\n' + DASH_PROSE],
+  ['a longer closer and a nested shorter run', '````md\n```\nx — y\n```\n````\n\n' + DASH_PROSE],
+  ['an info string with a backtick', '```npm install``` is the first step — then the build.\n\n' + DASH_PROSE],
+  ['a tab-indented fence (one column)', '\t```md\n## Heading\n\t```\n\n' + DASH_PROSE],
+  ['a four-space fence line', 'Intro paragraph.\n\n    ```\n    x — y\n    ```\n\n' + DASH_PROSE],
+  ['a closer followed by a no-break space', '~~~\nx — y\n~~~\u00a0\n\n' + DASH_PROSE],
+  ['bare CR line ends', ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\r')],
+  ['U+2028 line ends', ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\u2028')],
+  ['CRLF line ends', ['Intro.', '~~~', 'x — y', '~~~', DASH_PROSE].join('\r\n')],
+  ['a list item with an indented fence below it', '- item\n\n  ```\n  x — y\n  ```\n\n' + DASH_PROSE],
+  ['list items without fences', '- one — a\n- two — b\n1. three — c\n\n' + DASH_PROSE],
+  ['a list fence with a backtick in its info string', '- ```npm``` install\n  x — y\n\n' + DASH_PROSE],
+  ['a list marker inside a top-level fence', '```markdown\n- ```\n  x — y\n```\n\n' + DASH_PROSE],
+  ['an opener after paragraph text', 'Some paragraph text here.\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['an opener after a heading', '# Notes\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['five spaces after the marker', '-     ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE],
+  ['an opener indented four spaces', '    - ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE],
+  ['an unclosed list-item fence', '- ~~~\n  x — y\n\n' + DASH_PROSE],
+  ['a body line left of the content column', '- ~~~\n x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a tab in a body line', '- ~~~\n\tx — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a tab before a later line', '- ~~~\n  x — y\n  ~~~\n\n\tcode\n\n' + DASH_PROSE],
+  ['refused: a comment at a line start', '- ~~~\n  x — y\n  ~~~\n\n<!-- note -->\n\n' + DASH_PROSE],
+  ['refused: an inline comment', '- ~~~\n  x — y\n  ~~~\n\nSee <!-- note --> this.\n\n' + DASH_PROSE],
+  ['refused: an HTML block', '<div>\nhi\n</div>\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: an ignore region', '<!-- avoid-ai-writing:ignore-start -->\nx — y\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a blockquote', '> quoted — here\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a thematic break', '---\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a Setext underline', 'Title\n=====\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: an empty item', '-\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: CRLF line ends', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+  ['refused: a bare CR inside a body line', '- ~~~\n  x — y\r~~~\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: an item that ends before its closer, beside a simple fence', '- ~~~\n  a — b\nPara\n\n- ~~~\n  c — d\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: an opener never closed, after a simple fence', '- ~~~\n  c — d\n  ~~~\n\n' + DASH_PROSE + '\n\n- ~~~\n  a — b'],
+  ['refused: a tab after spaces in a body line', '- ~~~\n  \tx — y\n  ~~~\n\n' + DASH_PROSE],
+  ['a list opener whose info string holds a backtick', '- ```a`\n  x — y\n  ```\n\n' + DASH_PROSE],
+  ['refused: a closer with a trailing tab', '- ~~~\n  code — x\n  ~~~\t\n\n' + DASH_PROSE],
+  ['refused: a tab after a list marker (Codex 982fa45)', '-\t~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a tab after an outer marker before a later list fence', '-\tx\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+  ['refused: a thematic break with a trailing tab', '- ~~~\n  x — y\n  ~~~\n\n---\t\n\n' + DASH_PROSE],
+  ['refused: a quote line indented four spaces', '- ~~~\n  code — x\n  ~~~\n\n    > note\n\n' + DASH_PROSE],
+  ['refused: a bare CR', '- ~~~\r  x — y\r  ~~~\r\r' + DASH_PROSE],
+  ['refused: U+2029', '- ~~~\n  x — y\n  ~~~\n\n\u2029' + DASH_PROSE],
+  ['refused: NEL', '- ~~~\n  x — y\n  ~~~\n\n\u0085' + DASH_PROSE],
+  ['refused: a zero-width space', '- ~~~\n  x — y\n  ~~~\n\n\u200b' + DASH_PROSE],
+  ['refused: a top-level fence with a backtick info string', '- ~~~\n  x — y\n  ~~~\n\n```a``` b\n\n' + DASH_PROSE],
+];
+
+// Every reproduction from the #483 reviews (Codex rounds 1 to 3, the Codex
+// confirm, Gemini). Each must equal origin/main unless it is a simple shape
+// listed in ACCEPTED_481 with its CommonMark result.
+const REVIEW_481 = [
+  ['r1 heading then 2. with ignore marker', '# Notes\n2. ~~~\n   <!-- avoid-ai-writing:ignore-start -->\n   ~~~\n\n' + DASH_PROSE],
+  ['r1 wrapped item then 2.', '1. One\n   wraps here.\n2. ~~~\n   ' + DASH_PROSE],
+  ['r1 bullet then 2.', '- First item\n2. ~~~\n   ' + DASH_PROSE],
+  ['r1 fence line in a comment (plain)', '<!--\n- ~~~\n  -->\n  ' + DASH_PROSE],
+  ['r1 five spaces after marker', '-     ~~~\n      ' + DASH_PROSE],
+  ['r1 CR list fence with comment', '- ~~~\r  <!--\r  ~~~\r' + DASH_PROSE],
+  ['r1 comment later in item', '10. ~~~\n    ~~~\n\n    <!-- ' + DASH_PROSE + ' -->\n\n' + DASH_PROSE],
+  ['r1 U+2028 in info', '- ~~~a\u2028b\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['r2 paragraph continued by 2.', 'There were\n2. items left.\n3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r2 nested 2. in parent paragraph', '1. Parent\n   2. ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE],
+  ['r2 Setext dash then 2.', 'Title\n-\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r2 other delimiter', '1. First\n2) ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r2 bare CR opener after intro', 'Intro\r- ~~~\r  <!--\r  ~~~\r' + DASH_PROSE],
+  ['r2 indented code then list fence', '    old code\n\n10. ~~~\n    ~~~\n\n    <!-- x — y -->\n\n' + DASH_PROSE],
+  ['r2 raw HTML div', '<div>\n- ~~~\n  x — y\n  ~~~\n</div>\n\n' + DASH_PROSE],
+  ['r2 U+200B line', '- ~~~\n  a — b\n\u200b\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['r3 hanging indent', 'Intro\n    1. text\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r3 literal inside 4-space fence', '- Notes\n\n    ~~~~\n  - ~~~\n    x — y\n    ~~~~\n\n' + DASH_PROSE],
+  ['r3 ordered after indented code', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['r3 marker in comment after list fence', '- ~~~\n    ~~~\n\n    <!--\n  <!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE],
+  ['r3 bare CR closer then comment', '- ~~~\r  ~~~\r<!-- x — y -->\n\n' + DASH_PROSE],
+  ['r3 refused openers', 'Examples start here.\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n2. ~~~\n' + DASH_PROSE],
+  ['c1 nested item before 11.', '10. First item\n    - Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+  ['c3 lone =', 'Intro\n=\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['c3 empty +', 'Intro\n+\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['c4 indented comment after item', '100. ~~~\n     ~~~\n\n    <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->'],
+  ['c5 opener inside comment', '<!--\n- ~~~\n  x — y\n  ~~~\n-->\n\n' + DASH_PROSE],
+  ['g1 over-indented nested', '- a\n      - b\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+  ['g2a ===', '===\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g2a =', '=\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g2a heading ===', '# Heading\n===\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g2a - then =', '-\n  =\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+  ['g2b --', '--\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g3 inline triple backtick', '```npm``` is a tool.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g4 blockquote', '> quoted para\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g5 pre block', '<pre>\n- ~~~\n  x — y\n</pre>\n\n' + DASH_PROSE],
+  ['g6a tab-indented', '\t- ~~~\n\t  x — y\n\n' + DASH_PROSE],
+  ['g6b tabs after marker', '-\t\t~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ['g7a top fence after list fence, ignore', '- ~~~\n  ~~~\n\n```\ncode\n```\n\n    <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->'],
+  ['g7b top fence after list fence, comment', '- ~~~\n  ~~~\n\n```\ncode\n```\n\n    <!-- ' + DASH_PROSE],
+  ['g8 nested item comment', '- ~~~\n  ~~~\n\n  - nested item\n\n      <!--\n<!-- avoid-ai-writing:ignore-start -->\n-->\n\n' + DASH_PROSE],
+  ['g9 6-space code in item', '- ~~~\n  ~~~\n\n      <!-- literal comment in 6-space indented code inside item\n\n' + DASH_PROSE],
+  ['g10a end-item then indented comment', '100. ~~~\n     code\n\n    <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->'],
+  ['g10b 6-space after closer', '- ~~~\n  code\n  ~~~\n      <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->'],
+  ['g11a comment in a prior fence', '```html\n<!--\n```\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['g11a comment in inline code', '`<!--`\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['g11b closed <!-->', '<!-->\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ['g12a empty + then nested 2.', '+\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+  ['g12b deep closer then 2.', '- ~~~\n  code\n    ~~~\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+  ['g12c comment block then 2.', '<!-- comment -->\n2. ~~~\n   <!--\n   ~~~\n\n' + DASH_PROSE],
+  ['g13 tab body', '- ~~~\n\tx — y\n\t~~~\n\n' + DASH_PROSE],
+  ['g13 third-level nested fence', '- outer\n  - inner\n    - ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE],
+  ['g13 bare CR rendered', 'intro\r- ~~~\r  <!--\r  ~~~\r\r' + DASH_PROSE],
+  ['f1 closer with a trailing tab', 'The team checked the server logs yesterday morning and wrote a short report.\n\n10. ```\n    code\n    ```\t\n    Prose after closer — one — two — three.\n    ```\n'],
+  ['f2 tab closer inside a top fence', '```\n\t```\n```\n\n- ```\n  code\n  ```\n\n' + DASH_PROSE],
+  ['f3a indented > after a paragraph', 'Some prose paragraph here.\n    > quoted line\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f3b no-break space before >', 'Some prose paragraph here.\n\n\u00a0> quoted line\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f4a roleplay marker before an item', 'The team checked the server logs yesterday morning and wrote a short report.\n\n*nods*   - ```\n     code — one — two — three\n     ```\n'],
+  ['f4a roleplay line before 2.', 'Some prose paragraph here.\n*nods*\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f4b roleplay marker in a body', '- ```\n  *nods*```\n  code — one\n  ```\n\n' + DASH_PROSE],
+  ['f4c roleplay before a break', '*nods*---\n\n- ~~~\n  <!-- comment\n  ~~~\n\n' + DASH_PROSE],
+  ['f5a frontmatter with tabs', '---\t\ntitle: test\n---\t\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f5b frontmatter hiding a quote', '---\t\ntitle: test\n```\n---\t\n\nSome prose paragraph here.\n> quoted line\n2.  ```\n    code — one — two — three\n    ```\n\nThe team checked the server logs yesterday morning and wrote a short report.'],
+  ['f6 item paragraph right after the closer', '10. ```\n    code\n    ```\n    The code-base is ready and we checked the server logs yesterday morning.'],
+  ['f7a inline <code> before a fence', 'Use the <code> tag carefully.\n\n- ```html\n  </code>\n  <!-- avoid-ai-writing:ignore-start -->\n  ```\n\n' + DASH_PROSE],
+  ['f7b inline <code> with paired markers', 'Use the <code> tag carefully.\n\n- ```html\n  </code>\n  <!-- avoid-ai-writing:ignore-start -->\n  x\n  <!-- avoid-ai-writing:ignore-end -->\n  ```\n\n' + DASH_PROSE],
+  ['f8 code span into a body', 'Use `x\n\n- ~~~\n  y`z\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~\n\n' + DASH_PROSE],
+  ['k1 indented fence in an item, then a top-level fence', '- x\n\n  ~~~\n~~~\n\n- ```\n  x\n  ```\n\n' + DASH_PROSE],
+  ['k2 four-space fence inside an item, then a nested list fence', '- x\n\n    ~~~\n\n  - ~~~\n    code — x\n    ~~~\n\n' + DASH_PROSE],
+  ['k2 five-space backtick fence inside an item', '- x\n\n     ```\n\n  - ```\n    code — x\n    ```\n\n' + DASH_PROSE],
+  ['k2 six-space fence line in an item', '1. x\n\n      ~~~\n\n   - ~~~\n     code — x\n     ~~~\n\n' + DASH_PROSE],
+  ['k2 fence line in top-level indented code', 'Intro.\n\n    ~~~\n    code\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+  ['k2 deep fence line after a list fence', '- ~~~\n  a\n  ~~~\n\n        ~~~\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+  ['c693 nested', 'Intro\n- ~~~~\n\n  - ~~~\n    code — x\n    ~~~\n\n' + DASH_PROSE],
+  ['c693 nestedExtra', 'Intro\n- ~~~~\n  first — line\n\n  - ~~~\n    code — x\n    ~~~\n\n' + DASH_PROSE],
+  ['c693 secondItem', '1. First item\n   continued here.\n2. ~~~~\n\n   - ~~~\n     code — x\n     ~~~\n\n' + DASH_PROSE],
+];
+// Simple shapes among the reproductions, with the dash counts CommonMark
+// gives (checked against markdown-it 14).
+const ACCEPTED_481 = {
+  'g11a comment in a prior fence': [4],
+  'f8 code span into a body': [4],
+};
+
+// The class the Codex confirm of 693232e found in 140 variants: an opener
+// the scan declines (no blank line before it, or another declined shape)
+// still opens a fence in CommonMark, and its body holds what looks like an
+// opener. Every combination must read exactly as on main.
+function declinedOpenerCases() {
+  const contexts = [
+    ['after a paragraph', 'Intro\n'],
+    ['after a heading', '# Heading\n'],
+    ['after an item continuation', '- a\n  more here.\n'],
+    ['after a wrapped ordered item', '1. First item\n   continued here.\n'],
+  ];
+  const markers = ['- ', '* ', '+ ', '1. ', '2. ', '10) '];
+  const outers = ['~~~~', '````'];
+  const cases = [];
+  for (const [where, before] of contexts) {
+    for (const marker of markers) {
+      const pad = ' '.repeat(marker.length);
+      for (const outer of outers) {
+        const inner = outer[0] === '~' ? '~~~' : '```';
+        for (const [form, nested] of [['bullet', '- '], ['ordered', '1. ']]) {
+          const npad = pad + ' '.repeat(nested.length);
+          for (const [gap, mid] of [['blank', '\n'], ['text', pad + 'first — line\n\n']]) {
+            const text = before + marker + outer + '\n' + mid + pad + nested + inner + '\n'
+              + npad + 'code — x\n' + npad + inner + '\n\n' + DASH_PROSE;
+            cases.push([`declined ${marker.trim()} ${outer} ${where}, nested ${form}, ${gap}`, text]);
+          }
+        }
+      }
+    }
+  }
+  return cases;
+}
+
+test('#481: the declined-opener class has at least 140 variants', () => {
+  assert.ok(declinedOpenerCases().length >= 140);
+});
+test('#481: inputs outside the simple shape match origin/main exactly (differential)', () => {
+  const { execFileSync } = require('node:child_process');
+  const vm = require('node:vm');
+  let source;
+  try {
+    source = execFileSync('git', ['show', 'origin/main:detector/patterns.js'],
+      { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (err) {
+    // Git ran and exited non-zero: the ref is absent (a shallow clone). Any
+    // other failure, such as EPERM or a missing git binary, is an error.
+    if (typeof err.status !== 'number' || err.code) throw err;
+    console.log('    SKIP #481 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone)');
+    return;
+  }
+  const mod = { exports: {} };
+  vm.runInThisContext(`(function (module, exports) {${source}\n})`, { filename: 'origin-main/detector/patterns.js' })(mod, mod.exports);
+  const main = mod.exports;
+  let compared = 0;
+  let accepted = 0;
+  const declined = declinedOpenerCases();
+  for (const [name, text] of [...UNCHANGED_481, ...REVIEW_481, ...declined]) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      if (ACCEPTED_481[name]) {
+        assert.deepEqual(dashCount(text, sourceMode), ACCEPTED_481[name], `${name} (${sourceMode})`);
+        accepted += 1;
+      } else {
+        assert.deepEqual(AIDetector.analyzeText(text, { sourceMode }), main.analyzeText(text, { sourceMode }), `${name} (${sourceMode})`);
+        compared += 1;
+      }
+    }
+  }
+  assert.equal(compared + accepted, (UNCHANGED_481.length + REVIEW_481.length + declined.length) * 2);
+  assert.equal(accepted, Object.keys(ACCEPTED_481).length * 2, 'every accepted case is in the corpus');
+  // Must still differ: each simple shape is one the pre-fix detector gets
+  // wrong. Once origin/main carries the fix itself (it defines
+  // simpleListFences), the comparison is vacuous; the accepted shapes keep
+  // their fixed expected counts in the test above.
+  if (source.includes('function simpleListFences')) {
+    console.log('    SKIP #481 must-differ check: origin/main already includes the list-item fence fix');
+    return;
+  }
+  for (const [name, fence] of SIMPLE_481) {
+    const eol = fence.includes('\r\n') ? '\r\n' : '\n';
+    const text = fence + eol + eol + DASH_PROSE;
+    assert.notDeepEqual(main.analyzeText(text).issues, AIDetector.analyzeText(text).issues, `${name}: main already reads it`);
+  }
+});
+
+test('#481: the list-item fence scan is linear', () => {
+  const runs = [
+    ['simple fences', (n) => '- ~~~\n  x\n  ~~~\n'.repeat(n) + '\n' + DASH_PROSE],
+    ['refused openers', (n) => 'Examples start here.\n' + '2. ~~~\n'.repeat(n) + DASH_PROSE],
+  ];
+  for (const [name, build] of runs) {
+    const { small, large } = timeScaling(build, 1000, { sourceMode: 'rendered-markdown' });
+    assert.ok(large < small * 8, `${name}: 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
 
 if (failed > 0) {
   console.error(`\n${failed} test(s) failed`);
