@@ -700,6 +700,9 @@ test('bounds, zero counts and "no." abbreviations are not negation flips', () =>
   assert.deepEqual(claimCodes(claim('No 5-year-olds can register for the trip.', '5-year-olds can register for the trip.')), ['negation-flipped']);
   assert.deepEqual(claimCodes(claim('No tests failed.', 'Tests failed.')), ['negation-flipped']);
   assert.deepEqual(claimCodes(claim('Employees may not carry forward unused leave.', 'Employees may carry forward unused leave.')), ['negation-flipped']);
+  // A bound with its negation dropped and no bound restated is a flip.
+  assert.deepEqual(claimCodes(claim('The job costs no more than $50.', 'The job costs more than $50.')), ['negation-flipped']);
+  assert.deepEqual(claimCodes(claim('The server does not handle more than 10 requests.', 'The server handles more than 10 requests.')), ['negation-flipped']);
 });
 
 test('each verbatim copy vouches for one source copy', () => {
@@ -732,7 +735,7 @@ test('an unrelated negation in another clause does not hide a flip', () => {
   )), ['negation-flipped']);
   assert.deepEqual(claimCodes(claim(
     'The software does not retain records. Staff can remove records manually.',
-    'The software retains records. Staff can remove records manually.',
+    'The software retains records. Staff can remove records by hand.',
   )), ['negation-flipped']);
   assert.deepEqual(claimCodes(claim(
     'The pilot does not start on Monday, and the venue cannot move the session.',

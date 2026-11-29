@@ -404,14 +404,12 @@ const AIDetectorValidate = (() => {
   // Original-side "not" uses that are minimizers the skill rewrites on purpose.
   // The negation is ignored when the next word is one.
   const NOT_MINIMIZERS = new Set(['just', 'only', 'merely', 'simply', 'solely', 'least']);
-  // Idioms and bounds whose negation is not a claim's polarity ("no more than
-  // $50" is "at most $50").
+  // Idioms whose negation is not a claim's polarity. Bounds ("no more than
+  // $50") are handled by BOUND_TAIL below.
   const NEGATION_IDIOMS = [
     ['if', 'not'], ['or', 'not'], ['not', 'to', 'mention'], ['no', 'doubt'], ['no', 'question'],
     ['no', 'wonder'], ['no', 'matter'], ['nothing', 'but'], ['none', 'other'], ['not', 'until'],
-    ['no', 'sooner'], ['no', 'more', 'than'], ['no', 'less', 'than'], ['no', 'fewer', 'than'],
-    ['no', 'later', 'than'], ['no', 'earlier', 'than'], ['not', 'more', 'than'], ['not', 'less', 'than'],
-    ['not', 'later', 'than'], ['not', 'before'], ['not', 'after'],
+    ['no', 'sooner'], ['not', 'before'], ['not', 'after'],
   ];
   const STRONG_HEDGES = new Set(['may', 'might', 'could', 'likely', 'unlikely', 'possibly', 'perhaps', 'probably', 'maybe', 'potentially']);
   const WEAK_MODALS = new Set(['can', 'would', 'should']);
@@ -465,6 +463,8 @@ const AIDetectorValidate = (() => {
   // The corrective half of a contrast frame: "It's Y", "This is Y", "The real story is Y".
   // A comparison bound after a negation: "not more than 5" is "at most 5".
   const BOUND_TAIL = /\b(?:more|less|fewer|later|earlier|longer|greater) than\b/;
+  // How a rewrite states that limit without a negation: "up to 5", "at most $50".
+  const BOUND_STATED = /\b(?:up to|at most|at the most|at least|maximum|max|minimum|within|limit|limited|capped|cap|or less|or fewer|or earlier|or later|by|before)\b/i;
   const FRAME_OPENER = /^(?:it's|it is|it was|this is|that's|that is|they're|they are|the real|what matters)\b/i;
   const CLOSING_MARKS =/[*_)\]"'”’»]/;
   const POSTING_CAP = 64;
@@ -623,8 +623,9 @@ const AIDetectorValidate = (() => {
       // a run-on sentence of negations stays linear.
       const clauseEnd = Math.min(sentence.clauseEnd[i], i + 1 + SCOPE_WINDOW);
       // A bound later in the clause ("may not carry more than 5 days") is a
-      // limit, which "up to 5 days" states without a negation.
-      if (BOUND_TAIL.test(words.slice(i + 1, clauseEnd).join(' '))) continue;
+      // limit, which "up to 5 days" states without a negation; such a
+      // negation counts as kept when the rewrite states a bound.
+      const bound = BOUND_TAIL.test(words.slice(i + 1, clauseEnd).join(' '));
       let scope = words.slice(i + 1, clauseEnd).filter(isContent).slice(0, 6).map(stem);
       if (scope.length === 0) {
         scope = words.slice(Math.max(sentence.clauseStart[i], i - SCOPE_WINDOW), i).filter(isContent).map(stem);
@@ -635,7 +636,7 @@ const AIDetectorValidate = (() => {
       const inScope = new Map();
       for (const st of scope) inScope.set(st, (inScope.get(st) || 0) + 1);
       const distinct = [...inScope.keys()].filter((st) => (sentence.stemCounts.get(st) || 0) <= inScope.get(st));
-      if (scope.length) found.push({ index: i, word: w, scope: distinct.length ? distinct : [...inScope.keys()] });
+      if (scope.length) found.push({ index: i, word: w, bound, scope: distinct.length ? distinct : [...inScope.keys()] });
     }
     return found;
   }
@@ -707,7 +708,7 @@ const AIDetectorValidate = (() => {
       const w = words[i];
       if (NEGATIONS.has(w)) {
         indexClause(p.negations, sentence.clauseStart[i], clauseOf(i));
-      } else if (NEGATIVE_EQUIVALENTS.has(w) || /^non-|-(?:free|less)$/.test(w) || (/^(?:un|non)/.test(w) && w.length > 5)) {
+      } else if (NEGATIVE_EQUIVALENTS.has(w) || /^non-/.test(w) || /-(?:free|less)$/.test(w) || (/^(?:un|non)/.test(w) && w.length > 5)) {
         p.equivalentCount += 1;
         indexClause(p.equivalents, sentence.clauseStart[i], clauseOf(i));
       } else if (p.affixes.length < POSTING_CAP) {
@@ -856,6 +857,7 @@ const AIDetectorValidate = (() => {
         const { scope } = n;
         const kept = scope.filter(has).length * 2;
         if (framed(n) ? kept <= scope.length : kept < scope.length) return false;
+        if (n.bound && match.close.some((s) => BOUND_STATED.test(s.body))) return false;
         // profiles[0] is the best match; a neighbour's equivalent must cover
         // more than half the scope ("Staff can remove records" is not "does
         // not retain records").

@@ -30,7 +30,7 @@ elsewhere, kept its claim; each rewritten copy vouches for one source copy.
 | `negation-flipped` | The matched sentence has the same set of content-word stems, and no negation covers the negated words: "The patch does not fix the leak" → "The patch fixes the leak". |
 | `negation-dropped` | The same loss in a reworded sentence. Antonyms ("not free" → "costs money", "don't forget" → "remember") can be correct. |
 | `hedge-dropped` | A sentence lost every hedge: "may reduce latency" → "reduces latency". |
-| `approximation-dropped` | A figure lost its qualifier: "about 40" became "40". A changed figure is left to `number-missing`. |
+| `approximation-dropped` | A figure lost its qualifier: "about 40" became "40". A changed digit figure is left to `number-missing`; a changed spelled-out one ("about forty" → "fifty") is not reported. |
 
 All four are warnings. Word sets can't tell a flip from an equivalent bound
 or instruction reliably enough to block: "Do not run the installer before
@@ -52,17 +52,20 @@ These stay silent:
   only the loss of every hedge counts;
 - a contrast frame's dismissed half ("It's not X, it's Y" → "It's Y", "isn't
   just X", "not X but Y"), since the negated words are gone with it;
-- bounds and idioms: "no more than $50" → "at most $50", "may not carry more
-  than 5 days" → "may carry up to 5 days", "if not", "no doubt";
+- bounds restated without a negation: "no more than $50" → "at most $50",
+  "may not carry more than 5 days" → "may carry up to 5 days" (dropping the
+  negation and keeping "more than" still warns), and idioms such as "if not"
+  and "no doubt";
 - contractions, curly apostrophes, merged or split sentences, and reordered
   sentences that kept their wording;
 - negative or hedged equivalents in the rewrite: "excludes", "failed to",
   "unavailable", "without", "0", "losing", "seems", "typically", "on the order
   of", "20 kg or so", or a condition the source didn't already have;
-- modals after "you" and modal-led requests ("You can run X" → "Run X",
-  "Could you send it?" → "Please send it"), `can`, `would` and `should` in a
-  sentence with no number, "May" the month, and topical "about" ("questions
-  about 5G").
+- `can`, `could`, `may`, `should` and `would` after "you", and modal-led
+  requests ("You can run X" → "Run X", "Could you send it?" → "Please send
+  it"); "you might" still counts;
+- `can`, `would` and `should` in a sentence with no number;
+- "May" the month, and topical "about" ("questions about 5G").
 
 Known gaps: the checks miss an added negation, a double negative collapsed to
 one ("won't submit without an account" → "submits without an account"), two
