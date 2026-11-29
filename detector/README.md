@@ -222,10 +222,10 @@ terms of a plain glossary, and nothing else. It accepts one shape: a block of
 three or more lines bounded by blank lines, each a single-line
 `**Term:** gloss`, `**Term**: gloss` or `**Term** — gloss` entry with a
 distinct term and a gloss holding a letter or digit, either all list items or
-none. Bold inside a gloss and anywhere else still counts. Anything outside
+none. Bold anywhere else still counts; bold inside a gloss refuses the block. Anything outside
 that shape is counted as before: a wrapped or continuation line, a tab, a
-backtick, a backslash or an odd number of `**` in the block, or a fence,
-blockquote, HTML or a line end other than LF or CRLF anywhere in the text,
+backtick or a backslash in the block, any `**` inside a gloss, or a fence,
+blockquote, HTML or a line end other than LF or CRLF (NEL, vertical tab and form feed included) anywhere in the text,
 or a block that the detector's masking changed (a quoted span in a gloss, for
 example).
 

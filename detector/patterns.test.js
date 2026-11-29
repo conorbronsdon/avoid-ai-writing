@@ -4461,10 +4461,13 @@ test('#351: bold outside the glossary leads still counts', () => {
     // threshold only while all three leads are exempt.
     assert.deepEqual(boldFindings(GLOSSARY_351.slice(0, 3).join('\n') + '\n\nRead the **log** first.', { sourceMode }), [],
       `three entries (${sourceMode})`);
-    // Bold inside a gloss is emphasis, not a lead.
+    // Bold inside a gloss refuses the block, so every span counts, leads too.
     const glossBold = [...GLOSSARY_351];
     glossBold[1] = '**Token:** The **unit** a model reads, usually a word piece of three or four letters.';
-    assert.deepEqual(boldFindings(prose + '\n\n' + glossBold.join('\n'), { sourceMode }), ['5 bold phrases'], `gloss bold (${sourceMode})`);
+    assert.deepEqual(boldFindings(prose + '\n\n' + glossBold.join('\n'), { sourceMode }), ['11 bold phrases'], `gloss bold (${sourceMode})`);
+    // Terms that differ only in case are distinct (SI prefixes).
+    const si = ['**m:** milli, one thousandth.', '**M:** mega, one million.', '**k:** kilo, one thousand.', '**G:** giga, one billion.'];
+    assert.deepEqual(boldFindings(si.join('\n') + '\n\nRead the **log** first.', { sourceMode }), [], `case-distinct terms (${sourceMode})`);
   }
 });
 
@@ -4516,7 +4519,11 @@ const REFUSED_351 = {
   'a trailing unpaired ** after the glossary': ONE_BOLD + '\n\n' + G3.join('\n') + ' **',
   'a stray ** in earlier prose': 'Use 2 ** 8 for the block size.\n\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
   'a heading line directly above the glossary': '## Glossary\n' + G3.join('\n') + '\n\n' + ONE_BOLD,
-  'a whitespace line with a tab inside the block': [G3[0], ' \t', G3[1], G3[2]].join('\n') + '\n\n' + ONE_BOLD,
+  'a whitespace line with a tab inside the block': [...G3, ' \t', ...GLOSSARY_351.slice(3)].join('\n') + '\n\n' + ONE_BOLD,
+  'bold that pairs across a gloss (round 13)': ['**A:** Read the **small *printed* label** before loading the case.', '**B:** Holds queued jobs until a worker is free.', '**C:** Records the time when the worker finishes.', '**D:** Names the host that runs the job.', '**E:** Counts the retries left for the job.'].join('\n'),
+  'NEL inside a gloss (round 13)': [G3[0] + '\u0085This is a continuation line.', ...G3.slice(1), GLOSSARY_351[3]].join('\n'),
+  'a vertical tab inside a gloss': [G3[0] + '\u000bThis is a continuation line.', ...G3.slice(1), GLOSSARY_351[3]].join('\n'),
+  'a form feed inside a gloss': [G3[0] + '\u000cThis is a continuation line.', ...G3.slice(1), GLOSSARY_351[3]].join('\n'),
   'a backslash inside a quoted span in a gloss (round 11)': '**Alpha:** Saves the "path\\name" before the worker starts.\n**Beta:** Holds queued jobs until a worker is free.\n**Gamma:** Records the time when the worker finishes.\n\n' + ONE_BOLD,
   'a gloss that is entirely a quotation (round 11)': '**Alpha:** "The name stored on disk."\n**Beta:** Holds queued jobs until a worker is free.\n**Gamma:** Records the time when the worker finishes.\n\n' + ONE_BOLD,
   'a zero-width character in a gloss': [G3[0], G3[1].replace('model', 'mo\u200bdel'), G3[2]].join('\n') + '\n\n' + ONE_BOLD,
@@ -4546,7 +4553,10 @@ test('#351: refused inputs match origin/main exactly (differential)', () => {
   try {
     source = execFileSync('git', ['show', 'origin/main:detector/patterns.js'],
       { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch {
+  } catch (err) {
+    // Git ran and exited non-zero: the ref is absent (a shallow clone). Any
+    // other failure, such as EPERM or a missing git binary, is an error.
+    if (typeof err.status !== 'number' || err.code) throw err;
     console.log('    SKIP #351 differential: origin/main:detector/patterns.js is not available in this checkout (shallow CI clone); the plain-count test above still ran');
     return;
   }

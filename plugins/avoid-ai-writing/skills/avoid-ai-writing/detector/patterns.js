@@ -2297,12 +2297,13 @@ const AIDetector = (() => {
   // or blockquote marker at the start of any line, after any whitespace the
   // maskers accept (a no-break space included), anything that opens an HTML
   // tag or comment ("<" before a letter, "/", "!" or "?"; ignore markers
-  // included), a bare CR, U+2028 or U+2029 line end (CRLF is read as LF),
+  // included), a bare CR, NEL (U+0085), U+2028, U+2029, vertical tab or form
+  // feed (CRLF is read as LF),
   // and any preprocessing other than masking: every character of the masked
   // text must equal the input's (or its CRLF-as-LF form's) at the same
   // offset, or be a space a mask wrote there. Refused for a block: any
   // difference between the masked text and the input inside it, a tab,
-  // backtick, backslash or odd number of "**" in a line, and a line that is
+  // backtick or backslash in a line, any "**" in a gloss, and a line that is
   // not an entry. Every block check reads the input, not the masked text.
   //
   // Check 25 skips only a plain-count span that starts at an accepted lead.
@@ -2310,7 +2311,7 @@ const AIDetector = (() => {
   // so nothing is skipped and the count is the plain one; a shift that
   // starts inside a block would need an odd "**" in one of its lines.
   const GLOSSARY_LINE_RE = /^ {0,3}((?:[-*+]|\d{1,9}[.)]) )?\*\*([^\s*](?:[^*\n]*[^\s*])?)(?::\*\*|\*\*:|\*\* —) +(\S.*)$/;
-  const GLOSSARY_REFUSE_RE = /\r(?!\n)|\u2028|\u2029|<[A-Za-z!?/]|^[^\S\r\n]*>|^[^\S\r\n]*(?:(?:[-*+>]|\d{1,9}[.)])[^\S\r\n]*)*(?:`{3,}|~{3,})/m;
+  const GLOSSARY_REFUSE_RE = /\r(?!\n)|[\u0085\u000b\u000c\u2028\u2029]|<[A-Za-z!?/]|^[^\S\r\n]*>|^[^\S\r\n]*(?:(?:[-*+>]|\d{1,9}[.)])[^\S\r\n]*)*(?:`{3,}|~{3,})/m;
   const isPlainBlank = (line) => line === undefined || /^ *$/.test(line);
 
   // Start offsets of the glossary lead spans the bold count may skip.
@@ -2347,9 +2348,9 @@ const AIDetector = (() => {
       const ok = block.length >= GLOSSARY_MIN_ENTRIES
         && text.slice(from, to) === source.slice(from, to)
         && block.every(({ line, m }) => m && !/[\t`\\]/.test(line)
-          && /[\p{L}\p{N}]/u.test(m[3]) && (line.split('**').length - 1) % 2 === 0)
+          && /[\p{L}\p{N}]/u.test(m[3]) && !m[3].includes('**'))
         && new Set(block.map(({ m }) => !!m[1])).size === 1
-        && new Set(block.map(({ m }) => m[2].toLowerCase())).size === block.length;
+        && new Set(block.map(({ m }) => m[2])).size === block.length;
       if (ok) for (const { line, at } of block) starts.add(at + line.indexOf('**'));
       i = j;
     }
