@@ -1285,9 +1285,9 @@ const AIDetector = (() => {
   // ordered one), the spaces after it, and whether text follows.
   const LIST_ITEM_LINE_RE = /^([ \t]*)([-*+]|(\d{1,9})[.)])(?:([ \t]+)(.?)|$)/;
   // A line after which a paragraph cannot continue: an ATX heading, a
-  // thematic break or Setext underline, or a fence line. (A lone "-" reads
-  // as an empty bullet item, which allows the start as well.)
-  const BLOCK_END_RE = /^[ \t]{0,3}(?:#{1,6}(?:[ \t]|$)|([-*_])(?:[ \t]*\1){2,}[ \t]*$|=+[ \t]*$|`{3,}|~{3,})/;
+  // thematic break, a Setext underline (even a lone "-" or "="), or a fence
+  // line.
+  const BLOCK_END_RE = /^[ \t]{0,3}(?:#{1,6}(?:[ \t]|$)|([-*_])(?:[ \t]*\1){2,}[ \t]*$|=+[ \t]*$|-+[ \t]*$|`{3,}|~{3,})/;
   const isBlankLine = (line) => /^[ \t]*$/.test(line);
   // Past this many nested ordered items an ordered item is read as text,
   // as the detector read it before #481.
@@ -1309,13 +1309,18 @@ const AIDetector = (() => {
   }
 
   // The content column of the nearest line before line start `at` that
-  // starts a list item, read back through paragraph text (a refused item
-  // line is paragraph text), or null when a blank line, a block that ends a
-  // paragraph or the start of the text comes first. An item-shaped line
-  // indented four or more columns gives null too: it is a nested item only
-  // inside another item, which is not checked, so the start is refused, as
-  // before #481. `memo` holds the answer for every line walked, so a scan
-  // reads each line once.
+  // starts a list item, read back through paragraph text, or null when a
+  // blank line, a block that ends a paragraph or the start of the text comes
+  // first. An item-shaped line that does not start an item is paragraph
+  // text:
+  // - an ordered item that does not start at 1, or an empty item, where it
+  //   would interrupt a paragraph (CommonMark refuses both there);
+  // - a line indented four or more columns that no earlier item holds (a
+  //   hanging indent). One that sits at or past the content of the item
+  //   before it is a nested item.
+  // `memo` holds the answer for every line walked, so a scan reads each
+  // line once. Past ORDERED_LOOKBACK_LIMIT nested look-backs a line is read
+  // as paragraph text, as before #481.
   function enclosingItemContent(text, at, memo, depth) {
     const walked = [];
     let result = null;
@@ -1328,15 +1333,32 @@ const AIDetector = (() => {
       at = previousLineStart(text, at);
       const item = LIST_ITEM_LINE_RE.exec(line);
       if (!item) continue;
-      if (item[1].length > 3) break;
-      const ordered = item[3] !== undefined && Number(item[3]) !== 1;
-      if (ordered && (depth >= ORDERED_LOOKBACK_LIMIT || !orderedItemMayStart(text, at, item[1].length, memo, depth + 1))) continue;
+      const indent = item[1].length;
+      const restricted = (item[3] !== undefined && Number(item[3]) !== 1) || !item[5];
+      if (depth >= ORDERED_LOOKBACK_LIMIT) continue;
+      if (indent > 3) {
+        if (restricted) continue;
+        const outer = enclosingItemContent(text, at, memo, depth + 1);
+        if (outer === null || indent < outer) continue;
+      } else if (restricted && !orderedItemMayStart(text, at, indent, memo, depth + 1)) continue;
       const spaces = item[4] === undefined ? 0 : item[4].length;
-      result = item[1].length + item[2].length + (spaces >= 1 && spaces <= 4 && item[5] ? spaces : 1);
+      result = indent + item[2].length + (spaces >= 1 && spaces <= 4 && item[5] ? spaces : 1);
       break;
     }
     for (const line of walked) memo.set(line, result);
     return result;
+  }
+
+  // After a list-item fence, the item it belongs to goes on while lines are
+  // indented to its content column `item`. For a non-blank `line`, returns
+  // the item still open (or null once the line ends it) and whether the
+  // line starts indented code: four columns past the item's content inside
+  // it, four columns at the top level once it has ended, and only after a
+  // blank line.
+  function afterListFence(item, line, previousBlank) {
+    const width = /^[ \t]*/.exec(line)[0].length;
+    if (width < item) return { item: null, code: previousBlank && width >= 4 };
+    return { item, code: previousBlank && width >= item + 4 };
   }
 
   // The list-item fence that opens on `line`, which starts at offset `at`
@@ -1434,12 +1456,30 @@ const AIDetector = (() => {
       re.lastIndex = from;
       return (nextTop = re.exec(text));
     };
+    // HTML comment spans, found in one forward pass as the search needs
+    // them. A list-item opener inside one is comment text; a top-level fence
+    // line there is still read as main reads it. A "<!--" inside code also
+    // counts, which can only leave an opener unread, as main leaves it.
+    let commentEnd = -1;
+    let commentFrom = 0;
+    const insideComment = (at) => {
+      while (commentEnd <= at) {
+        const open = text.indexOf('<!--', commentFrom);
+        if (open === -1 || open > at) return false;
+        const close = text.indexOf('-->', open + 4);
+        commentEnd = close === -1 ? text.length : close + 3;
+        commentFrom = commentEnd;
+        if (commentEnd > at) return true;
+      }
+      return true;
+    };
     const findItem = (from) => {
       if (nextItem !== undefined && (nextItem === null || nextItem.index >= from)) return nextItem;
       listRe.lastIndex = from;
       for (let found = listRe.exec(text); found !== null; found = listRe.exec(text)) {
         const at = found.index;
         if (at > 0 && text[at - 1] !== '\n' && text[at - 1] !== '\r') continue;
+        if (insideComment(at)) continue;
         const fence = listFenceOpener(found[0], text, at, memo);
         if (fence) return (nextItem = { index: at, end: at + found[0].length, fence });
       }
@@ -1618,6 +1658,9 @@ const AIDetector = (() => {
     let inIndentedBlock = false;
     let previousBlank = true;
     let listContext = false;
+    // The content column of the item a closed list-item fence belongs to,
+    // while that item goes on.
+    let fenceItem = null;
     const listMemo = new Map();
     let maskedHtmlComments = 0;
     const commentClosings = [];
@@ -1678,8 +1721,9 @@ const AIDetector = (() => {
           fencedLine = true;
           openFence = { list };
           // The opener is a list item's line: it ends any indented code
-          // block, and indented lines after the fence belong to the item.
-          listContext = true;
+          // block, and lines after the fence indented to its content belong
+          // to the item.
+          fenceItem = list.content;
           inIndentedBlock = false;
         } else if (fenceMatch) {
           fencedLine = true;
@@ -1688,9 +1732,16 @@ const AIDetector = (() => {
       }
 
       const indented = /^(?: {4}|\t)\S/.test(visibleLine);
+      let startsCode = previousBlank && !listContext;
+      if (fenceItem !== null && !fencedLine && !isBlankLine(visibleLine.replace(/\r$/, ''))) {
+        const after = afterListFence(fenceItem, visibleLine, previousBlank);
+        if (after.item === null) listContext = false;
+        fenceItem = after.item;
+        startsCode = after.code;
+      }
       const indentedCode = !fencedLine
         && indented
-        && (inIndentedBlock || (previousBlank && !listContext));
+        && (inIndentedBlock || startsCode);
 
       if (!fencedLine && !indentedCode) {
         const runs = backtickRuns(visibleLine);
@@ -1849,6 +1900,7 @@ const AIDetector = (() => {
     let prevBlank = true;
     let inIndented = false;
     let listContext = false;
+    let fenceItem = null;
     const listMemo = new Map();
 
     while (pos < n) {
@@ -1868,9 +1920,9 @@ const AIDetector = (() => {
             pos = listFenceExtent(text, listFence, lineEnd).resume;
             prevBlank = false;
             inIndented = false;
-            // The opener is a list item's line, so indented lines after the
-            // fence belong to the item, not to indented code.
-            listContext = true;
+            // Lines after the fence indented to its content belong to the
+            // item, not to indented code.
+            fenceItem = listFence.content;
             lineEnd = pos - 1;
             continue;
           }
@@ -1896,7 +1948,14 @@ const AIDetector = (() => {
             continue;
           }
           const indented = !blank && /^(?: {4}|\t)/.test(line);
-          if (indented && (inIndented || (prevBlank && !listContext))) {
+          let startsCode = prevBlank && !listContext;
+          if (fenceItem !== null && !blank) {
+            const after = afterListFence(fenceItem, line, prevBlank);
+            if (after.item === null) listContext = false;
+            fenceItem = after.item;
+            startsCode = after.code;
+          }
+          if (indented && (inIndented || startsCode)) {
             inIndented = true;
             prevBlank = false;
             pos = lineEnd;

@@ -5003,20 +5003,68 @@ test('#481: an ordered item that does not start at 1 is refused only where it wo
     'after indented code');
 });
 
+// The list-item look-back can go super-linear, and a regression there
+// could hang the suite. These timings run in a child process with a time
+// limit, so such a regression fails the test instead. `build` is source
+// for a function of n; `probe` is source for an extra value to return.
+function listFenceTimingInChild(build, base, sourceMode, probe = 'null') {
+  const { spawnSync } = require('node:child_process');
+  const child = `
+    const D = require(${JSON.stringify(require.resolve('./patterns.js'))});
+    const P = ${JSON.stringify(DASH_PROSE)};
+    const build = ${build};
+    const time = (n) => {
+      let best = Infinity;
+      for (let run = 0; run < 3; run += 1) {
+        const started = performance.now();
+        for (let i = 0; i < 5; i += 1) D.analyzeText(build(n), { sourceMode: ${JSON.stringify(sourceMode)} });
+        best = Math.min(best, performance.now() - started);
+      }
+      return best;
+    };
+    const probe = ${probe};
+    process.stdout.write(JSON.stringify({ small: time(${base}), large: time(${base * 4}), probe }));`;
+  const r = spawnSync(process.execPath, ['-e', child], { encoding: 'utf8', timeout: 30000 });
+  assert.ok(!r.error && r.status === 0, `the timing child did not finish in 30s (${r.error ? r.error.code : r.signal || r.stderr})`);
+  return JSON.parse(r.stdout);
+}
+
 test('#481: a run of list-item fences scans in linear time (review round 2)', () => {
-  const build = (n) => '10. ~~~\n    ~~~\n'.repeat(n) + '\n' + DASH_PROSE;
-  const { small, large } = timeScaling(build, 1000);
+  const { small, large } = listFenceTimingInChild("(n) => '10. ~~~\\n    ~~~\\n'.repeat(n) + '\\n' + P", 1000, 'plain');
   assert.ok(large < small * 8,
     `4x list fences took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
 });
 
 test('#481: refused ordered openers scan in linear time (review round 3)', () => {
-  const build = (n) => 'Examples start here.\n' + '2. ~~~\n'.repeat(n) + DASH_PROSE;
-  const { small, large } = timeScaling(build, 250, { sourceMode: 'rendered-markdown' });
+  // The probe: a fence after a tight ordered list still opens.
+  const { small, large, probe } = listFenceTimingInChild(
+    "(n) => 'Examples start here.\\n' + '2. ~~~\\n'.repeat(n) + P", 250, 'rendered-markdown',
+    "D.analyzeText('1. a\\n' + '2. b\\n'.repeat(20) + '3. ~~~\\n   x — y\\n   ~~~\\n\\n' + P).issues"
+      + ".filter((i) => i.type === 'em-dash').map((i) => Number(i.text.match(/^\\d+/)[0]))");
   assert.ok(large < small * 8,
     `4x refused openers took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
-  // A tight ordered list before the fence still lets it open.
-  assert.deepEqual(dashCount('1. a\n' + '2. b\n'.repeat(20) + '3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE), [4]);
+  assert.deepEqual(probe, [4], 'a fence after a tight ordered list');
+});
+
+test('#481: item context in the look-back and after the fence (confirm review)', () => {
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    // A nested item indented four columns is an item, so the outer "11."
+    // starts the next item of its list and its fence closes.
+    assert.deepEqual(dashCount('10. First item\n    - Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE, sourceMode), [4],
+      `nested item (${sourceMode})`);
+    // Under "- a", the nested list holds "    - nested", so "  2." starts a
+    // new list inside "- a" rather than interrupting its paragraph.
+    assert.deepEqual(dashCount('- a\n    - nested\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE, sourceMode), [4],
+      `after a nested list (${sourceMode})`);
+    // A lone "=" under paragraph text is a Setext underline, so a list may
+    // start after it.
+    assert.deepEqual(dashCount('Intro\n=\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, sourceMode), [4], `after "=" (${sourceMode})`);
+    // After the item ends, a line indented four columns is top-level
+    // indented code: its "<!--" opens nothing, so the marker after it opens
+    // a region.
+    assert.deepEqual(dashCount('100. ~~~\n     ~~~\n\n    <!--\n<!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE
+      + '\n\n<!-- avoid-ai-writing:ignore-end -->', sourceMode), [], `indented code after the item (${sourceMode})`);
+  }
 });
 
 // Inputs with no fence on a list item's line. For each, the whole result
@@ -5046,6 +5094,9 @@ const UNCHANGED_481 = {
   'a hanging-indent line shaped like an item (review round 3)': 'Intro\n    1. text\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE,
   'an ignore marker after a comment that follows a list fence (review round 3)':
     '- ~~~\n    ~~~\n\n    <!--\n  <!-- avoid-ai-writing:ignore-start -->\n\n' + DASH_PROSE,
+  'an empty "+" item after paragraph text (confirm review)': 'Intro\n+\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE,
+  'an empty "1." item after paragraph text (confirm review)': 'Intro\n1.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE,
+  'a list-item opener inside an HTML comment (confirm review)': '<!--\n- ~~~\n  x — y\n  ~~~\n-->\n\n' + DASH_PROSE,
   'a list marker inside a top-level fence': '```markdown\n- ```\n  x — y\n```\n\n' + DASH_PROSE,
 };
 
