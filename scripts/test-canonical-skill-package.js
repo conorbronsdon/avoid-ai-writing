@@ -49,7 +49,16 @@ try {
   run(['scripts/normalize-quotes.js', styleFixture, '--reference', referenceFixture, '--write']);
   assert.strictEqual(fs.readFileSync(styleFixture, 'utf8'), 'Say “hello” in [docs](url "Title").\n');
   const preservation = run(['detector/validate.js', '--residual-policy', 'warn', beforeFixture, afterFixture]);
-  console.log(JSON.stringify({ ok: true, cwd: path.relative(root, skillRoot), style, marks, preservation }, null, 2));
+  const detected = JSON.parse(run(['scripts/detect.js', '--file', beforeFixture, '--context', 'technical', '--source-mode', 'rendered-markdown']));
+  assert.strictEqual(detected.stats.contextMode, 'technical');
+  assert.strictEqual(detected.stats.sourceMode, 'rendered-markdown');
+  const finalFixture = path.join(fixtureRoot, 'final.md');
+  fs.writeFileSync(finalFixture, '# Release note\n\nThe parser leaves `config.json` unchanged.\n');
+  const diff = JSON.parse(run(['scripts/diff-spans.js', beforeFixture, finalFixture]));
+  assert.deepStrictEqual(diff.sentences.flatMap((s) => s.hunks).map((h) => [h.before, h.after]), [['keeps', 'leaves']]);
+  console.log(JSON.stringify({
+    ok: true, cwd: path.relative(root, skillRoot), style, marks, preservation, detector: detected.label, hunks: diff.hunkCount,
+  }, null, 2));
  }
 } finally {
   fs.rmSync(fixtureRoot, { recursive: true, force: true });

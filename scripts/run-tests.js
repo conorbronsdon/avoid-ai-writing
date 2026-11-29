@@ -20,6 +20,7 @@ const SUITES = [
   'scripts/build-vale.test.js',
   'scripts/vale-cases.test.js',
   'scripts/normalize-quotes.test.js',
+  'scripts/diff-spans.test.js',
   'scripts/verify-release-versions.test.js',
   'scripts/fp-measure.test.js',
   'scripts/fp-preprocess.test.js',
