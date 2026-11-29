@@ -17,7 +17,7 @@ const links = text => block(text).split('\n').map(l => l.match(LINK)).filter(Boo
 
 // 1. The committed list is current. Compare the lists line by line first so a
 // failure shows only the stale entries, not the whole file.
-const STALE = 'references/patterns.md contents list is stale; run node scripts/patterns-contents.js';
+const STALE = 'references/patterns.md contents list is stale; run bash scripts/sync-plugin-skill.sh && bash scripts/sync-cursor-rules.sh';
 assert.deepEqual(block(apply(patterns)).split('\n'), block(patterns).split('\n'), STALE);
 assert.ok(apply(patterns) === patterns, STALE);
 
@@ -28,7 +28,7 @@ assert.deepEqual(listed.map(l => l.match(LINK)[1]), headings.map(h => h.title));
 assert.deepEqual(listed.map(l => (l.startsWith('  ') ? 3 : 2)), headings.map(h => h.level));
 const shape = text => anchors(text).map(({ level, title }) => ({ level, title }));
 assert.deepEqual(shape(patterns.replace(block(patterns), '')), shape(patterns), 'the list must not add or hide a heading');
-assert.equal(new Set(listed).size, listed.length, 'anchors must be unique');
+assert.equal(new Set(links(patterns).map(l => l.anchor)).size, listed.length, 'anchors must be unique');
 
 // 3. Anchors follow GitHub's rule. Expected values come from GitHub's own
 // rendering of references/patterns.md.
@@ -40,6 +40,8 @@ for (const [title, anchor] of [
   ['"Let\'s" constructions', 'lets-constructions'],
   ['Generic conclusions (P2)', 'generic-conclusions-p2'],
 ]) assert.equal(slug(title), anchor);
+// Repeats share one numbering across levels, as on GitHub. This case is not
+// taken from a GitHub rendering; the catalog has no repeated headings.
 assert.deepEqual(anchors('## A\n### A\n#### A\n```\n## A\n```\n## A-1\n').map(h => h.anchor), ['a', 'a-1', 'a-2', 'a-1-1']);
 
 // 4. Mutation controls: renaming, adding or removing a heading without

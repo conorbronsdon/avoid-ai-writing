@@ -54,7 +54,7 @@ function main(argv, file = FILE) {
   const next = apply(current);
   if (argv.includes('--check')) {
     if (current.replace(/\r\n/g, '\n') !== next) {
-      throw new Error('references/patterns.md contents list is stale; run node scripts/patterns-contents.js');
+      throw new Error('references/patterns.md contents list is stale; run bash scripts/sync-plugin-skill.sh && bash scripts/sync-cursor-rules.sh');
     }
   } else if (current !== next) fs.writeFileSync(file, next);
 }
