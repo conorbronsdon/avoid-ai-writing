@@ -3672,6 +3672,30 @@ test('negative-parallelism: a repeated frame does not hide a later pair (#520)',
   assert.deepEqual(npHits("It isn't raining, it's snowing. It isn't raining, it's snowing."), []);
 });
 
+test('negative-parallelism: "just" with no X after it is a plain contrast frame (#532)', () => {
+  const snowing = "It isn't raining, it's snowing.";
+  // Lexical "just" ("fair") and the hyphenated compound used to be dropped as minimizers.
+  assert.deepEqual(
+    npHits(`This isn't just, it's a betrayal. ${snowing}`).map((i) => i.text),
+    ["isn't just, it's", "isn't raining, it's"]);
+  assert.deepEqual(
+    npHits(`This isn't just-in-time tutoring, it's a lifeline. ${snowing}`).map((i) => i.text),
+    ["isn't just-in-time tutoring, it's", "isn't raining, it's"]);
+  // Controls: a lone contrast still needs a partner, and "just" before an X is still a reveal.
+  assert.deepEqual(npHits("This isn't just, it's a betrayal." + NP_TAIL).map((i) => i.text), []);
+  assert.deepEqual(npHits("It isn't just raining, it's pouring." + NP_TAIL).map((i) => i.text), ["isn't just raining, it's"]);
+});
+
+test('negative-parallelism: a comment-only X is not a minimizer frame (#532)', () => {
+  const masked = 'It is not simply <!-- wording pending --> , it\'s a complete change.';
+  // Without the guard this paired with the unrelated contrast and flagged both.
+  assert.deepEqual(npHits(`${masked} It isn't raining, it's snowing.`).map((i) => i.text), []);
+  // Control: the same sentence with a real X is still a reveal.
+  assert.deepEqual(
+    npHits('It is not simply wording pending , it\'s a complete change.').map((i) => i.text),
+    ['is not simply wording pending , it\'s']);
+});
+
 test('negative-parallelism: highlights cover only the frames that passed the gate (#520)', () => {
   const regionSentences = (text) => {
     const r = AIDetector.analyzeText(text);
