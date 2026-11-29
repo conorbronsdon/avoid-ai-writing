@@ -5033,6 +5033,11 @@ const REVIEW_481 = [
   ['f7b inline <code> with paired markers', 'Use the <code> tag carefully.\n\n- ```html\n  </code>\n  <!-- avoid-ai-writing:ignore-start -->\n  x\n  <!-- avoid-ai-writing:ignore-end -->\n  ```\n\n' + DASH_PROSE],
   ['f8 code span into a body', 'Use `x\n\n- ~~~\n  y`z\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~\n\n' + DASH_PROSE],
   ['k1 indented fence in an item, then a top-level fence', '- x\n\n  ~~~\n~~~\n\n- ```\n  x\n  ```\n\n' + DASH_PROSE],
+  ['k2 four-space fence inside an item, then a nested list fence', '- x\n\n    ~~~\n\n  - ~~~\n    code — x\n    ~~~\n\n' + DASH_PROSE],
+  ['k2 five-space backtick fence inside an item', '- x\n\n     ```\n\n  - ```\n    code — x\n    ```\n\n' + DASH_PROSE],
+  ['k2 six-space fence line in an item', '1. x\n\n      ~~~\n\n   - ~~~\n     code — x\n     ~~~\n\n' + DASH_PROSE],
+  ['k2 fence line in top-level indented code', 'Intro.\n\n    ~~~\n    code\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+  ['k2 deep fence line after a list fence', '- ~~~\n  a\n  ~~~\n\n        ~~~\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
 ];
 // Simple shapes among the reproductions, with the dash counts CommonMark
 // gives (checked against markdown-it 14).
