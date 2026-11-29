@@ -145,17 +145,18 @@ Published in the [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_
 npx clawhub install avoid-ai-writing
 ```
 
-This installs into `./skills` under the current directory. [OpenClaw details](docs/install.md#openclaw) cover a global `clawhub` install, other target directories, and the clone option.
+Run it from your OpenClaw workspace: it installs into `./skills` under the current directory. [OpenClaw details](docs/install.md#openclaw) cover a global `clawhub` install, other target directories, and the clone option.
 
 ### Google Antigravity
 
-With the Antigravity CLI, run `agy plugin install ./plugins/avoid-ai-writing` from a clone. Without it, copy the `plugins/avoid-ai-writing` folder into `.agents/plugins/` in a workspace or `~/.gemini/config/plugins/` for every workspace. [Antigravity details](docs/install.md#google-antigravity) cover validation and enabling the plugin.
+With the Antigravity CLI, run `agy plugin install ./plugins/avoid-ai-writing` from a clone. Without the CLI, copy the `plugins/avoid-ai-writing` folder into `.agents/plugins/` in a workspace or `~/.gemini/config/plugins/` for every workspace. [Antigravity details](docs/install.md#google-antigravity) cover validation and enabling the plugin.
 
 ### Cursor
 
 ```bash
 mkdir -p .cursor/rules
-curl -o .cursor/rules/avoid-ai-writing.mdc \n  https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/cursor-rules/avoid-ai-writing.mdc
+curl -o .cursor/rules/avoid-ai-writing.mdc \
+  https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/cursor-rules/avoid-ai-writing.mdc
 ```
 
 The port has no detector or scripts, so audits are model-only ([Cursor details](docs/install.md#cursor)).
@@ -170,7 +171,13 @@ It then appears as `/avoid-ai-writing`.
 
 ### Other agents
 
-Windsurf, Cline, GitHub Copilot, and Claude.ai Projects take a skill-directory clone or the single file `dist/avoid-ai-writing.md`. A ChatGPT Custom GPT takes the file as a Knowledge upload plus an instruction to consult it. Check the [destination and size limit for each tool](docs/install.md#other-agents) before pasting the file into a rules field.
+- **Windsurf:** clone the skill directory into `.devin/skills/avoid-ai-writing/`. The single file is too large for a Windsurf rule.
+- **Cline:** save `dist/avoid-ai-writing.md` as `.clinerules/avoid-ai-writing.md`.
+- **GitHub Copilot** (VS Code): paste the file into `.github/copilot-instructions.md`.
+- **Claude.ai Projects:** paste the file into the project's custom instructions.
+- **ChatGPT Custom GPT:** upload the file as a Knowledge file and add an instruction to consult it.
+
+The [install guide](docs/install.md#other-agents) has each tool's size limit and documentation link.
 
 ### Triggering the skill
 
