@@ -734,6 +734,25 @@
         "text": "The new tools help us speed up reviews so each team can ship its changes faster.",
         "vale": false,
         "detector": false
+      },
+      {
+        "id": "evaluative-cluster",
+        "text": "The new release gives teams a dependable, practical way to ship, and reviews get clearer from day one.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "evaluative-single-word",
+        "text": "This section walks through a practical example of retrying a request with exponential backoff.",
+        "vale": true,
+        "detector": false,
+        "why": "The detector needs two distinct Tier 2 words in one paragraph; Vale alerts on each word."
+      },
+      {
+        "id": "evaluative-variants",
+        "text": "The disk is practically full, and the logs are clear about which job wrote the files.",
+        "vale": false,
+        "detector": false
       }
     ],
     "ConfidenceStacking": [

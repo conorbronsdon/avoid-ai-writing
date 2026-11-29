@@ -53,4 +53,8 @@ tokens:
   - '\bunderpinning\b'
   - '\bunderpinnings\b'
   - '\bparadigm-shifting\b'
+  - '\bdependable\b'
+  - '\bclearer\b'
+  - '\bpractical\b'
+  - '\bsteady\b'
   - '\bdeeply\s+(?:integrated|committed|rooted|personal|human|flawed|resonant|transformative|interconnected|ingrained|embedded|meaningful)\b'
