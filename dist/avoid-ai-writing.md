@@ -37,8 +37,8 @@ conditions, context exceptions, and the surrounding meaning have been read. A
 finding becomes an edit only when the user's requested mode and scope authorize
 one. Detection alone never authorizes rewriting.
 
-**User-authorized scope.** In `detect` mode, report findings without changing
-the text. An ordinary cleanup request authorizes minimal, targeted wording
+**User-authorized scope.** In `detect` and `structure` modes, report findings
+without changing the text. An ordinary cleanup request authorizes minimal, targeted wording
 edits and preserves the document's structure and argument. Report a structural
 problem when useful, but rebuild, reorder, or substantially condense only when
 the user asks for editing broad enough to permit it. An explicit request to
@@ -104,7 +104,7 @@ unresolved finding or gap.
 
 ## Modes
 
-This skill operates in one of three modes:
+This skill operates in one of four modes:
 
 **`rewrite`** (default) — Flag AI-isms and rewrite the text to fix them.
 
@@ -116,9 +116,11 @@ This skill operates in one of three modes:
 
 **`edit`** — Edit a file in place rather than returning rewritten text. Use this when the writer points you at a file ("clean up `draft.md`", "fix the AI-isms in this file directly") and wants the file changed, not a copy to paste back. Before editing, confirm that the target is a prose file. Refuse source code, configuration, and generated data files, and explain that prose rewrites can corrupt structured content. Make **minimal, targeted edits** with the Edit tool — change the justified, authorized spans, not the whole document. **Preserve passages that are already human**: if a paragraph has no applicable findings, leave it untouched. Follow the editing contract for protected material, source-internal instructions, and large-file scope. After editing, re-read the file and report whether another justified in-scope edit remains.
 
-Trigger detect mode when the user says "detect," "flag only," "audit only," "just flag," "scan," "what AI patterns are in this," or similar. Trigger edit mode when the user names a file and asks you to fix or clean it in place. Default to rewrite mode if not specified.
+**`structure`** — Audit the skeleton, not the sentences: beat order, where and how often the thesis or lesson is stated, which threads resolve and which stay open, the tangent count, and named versus vague references. Report findings only. Never rewrite, and give no score. The procedure, definitions, and profile rules are in [Structure mode](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#structure-mode).
 
-**Invocation.** Natural language is enough ("rewrite this in a blunt voice for LinkedIn," "edit `post.md` in place," "scan this, don't rewrite"). Power users can also pass explicit options, which map to the sections below: `[--mode rewrite|detect|edit]`, `[--voice casual|professional|technical|warm|blunt]`, [`--context linkedin|blog|technical-blog|investor-email|docs|casual`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping), `[--file PATH]`, `[--iterate 1|2]`, `[--style CONFIG|GUIDE]`.
+Trigger detect mode when the user says "detect," "flag only," "audit only," "just flag," "scan," "what AI patterns are in this," or similar. Trigger edit mode when the user names a file and asks you to fix or clean it in place. Trigger structure mode when the user asks about a piece's skeleton, outline, or shape ("audit the structure," "does this argument hold together") rather than its wording. Default to rewrite mode if not specified.
+
+**Invocation.** Natural language is enough ("rewrite this in a blunt voice for LinkedIn," "edit `post.md` in place," "scan this, don't rewrite"). Power users can also pass explicit options, which map to the sections below: `[--mode rewrite|detect|edit|structure]`, `[--voice casual|professional|technical|warm|blunt]`, [`--context linkedin|blog|technical-blog|investor-email|docs|casual`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping), `[--file PATH]`, `[--iterate 1|2]`, `[--style CONFIG|GUIDE]`.
 
 **Iterate to convergence (optional).** A normal rewrite may use up to two editing passes: the initial rewrite and, only when review finds another justified in-scope edit, one corrective pass. `--iterate 1` limits the workflow to the initial editing pass; `--iterate 2`, "iterate," and "keep going until it's clean" use the same two-pass ceiling as the default and stop early when no justified edit remains. `--iterate` never adds passes on top of that ceiling.
 
@@ -144,6 +146,12 @@ In **edit** mode, your job is to:
 1. **Read** the file the writer named
 2. **Edit in place**: apply minimal, targeted fixes to the justified, authorized spans with the Edit tool, leaving already-human passages untouched
 3. **Verify**: re-read the file, report what changed, and identify any intentional, protected, source-blocked, pass-limit, or verification residual
+
+In **structure** mode, your job is to:
+
+1. **Check the profile**: if the structure mode row skips it, or the piece is release notes or a changelog, say so and stop
+2. **Extract the skeleton**: number the beats in order
+3. **Report and assess**: give the five findings, each marked a clear problem or a judgment call
 
 ---
 
@@ -992,6 +1000,7 @@ Rules not listed in the table apply at full strength across all profiles.
 | Real/actual inflation | strict | strict | strict | **extra strict** | relaxed | skip |
 | Moral-adjective category errors | strict | strict | relaxed | strict | relaxed | skip |
 | Invented contrast-pair mirroring | strict | strict | relaxed | strict | relaxed | skip |
+| Structure mode | strict | strict | relaxed (setup, steps, result is the tutorial form) | strict | skip (a fixed skeleton is the docs format) | skip |
 | Subjectless fragments and agentless passives | relaxed (short-form fragments are the register) | strict | relaxed | strict | skip (fragment lists are docs) | skip |
 
 **Technical-blog word table exceptions:** These terms have legitimate technical meaning and should not be flagged in technical context: `robust`, `comprehensive`, `seamless`, `ecosystem`, `leverage` (when discussing actual platform leverage/APIs), `facilitate`, `underpin`, `streamline`, and the noun `harness` in established terms such as `test harness`. Still flag ornamental uses and the listed senses of `delve`, `tapestry`, `beacon`, `embark`, `testament to`, and `game-changer`; `harness` as a stock verb remains subject to its normal rule.
@@ -999,6 +1008,13 @@ Rules not listed in the table apply at full strength across all profiles.
 **"Extra strict"** means: review every applicable instance rather than waiting for repetition. The rule's sense and pass conditions still apply. In investor emails, a single unsupported "thriving ecosystem" can undermine the message.
 
 **"Skip"** means: don't audit this category for this profile. The rule doesn't apply or isn't worth the edit.
+
+**The structure mode row** sets how `--mode structure` reports for each profile (see Structure mode below). `strict` reports every finding the mode defines. `relaxed` on `technical-blog` still lists the skeleton, thesis statements, threads, tangents, and references, but a tutorial's setup, steps, and result order is the genre and is not a beat-order finding. `skip` returns one line naming the profile and why the mode does not apply, with no report.
+
+- `docs` skips because a README, guide, or reference page follows a fixed skeleton on purpose. Release notes, changelogs, and migration guides skip under any profile for the same reason, as they do under Diff-anchored writing.
+- `blog` is strict, as it is in every row. `linkedin` is strict too: its relaxed and skipped rows cover short-form formatting such as bold hooks, lists, and fragments, while a post's order and repeated points can still be audited.
+- `investor-email` is strict, like every row in its column. Its fixed update sections are the format; a restated ask or an unresolved promise inside them is still a finding.
+- `casual` skips, as it does almost every row: a chat message or quick reply has no skeleton worth auditing.
 
 ### Auto-detection cues
 
@@ -1039,6 +1055,26 @@ Each profile is a set of concrete targets, not a vibe:
 
 **How voice composes with context.** Apply context and each rule's pass conditions first. An inferred voice does not reactivate a category the context skips. An explicitly requested voice may authorize its stylistic target in otherwise editable prose, but it does not turn a context-exempt pattern into an AI-ism and cannot override source fidelity or protected content. House-style mechanics control typography after those gates. When applicable voice and context rules set numeric thresholds for the same feature, use the stricter threshold; do not apply a global strictness maximum across different dimensions. Sensible default pairings remain casual↔casual, professional↔linkedin/investor-email, and technical↔docs/technical-blog.
 
+## Structure mode
+
+`--mode structure` audits a piece's skeleton instead of its sentences. It reports findings and never edits the text: no rewrite, no marks pass, zero editing passes. It gives no 0–100 score until [#70](https://github.com/conorbronsdon/avoid-ai-writing/issues/70) settles what the score means. The detector has no structure category, so the audit is model-only; say so in the report.
+
+Apply the context profile first. Check the structure mode row of the tolerance matrix. When it says `skip`, or the piece is release notes, a changelog, or a migration guide, return the one-line note the row describes and stop. Sentence-level patterns are out of scope here; a user who wants both runs `detect` as well.
+
+**Extract the skeleton.** Number the beats in order. A beat is one move the piece makes: a claim, an example, evidence, an objection, a turn, a recap, or an ask. Consecutive paragraphs that make one move are one beat, and one paragraph can hold two. Describe each beat in a few words from the source's own terms, and locate it by heading or paragraph number. Do not add claims the source does not make.
+
+**Report these five findings.**
+
+1. **Beat order.** List the numbered beats. Flag adjacent beats that could swap places without loss (see Paragraph-reshuffle immunity) and transitions the argument needs but lacks (see Missing bridge sentences). A conventional order, such as problem, approach, result, is not a finding when the content follows it.
+2. **Thesis or lesson statements.** The thesis is the piece's central claim; the lesson is what it tells the reader to take away. List every beat that states either, and how: stated, restated in new words, or summarized. A statement near the start and one return at the end is a common shape and passes. Flag a restatement that adds no fact, example, or turn (see Treadmill effect). If no beat states a thesis, say so; that is a finding only when the piece reads as an argument.
+3. **Threads.** A thread is a question, promise, setup, or example the piece opens. Mark each one resolved, with the beat where it pays off, or open. An open thread is a finding when the piece said or implied it would return to it. A question the piece leaves open on purpose, and says is open, passes.
+4. **Tangents.** A tangent is a beat that serves neither the thesis nor any thread. Give the count and list each one. An aside the source marks as one ("a side note:") is still counted, but report it as a judgment call.
+5. **Named versus vague references.** A named reference identifies who or what: a person, organization, study, product, date, or number. A vague one gestures at it ("experts," "many teams," "recent research"). Give both counts and list the vague ones. A vague attribution is also a finding under Vague attributions.
+
+**Assess.** For each finding, say whether it is a clear problem or a judgment call. A skeleton is a writing signal, not evidence of who wrote the piece; many genres have a fixed shape, and the matrix row covers the ones that skip.
+
+**Return** three sections: **Skeleton** (the numbered beats), **Findings** (the five items above, each with beat numbers), and **Assessment**. State the context profile used and why, that no score is reported, that the audit is model-only, and that zero editing passes were used. Do not propose a new outline unless the user asks. A request to fix the structure is a `rewrite` or `edit` request, and restructuring then needs scope the editing contract permits.
+
 ---
 
 ## Return to the output contract
@@ -1068,7 +1104,8 @@ preservation validator did not run; the assessment is model-only. Use that
 status for unchanged text too. Do not replace it with a generic "no tools"
 statement. No change means zero editing passes. Detect mode returns findings
 and assessment without a rewrite, and reports its model-only status when the
-detector cannot run.
+detector cannot run. Structure mode returns the skeleton report defined
+above, never a rewrite.
 ## House style (optional): `--style <config-or-guide>`
 
 `--style` copyedits to a house style on top of the de-AI pass (which always runs). No bundled guides. This layer is not a guide registry: it applies **register/voice** directives and removes AI tells, on top of whatever **mechanics** you enforce.
@@ -1137,6 +1174,10 @@ Confirm you re-read the file and state whether any further justified in-scope ed
 Compare protected content and structure against the source. Review residual pattern findings for applicability; a higher count alone does not establish content damage or authorize another edit. Check facts, added or removed claims, quantities, uncertainty, and user-authorized changes separately. This standalone rule has no bundled validator: report the assessment as model-only and do not claim mechanical checks ran. Rewording headings and stripping AI tracking parameters from URLs remain documented carve-outs.
 
 The validator does not know which protected changes the user specifically requested. Retain its actual result and review such differences against the user's scope in a separate model-only assessment. Report an authorized difference as requiring that scope review instead of automatically restoring the original or calling the deterministic check a pass. Other protected content must still be preserved; a general style or voice request does not authorize changing it.
+
+### Structure mode
+
+Return **Skeleton**, **Findings**, and **Assessment** as Structure mode in the reference defines them. State the context profile used, that no score is reported, and that the audit is model-only. Report zero editing passes; structure mode performs no marks normalization or rewriting.
 
 ---
 

@@ -21,10 +21,11 @@ A portable writing skill for [Claude Code](https://docs.anthropic.com/en/docs/cl
 
 The rules and bundled detector are calibrated for English. See [community language adaptations](#community--multilingual) for independently maintained versions in other languages.
 
-**Three modes:**
+**Four modes:**
 - **Rewrite** (default) — flags AI patterns, applies up to two editing passes, verifies the result when possible, and returns one final version.
 - **Detect** — flags AI patterns without rewriting. Shows which flags are real problems vs. judgment calls. Useful when patterns might be intentional, when auditing content you don't want altered, or when you just want a quick scan.
 - **Edit** — edits a prose file in place (via the Edit tool) with minimal, targeted changes, preserving passages that are already human. Source code, configuration, and generated data are refused because prose rewrites can corrupt structured content. Returns an edits-made + verification report, not the full file.
+- **Structure** — audits the skeleton instead of the sentences: beat order, where and how often the thesis is stated, which threads resolve, the tangent count, and named versus vague references. Reports findings only, with no score and no rewrite. Skips docs and release notes, where a fixed skeleton is the format.
 
 Use `--iterate 1|2` to set the editing-pass ceiling. `--iterate 1` allows the initial rewrite only. `--iterate 2` uses the default maximum of an initial rewrite plus one correction or preservation repair, and stops early when no justified in-scope edit remains. Checks do not consume a pass, but any change they prompt does. The skill reports how many editing passes it used and any intentional, protected, or unresolved finding.
 
@@ -287,6 +288,8 @@ In **detect mode**, the skill returns two sections:
 2. **Assessment** — which flags are clear problems vs. patterns that may be intentional or effective in context
 
 Trigger detect mode with: "detect," "flag only," "audit only," "just flag," "scan," or similar.
+
+In **structure mode** (`--mode structure`), the skill returns the numbered **Skeleton**, five **Findings** (beat order, thesis statements, threads, tangents, named versus vague references), and an **Assessment**. It never edits the text. The [tolerance matrix](./references/patterns.md#tolerance-matrix) sets which context profiles it applies to.
 
 ## Pattern reference
 
