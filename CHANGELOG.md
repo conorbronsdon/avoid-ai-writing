@@ -16,6 +16,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The `normalization-flag` finding (weight 9) now counts only zero-width characters inside a word, where humanizer tools put them to break up a flagged word. A ZWJ inside an emoji sequence, a stray byte-order mark from copy-paste, a zero-width space before a line break, and a ZWNJ or ZWJ between non-Latin letters (ordinary Persian and Indic spelling) no longer raise it. The per-rule false-positive audit found it on four human blog posts and no machine text, each from one emoji ZWJ or one BOM (#528). The normalization stats still count every stripped character.
 - Remove a quadratic scan from the `negative-parallelism` reveal and contrast patterns. A long space run after `is not` or `is not just` could be split between the gap and X, and every split rescanned the rest of the run, so `analyzeText()` took seconds at 4,000 spaces. X now starts on a non-space character. Matches change only where X used to start on a space: extra spaces no longer make a frame out of a blank X, or let a contrast skip its minimizer check (`just-in-time` after two spaces). A long masked HTML comment before X still matches. Both inputs are now in the bounded-time test (#521).
 
 ## [3.41.0] — 2026-11-29
