@@ -477,6 +477,116 @@ async function asyncTest(name, fn) {
     }
   });
 
+  // ── PERSUADE 2.0 matched ELL sampler ─────────────────────────────────
+
+  const persuade = require('./dataset-persuade.js');
+  const crypto = require('node:crypto');
+  const { Readable } = require('node:stream');
+  const COLS = ['essay_id', 'essay_id_comp', 'competition_set', 'full_text', 'holistic_essay_score', 'discourse_id', 'prompt_name', 'task', 'grade_level', 'ell_status'];
+  const q = (v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const essaysFixture = [
+    // id, prompt, grade, ell, text
+    ['A00000000001', 'Prompt A', '8', 'Yes', 'Ell one writes, with a comma and a "quote".\n\nSecond paragraph café here.'],
+    ['A00000000002', 'Prompt A', '8', 'Yes', 'Ell two writes about phones at school today.'],
+    ['A00000000003', 'Prompt A', '8', 'Yes', 'Ell three writes about phones at school too.'],
+    ['A00000000004', 'Prompt A', '8', 'No', 'Non one writes about phones at school today.'],
+    ['A00000000005', 'Prompt A', '8', 'No', 'Non two writes about phones at school today.'],
+    ['A00000000006', 'Prompt A', '8', 'No', 'Non three writes about phones ’ at school.'],
+    ['A00000000007', 'Prompt A', '8', 'No', 'Non four writes about phones at school today.'],
+    ['B00000000001', 'Prompt B', '12', 'Yes', 'Ell four writes about distance learning now.'],
+    ['B00000000002', 'Prompt B', '10', 'Yes', 'Ell five writes about distance learning now.'],
+    ['B00000000003', 'Prompt B', '10', 'No', 'Non five writes about distance learning now.'],
+    ['B00000000004', 'Prompt B', '10', 'No', 'Non six writes about distance learning now.'],
+    ['B00000000005', 'Prompt B', '11', 'No', 'Non seven writes about distance learning now.'],
+    ['C00000000001', 'Prompt B', '10', '', 'Blank status essay about distance learning.'],
+    ['C00000000002', 'Prompt B', '10', ' ', 'Space status essay about distance learning.'],
+    ['4.45649E+11', 'Prompt B', '10', 'Yes', 'Mangled id essay about distance learning.'],
+  ];
+  // Two or three discourse rows per essay, as in the real file.
+  const csvRows = [COLS.join(',')];
+  let discourse = 0;
+  for (const [id, prompt, grade, ell, text] of essaysFixture) {
+    const repeats = 2 + (discourse % 2);
+    for (let k = 0; k < repeats; k++) {
+      csvRows.push([String(1000 + discourse), id, 'train', text, '3', String(discourse++), prompt, 'Independent', grade, ell].map(q).join(','));
+    }
+  }
+  const csvBytes = Buffer.from(csvRows.join('\n') + '\n', 'utf8');
+  const pin = {
+    perPrompt: 2, seed: 7, minWords: 5,
+    sourceSha256: crypto.createHash('sha256').update(csvBytes).digest('hex'),
+    sourceBytes: csvBytes.length,
+    sourceRows: discourse,
+  };
+  // Odd-sized network chunks split multi-byte characters mid-sequence.
+  const respond = (bytes, type = 'application/octet-stream') => async () => {
+    const parts = [];
+    for (let i = 0; i < bytes.length; i += 37) parts.push(bytes.subarray(i, i + 37));
+    return new Response(Readable.toWeb(Readable.from(parts)), { headers: { 'content-type': type } });
+  };
+  const rowsOf = (r) => r.jsonl.trim().split('\n').map((l) => JSON.parse(l));
+
+  await asyncTest('persuade2: matched draw pairs ELL with non-ELL essays on the same prompt', async () => {
+    const ell = await persuade.build({ ...pin, group: 'ell' }, () => {}, { fetchImpl: respond(csvBytes) });
+    const non = await persuade.build({ ...pin, group: 'non-ell' }, () => {}, { fetchImpl: respond(csvBytes) });
+    const e = rowsOf(ell);
+    const n = rowsOf(non);
+    const status = Object.fromEntries(essaysFixture.map(([id, , , s]) => [id, s]));
+    const promptOf = Object.fromEntries(essaysFixture.map(([id, p]) => [id, p]));
+    assert.equal(e.length, 4);
+    assert.equal(n.length, 4);
+    assert.ok(e.every((r) => status[r.essay_id_comp] === 'Yes' && r.l2_status === 'ell' && r.class === 'human'));
+    assert.ok(n.every((r) => status[r.essay_id_comp] === 'No' && r.l2_status === 'non-ell'));
+    // perPrompt caps prompt A at 2 ELL essays; prompt B has exactly 2.
+    assert.deepEqual(ell.stats.matching.by_prompt, { 'Prompt A': 2, 'Prompt B': 2 });
+    // Every pair shares a prompt, and no essay is used twice.
+    const byPair = new Map();
+    for (const r of [...e, ...n]) byPair.set(r.paired, [...(byPair.get(r.paired) || []), r]);
+    assert.equal(byPair.size, 4);
+    for (const [a, b] of byPair.values()) assert.equal(promptOf[a.essay_id_comp], promptOf[b.essay_id_comp]);
+    assert.equal(new Set([...e, ...n].map((r) => r.id)).size, 8);
+    // The grade-12 ELL essay has no grade-12 non-ELL peer: nearest grade, recorded.
+    assert.equal(ell.stats.matching.same_grade, 3);
+    // Blank and space-only status, and the float-mangled id, never enter a draw.
+    assert.equal(ell.stats.source.ell_missing, 2);
+    assert.equal(ell.stats.source.mangled_ids_dropped, 1);
+    assert.equal(ell.stats.source.essays, 14);
+    assert.ok(![...e, ...n].some((r) => /^C0|E\+/.test(r.essay_id_comp)));
+    // Seeded: the exact draw is pinned.
+    assert.deepEqual(e.map((r) => r.essay_id_comp), ['A00000000002', 'A00000000003', 'B00000000001', 'B00000000002']);
+    assert.deepEqual(n.map((r) => r.essay_id_comp), ['A00000000004', 'A00000000005', 'B00000000003', 'B00000000005']);
+    // Quoted commas, quotes, newlines and split multi-byte characters survive.
+    const all = [...e, ...n];
+    for (const r of all) assert.equal(r.text, essaysFixture.find(([id]) => id === r.essay_id_comp)[4].trim());
+  });
+
+  await asyncTest('persuade2: parse does not depend on where records are cut', async () => {
+    const whole = await persuade.build({ ...pin, group: 'ell' }, () => {}, { fetchImpl: respond(csvBytes) });
+    const cut = await persuade.build({ ...pin, group: 'ell' }, () => {}, { fetchImpl: respond(csvBytes), chunkChars: 60 });
+    assert.equal(cut.jsonl, whole.jsonl);
+    assert.equal(cut.stats.source.csv_records, discourse);
+  });
+
+  await asyncTest('persuade2: refuses upstream bytes that differ from the pin', async () => {
+    const changed = Buffer.from(csvBytes.toString('utf8').replace('Ell two', 'Ell 2!!'), 'utf8');
+    await assert.rejects(
+      () => persuade.build({ ...pin, group: 'ell' }, () => {}, { fetchImpl: respond(changed) }),
+      /upstream changed/,
+    );
+    await assert.rejects(
+      () => persuade.build({ ...pin, sourceRows: discourse + 1, group: 'ell' }, () => {}, { fetchImpl: respond(csvBytes) }),
+      /expected/,
+    );
+  });
+
+  await asyncTest('persuade2: rejects an HTML interstitial and an unknown arm', async () => {
+    await assert.rejects(
+      () => persuade.build({ ...pin, group: 'ell' }, () => {}, { fetchImpl: respond(Buffer.from('<html></html>'), 'text/html; charset=utf-8') }),
+      /interstitial/,
+    );
+    await assert.rejects(() => persuade.build({ ...pin, group: 'native' }), /group/);
+  });
+
   failed += asyncFailed;
   console.log(`\n${failed === 0 ? 'all corpus tests passed' : `${failed} test(s) failed`}\n`);
   process.exit(failed === 0 ? 0 : 1);

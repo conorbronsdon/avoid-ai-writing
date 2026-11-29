@@ -1074,6 +1074,213 @@
       "class": "human",
       "sha256": "b53acf9f7834d4d8c32edeec00498c39c109acf8b3b05c7e7a95e9b53f04587b",
       "words": 781
+    },
+    {
+      "id": "persuade2-ell-en",
+      "title": "PERSUADE 2.0: US secondary-school English-language-learner essays (matched ELL arm)",
+      "author": "Crossley, Baffour, Tian, Franklin, Benner, Boser (corpus); US students in grades 6-12 (writers)",
+      "year": 2021,
+      "year_note": "Upper bound: the essays were released as the Kaggle Feedback Prize 2021 training set in December 2021 (first archive capture of the competition page 2021-12-14). The sources give no writing dates.",
+      "register": "academic",
+      "class": "human",
+      "authorship": "human-pre-llm",
+      "population": "US secondary-school students, grades 6-12, writing argumentative essays for school assessments. Not adult second-language writing.",
+      "citation": "Crossley, S. A., Baffour, P., Tian, Y., Franklin, A., Benner, M., & Boser, U. (2024). A large-scale corpus for assessing written argumentation: PERSUADE 2.0. Assessing Writing, 61.",
+      "provenance": {
+        "pre_llm_evidence": [
+          "PERSUADE 1.0 paper, Assessing Writing 54 (2022), https://pmc.ncbi.nlm.nih.gov/articles/PMC9767095/ : \"Received 2022 Feb 8; Revised 2022 May 18; Accepted 2022 Jun 16.\" It describes the same essays: \"A large sub-sample of the essays in the corpus also includes information on English Language Learner status (n = 24,787)\".",
+          "PERSUADE 2.0 README at https://github.com/scrosseye/persuade_corpus_2.0/blob/5bdbad1175d1d5adec082b3f1c4e3ce37b7bd1bf/README.md : \"The PERSUADE 2.0 corpus builds on the PERSUADE 1.0 corpus by providing holistic essay scores to each persuasive essay in the PERSUADE 1.0 corpus\".",
+          "Every row of the pinned training CSV has competition_set = \"train\". The Kaggle Feedback Prize 2021 data page, archived 2022-02-23 (https://web.archive.org/web/20220223092014/https://www.kaggle.com/c/feedback-prize-2021/data), describes that training set: \"The dataset contains argumentative essays written by U.S students in grades 6-12.\""
+        ],
+        "ell_status_definition": "The sources label the column \"English Language Learner status\" and give no further definition. Values in the pinned file: \"Yes\", \"No\", \"\" and \" \"; the last two are excluded.",
+        "preprocessing": "Upstream text was prepared for Kaggle: names and places are masked with tokens such as Generic_Name, STUDENT_NAME and PROPER_NAME, and some essays contain no-break spaces. The PERSUADE 1.0 paper: \"The PERSUADE corpus was limited to essays with a minimum of 150 words of which 75% had to be correctly spelled American English words.\" The CSV has one row per discourse element; rows are collapsed to one record per essay_id_comp, and 66 essays whose essay_id_comp was mangled into a float (for example 4.45649E+11) are dropped. Text is otherwise unchanged apart from trimming outer whitespace.",
+        "sampling": "Seeded matched draw (scripts/dataset-persuade.js). Per prompt, up to 22 ELL essays are drawn; each is paired with an unused non-ELL essay on the same prompt, same grade first, nearest grade otherwise. The two entries are the two arms of one draw and share paired ids."
+      },
+      "l2_status": "ell",
+      "source": {
+        "type": "dataset",
+        "dataset": "persuade2",
+        "url": "https://drive.usercontent.google.com/download?id=13phHyDzIsb0MHyJr6q-B-qIa9P2tM135&export=download&confirm=t",
+        "license": "CC-BY-4.0",
+        "license_notice": "\"The data is provided under Creative Commons Attribution 4.0 International License (CC BY 4.0).\"",
+        "license_source": "https://github.com/scrosseye/persuade_corpus_2.0/blob/5bdbad1175d1d5adec082b3f1c4e3ce37b7bd1bf/README.md",
+        "license_history": "From 2024-06-07 until commit 5bdbad1 on 2026-10-27 the README read: \"The data is provided under a CC BY-NC-SA 4.0 DEED Attribution-NonCommercial-ShareAlike 4.0 International license\". The current notice, quoted above, replaced it. The Zenodo preprint record (https://zenodo.org/records/8221504) is also cc-by-4.0.",
+        "select": {
+          "group": "ell",
+          "perPrompt": 22,
+          "seed": 20261129,
+          "minWords": 150,
+          "sourceSha256": "f61319edd8bf16a982711ea0399fad59c05afaec05cdf0767f16a2c05c467e23",
+          "sourceBytes": 616894963,
+          "sourceRows": 173266
+        }
+      },
+      "added": "2026-11-29",
+      "sha256": "bef51603122a2729ebbcd4701d7ef2ff949c0d2c0669865ecda320a7b3c4e61b",
+      "stats": {
+        "selected": 301,
+        "arm": {
+          "n": 301,
+          "by_grade": {
+            "6": 15,
+            "8": 132,
+            "9": 22,
+            "10": 91,
+            "11": 28,
+            "12": 13
+          },
+          "by_task": {
+            "Text dependent": 147,
+            "Independent": 154
+          },
+          "by_holistic_score": {
+            "1": 32,
+            "2": 118,
+            "3": 104,
+            "4": 38,
+            "5": 9
+          },
+          "holistic_score_mean": 2.58,
+          "words_median": 305,
+          "words_mean": 339.7,
+          "with_masked_names": 40,
+          "with_nbsp": 96
+        },
+        "matching": {
+          "pairs": 301,
+          "same_grade": 299,
+          "by_prompt": {
+            "\"A Cowboy Who Rode the Waves\"": 15,
+            "Car-free cities": 22,
+            "Cell phones at school": 22,
+            "Community service": 22,
+            "Distance learning": 22,
+            "Does the electoral college work?": 22,
+            "Driverless cars": 22,
+            "Exploring Venus": 22,
+            "Facial action coding system": 22,
+            "Grades for extracurricular activities": 22,
+            "Mandatory extracurricular activities": 22,
+            "Seeking multiple opinions": 22,
+            "Summer projects": 22,
+            "The Face on Mars": 22
+          }
+        },
+        "source": {
+          "csv_records": 173266,
+          "essays": 15528,
+          "mangled_ids_dropped": 66,
+          "ell_missing": 794,
+          "below_min_words": 1
+        },
+        "warnings": [
+          "2 pairs matched to the nearest grade, not the same grade"
+        ]
+      }
+    },
+    {
+      "id": "persuade2-nonell-en",
+      "title": "PERSUADE 2.0: US secondary-school non-ELL essays (matched comparison arm)",
+      "author": "Crossley, Baffour, Tian, Franklin, Benner, Boser (corpus); US students in grades 6-12 (writers)",
+      "year": 2021,
+      "year_note": "Upper bound: the essays were released as the Kaggle Feedback Prize 2021 training set in December 2021 (first archive capture of the competition page 2021-12-14). The sources give no writing dates.",
+      "register": "academic",
+      "class": "human",
+      "authorship": "human-pre-llm",
+      "population": "US secondary-school students, grades 6-12, writing argumentative essays for school assessments. Not adult second-language writing.",
+      "citation": "Crossley, S. A., Baffour, P., Tian, Y., Franklin, A., Benner, M., & Boser, U. (2024). A large-scale corpus for assessing written argumentation: PERSUADE 2.0. Assessing Writing, 61.",
+      "provenance": {
+        "pre_llm_evidence": [
+          "PERSUADE 1.0 paper, Assessing Writing 54 (2022), https://pmc.ncbi.nlm.nih.gov/articles/PMC9767095/ : \"Received 2022 Feb 8; Revised 2022 May 18; Accepted 2022 Jun 16.\" It describes the same essays: \"A large sub-sample of the essays in the corpus also includes information on English Language Learner status (n = 24,787)\".",
+          "PERSUADE 2.0 README at https://github.com/scrosseye/persuade_corpus_2.0/blob/5bdbad1175d1d5adec082b3f1c4e3ce37b7bd1bf/README.md : \"The PERSUADE 2.0 corpus builds on the PERSUADE 1.0 corpus by providing holistic essay scores to each persuasive essay in the PERSUADE 1.0 corpus\".",
+          "Every row of the pinned training CSV has competition_set = \"train\". The Kaggle Feedback Prize 2021 data page, archived 2022-02-23 (https://web.archive.org/web/20220223092014/https://www.kaggle.com/c/feedback-prize-2021/data), describes that training set: \"The dataset contains argumentative essays written by U.S students in grades 6-12.\""
+        ],
+        "ell_status_definition": "The sources label the column \"English Language Learner status\" and give no further definition. Values in the pinned file: \"Yes\", \"No\", \"\" and \" \"; the last two are excluded.",
+        "preprocessing": "Upstream text was prepared for Kaggle: names and places are masked with tokens such as Generic_Name, STUDENT_NAME and PROPER_NAME, and some essays contain no-break spaces. The PERSUADE 1.0 paper: \"The PERSUADE corpus was limited to essays with a minimum of 150 words of which 75% had to be correctly spelled American English words.\" The CSV has one row per discourse element; rows are collapsed to one record per essay_id_comp, and 66 essays whose essay_id_comp was mangled into a float (for example 4.45649E+11) are dropped. Text is otherwise unchanged apart from trimming outer whitespace.",
+        "sampling": "Seeded matched draw (scripts/dataset-persuade.js). Per prompt, up to 22 ELL essays are drawn; each is paired with an unused non-ELL essay on the same prompt, same grade first, nearest grade otherwise. The two entries are the two arms of one draw and share paired ids."
+      },
+      "l2_status": "non-ell",
+      "source": {
+        "type": "dataset",
+        "dataset": "persuade2",
+        "url": "https://drive.usercontent.google.com/download?id=13phHyDzIsb0MHyJr6q-B-qIa9P2tM135&export=download&confirm=t",
+        "license": "CC-BY-4.0",
+        "license_notice": "\"The data is provided under Creative Commons Attribution 4.0 International License (CC BY 4.0).\"",
+        "license_source": "https://github.com/scrosseye/persuade_corpus_2.0/blob/5bdbad1175d1d5adec082b3f1c4e3ce37b7bd1bf/README.md",
+        "license_history": "From 2024-06-07 until commit 5bdbad1 on 2026-10-27 the README read: \"The data is provided under a CC BY-NC-SA 4.0 DEED Attribution-NonCommercial-ShareAlike 4.0 International license\". The current notice, quoted above, replaced it. The Zenodo preprint record (https://zenodo.org/records/8221504) is also cc-by-4.0.",
+        "select": {
+          "group": "non-ell",
+          "perPrompt": 22,
+          "seed": 20261129,
+          "minWords": 150,
+          "sourceSha256": "f61319edd8bf16a982711ea0399fad59c05afaec05cdf0767f16a2c05c467e23",
+          "sourceBytes": 616894963,
+          "sourceRows": 173266
+        }
+      },
+      "added": "2026-11-29",
+      "sha256": "334ea2713723089bf0f53f86c6a031e02f2e82cad947b72e2650fc3f8b0871f6",
+      "stats": {
+        "selected": 301,
+        "arm": {
+          "n": 301,
+          "by_grade": {
+            "6": 15,
+            "8": 132,
+            "9": 22,
+            "10": 91,
+            "11": 30,
+            "12": 11
+          },
+          "by_task": {
+            "Text dependent": 147,
+            "Independent": 154
+          },
+          "by_holistic_score": {
+            "1": 9,
+            "2": 71,
+            "3": 85,
+            "4": 85,
+            "5": 39,
+            "6": 12
+          },
+          "holistic_score_mean": 3.37,
+          "words_median": 377,
+          "words_mean": 419.86,
+          "with_masked_names": 52,
+          "with_nbsp": 85
+        },
+        "matching": {
+          "pairs": 301,
+          "same_grade": 299,
+          "by_prompt": {
+            "\"A Cowboy Who Rode the Waves\"": 15,
+            "Car-free cities": 22,
+            "Cell phones at school": 22,
+            "Community service": 22,
+            "Distance learning": 22,
+            "Does the electoral college work?": 22,
+            "Driverless cars": 22,
+            "Exploring Venus": 22,
+            "Facial action coding system": 22,
+            "Grades for extracurricular activities": 22,
+            "Mandatory extracurricular activities": 22,
+            "Seeking multiple opinions": 22,
+            "Summer projects": 22,
+            "The Face on Mars": 22
+          }
+        },
+        "source": {
+          "csv_records": 173266,
+          "essays": 15528,
+          "mangled_ids_dropped": 66,
+          "ell_missing": 794,
+          "below_min_words": 1
+        },
+        "warnings": [
+          "2 pairs matched to the nearest grade, not the same grade"
+        ]
+      }
     }
   ]
 }
