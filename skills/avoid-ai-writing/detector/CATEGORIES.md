@@ -8,15 +8,15 @@ at the skill section it enforces.
 
 The engine exposes 54 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
 skill has more `###` sections than that — the gap is **not** missing coverage,
-it's rules that are judgment calls a regex can't make. The three groups below
-account for every entry on both sides.
+it's rules that are judgment calls a regex can't make. Sections A to C account
+for every type; section D maps every `###` heading and tolerance-matrix row.
 
 Three counts coexist on purpose and should not be forced to match: the README's
 **pattern-category count** (the human-facing prose catalog, derived from references/patterns.md
 and guarded in CI), the engine's **54 `type`s** (which split the vocabulary tiers
 and add stylometric signals), and references/patterns.md's `###` sections (which also include
-writer-side tests with no detectable form). The
-`categories.test.js` enforces the engine ↔ this-file mapping, and checks every
+writer-side tests with no detectable form). `categories.test.js` enforces the
+engine ↔ this-file mapping and section D's catalog coverage, and checks every
 prose statement of the engine `type` total against `TYPE_LABELS`.
 
 ## A. Direct mapping (skill rule → detector `type`)
@@ -27,11 +27,11 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `tier1-clarity` | Wordiness | Words and phrases to replace (Tier 1B) |
 | `transition` | AI transition | Transition phrases to remove or rewrite |
 | `template-phrase` | Template phrase | Template phrases (avoid) — *partial; in the step-towards/forward shape, only the listed vague-praise adjectives (such as "major", "crucial", "significant") before "step" flag; neutral adjectives ("first", "small") stay clean regardless of the following goal; see references/patterns.md* |
-| `tier3-phrase` / `tier3-phrase-cluster` | Boilerplate phrase / cluster | Template phrases (avoid) |
+| `tier3-phrase` / `tier3-phrase-cluster` | Boilerplate phrase / cluster | Words and phrases to replace (Tier 3 phrases) |
 | `chatbot` | Chatbot artifact | Chatbot artifacts |
 | `sycophantic` | Sycophantic tone | Sycophantic tone |
 | `filler` | Filler phrase | Filler phrases |
-| `hollow-intensifier` | Hollow intensifier | Filler phrases (intensifiers), except context-dependent `actually` (see §C) |
+| `hollow-intensifier` | Hollow intensifier | Sentence structure (Hollow intensifiers), except context-dependent `actually` (see §C) |
 | `generic-conclusion` | Generic conclusion | Generic conclusions |
 | `social-cta-closer` | Engagement-bait closer | Social endorsement closers |
 | `future-narrative` | Generic future narrative | Generic future-narrative closers |
@@ -110,7 +110,7 @@ mistake their absence for a coverage gap:
 - Consequence-free "This matters because" / "here's why that matters" restatements (concrete consequences pass)
 - Repeated empty concession pairs under Manufactured punchlines (P2; meaningful concessions and isolated intentional pairs pass)
 - Synonym cycling
-- Copula avoidance
+- Copula avoidance *(`tier1-clarity` replaces some listed inflated verbs, such as "serves as"; telling a copula substitute from its literal sense needs reading, see §D)*
 - Promotional language
 - Context-dependent `actually` as a hollow intensifier *(delete it when it only adds emphasis; keep it when it carries a named correction or expectation gap). The same token performs both jobs, so matching it unconditionally would flag ordinary corrective prose.*
 - Sentence structure: split-sentence negation without a minimizer ("The headline isn't the speed. The real story is Y.") / multi-negation countdown / tailing negation / "not only X but Y" and "not X but Y" correlatives *(the joined "It's not X, it's Y" frame is `negative-parallelism` in §A)*
@@ -154,3 +154,165 @@ mistake their absence for a coverage gap:
 > `leverage`, `facilitate`, `underpin`, `streamline`); `marketing` and `personal`
 > are accepted and reported in stats but score like `general`. Full profile-based
 > tolerance remains an LLM-side judgment.
+
+## D. Catalog coverage (every `###` heading and tolerance-matrix row)
+
+This section is the single mapping source between `../references/patterns.md`
+and the detector. The editorial-card IDs in that file (`ec-*`) are anchors;
+each card's **Detector types** line is a copy of its row in D3, and
+`categories.test.js` fails when the two differ. Sections A to C describe the
+types; this section says which catalog heading each one belongs to.
+
+`categories.test.js` checks that every `###` heading in references/patterns.md
+has exactly one row in D1 or D4, that every tolerance-matrix row has a row in
+D2, that every editorial card is listed in D1 and D3, and that every detector
+type in this section is real. A type may map to several headings and a heading
+to several types. Status is `detector` when the listed types cover the rule as
+the catalog states it, `partial` when they cover only part of it, and
+`judgment` when no type applies.
+
+### D1. Detection headings
+
+| references/patterns.md heading | Editorial IDs | Detector types | Status |
+|---|---|---|---|
+| Formatting | | `em-dash`, `formatting`, `smart-punct-signature` | partial |
+| Sentence structure | `ec-supported-contrast`, `ec-meaningful-actually` | `negative-parallelism`, `hollow-intensifier` | partial |
+| Words and phrases to replace | `ec-technical-vocabulary` | `tier1`, `tier1-clarity`, `tier2`, `tier3`, `tier3-phrase`, `tier3-phrase-cluster` | partial |
+| Template phrases (avoid) | | `template-phrase` | partial |
+| Transition phrases to remove or rewrite | | `transition` | detector |
+| Structural issues | | | judgment |
+| Significance inflation | | `significance-inflation` | partial |
+| Aphorism formulas | | | judgment |
+| Generic future-narrative closers | | `future-narrative` | detector |
+| Hedge-stacked predictions | `ec-necessary-uncertainty` | `hedge-stack` | detector |
+| "Real/actual" adjective inflation | | `real-actual-inflation` | detector |
+| Moral-adjective category errors | | | judgment |
+| Transformation crutch | | | judgment |
+| Hashtag stuffing | | `hashtag-stuff` | detector |
+| Bullet lists of bare noun phrases | | `bullet-np-list` | detector |
+| Copula avoidance | `ec-copula-sense` | `tier1-clarity` | partial |
+| Subjectless fragments and agentless passives | | | judgment |
+| False agency | | | judgment |
+| Synonym cycling | `ec-stable-terms` | | judgment |
+| Vague attributions | `ec-attribution-gap` | `vague-attribution` | detector |
+| Filler phrases | | `filler` | detector |
+| Generic conclusions (P2) | | `generic-conclusion` | detector |
+| Chatbot artifacts | | `chatbot` | detector |
+| "Let's" constructions | | `lets-construction` | detector |
+| Notability name-dropping | | | judgment |
+| Vague third-party validation | | | judgment |
+| Superficial -ing analyses | | `emotional-flatline` | partial |
+| Promotional language | | | judgment |
+| Formulaic challenges | | `formulaic-opener` | detector |
+| Speculative scenario openers | | `speculative-opener` | detector |
+| False ranges | | | judgment |
+| Inline-header lists | | | judgment |
+| List-label periods | | | judgment |
+| Title case headings | | `title-case-header` | detector |
+| Hyphenated modifier stacking | | | judgment |
+| Unnecessary hyphenation | | `unnecessary-hyphenation` | partial |
+| Cutoff disclaimers | | `cutoff-disclaimer` | detector |
+| Speculative gap-filling | `ec-source-gaps` | | judgment |
+| Unfilled placeholders | | `ai-placeholder` | detector |
+| Chatbot citation markup leaks | | `ai-citation-markup` | detector |
+| AI-tool URL parameters | | `ai-utm-source` | detector |
+| Novelty inflation | | `novelty-inflation` | partial |
+| Infomercial engagement hooks | | | judgment |
+| Launch-copy dramatic introductions | | `launch-intro` | partial |
+| Fake-casual register | | `fake-casual-prop` | partial |
+| Social endorsement closers | | `social-cta-closer` | detector |
+| Stock reaction framing | `ec-grounded-reaction` | `emotional-flatline` | detector |
+| Lingering-attention claims | | `lingering-attention` | partial |
+| False concession structure | `ec-meaningful-concession` | `false-concession` | detector |
+| Invented contrast-pair mirroring | | | judgment |
+| Rhetorical question openers | | `rhetorical-question` | detector |
+| Parenthetical hedging | | `parenthetical-hedge` | detector |
+| Numbered list inflation | | | judgment |
+| Reasoning chain artifacts | | `reasoning-artifact` | detector |
+| Sycophantic tone | | `sycophantic` | detector |
+| Narrated candor | | | judgment |
+| Acknowledgment loops | | | judgment |
+| Confidence calibration phrases | | `confidence-calibration` | detector |
+| Self-labeling significance | | | judgment |
+| Dramatized contrast against the crowd | | `crowd-contrast` | partial |
+| Wall-of-text replies (missing line breaks) | | | judgment |
+| Recap-flattery opener | | | judgment |
+| Excessive structure | `ec-structure-scope` | | judgment |
+| Diff-anchored writing | | | judgment |
+| Performed-insight phrases | | `performed-insight` | partial |
+| Negation chains | | `negation-chain` | partial |
+| Dev-blog boilerplate | | `dev-blog-boilerplate` | partial |
+| Stacked rhetorical questions | | | judgment |
+| Same-opener sentence runs | | | judgment |
+| Stranded auxiliary contrast | | | judgment |
+| Colon into a triple | | | judgment |
+| Manufactured punchlines and staccato drama | `ec-earned-reversal` | | judgment |
+| Rhythm and uniformity | `ec-purposeful-rhythm` | `uniformity` | partial |
+| Vocabulary diversity (stylometric) | | `low-ttr` | detector |
+
+### D2. Tolerance-matrix rows
+
+A row whose name is not one of its headings is an alias and needs a reason.
+Separate several headings with semicolons.
+
+| Tolerance-matrix rule | references/patterns.md headings | Alias reason |
+|---|---|---|
+| Em dashes | Formatting | The "Em dashes" bullet under Formatting. |
+| Bold overuse | Formatting | The "Bold overuse" bullet under Formatting. |
+| Emoji in headers | Formatting | The "Emoji in headers" bullet under Formatting. |
+| Excessive bullets | Formatting; Excessive structure | The "Excessive bullet lists" bullet under Formatting and the "Too many list items" bullet under Excessive structure. |
+| Hedging | Sentence structure | The "Hedging" bullet under Sentence structure. |
+| Word table (full list) | Words and phrases to replace | The Tier 1, 2 and 3 word tables under that heading. |
+| Promotional language | Promotional language | |
+| Significance inflation | Significance inflation | |
+| Copula avoidance | Copula avoidance | |
+| Uniform paragraph length | Structural issues; Rhythm and uniformity | The "Uniform paragraph length" bullet under Structural issues and the "Paragraph length uniformity" bullet under Rhythm and uniformity. |
+| Numbered list inflation | Numbered list inflation | |
+| Rhetorical questions | Rhetorical question openers | Short name for the heading; "1 as hook OK" describes an opener. |
+| Transition phrases | Transition phrases to remove or rewrite | Short name for the heading. |
+| Generic conclusions | Generic conclusions (P2) | The heading also names its severity. |
+| Hashtag stuffing | Hashtag stuffing | |
+| Bullet-NP lists | Bullet lists of bare noun phrases | Short name for the heading. |
+| Tier 3 phrase clustering | Words and phrases to replace | The "Tier 3 phrases" table under that heading. |
+| Future-narrative closers | Generic future-narrative closers | Short name for the heading. |
+| Social endorsement closers | Social endorsement closers | |
+| Hedge-stacked predictions | Hedge-stacked predictions | |
+| Real/actual inflation | "Real/actual" adjective inflation | Short name for the heading. |
+| Moral-adjective category errors | Moral-adjective category errors | |
+| Invented contrast-pair mirroring | Invented contrast-pair mirroring | |
+| Subjectless fragments and agentless passives | Subjectless fragments and agentless passives | |
+
+### D3. Editorial cards
+
+Each card's **Detector types** line in references/patterns.md must list exactly
+these types, and each type must also appear on the card's D1 heading row.
+
+| Editorial ID | Detector types |
+|---|---|
+| `ec-supported-contrast` | `negative-parallelism` |
+| `ec-meaningful-actually` | |
+| `ec-technical-vocabulary` | `tier1`, `tier2` |
+| `ec-necessary-uncertainty` | `hedge-stack` |
+| `ec-copula-sense` | `tier1-clarity` |
+| `ec-stable-terms` | |
+| `ec-attribution-gap` | `vague-attribution` |
+| `ec-source-gaps` | |
+| `ec-grounded-reaction` | `emotional-flatline` |
+| `ec-meaningful-concession` | `false-concession` |
+| `ec-structure-scope` | |
+| `ec-earned-reversal` | |
+| `ec-purposeful-rhythm` | `uniformity` |
+
+### D4. Excluded headings
+
+These `###` headings are not detection rules. Each needs a reason.
+
+| references/patterns.md heading | Reason |
+|---|---|
+| Paragraph-reshuffle immunity (structure test) | A writer-side test of the whole draft, with no text pattern to match. |
+| Treadmill effect / low information density (content test) | A writer-side test of the whole draft, with no text pattern to match. |
+| When to rewrite from scratch vs. patch | Editing procedure, not a pattern. |
+| Profile definitions | Context-profile configuration, not a rule. |
+| Detector mode mapping | Context-profile configuration, not a rule. |
+| Tolerance matrix | Context-profile configuration; its rows are mapped in D2. |
+| Auto-detection cues | Context-profile configuration, not a rule. |

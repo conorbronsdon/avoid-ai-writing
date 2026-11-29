@@ -31,11 +31,14 @@ function test(name, fn) {
 const typeKeys = Object.keys(AIDetector.TYPE_LABELS);
 const md = fs.readFileSync(path.join(__dirname, 'CATEGORIES.md'), 'utf8');
 
-// Type tokens claimed in the first column of any table row, excluding the
-// literal header token `type` and markdown separators. A stray mention in
-// prose doesn't count — a type has to land in an actual mapping-table row.
+// Type tokens claimed in the first column of any table row in sections A to
+// C, excluding the literal header token `type` and markdown separators. A
+// stray mention in prose doesn't count — a type has to land in an actual
+// mapping-table row. Section D's tables key on headings and editorial IDs and
+// are checked by checkCatalogCoverage() below.
+const sectionD = md.search(/^## D\./m);
 const tableTypes = new Set();
-for (const line of md.split('\n')) {
+for (const line of (sectionD === -1 ? md : md.slice(0, sectionD)).split('\n')) {
   if (!line.startsWith('|')) continue;
   const firstCell = line.split('|')[1] || '';
   if (/^[\s:-]+$/.test(firstCell)) continue; // separator row
@@ -203,6 +206,269 @@ test('the README severity table names every detector type', () => {
     `README severity table names types that no longer exist: ${stale.join(', ')}`
   );
 });
+
+// ── Catalog coverage (#206) ──────────────────────────────────────────
+// CATEGORIES.md section D is the single mapping source between the catalog
+// in references/patterns.md and the detector. checkCatalogCoverage() takes
+// the three file texts and returns a list of errors, so the controls below
+// can run it on mutated copies: each one breaks the mapping in one way and
+// must produce an error naming what broke.
+
+const normalize = (text) => text.replace(/\r\n?/g, '\n');
+const backticked = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+
+// Rows of the first Markdown table after `startRe`, stopping at the next
+// heading. Cells split on unescaped pipes. The header and separator rows are
+// dropped.
+function tableAfter(text, startRe) {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => startRe.test(line));
+  if (start === -1) return null;
+  const rows = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^#{1,6} /.test(line)) break;
+    if (!line.startsWith('|')) {
+      if (rows.length && line.trim() === '') break;
+      continue;
+    }
+    rows.push(line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim()));
+  }
+  return rows.slice(2);
+}
+
+// `###` headings (not `####`) with whether each sits under the detection
+// catalog, "## What to remove or fix".
+function catalogHeadings(patterns) {
+  const out = [];
+  let detection = false;
+  for (const line of patterns.split('\n')) {
+    if (/^## /.test(line)) detection = /^## What to remove or fix\s*$/.test(line);
+    const m = line.match(/^### (.+?)\s*$/);
+    if (m) out.push({ name: m[1], detection });
+  }
+  return out;
+}
+
+// Editorial cards with the `###` heading they sit under and the types their
+// **Detector types:** line names. "none (...)" names no type, even when the
+// parenthetical mentions one.
+function editorialCards(patterns) {
+  const cards = [];
+  let heading = null;
+  const lines = patterns.split('\n');
+  lines.forEach((line, i) => {
+    const h = line.match(/^### (.+?)\s*$/);
+    if (h) heading = h[1];
+    const c = line.match(/^\*\*Editorial decision card: `(ec-[a-z-]+)`\*\*/);
+    if (!c) return;
+    const typesLine = lines.slice(i + 1, i + 4).find((l) => l.startsWith('**Detector types:**')) || '';
+    const value = typesLine.replace('**Detector types:**', '').trim();
+    cards.push({ id: c[1], heading, types: value.startsWith('none') ? [] : backticked(value), found: !!typesLine });
+  });
+  return cards;
+}
+
+const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+
+function checkCatalogCoverage(patternsText, categoriesText, readmeText) {
+  const patterns = normalize(patternsText);
+  const categories = normalize(categoriesText);
+  const errors = [];
+  const keySet = new Set(typeKeys);
+
+  const d1 = tableAfter(categories, /^### D1\./);
+  const d2 = tableAfter(categories, /^### D2\./);
+  const d3 = tableAfter(categories, /^### D3\./);
+  const d4 = tableAfter(categories, /^### D4\./);
+  const matrix = tableAfter(patterns, /^### Tolerance matrix\s*$/);
+  for (const [name, table] of [['D1', d1], ['D2', d2], ['D3', d3], ['D4', d4]]) {
+    if (!table || !table.length) errors.push(`CATEGORIES.md section ${name} is missing or empty`);
+  }
+  if (!matrix || !matrix.length) errors.push('references/patterns.md has no tolerance matrix table');
+  if (errors.length) return errors;
+
+  const headings = catalogHeadings(patterns);
+  const headingNames = new Set(headings.map((h) => h.name));
+
+  // D1: one row per detection heading.
+  const mapped = new Map();
+  for (const [heading, ids, types, status] of d1) {
+    if (mapped.has(heading)) errors.push(`D1 lists "${heading}" twice`);
+    const row = { ids: backticked(ids || ''), types: backticked(types || ''), status };
+    mapped.set(heading, row);
+    if (!headingNames.has(heading)) errors.push(`D1 row "${heading}" matches no ### heading in references/patterns.md`);
+    else if (!headings.find((h) => h.name === heading).detection) errors.push(`D1 row "${heading}" is not under "## What to remove or fix"`);
+    for (const type of row.types) {
+      if (!keySet.has(type)) errors.push(`D1 row "${heading}" names unknown detector type \`${type}\``);
+    }
+    if (!['detector', 'partial', 'judgment'].includes(status)) errors.push(`D1 row "${heading}" has unknown status "${status}"`);
+    else if ((status === 'judgment') !== (row.types.length === 0)) {
+      errors.push(`D1 row "${heading}": status "${status}" does not match its ${row.types.length} detector type(s)`);
+    }
+  }
+
+  // D4: exclusions, each with a reason.
+  const excluded = new Map();
+  for (const [heading, reason] of d4) {
+    if (excluded.has(heading)) errors.push(`D4 lists "${heading}" twice`);
+    excluded.set(heading, reason);
+    if (!headingNames.has(heading)) errors.push(`D4 row "${heading}" matches no ### heading in references/patterns.md`);
+    if (!reason) errors.push(`D4 exclusion "${heading}" has no reason`);
+    if (mapped.has(heading)) errors.push(`"${heading}" is both mapped (D1) and excluded (D4)`);
+  }
+
+  // Every ### heading is mapped or excluded.
+  for (const { name } of headings) {
+    if (!mapped.has(name) && !excluded.has(name)) {
+      errors.push(`references/patterns.md heading "${name}" is neither mapped in D1 nor excluded in D4`);
+    }
+  }
+
+  // The mapped detection headings are the README's pattern categories.
+  const readmeCount = Number((normalize(readmeText).match(/\*\*(\d+) pattern categories\*\*/) || [])[1]);
+  const detectionMapped = headings.filter((h) => h.detection && mapped.has(h.name)).length;
+  if (detectionMapped !== readmeCount) {
+    errors.push(`D1 maps ${detectionMapped} detection headings; README states ${readmeCount} pattern categories`);
+  }
+
+  // Types: every engine type belongs to a heading or is detector-only (B),
+  // and every section A type is placed on a heading.
+  const sectionOf = (re) => {
+    const start = categories.search(re);
+    if (start === -1) return '';
+    const rest = categories.slice(start + 1);
+    const end = rest.search(/^## /m);
+    return end === -1 ? rest : rest.slice(0, end);
+  };
+  const firstColumnTypes = (section) => new Set(section.split('\n')
+    .filter((l) => l.startsWith('|'))
+    .flatMap((l) => backticked(l.split(/(?<!\\)\|/)[1] || ''))
+    .filter((t) => keySet.has(t)));
+  const sectionA = firstColumnTypes(sectionOf(/^## A\./m));
+  const sectionB = firstColumnTypes(sectionOf(/^## B\./m));
+  const d1Types = new Set([...mapped.values()].flatMap((r) => r.types));
+  for (const type of typeKeys) {
+    if (!d1Types.has(type) && !sectionB.has(type)) errors.push(`detector type \`${type}\` is on no D1 heading and not detector-only (section B)`);
+    if (d1Types.has(type) && sectionB.has(type)) errors.push(`detector-only type \`${type}\` is also mapped to a D1 heading`);
+    if (sectionA.has(type) && !d1Types.has(type)) errors.push(`section A type \`${type}\` is on no D1 heading`);
+  }
+
+  // D2: one row per tolerance-matrix rule; aliases need a reason.
+  const matrixRules = matrix.map((row) => row[0]);
+  const aliased = new Map();
+  for (const [rule, targets, reason] of d2) {
+    if (aliased.has(rule)) errors.push(`D2 lists "${rule}" twice`);
+    const list = (targets || '').split(';').map((t) => t.trim()).filter(Boolean);
+    aliased.set(rule, list);
+    if (!matrixRules.includes(rule)) errors.push(`D2 row "${rule}" matches no tolerance-matrix row`);
+    if (!list.length) errors.push(`D2 row "${rule}" names no heading`);
+    for (const target of list) {
+      if (!mapped.has(target)) errors.push(`D2 row "${rule}" points at "${target}", which is not a D1 heading`);
+    }
+    if (!list.includes(rule) && !reason) errors.push(`D2 alias "${rule}" has no reason`);
+  }
+  for (const rule of matrixRules) {
+    if (!aliased.has(rule)) errors.push(`tolerance-matrix row "${rule}" has no D2 mapping`);
+  }
+
+  // D3 and the cards: same IDs, same types, listed on the card's heading.
+  const cardRows = new Map();
+  for (const [idCell, types] of d3) {
+    const id = backticked(idCell)[0] || idCell;
+    if (cardRows.has(id)) errors.push(`D3 lists ${id} twice`);
+    cardRows.set(id, backticked(types || ''));
+    for (const type of cardRows.get(id)) {
+      if (!keySet.has(type)) errors.push(`D3 row ${id} names unknown detector type \`${type}\``);
+    }
+  }
+  const cards = editorialCards(patterns);
+  const cardIds = new Set(cards.map((c) => c.id));
+  for (const card of cards) {
+    if (!card.found) errors.push(`card ${card.id} has no **Detector types:** line`);
+    if (!cardRows.has(card.id)) {
+      errors.push(`card ${card.id} has no D3 row`);
+    } else if (!sameSet(card.types, cardRows.get(card.id))) {
+      errors.push(`card ${card.id} lists [${card.types.join(', ')}] but D3 lists [${cardRows.get(card.id).join(', ')}]`);
+    }
+    const row = mapped.get(card.heading);
+    if (!row || !row.ids.includes(card.id)) {
+      errors.push(`card ${card.id} sits under "${card.heading}", but that D1 row does not list it`);
+    } else {
+      for (const type of cardRows.get(card.id) || []) {
+        if (!row.types.includes(type)) errors.push(`card ${card.id} type \`${type}\` is missing from its D1 row "${card.heading}"`);
+      }
+    }
+  }
+  for (const id of cardRows.keys()) {
+    if (!cardIds.has(id)) errors.push(`D3 row ${id} matches no editorial card`);
+  }
+  for (const [heading, row] of mapped) {
+    for (const id of row.ids) {
+      const card = cards.find((c) => c.id === id);
+      if (!card) errors.push(`D1 row "${heading}" lists ${id}, which is not an editorial card`);
+      else if (card.heading !== heading) errors.push(`D1 row "${heading}" lists ${id}, but the card sits under "${card.heading}"`);
+    }
+  }
+  return errors;
+}
+
+const patternsSource = fs.readFileSync(path.join(__dirname, '../references/patterns.md'), 'utf8');
+const readmeSource = fs.readFileSync(path.join(__dirname, '../README.md'), 'utf8');
+
+test('catalog coverage: every ### heading, matrix row and card is mapped in section D', () => {
+  assert.deepEqual(checkCatalogCoverage(patternsSource, md, readmeSource), []);
+});
+
+test('catalog coverage: the real catalog uses many-to-many mappings', () => {
+  const d1 = tableAfter(normalize(md), /^### D1\./);
+  const typeHeadings = new Map();
+  for (const [heading, , types] of d1) {
+    for (const type of backticked(types)) typeHeadings.set(type, [...(typeHeadings.get(type) || []), heading]);
+  }
+  assert.ok([...typeHeadings.values()].some((h) => h.length > 1), 'a type maps to more than one heading');
+  assert.ok(d1.some(([, , types]) => backticked(types).length > 1), 'a heading maps to more than one type');
+  const d2 = tableAfter(normalize(md), /^### D2\./);
+  assert.ok(d2.some(([, targets]) => targets.includes(';')), 'a matrix row maps to more than one heading');
+});
+
+// Must-fail controls. Each mutation breaks the mapping one way; the check
+// must report an error that names the broken item, so a parse failure that
+// happens to return errors cannot pass for a real detection.
+const replaceOnce = (text, from, to) => {
+  const at = normalize(text).indexOf(from);
+  assert.ok(at !== -1, `control setup: "${from.slice(0, 60)}" not found`);
+  const n = normalize(text);
+  return n.slice(0, at) + to + n.slice(at + from.length);
+};
+const COVERAGE_CONTROLS = [
+  ['an unmapped detection heading', 'patterns', '### Formatting\n', '### Brand-new rule\n- A rule nobody mapped.\n\n### Formatting\n', /"Brand-new rule" is neither mapped/],
+  ['an unmapped excluded-section heading', 'patterns', '### Auto-detection cues\n', '### Brand-new profile table\n\n### Auto-detection cues\n', /"Brand-new profile table" is neither mapped/],
+  ['an unmapped tolerance-matrix row', 'patterns', '| Em dashes |', '| Brand-new matrix rule | strict | strict | strict | strict | strict | strict |\n| Em dashes |', /tolerance-matrix row "Brand-new matrix rule" has no D2 mapping/],
+  ['a removed D1 row', 'categories', '| Hashtag stuffing | | `hashtag-stuff` | detector |\n', '', /"Hashtag stuffing" is neither mapped/],
+  ['a removed D2 row', 'categories', '| Bold overuse | Formatting | The "Bold overuse" bullet under Formatting. |\n', '', /tolerance-matrix row "Bold overuse" has no D2 mapping/],
+  ['a removed D4 exclusion', 'categories', '| Profile definitions | Context-profile configuration, not a rule. |\n', '', /"Profile definitions" is neither mapped/],
+  ['an exclusion without a reason', 'categories', '| Profile definitions | Context-profile configuration, not a rule. |', '| Profile definitions | |', /D4 exclusion "Profile definitions" has no reason/],
+  ['an alias without a reason', 'categories', '| Em dashes | Formatting | The "Em dashes" bullet under Formatting. |', '| Em dashes | Formatting | |', /D2 alias "Em dashes" has no reason/],
+  ['a heading matched by prefix only', 'categories', '| Generic conclusions (P2) |', '| Generic conclusions |', /D1 row "Generic conclusions" matches no ### heading/],
+  ['a stale tolerance mapping', 'categories', '| Hedging | Sentence structure |', '| Hedging stuff | Sentence structure |', /D2 row "Hedging stuff" matches no tolerance-matrix row/],
+  ['an alias pointing at a missing heading', 'categories', '| Hedging | Sentence structure |', '| Hedging | Sentence structures |', /points at "Sentence structures"/],
+  ['an unknown detector type', 'categories', '| Hashtag stuffing | | `hashtag-stuff` |', '| Hashtag stuffing | | `hashtag-stuffing` |', /unknown detector type `hashtag-stuffing`/],
+  ['a status that contradicts the types', 'categories', '| Aphorism formulas | | | judgment |', '| Aphorism formulas | | | detector |', /"Aphorism formulas": status "detector"/],
+  ['a type on no heading', 'categories', '| Title case headings | | `title-case-header` | detector |', '| Title case headings | | | judgment |', /type `title-case-header` is on no D1 heading/],
+  ['a card whose types differ from D3', 'patterns', '**Detector types:** `hedge-stack` (partial).', '**Detector types:** `uniformity` (partial).', /card ec-necessary-uncertainty lists \[uniformity\] but D3 lists \[hedge-stack\]/],
+  ['a card missing from its D1 row', 'categories', '| Copula avoidance | `ec-copula-sense` |', '| Copula avoidance | |', /card ec-copula-sense sits under "Copula avoidance", but that D1 row does not list it/],
+  ['a removed D3 row', 'categories', '| `ec-stable-terms` | |\n', '', /card ec-stable-terms has no D3 row/],
+];
+
+for (const [name, target, from, to, expected] of COVERAGE_CONTROLS) {
+  test(`catalog coverage control: ${name} fails the check`, () => {
+    const patterns = target === 'patterns' ? replaceOnce(patternsSource, from, to) : patternsSource;
+    const categories = target === 'categories' ? replaceOnce(md, from, to) : md;
+    const errors = checkCatalogCoverage(patterns, categories, readmeSource);
+    assert.ok(errors.some((e) => expected.test(e)),
+      `expected an error matching ${expected}; got:\n      ${errors.join('\n      ') || '(none)'}`);
+  });
+}
 
 if (failed > 0) {
   console.error(`\n${failed} contract check(s) failed.`);
