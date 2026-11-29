@@ -25,6 +25,7 @@ const SUITES = [
   'scripts/fp-compare.test.js',
   'scripts/self-scan.test.js',
   'scripts/self-scan-diagnostics.test.js',
+  'scripts/self-scan-cli.test.js',
   'scripts/test-canonical-skill-package.js',
   'bin/avoid-ai-writing.test.js',
   'bin/avoid-ai-writing-gate.test.js',
