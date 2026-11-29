@@ -38,6 +38,7 @@ const SUITES = [
   'scripts/cursor-description-parity.test.js',
   'scripts/carve-out-recall.test.js',
   'scripts/directory-plugin.test.js',
+  'scripts/bundled-categories-links.test.js',
 ];
 
 function resolveSuite(arg) {
