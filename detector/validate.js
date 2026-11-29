@@ -536,7 +536,8 @@ const AIDetectorValidate = (() => {
   /**
    * Character ranges of the regions a rewrite must leave alone, found with the
    * extractors validate() compares: YAML frontmatter, fenced code, inline code,
-   * blockquotes, tables and URLs. Returns [{ kind, start, end }] sorted by
+   * blockquotes, tables, URLs and Markdown link destinations (the targets
+   * validate() reports as url-missing). Returns [{ kind, start, end }] sorted by
    * start; `end` is exclusive and ranges may overlap. Offsets index the text as
    * given, so normalize CRLF and a leading BOM first, as validate() does.
    */
@@ -565,6 +566,9 @@ const AIDetectorValidate = (() => {
       add('table', lineStarts[first], lineStarts[last] + lines[last].length);
     }
     for (const m of prose.matchAll(URL)) add('url', m.index, m.index + m[0].length);
+    for (const m of prose.matchAll(new RegExp(MD_LINK_TARGET.source, 'gd'))) {
+      add('link-target', m.indices[1][0], m.indices[1][1]);
+    }
     return regions.sort((a, b) => a.start - b.start || a.end - b.end);
   }
 
