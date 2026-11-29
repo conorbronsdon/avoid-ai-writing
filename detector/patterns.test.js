@@ -3487,6 +3487,180 @@ test('negative-parallelism: a quoted frame belongs to the speaker', () => {
   assert.equal(npHits(text.replace(/"/g, '')).length, 1, 'precondition: unquoted frame fires');
 });
 
+// #505: the minimizer contrasts. Every example below is from the issue.
+const NP_TAIL = ' The team shipped it on Tuesday after a long review.';
+
+test('negative-parallelism: "rather than merely / simply / just" and "is not simply" flag on sight', () => {
+  for (const [sentence, frame] of [
+    ['The redesign treats onboarding as a relationship rather than merely a checklist.', 'rather than merely'],
+    ['The tool is meant to guide decisions rather than simply report numbers.', 'rather than simply'],
+    ['The goal is to understand the system rather than simply patch it.', 'rather than simply'],
+    ['Call the customer rather than just sending another email.', 'rather than just'],
+    ['The problem is not simply a matter of funding for the program.', 'is not simply'],
+    ['It’s not simply a dashboard for the support team.', 'It’s not simply'],
+  ]) {
+    assert.deepEqual(npHits(sentence + NP_TAIL).map((i) => i.text), [frame], sentence);
+  }
+});
+
+test('negative-parallelism: bare "rather than" and "X, not Y" stay clean', () => {
+  for (const text of [
+    'Use a queue rather than polling, because polling misses events under load.',
+    'This is a mitigation, not a fix: the root cause is still open.',
+    'The test checks the parsed value rather than the raw string.',
+    // From the issue's Idea section: the bare "X, not Y" form is judgment-only.
+    'Treat onboarding as a relationship, not a checklist.',
+    // "not simply" outside a copula, and "just" or "simply" away from "rather than".
+    'Testing should be a habit and not simply a release step for the team.',
+    'I would rather wait than rush it, and simply asking for more time worked.',
+    'The fix was simply to restart the worker rather than the whole cluster.',
+    // "not simply X but Y" is a correlative, like "not only X but Y".
+    'The servers were not simply slow, but unreachable for most of the hour.',
+    'The problem is not simply funding but staffing, according to the audit.',
+  ]) {
+    assert.deepEqual(npHits(text + NP_TAIL).map((i) => i.text), [], text);
+  }
+});
+
+test('negative-parallelism: a real contrast in the minimizer form is disclosed residue (#505)', () => {
+  // Philosophy and criticism use the form for a real contrast. The regex
+  // cannot tell; the skill keeps it by judgment.
+  const text = 'Popper attacks verificationism rather than merely refining it.';
+  assert.deepEqual(npHits(text + NP_TAIL).map((i) => i.text), ['rather than merely']);
+});
+
+test('negative-parallelism: a "not simply" inside a full frame is reported once', () => {
+  for (const [text, frame] of [
+    ["These dashboards aren't simply reports -- they're the operating plan.", "aren't simply reports -- they're"],
+    ['It’s not simply a cache: it’s the source of truth.', 'It’s not simply a cache: it’s'],
+  ]) {
+    assert.deepEqual(npHits(text + NP_TAIL).map((i) => i.text), [frame], text);
+  }
+  // The split-sentence form keeps its existing gate: alone it stays clean,
+  // and the "not simply" inside it does not flag it on its own.
+  const split = "The rollout isn't simply fast. It's invisible to users.";
+  assert.deepEqual(npHits(split + NP_TAIL), []);
+  const pairedSplit = npHits(`${split} The cache isn't a store, it's a buffer.`);
+  assert.deepEqual(pairedSplit.map((i) => i.text), ["isn't simply fast. It's", "isn't a store, it's"]);
+});
+
+test('negative-parallelism: a minimizer counts as a frame for the contrast gate', () => {
+  // A nearby minimizer pairs with a plain correction, as a reveal does.
+  const paired = npHits("It isn't raining, it's snowing. We stayed in rather than just waiting at the stop.");
+  assert.deepEqual(paired.map((i) => i.text), ["isn't raining, it's", 'rather than just']);
+  const alone = npHits("It isn't raining, it's snowing. We stayed in rather than waiting at the stop.");
+  assert.deepEqual(alone, [], 'precondition: the plain correction alone stays clean');
+});
+
+test('negative-parallelism: a quoted minimizer belongs to the speaker', () => {
+  const text = 'The vendor said, "We guide decisions rather than simply report numbers," and moved on.';
+  assert.deepEqual(npHits(text), []);
+  assert.equal(npHits(text.replace(/"/g, '')).length, 1, 'precondition: unquoted minimizer fires');
+});
+
+// #506: tradeoff-free promises.
+const tfpHits = (text, options) => AIDetector.analyzeText(text, options)
+  .issues.filter((i) => i.type === 'tradeoff-free-promise');
+
+test('tradeoff-free-promise: "without sacrificing / compromising" + an abstract quality flags', () => {
+  for (const [sentence, phrase] of [
+    ['Our platform lets you move fast without sacrificing reliability.', 'without sacrificing reliability'],
+    ['Automate your reporting without compromising accuracy.', 'without compromising accuracy'],
+    ['Teams can ship faster without sacrificing quality.', 'without sacrificing quality'],
+    ['It scales to millions of users without compromising security.', 'without compromising security'],
+    ['Scale up without compromising on the quality of your code.', 'without compromising on the quality'],
+    ['Grow your traffic without sacrificing performance as you scale.', 'without sacrificing performance'],
+    ['Add new regions without sacrificing speed or control.', 'without sacrificing speed'],
+  ]) {
+    assert.deepEqual(tfpHits(sentence + NP_TAIL).map((i) => i.text), [phrase], sentence);
+  }
+  assert.equal(AIDetector.TYPE_LABELS['tradeoff-free-promise'], 'Tradeoff-free promise');
+});
+
+test('tradeoff-free-promise: concrete objects, "losing" and "requiring" stay clean', () => {
+  for (const text of [
+    'Restart the service without losing data: the queue is persisted to disk first.',
+    'The migration runs without requiring downtime because it copies rows in batches.',
+    'The parties may share the report without compromising the confidentiality obligations in section 4.',
+    // A listed quality noun that modifies a concrete head is a concrete object.
+    'You can move out early without compromising the security deposit on the apartment.',
+    'Resize the window without sacrificing control panel space on smaller screens.',
+    // Unlisted qualities stay judgment calls.
+    'The ledger adds transparency without compromising privacy for account holders.',
+  ]) {
+    assert.deepEqual(tfpHits(text + NP_TAIL).map((i) => i.text), [], text);
+  }
+});
+
+test('tradeoff-free-promise: an edit, not authorship evidence', () => {
+  const text = 'Teams can ship faster without sacrificing quality, and the dashboard updates every hour for the whole group.';
+  const r = AIDetector.analyzeText(text);
+  assert.equal(tfpHits(text).length, 1, 'precondition: it fires');
+  const control = AIDetector.analyzeText(text.replace('without sacrificing quality', 'with the same review steps'));
+  assert.equal(r.score, control.score, 'the finding does not move the score');
+});
+
+test('tradeoff-free-promise: a quoted promise belongs to the speaker', () => {
+  const text = 'The pitch deck promised "faster releases without sacrificing quality" on every slide we saw.';
+  assert.deepEqual(tfpHits(text), []);
+  assert.equal(tfpHits(text.replace(/"/g, '')).length, 1, 'precondition: unquoted promise fires');
+});
+
+// #507: "less like X, more like Y" reframes.
+const lmrHits = (text, options) => AIDetector.analyzeText(text, options)
+  .issues.filter((i) => i.type === 'less-more-reframe');
+
+test('less-more-reframe: the joined frame flags', () => {
+  for (const [sentence, frame] of [
+    ['Onboarding now feels less like a checklist and more like a guided tour.', 'less like a checklist and more like'],
+    ['The release is less about features and more about trust.', 'less about features and more about'],
+    ['The new dashboard feels less like a report and more like a conversation.', 'less like a report and more like'],
+    ['Think of it less as a tool and more as a teammate.', 'less as a tool and more as'],
+    ['The launch was less about the price, but more about the timing.', 'less about the price, but more about'],
+  ]) {
+    assert.deepEqual(lmrHits(sentence + NP_TAIL).map((i) => i.text), [frame], sentence);
+  }
+  assert.equal(AIDetector.TYPE_LABELS['less-more-reframe'], '"Less like X, more like Y" reframe');
+});
+
+test('less-more-reframe: an incomplete frame and quoted speech stay clean', () => {
+  for (const text of [
+    'This skill makes your writing sound less like AI.',
+    '"It felt less like a meeting and more like an ambush," she said.',
+    'The new build uses less memory and more threads than the old one.',
+    // X longer than 40 characters is outside the frame by design.
+    'We should talk less about the small rise in clinic visits reported last spring and more about road deaths.',
+    // Clause punctuation inside X breaks the frame.
+    'It felt less like a plan. More like a guess, honestly, from the start.',
+  ]) {
+    assert.deepEqual(lmrHits(text + NP_TAIL).map((i) => i.text), [], text);
+  }
+});
+
+test('less-more-reframe: a real comparison with its concrete difference is disclosed residue (#507)', () => {
+  // The skill keeps this by judgment; the detector accepts the false positive.
+  const text = 'After the reorg, the job became less like teaching and more like crowd control: forty students, one room, no aide.';
+  assert.deepEqual(lmrHits(text).map((i) => i.text), ['less like teaching and more like']);
+});
+
+test('#505-#507: the new frames stay linear on adversarial input', () => {
+  const ordinary = 'one two three four five six seven eight nine ten';
+  const attacks = [
+    ['repeated "less like" prefix', (n) => `${ordinary} ${'less like '.repeat(n)}`, 1000],
+    ['"less like" before a space run', (n) => `${ordinary} less like a${' '.repeat(n)}and more like x`, 20000],
+    ['repeated "rather than"', (n) => `${ordinary} ${'rather than '.repeat(n)}`, 1000],
+    ['repeated "is not simply"', (n) => `${ordinary} ${'it is not simply '.repeat(n)}`, 500],
+    ['"rather than" before a space run', (n) => `${ordinary} rather than${' '.repeat(n)}just x`, 20000],
+    ['repeated "less as X but"', (n) => `${ordinary} ${'less as a tool but '.repeat(n)}`, 400],
+    ['repeated "without sacrificing"', (n) => `${ordinary} ${'without sacrificing '.repeat(n)}`, 1000],
+    ['"without compromising" before a space run', (n) => `${ordinary} without compromising quality${' '.repeat(n)}panel`, 20000],
+  ];
+  for (const [name, build, base] of attacks) {
+    const { small, large } = timeScaling(build, base);
+    assert.ok(large < small * 8, `${name}: 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
+
 const SPECIMEN = "In today's ever-evolving landscape, we delve into the intricate tapestry of innovation. It's not just a tool, it's a paradigm.";
 const IGNORE_START = '<!-- avoid-ai-writing:ignore-start -->';
 const IGNORE_END = '<!-- avoid-ai-writing:ignore-end -->';

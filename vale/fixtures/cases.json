@@ -445,6 +445,18 @@
         "text": "The outage was a config error, and we added a review step for every change after it.",
         "vale": false,
         "detector": false
+      },
+      {
+        "id": "fire-minimizer",
+        "text": "The tool is meant to guide decisions rather than simply report numbers to the team.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "near-miss-bare-rather-than",
+        "text": "Use a queue rather than polling, because polling misses events under load.",
+        "vale": false,
+        "detector": false
       }
     ],
     "DevBlogBoilerplate": [
@@ -472,6 +484,47 @@
         "vale": false,
         "detector": false,
         "why": "U+2012 stays excluded on purpose: a figure dash joins digit groups, not words. If this case flips, the separator class was widened; revisit the #140 boundary."
+      }
+    ],
+    "TradeoffFreePromise": [
+      {
+        "id": "fire",
+        "text": "Our platform lets every team move fast without sacrificing reliability.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "near-miss",
+        "text": "Restart the service without losing data: the queue is persisted to disk first.",
+        "vale": false,
+        "detector": false
+      },
+      {
+        "id": "concrete-head",
+        "text": "You can move out early without compromising the security deposit on the apartment.",
+        "vale": false,
+        "detector": false
+      }
+    ],
+    "LessMoreReframe": [
+      {
+        "id": "fire",
+        "text": "Onboarding now feels less like a checklist and more like a guided tour.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "near-miss",
+        "text": "This skill makes your writing sound less like AI to most of the people who read it.",
+        "vale": false,
+        "detector": false
+      },
+      {
+        "id": "double-quoted",
+        "text": "\"It felt less like a meeting and more like an ambush,\" she said after the review.",
+        "vale": true,
+        "detector": false,
+        "why": "The detector masks double-quoted spans; Vale lints quoted prose."
       }
     ],
     "FormulaicOpeners": [

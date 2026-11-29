@@ -64,6 +64,8 @@ const EXISTENCE_RULES = [
   { file: 'NegationChain', type: 'negation-chain', severity: 'high' },
   { file: 'NegativeParallelism', type: 'negative-parallelism', severity: 'high' },
   { file: 'DevBlogBoilerplate', type: 'dev-blog-boilerplate', severity: 'medium' },
+  { file: 'TradeoffFreePromise', type: 'tradeoff-free-promise', severity: 'medium' },
+  { file: 'LessMoreReframe', type: 'less-more-reframe', severity: 'medium' },
   { file: 'FormulaicOpeners', type: 'formulaic-opener', severity: 'high' },
   { file: 'SpeculativeOpeners', type: 'speculative-opener', severity: 'high' },
   { file: 'LaunchIntros', type: 'launch-intro', severity: 'high' },

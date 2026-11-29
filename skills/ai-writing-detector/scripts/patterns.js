@@ -618,6 +618,13 @@ const AIDetector = (() => {
     // negation chain; the per-piece gate in analyzeText does the rest.
     'negative-parallelism': 4,
     'dev-blog-boilerplate': 3,
+    // Tradeoff-free promise ("without sacrificing quality"). Human marketing
+    // copy makes the same promise, and the measured model lift is small
+    // (2.6x to 7.8x), so it is an edit, not authorship evidence (#506).
+    'tradeoff-free-promise': 0,
+    // "Less like X, more like Y" reframe. A single hit is the tell, but it was
+    // measured in one model family only, so weighted like dev-blog-boilerplate.
+    'less-more-reframe': 3,
     'formulaic-opener': 8,
     // Speculative scenario opener ("Imagine a world where…"). Weighted like
     // formulaic-opener: a single strong opener tell the length divisor would
@@ -1197,6 +1204,20 @@ const AIDetector = (() => {
     // Split-sentence reveal: the restatement opens the next sentence.
     new RegExp(NP_NEG + "\\s+" + NP_MINIMIZER + "\\s+" + NP_BODY + "[.!]\\s+" + NP_RESTATE, 'gi'),
   ];
+  // Minimizer contrasts (#505): "rather than merely / simply / just" and the
+  // copular "is not simply". Each dismisses a weaker reading nobody proposed,
+  // so they flag on sight like a reveal, and they count as frames for the
+  // contrast gate. Bare "rather than" and "X, not Y" are not matched: both are
+  // everywhere in technical and academic prose. A "not simply" that starts a
+  // full reveal or contrast frame is reported once, as that frame. "is not
+  // simply X but Y" is the ordinary correlative, as "not only X but Y" is, so
+  // a "but" later in the same clause (within 80 characters) skips the match:
+  // the human control corpus holds "The luxuriously rich are not simply kept
+  // comfortably warm, but unnaturally hot" (Thoreau, 1854).
+  const NEGATIVE_PARALLELISM_MINIMIZER = [
+    /\brather\s+than\s+(?:merely|simply|just)\b/gi,
+    new RegExp(NP_NEG + "\\s+simply\\b(?![^.!?;:\\n]{0,80}\\bbut\\b)", 'gi'),
+  ];
   // Two frames pair when their starting sentences are at most this many
   // sentences apart: the same sentence, the next, or the one after.
   const NP_WINDOW_SENTENCES = 2;
@@ -1236,6 +1257,42 @@ const AIDetector = (() => {
     });
     return [...distinctReveals, ...paired].sort((a, b) => a.index - b.index);
   }
+
+  // ─── Tradeoff-free promises (#506) ─────────────────────────────────
+  // "Ship faster without sacrificing quality." A benefit with a denial of
+  // cost that never says what the cost was or how it was avoided. Only
+  // "sacrificing" and "compromising" are matched, and only before one of a
+  // closed list of abstract qualities, so a concrete object ("without
+  // compromising the confidentiality obligations in section 4") stays clean.
+  // The quality noun must end its phrase: a following word has to be a
+  // conjunction or preposition, so a listed noun that modifies a concrete
+  // head ("security deposit", "control panel") does not match. "without
+  // losing" and "without requiring" have too many literal uses (data,
+  // downtime) and stay judgment-only.
+  const TFP_QUALITY = "(?:quality|performance|security|flexibility|speed|control|accuracy|reliability)";
+  const TFP_NEXT_OK = "(?:and|or|nor|of|for|in|on|at|as|to|by|from|with|while|when|whether|even|across|under|so|because|since)";
+  const TRADEOFF_FREE_PROMISE = [
+    new RegExp(
+      "\\bwithout\\s+(?:sacrificing|compromising)\\s+(?:on\\s+)?(?:(?:the|its|your|their|our|any)\\s+)?" +
+      TFP_QUALITY + "(?![\\w'\\u2019-])(?![ \\t]+(?!" + TFP_NEXT_OK + "\\b)[a-z])",
+      'gi'
+    ),
+  ];
+
+  // ─── "Less like X, more like Y" reframes (#507) ────────────────────
+  // "Onboarding now feels less like a checklist and more like a guided tour."
+  // The joined frame moves a thing from a plain category into a flattering
+  // one without saying what changed. X is capped at 40 characters with no
+  // clause punctuation or line break: the stock frame swaps two short
+  // categories, and a longer X is usually a real argument. Each gap is at
+  // most three whitespace characters, so a long space run cannot make the
+  // scan quadratic. Quoted speech is masked before matching. A real
+  // comparison followed by its concrete difference ("less like teaching and
+  // more like crowd control: forty students, one room, no aide") still
+  // matches; that residue is accepted and left to the skill's judgment.
+  const LESS_MORE_REFRAME = [
+    /\bless\s{1,3}(?:like|about|as)\s{1,3}[^,.;:!?\n]{1,40}?,?\s{1,3}(?:and|but)\s{1,3}more\s{1,3}(?:like|about|as)\b/gi,
+  ];
 
   // ─── Dev-blog boilerplate ──────────────────────────────────────────
   // Stock simplicity slogans from developer marketing. Adapted from
@@ -2698,11 +2755,15 @@ const AIDetector = (() => {
     issues.push(...stagedDiscoveryIssues);
     issues.push(...matchPatterns(text, NEGATION_CHAIN, 'negation-chain', 'high'));
     // Reveals flag alone; contrasts need a nearby frame. See NEGATIVE_PARALLELISM_*.
-    issues.push(...negativeParallelismIssues(
-      text,
-      matchPatterns(text, NEGATIVE_PARALLELISM_REVEAL, 'negative-parallelism', 'high'),
-      matchPatterns(text, NEGATIVE_PARALLELISM_CONTRAST, 'negative-parallelism', 'high'),
-    ));
+    // A minimizer that starts inside a full frame is that frame, not a second one.
+    const npReveals = matchPatterns(text, NEGATIVE_PARALLELISM_REVEAL, 'negative-parallelism', 'high');
+    const npContrasts = matchPatterns(text, NEGATIVE_PARALLELISM_CONTRAST, 'negative-parallelism', 'high');
+    const npFrames = [...npReveals, ...npContrasts];
+    const npMinimizers = matchPatterns(text, NEGATIVE_PARALLELISM_MINIMIZER, 'negative-parallelism', 'high')
+      .filter((m) => !npFrames.some((f) => m.index >= f.index && m.index < f.index + f.text.length));
+    issues.push(...negativeParallelismIssues(text, [...npReveals, ...npMinimizers], npContrasts));
+    issues.push(...matchPatterns(text, TRADEOFF_FREE_PROMISE, 'tradeoff-free-promise', 'medium'));
+    issues.push(...matchPatterns(text, LESS_MORE_REFRAME, 'less-more-reframe', 'medium'));
     issues.push(...matchPatterns(text, DEV_BLOG_BOILERPLATE, 'dev-blog-boilerplate', 'medium'));
     issues.push(...findUnnecessaryHyphenation(text));
 
@@ -3753,6 +3814,8 @@ const AIDetector = (() => {
     'negation-chain': 'Negation chain',
     'negative-parallelism': 'Negative parallelism',
     'dev-blog-boilerplate': 'Dev-blog boilerplate',
+    'tradeoff-free-promise': 'Tradeoff-free promise',
+    'less-more-reframe': '"Less like X, more like Y" reframe',
   };
 
   // The pattern tables as plain data, keyed by issue type, for tooling that
@@ -3836,9 +3899,12 @@ const AIDetector = (() => {
         'negative-parallelism': {
           patterns: [
             ...list(NEGATIVE_PARALLELISM_REVEAL),
+            ...list(NEGATIVE_PARALLELISM_MINIMIZER),
             ...NEGATIVE_PARALLELISM_CONTRAST.map((r) => ({ ...re(r), gate: NP_GATE })),
           ],
         },
+        'tradeoff-free-promise': { patterns: list(TRADEOFF_FREE_PROMISE) },
+        'less-more-reframe': { patterns: list(LESS_MORE_REFRAME) },
         'dev-blog-boilerplate': { patterns: list(DEV_BLOG_BOILERPLATE) },
         'unnecessary-hyphenation': {
           patterns: UNNECESSARY_HYPHENATION.map((e) => ({
