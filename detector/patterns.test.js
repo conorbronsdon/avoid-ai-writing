@@ -5533,7 +5533,14 @@ test('#481: inputs outside the simple shape match origin/main exactly (different
   }
   assert.equal(compared + accepted, (UNCHANGED_481.length + REVIEW_481.length + declined.length) * 2);
   assert.equal(accepted, Object.keys(ACCEPTED_481).length * 2, 'every accepted case is in the corpus');
-  // Must still differ: each simple shape is one main gets wrong.
+  // Must still differ: each simple shape is one the pre-fix detector gets
+  // wrong. Once origin/main carries the fix itself (it defines
+  // simpleListFences), the comparison is vacuous; the accepted shapes keep
+  // their fixed expected counts in the test above.
+  if (source.includes('function simpleListFences')) {
+    console.log('    SKIP #481 must-differ check: origin/main already includes the list-item fence fix');
+    return;
+  }
   for (const [name, fence] of SIMPLE_481) {
     const eol = fence.includes('\r\n') ? '\r\n' : '\n';
     const text = fence + eol + eol + DASH_PROSE;
