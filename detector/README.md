@@ -219,12 +219,12 @@ threshold are unchanged.
 
 The bold-overuse count (`formatting: N bold phrases`) uses the same match: a
 glossary's bold lead terms are its layout and do not count. Bold inside a
-gloss, bold elsewhere in the prose, and a label repeated as a lead still
-count; bold inside fenced code does not. For both checks, an entry needs a
-gloss with a letter or digit after its term and separator (a bold label with
-nothing after it, or with only a Setext underline, is a heading; an underline
-ends the entry, so the prose below is not its gloss), and entries inside
-fenced code blocks are ignored.
+gloss, bold elsewhere in the text, and a label repeated as a lead still
+count. For both checks, an entry needs a gloss with a letter or digit after
+its term and separator, and entries inside fenced code blocks are ignored. A
+Setext underline makes the paragraph above it a heading, so neither a bold
+label over `-----` nor a run of consecutive labels over one is a glossary.
+Under a list item, an underline counts only at the item's content column.
 
 ### Typography findings
 

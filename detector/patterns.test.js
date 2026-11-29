@@ -4473,7 +4473,7 @@ test('#351: a repeated bold label is not a glossary, so its bold counts', () => 
   assert.deepEqual(boldFindings(twoTerms), ['4 bold phrases']);
 });
 
-const uniformityFindings = (text) => AIDetector.analyzeText(text).issues
+const uniformityFindings = (text, sourceMode) => AIDetector.analyzeText(text, { sourceMode }).issues
   .filter((i) => i.type === 'uniformity').map((i) => i.text);
 
 test('#351: a bold label with no gloss is not a glossary entry', () => {
@@ -4496,16 +4496,16 @@ test('#351: a bold label with no gloss is not a glossary entry', () => {
 
 test('#351: fenced examples neither make nor break a glossary', () => {
   const fence = (line) => '```markdown\n' + line + '\n```';
-  // A fenced entry cannot supply the third term. Bold inside the fence is
-  // code and does not count, so the two leads and two prose spans fire.
+  // A fenced entry cannot supply the third term, so the two leads, two
+  // prose spans and the fenced span all count.
   const twoTerms = [GLOSSARY_351[0], GLOSSARY_351[1], 'Read the **log** and the **queue** first.'].join('\n');
   for (const sourceMode of ['plain', 'rendered-markdown']) {
     assert.deepEqual(boldFindings(twoTerms + '\n\n' + fence('**Example:** Literal source'), { sourceMode }),
-      ['4 bold phrases'], `fenced term does not complete a glossary (${sourceMode})`);
+      ['5 bold phrases'], `fenced term does not complete a glossary (${sourceMode})`);
   }
   // A fenced entry that repeats a term does not cancel the real one. With
   // exactly three terms, a cancelled term would drop the glossary and count
-  // five spans; intact, only the two prose spans count.
+  // six spans; intact, only the two prose spans and the fenced one count.
   const three = GLOSSARY_351.slice(0, 3).join('\n') + '\n\nRead the **log** and the **queue** first.';
   for (const sourceMode of ['plain', 'rendered-markdown']) {
     assert.deepEqual(boldFindings(three + '\n\n' + fence('**Token:** A quoted example.'), { sourceMode }), [],
@@ -4559,6 +4559,50 @@ test('#351: a bold label with text after it, over a Setext underline, is a headi
   assert.deepEqual(boldFindings(ruled), []);
 });
 
+test('#351: consecutive bold-lead lines over an underline are one heading', () => {
+  // The four lines are one paragraph, and the underline makes it a heading:
+  // none of them is a glossary entry, so all four bold spans count.
+  const lines = ['**Before:** Deployment', '**During:** Rollout', '**After:** Cleanup', '**Later:** Review'];
+  for (const rule of ['---', '===']) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(boldFindings(lines.join('\n') + `\n${rule}\n\nThe worker drains the queue.`, { sourceMode }),
+        ['4 bold phrases'], `${rule} (${sourceMode})`);
+    }
+  }
+});
+
+test('#351: a line that is not an underline stays in the entry', () => {
+  const p = 'The worker reads every queued message before it writes the result to disk.';
+  const two = GLOSSARY_351.slice(1, 3).join('\n');
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    // Indented four columns, "---" is paragraph text, not an underline.
+    const deep = `**Alpha:**\n    ---\nA queue stores jobs.\n${two}\n\n` + [p, p, p, p].join(' ');
+    assert.deepEqual(uniformityFindings(deep, sourceMode), [], `four-column rule (${sourceMode})`);
+    // Under a list item, an unindented "===" is a lazy continuation line.
+    const lazy = `- **Alpha:**\n===\nA queue stores jobs.\n${two.split('\n').map((d) => '- ' + d).join('\n')}\n\n` + [p, p, p, p].join(' ');
+    assert.deepEqual(uniformityFindings(lazy, sourceMode), [], `lazy === (${sourceMode})`);
+  }
+});
+
+test('#351: a tab-indented underline under a list item makes its entry a heading', () => {
+  // The tab reaches the item's content column, so "---" underlines it.
+  const items = GLOSSARY_351.slice(0, 3).map((d) => '- ' + d);
+  items[2] += '\n\t---';
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(boldFindings(items.join('\n') + '\n\nRead the **log** first.', { sourceMode }),
+      ['4 bold phrases'], sourceMode);
+  }
+});
+
+test('#351: bold after a tab-indented backtick line is counted, as before', () => {
+  // The bold count reads the raw text, so the fence scan's one-column tab
+  // rule cannot hide prose bold from it.
+  const text = '\t```\n\nRead the **log**, the **queue**, the **cache** and the **disk** first.';
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(boldFindings(text, { sourceMode }), ['4 bold phrases'], sourceMode);
+  }
+});
+
 test('#351: an unindented --- after a list-item entry is a thematic break, not an underline', () => {
   const items = GLOSSARY_351.slice(0, 3).map((d) => '- ' + d);
   const p = 'The worker reads every queued message before it writes the result to disk.';
@@ -4568,7 +4612,7 @@ test('#351: an unindented --- after a list-item entry is a thematic break, not a
     assert.deepEqual(boldFindings(items.join('\n') + '\n---\n\nRead the **log** first.', { sourceMode }), [], sourceMode);
     for (const rule of ['---', '===']) {
       const text = items.join('\n') + `\n${rule}\n\n` + [p, p, p, p].join(' ');
-      assert.deepEqual(uniformityFindings(text), [], `${rule} keeps the glossary out of the sample (${sourceMode})`);
+      assert.deepEqual(uniformityFindings(text, sourceMode), [], `${rule} keeps the glossary out of the sample (${sourceMode})`);
     }
     // Indented to the item's content, it is a Setext underline inside the
     // item: that entry is a heading, two terms remain, and their bold counts.
@@ -4585,13 +4629,6 @@ test('#351: a Setext underline is not a gloss', () => {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
       assert.deepEqual(boldFindings(text, { sourceMode }), ['4 bold phrases'], `${underline} (${sourceMode})`);
     }
-  }
-});
-
-test('#351: a lone ** inside a fenced example does not pair with later bold', () => {
-  const text = '```text\nexponent: 2 ** 8\n```\n\n' + GLOSSARY_351.join('\n') + '\n\nRead the **log** first.';
-  for (const sourceMode of ['plain', 'rendered-markdown']) {
-    assert.deepEqual(boldFindings(text, { sourceMode }), [], sourceMode);
   }
 });
 

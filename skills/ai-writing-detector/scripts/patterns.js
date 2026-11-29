@@ -2254,7 +2254,7 @@ const AIDetector = (() => {
   // bold lead, heading, or blockquote. Group 1 is the term. Used to keep
   // glossary entries out of the sentence-length uniformity sample and their
   // lead terms out of the bold-overuse count.
-  const DEFINITION_ENTRY_RE = /^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?\*\*([^*\n]+?):?\*\*(?:(?<=:\*\*)|[ \t]*[:—])[^\n]*(?:\n(?![ \t]*(?:$|[-*+][ \t]|\d+[.)][ \t]|\*\*|#|>|[=-]+[ \t]*\r?$))[^\n]*)*/gm;
+  const DEFINITION_ENTRY_RE = /^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?\*\*([^*\n]+?):?\*\*(?:(?<=:\*\*)|[ \t]*[:—])[^\n]*(?:\n(?![ \t]*(?:$|[-*+][ \t]|\d+[.)][ \t]|\*\*|#|>))[^\n]*)*/gm;
   // A glossary is at least this many entries with distinct terms. A label
   // repeated as a lead ("**Note:**" on every line) is not a glossary term:
   // its lines stay in the uniformity sample and its bold still counts.
@@ -2265,8 +2265,7 @@ const AIDetector = (() => {
   // ("**Before:**" above a paragraph, "**Alpha**:", "- **Alpha** —") is a
   // heading, not a definition. The separator is stripped greedily before the
   // test, so it cannot stand in for the gloss. A gloss needs a letter or
-  // digit: a Setext underline ("-----", "=====") wrapped onto the label's
-  // entry is markup, not a definition.
+  // digit, so separator characters alone are not one.
   const ENTRY_LEAD_RE = /^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?\*\*[^*\n]+?\*\*[ \t]*[:—]?/;
   const hasGloss = (entry) => /[\p{L}\p{N}]/u.test(entry.replace(ENTRY_LEAD_RE, ''));
 
@@ -2277,21 +2276,31 @@ const AIDetector = (() => {
     return chars.join('');
   }
 
-  // A Setext underline right after an entry makes the entry a heading, even
-  // with text after the label ("**Before:** Deployment" over "-----"). For a
-  // list-item entry the underline must be indented to the item's content;
-  // an unindented "---" after "- **Term:** gloss" is a thematic break that
-  // ends the list, and an unindented "===" is a lazy continuation line.
-  const SETEXT_AFTER_RE = /\n( *)(?:=+|-+)[ \t]*(?:\r?\n|\r|$)/y;
+  // A Setext underline among an entry's wrapped lines makes the entry a
+  // heading, even with text after the label ("**Before:** Deployment" over
+  // "-----"). Indentation is measured in columns, a tab advancing to the next
+  // multiple of four. Outside a list the underline has at most three columns
+  // of indent; a deeper one is ordinary paragraph text. Under a list item it
+  // must sit at the item's content column (up to three more): an unindented
+  // "---" there is a thematic break and an unindented "===" a lazy
+  // continuation line, and neither makes the entry a heading.
   const LIST_LEAD_RE = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/;
-  const underlined = (text, m) => {
-    SETEXT_AFTER_RE.lastIndex = m.index + m[0].length;
-    const u = SETEXT_AFTER_RE.exec(text);
-    if (!u) return false;
-    const lead = LIST_LEAD_RE.exec(m[0]);
-    const from = lead ? lead[0].length : 0;
-    return u[1].length >= from && u[1].length <= from + 3;
+  const UNDERLINE_RE = /^([ \t]*)(?:=+|-+)[ \t]*\r?$/;
+  const indentColumns = (ws) => {
+    let col = 0;
+    for (const ch of ws) col = ch === '\t' ? col + 4 - (col % 4) : col + 1;
+    return col;
   };
+  function underlined(m) {
+    const lead = LIST_LEAD_RE.exec(m[0]);
+    const content = lead ? indentColumns(lead[0]) : 0;
+    return m[0].split('\n').slice(1).some((line) => {
+      const u = UNDERLINE_RE.exec(line);
+      if (!u) return false;
+      const col = indentColumns(u[1]);
+      return col >= content && col <= content + 3;
+    });
+  }
 
   // The glossary entries in `fenceless` (text from blankFences): definition
   // entries with a gloss whose terms each occur once, or [] when fewer than
@@ -2299,8 +2308,16 @@ const AIDetector = (() => {
   // neither supply a term nor cancel one by repeating it.
   function glossaryEntries(fenceless) {
     if (!fenceless.includes('**')) return [];
-    const entries = [...fenceless.matchAll(DEFINITION_ENTRY_RE)]
-      .filter((m) => hasGloss(m[0]) && !underlined(fenceless, m));
+    const matches = [...fenceless.matchAll(DEFINITION_ENTRY_RE)];
+    // Consecutive entry lines outside a list are one paragraph, so an
+    // underline under the last one makes the whole run a single heading.
+    const heading = matches.map(underlined);
+    for (let i = matches.length - 1; i > 0; i--) {
+      const prev = matches[i - 1];
+      if (heading[i] && !LIST_LEAD_RE.test(matches[i][0]) && !LIST_LEAD_RE.test(prev[0])
+        && prev.index + prev[0].length + 1 === matches[i].index) heading[i - 1] = true;
+    }
+    const entries = matches.filter((m, i) => hasGloss(m[0]) && !heading[i]);
     const counts = new Map();
     for (const m of entries) {
       const term = m[1].trim().toLowerCase();
@@ -3247,13 +3264,13 @@ const AIDetector = (() => {
     // do not count (#351). The glossary is the same match the uniformity
     // check uses: three or more entries with distinct terms. Bold inside a
     // gloss, bold elsewhere, and a label repeated as a lead still count.
-    // Bold is counted on the fence-blanked copy: a `**` inside a fenced
-    // example is code, and a lone one would otherwise pair with the next
-    // bold span and shift every later match off its glossary offset.
+    // Bold is counted on the raw text, as before: masking fences here would
+    // inherit the fence scan's one-column tab rule and hide bold that main
+    // counts. A lead only leaves the count when a bold span starts at it.
     const glossaryLeadStarts = new Set(
       glossary.map((m) => m.index + m[0].indexOf('**'))
     );
-    const boldCount = [...fenceless.matchAll(/\*\*[^*]+\*\*/g)]
+    const boldCount = [...text.matchAll(/\*\*[^*]+\*\*/g)]
       .filter((m) => !glossaryLeadStarts.has(m.index)).length;
     if (boldCount > 3) {
       issues.push({
