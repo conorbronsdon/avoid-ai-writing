@@ -35,9 +35,9 @@ Output:
     hunks[]:  { before, after, sourceLine, finalLine, whitespace, protected, regions }
               before is "" for an insertion, after is "" for a deletion.
               whitespace is true when only significant whitespace changed.
-              protected is true when the hunk touches frontmatter, fenced or
-              inline code, a blockquote, a table, a URL or a Markdown link
-              destination (listed in regions).
+              protected is true when the hunk touches frontmatter, fenced,
+              indented or inline code, a blockquote, a table, a URL or a
+              Markdown link destination (listed in regions).
 
 Whitespace is compared exactly, including indentation, blank lines, hard
 breaks and frontmatter, except a soft line break inside a prose paragraph,
