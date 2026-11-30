@@ -1004,6 +1004,7 @@ const SHELL_CONTROLS = [
   ['a Setext H1 whose text starts with "|"', '| Appendix\n===\n\n', 'less'],
   ['a bare "##" ended by a lone CR', '##\rAppendix\n\n', 'less'],
   ['a table with a row then "---"', '| a | b |\n|---|---|\n| c | d |\nExtra row\n---\n\n', 'same'],
+  ['an H4 then a thematic break', '#### Note\n---\n\n', 'same'],
 ];
 const SHELL_HEADING_CONTROLS = [
   ['"###<!-- note -->Formatting"', '###<!-- note -->Formatting\n', 'one fewer'],

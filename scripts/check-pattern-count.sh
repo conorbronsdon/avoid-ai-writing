@@ -90,7 +90,7 @@ detection_count="$(awk '
     boundary = 0
     if (line ~ /^[ \t]*$/) reset_block()
     else if (line ~ /^ ? ? ?##?([ \t]|$)/) { boundary = 1; para = 0; setext_ok = 1; table = 0 }
-    else if (line ~ /^ ? ? ?##?##?##?##?##?([ \t]|$)/) { para = 0; setext_ok = 1; table = 0 }
+    else if (line ~ /^ ? ? ?##?#?#?#?#?([ \t]|$)/) { para = 0; setext_ok = 1; table = 0 }
     else if (table) { }
     else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ && para > 0 && setext_ok) { boundary = 1; para = 0 }
     else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
