@@ -20,11 +20,13 @@
  *             documents handled below.
  *   negative  corpus/cache/hc3-en.txt — HC3 human answers (300 rows).
  *   context   corpus/cache/raid-en.txt — RAID English rows (270 rows).
- *   positive  RAID poetry rows (domain == 'poetry' inside raid-en.txt).
+ *   negative  RAID verse / poetry rows (domain == 'poetry' inside raid-en.txt;
+ *             intentional line breaks / verse control).
  *   positive  GitHub PR/issue bodies from public REST API, discussion-heavy
- *             sorts, cached outside the repo at /tmp/gh-bodies.json (bodies
- *             are never written into this repository; only their URLs and
- *             sha256 hashes are printed).
+ *             sorts, optionally cached outside the repo at /tmp/gh-bodies.json
+ *             (local prerequisite, bodies are never written into this repository;
+ *             only their URLs and sha256 hashes are printed). Schema is:
+ *             Array<{ repo: string, number: number, url: string, body: string }>.
  *
  * Limitations, stated where the numbers are read:
  *
@@ -32,7 +34,7 @@
  *     from a random draw; the firing positives are reported as selected from
  *     the sample, with the full sample's fire rate, not as a population rate.
  *   - HC3 is a head-window sample of one corpus snapshot (see dataset-hc3.js).
- *   - RAID poetry rows are whatever the sanctioned raid-en sampling kept
+ *   - RAID verse rows are whatever the sanctioned raid-en sampling kept
  *     (minWords 60); rows shorter than 60 words never entered the file.
  *   - LF, CRLF, and lone CR are natively supported by the detector; CRLF→LF
  *     transforms serve as invariant parity checks, while period→comma and
@@ -228,7 +230,7 @@ function main() {
     counterfactuals: DEFAULT_COUNTERFACTUALS,
   });
 
-  // ── RAID: poetry positives + all-rows context ────────────────────────
+  // ── RAID: verse / poetry negative control + all-rows context ────────
   const raid = loadJsonl(path.join(CACHE, "raid-en.txt"));
   measureSet(
     "RAID rows — all (context)",
@@ -237,7 +239,7 @@ function main() {
   );
   const poetry = raid.filter((r) => r.domain === "poetry");
   const poetryRows = measureSet(
-    "RAID poetry rows (positive sample)",
+    "RAID verse rows (negative control)",
     poetry.map((r) => ({ id: `${r.class}/${r.model}/${r.id.slice(0, 8)}`, text: r.text })),
     { detail: true, counterfactuals: DEFAULT_COUNTERFACTUALS }
   );

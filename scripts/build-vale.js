@@ -66,6 +66,7 @@ const EXISTENCE_RULES = [
   { file: 'DevBlogBoilerplate', type: 'dev-blog-boilerplate', severity: 'medium' },
   { file: 'TradeoffFreePromise', type: 'tradeoff-free-promise', severity: 'medium' },
   { file: 'LessMoreReframe', type: 'less-more-reframe', severity: 'medium' },
+  { file: 'TrailingSignificanceParticiple', type: 'trailing-significance-participle', severity: 'medium' },
   { file: 'FormulaicOpeners', type: 'formulaic-opener', severity: 'high' },
   { file: 'SpeculativeOpeners', type: 'speculative-opener', severity: 'high' },
   { file: 'LaunchIntros', type: 'launch-intro', severity: 'high' },

@@ -48,10 +48,9 @@ First decide which kind of rule it is:
   `detector/patterns.test.js` (both a true positive and a case that must *not*
   fire).
   The category contract in `detector/categories.test.js` requires each type
-  to appear by name in that fixture file. The phrase-level gaps listed in its
-  `LEGACY_UNCOVERED_TYPES` are explicit exceptions while #213 and the related
-  false-positive fixes are open; remove an entry when its fixtures land, and
-  never add one. The name check prevents omissions but does not replace
+  to appear by name in `detector/patterns.test.js`; `LEGACY_UNCOVERED_TYPES`
+  in `detector/categories.test.js` is empty and must stay empty (no new
+  exceptions). The name check prevents omissions but does not replace
   assertions that the intended behavior fires and stays clean.
 - **Judgment-only** (needs reading for meaning — tone, structure, name-dropping)
   → add it to `references/patterns.md` prose and list it under "Skill-only" in

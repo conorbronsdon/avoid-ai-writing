@@ -6,14 +6,14 @@ the skill, decide here whether it's regex-detectable (give it a detector `type`)
 or LLM-only judgment (mark it so). When you add a detector `type`, point it back
 at the skill section it enforces.
 
-The engine exposes 57 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
+The engine exposes 58 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
 skill has more `###` sections than that — the gap is **not** missing coverage,
 it's rules that are judgment calls a regex can't make. Sections A to C account
 for every type; section D maps every `###` heading and tolerance-matrix row.
 
 Three counts coexist on purpose and should not be forced to match: the README's
 **pattern-category count** (the human-facing prose catalog, derived from references/patterns.md
-and guarded in CI), the engine's **57 `type`s** (which split the vocabulary tiers
+and guarded in CI), the engine's **58 `type`s** (which split the vocabulary tiers
 and add stylometric signals), and references/patterns.md's `###` sections (which also include
 writer-side tests with no detectable form). `categories.test.js` enforces the
 engine ↔ this-file mapping and section D's catalog coverage, and checks every
@@ -70,6 +70,7 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `negative-parallelism` | Negative parallelism | Sentence structure: "It's not X — it's Y" — *partial: the joined frame needs a restated "it / this / that / they" + be after a comma, semicolon, colon, or dash. "isn't just / merely / simply X, it's Y" flags alone; the plain "isn't X, it's Y", "isn't about X, it's about Y", and "isn't only X, it's Y" frames and the split-sentence "isn't just X. It's Y." flag only when another frame starts within three sentences (the same sentence, the next, or the one after) in the same paragraph, so one correction per piece passes and unrelated corrections far apart stay clean. "not only X but Y" and "not X but Y" are ordinary correlatives and stay LLM-judgment, as do the multi-negation countdown and the tailing negation. The minimizer contrasts "rather than merely / simply / just" and the copular "is not simply" (#505) are gated: one flags only when another frame starts within three sentences in the same paragraph or when the text holds two or more minimizers. A "not simply" that starts a full frame is that frame; one followed in the same clause by "but", "nor", "yet", "though", a clause-leading "rather" (not "rather than") or a semicolon is a correlative, and "simply connected / typed / supported ..." is a technical term, so both are skipped. Pairing runs on every match position before deduplication, and highlights cover only the positions that passed the gate. Bare "rather than" and "X, not Y" stay LLM-judgment* |
 | `dev-blog-boilerplate` | Dev-blog boilerplate | Dev-blog boilerplate — *partial; literal-sense exclusion documented in references/patterns.md* |
 | `tradeoff-free-promise` | Tradeoff-free promise | Tradeoff-free promises — *partial: "without sacrificing / compromising", an optional "on" and determiner, then one of quality, performance, security, flexibility, speed, control, accuracy, reliability, where the noun ends its phrase (a following word, across at most one line break, must be a conjunction or preposition, so "security deposit" misses). Concrete objects never match; "without losing / requiring", unlisted qualities ("privacy") and the named-mechanism carve-out stay LLM-judgment. Zero authorship weight (#506)* |
+| `trailing-significance-participle` | Trailing significance participle | Superficial -ing analyses — *partial: a comma, then highlighting / underscoring / underlining / emphasizing / reflecting / showcasing / symbolizing / signaling / showing / demonstrating / illustrating / "providing evidence of", then within five words one of commitment, importance, significance, influence, legacy, role, appeal, dedication, with no clause punctuation between (one line break counts as a space, including after the comma). The noun must end its phrase: a following word has to be a conjunction or preposition, so "importance sampling" and "role identifier" miss. A participle followed by "on", "about", "that", "how", "no" and similar words is a literal reading and misses. "ensuring" and "fostering" are not listed. Zero authorship weight (#542)* |
 | `less-more-reframe` | "Less like X, more like Y" reframe | "Less like X, more like Y" reframes — *partial: the joined frame "less like / about / as X, and / but more like / about / as" with the same word on both sides, X at most 40 characters with no clause punctuation or line break, outside double-quoted spans. A real comparison followed by its concrete difference fires as disclosed residue; "less of a X, more of a Y", an X longer than 40 characters and frames split across sentences or lines miss. Zero authorship weight: one study, one family (#507)* |
 
 > **Partial map:** `smart-punct-signature` is style-only. In plain mode it
@@ -88,7 +89,9 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 > `negative-parallelism` flags a plain contrast only with a second frame within
 > three sentences; a single "It isn't raining, it's snowing." stays clean.
 > `tradeoff-free-promise` matches a closed list of abstract qualities only and
-> has zero authorship weight. `less-more-reframe` has zero authorship weight
+> has zero authorship weight. `trailing-significance-participle` matches a closed
+> list of abstract significance nouns only and has zero authorship weight.
+> `less-more-reframe` has zero authorship weight
 > and accepts the residue of a real comparison followed by its concrete
 > difference. A single #505 minimizer stays clean.
 
@@ -117,7 +120,7 @@ mistake their absence for a coverage gap:
 - Consequence-free "This matters because" / "here's why that matters" restatements (concrete consequences pass)
 - Repeated empty concession pairs under Manufactured punchlines (P2; meaningful concessions and isolated intentional pairs pass)
 - Synonym cycling
-- Superficial -ing analyses *(`tier1` flags listed words such as "showcasing" inside a participle string, but the string itself and the "this represents a broader shift" gloss need reading; `emotional-flatline` matches stock reaction openers only)*
+- Superficial -ing analyses *(`tier1` flags listed words such as "showcasing" inside a participle string, and `trailing-significance-participle` flags a single trailing participle whose object is a listed abstract noun; any other participle tail, the string itself and the "this represents a broader shift" gloss need reading; `emotional-flatline` matches stock reaction openers only)*
 - Copula avoidance *(`tier1-clarity` replaces some listed inflated verbs, such as "serves as"; telling a copula substitute from its literal sense needs reading, see §D)*
 - Promotional language *(`tier1` flags listed brochure words such as "nestled"; whether the rest of a sentence is promotion needs reading)*
 - Context-dependent `actually` as a hollow intensifier *(delete it when it only adds emphasis; keep it when it carries a named correction or expectation gap). The same token performs both jobs, so matching it unconditionally would flag ordinary corrective prose.*
@@ -222,7 +225,7 @@ the rule applies.
 | "Let's" constructions | | `lets-construction` | detector |
 | Notability name-dropping | | | judgment |
 | Vague third-party validation | | | judgment |
-| Superficial -ing analyses | | `tier1` | detector |
+| Superficial -ing analyses | | `tier1`, `trailing-significance-participle` | detector |
 | Promotional language | | `tier1` | detector |
 | Tradeoff-free promises | | `tradeoff-free-promise` | detector |
 | Formulaic challenges | | `tier1` | detector |

@@ -373,11 +373,11 @@ const AIDetector = (() => {
     // context heuristic, not a grammatical parse of every use of the word.
     const product = /\b([A-Z][\w]*)(?:[-/]\d[\w.-]*|[ \t]+\d+(?:\.\d+)*)[ \t]+$/.exec(before);
     if (product && !FEATURES_NOUN_BEFORE_RE.test(`${product[1]} `)
-        && /^\s+(?:a|an|the)(?![\w-])/i.test(after)) return false;
+      && /^\s+(?:a|an|the)(?![\w-])/i.test(after)) return false;
     // A short comma-delimited aside can precede the verb's article-led
     // object. Strong noun contexts still take priority over punctuation.
     if (!FEATURES_NOUN_BEFORE_RE.test(before)
-        && /^[ \t]*,[^,\n]{1,80},\s*(?:a|an|the)(?![\w-])/i.test(text.slice(end, end + 110))) return false;
+      && /^[ \t]*,[^,\n]{1,80},\s*(?:a|an|the)(?![\w-])/i.test(text.slice(end, end + 110))) return false;
 
     // "which/what features" is a noun in an indirect question: right after a
     // question verb ("Decide which features matter") or at the start of a
@@ -390,7 +390,7 @@ const AIDetector = (() => {
       const match = /^\s+(?:a|an|the)\s+[\w-]+\s*(?:(?:and\b|or\b)\s+(?:a\s+|an\s+|the\s+)?(?:[\w-]+\s+){0,2}[\w-]+\s*)?(?:([,.!?;])|$)/i.exec(after);
       if (match) {
         const predicateRe = /\b(?:can|could|should|will|would|may|might|must|is|are|was|were|has|have|had|do|does|did|include|includes|disable|disables|reject|accept|allow|deny|provide|require|use|make|work|help|give|take|need|become|seem|look|show|offer|support|supports|fail|pass|lack|prefer|choose|prevent|stop)\b/i;
-        
+
         // If the matched subject ends with a predicate right before the punctuation, 
         // the predicate was consumed as part of the compound subject.
         const subjectText = match[0].slice(0, match[1] ? -match[1].length : undefined).trim();
@@ -443,7 +443,7 @@ const AIDetector = (() => {
       const hasSingularEvidence = hasUnambiguousSingular
         || /\b(?:the|my|our|your|their|its|his|her)\s+(?:(?!(?:of|for|in|with|and|or|which|what|that|who|two|three|four|five|six|seven|eight|nine|ten|multiple|several|many|few|both|various)\b)[\w-]+\s+){1,3}$/i.test(before)
         || /\b(?:the|my|our|your|their|its|his|her)\s+[\w-]+\s+(?:which|that|who)\s+$/i.test(before);
-      
+
       // Unambiguous singular subjects ("It", "This app") cannot be plural-noun phrases,
       // so hasForObject ("support for loops") only suppresses ambiguous determiners ("The library").
       if (!hasPluralDeterminer && !hasPluralCount && !hasPartitivePlural && !hasPluralPredicate && (hasUnambiguousSingular || (!hasForObject && hasSingularEvidence))) {
@@ -675,6 +675,11 @@ const AIDetector = (() => {
     // copy makes the same promise, and the measured model lift is small
     // (2.6x to 7.8x), so it is an edit, not authorship evidence (#506).
     'tradeoff-free-promise': 0,
+    // Trailing significance participle ("..., highlighting its commitment to
+    // growth"). Human prose ends clauses this way too, and the cited study
+    // counts every participial clause, so it is an edit, not authorship
+    // evidence (#542).
+    'trailing-significance-participle': 0,
     // "Less like X, more like Y" reframe. It rests on one study of one model
     // family, and human technical, legal and philosophical prose uses the
     // frame, so it is style guidance with no authorship weight (#507, #520).
@@ -1261,7 +1266,9 @@ const AIDetector = (() => {
     new RegExp(NP_NEG + "\\s+" + NP_MINIMIZER + "\\s+" + NP_BODY + NP_JOIN + NP_RESTATE, 'gi'),
   ];
   const NEGATIVE_PARALLELISM_CONTRAST = [
-    new RegExp(NP_NEG + "\\s+(?!" + NP_MINIMIZER + "\\b)" + NP_BODY + NP_JOIN + NP_RESTATE, 'gi'),
+    // "just" is a minimizer only when an X follows it (#532): the reveal above takes that case.
+    // "isn't just, it's ..." and "isn't just-in-time X, it's ..." are plain contrast frames.
+    new RegExp(NP_NEG + "\\s+(?!" + NP_MINIMIZER + "\\s+[^\\s,;:.!?\\u2014\\u2013])" + NP_BODY + NP_JOIN + NP_RESTATE, 'gi'),
     // Split-sentence reveal: the restatement opens the next sentence.
     new RegExp(NP_NEG + "\\s+" + NP_MINIMIZER + "\\s+" + NP_BODY + "[.!]\\s+" + NP_RESTATE, 'gi'),
   ];
@@ -1298,6 +1305,8 @@ const AIDetector = (() => {
     /\brather\s+than\s+(?:merely|simply|just)\b/gi,
     new RegExp(
       NP_NEG + "\\s+simply\\b(?![\\s-]+" + NP_SIMPLY_IDIOM + "\\b)" +
+      // X must hold a word character (#532): a masked HTML comment leaves only blanks.
+      "(?=[^,;:.!?\\u2014\\u2013]{0,160}?\\w)" +
       "(?!" + NP_CLAUSE_CHAR + "{0,160}" + NP_CORRELATIVE + ")",
       'gi'
     ),
@@ -1386,6 +1395,33 @@ const AIDetector = (() => {
     new RegExp(
       "\\bwithout\\s+(?:sacrificing|compromising)\\s+(?:on\\s+)?(?:(?:the|its|your|their|our|any)\\s+)?" +
       TFP_QUALITY + "(?![\\w'\\u2019-])(?!" + TFP_GAP + "(?!" + TFP_NEXT_OK + "\\b)[a-z])",
+      'gi'
+    ),
+  ];
+
+  // ─── Trailing significance participle (#542) ───────────────────────
+  // "The city opened a second rail line in 2019, highlighting its commitment
+  // to sustainable growth." One participle clause tacked onto a fact to say
+  // what the fact means. Swapping the participle ("showcasing" -> "showing")
+  // leaves the shape. The match is the comma, one of a closed list of
+  // participles, and an abstract significance noun within five words with no
+  // clause punctuation between them. The noun must end its phrase, as for
+  // tradeoff-free promises: "importance sampling", "role identifier" and
+  // "legacy field" name a concrete head and stay clean. The noun is the test: "ensuring that two
+  // workers never claim the same job", "closing the door quietly" and
+  // "highlighting lines that contain the word error" name a concrete
+  // consequence or action and never reach a listed noun. "ensuring" and
+  // "fostering" are too often literal to list.
+  const TSP_VERB = "(?:highlighting|underscoring|underlining|emphasi[sz]ing|reflecting|showcasing|symboli[sz]ing|signall?ing|showing|demonstrating|illustrating|providing[ \\t]+evidence[ \\t]+of)";
+  const TSP_NOUN = "(?:commitment|importance|significance|influence|legacy|role|appeal|dedication)";
+  // "reflecting on his role as captain", "showing no interest in the role",
+  // "demonstrating how the role works" are literal, not significance glosses.
+  const TSP_NOT_LITERAL = "(?!(?:on|upon|about|that|how|whether|what|why|when|where|no|little|any|not)\\b)";
+  const TSP_WORD = "[^\\s,;:.!?()\\u2014\\u2013]+";
+  const TRAILING_SIGNIFICANCE_PARTICIPLE = [
+    new RegExp(
+      "," + TFP_GAP + TSP_VERB + TFP_GAP + TSP_NOT_LITERAL + "(?:" + TSP_WORD + TFP_GAP + "){0,5}?" + TSP_NOUN +
+      "(?![\\w'\\u2019-])(?!" + TFP_GAP + "(?!" + TFP_NEXT_OK + "\\b)[a-z])",
       'gi'
     ),
   ];
@@ -2796,18 +2832,18 @@ const AIDetector = (() => {
     decideListFences(inputText);
 
     const VALID_CONTEXT_MODES = new Set(CONTEXT_MODES);
-    const requestedMode = options.contextMode === undefined ? 'general' : options.contextMode;
-    const contextMode = VALID_CONTEXT_MODES.has(requestedMode) ? requestedMode : 'general';
-    const contextModeFallback = requestedMode !== contextMode ? requestedMode : null;
+    const requestedMode = options.contextMode === undefined ? 'general' : options.contextMode;
+    const contextMode = VALID_CONTEXT_MODES.has(requestedMode) ? requestedMode : 'general';
+    const contextModeFallback = requestedMode !== contextMode ? requestedMode : null;
 
-    // Source mode controls which parts of a Markdown file count as prose.
-    // Plain remains the compatibility default. Rendered Markdown masks only
-    // initial YAML frontmatter and HTML comments; source-hygiene checks for
-    // hidden TODO/placeholder comments remain available through plain mode.
+    // Source mode controls which parts of a Markdown file count as prose.
+    // Plain remains the compatibility default. Rendered Markdown masks only
+    // initial YAML frontmatter and HTML comments; source-hygiene checks for
+    // hidden TODO/placeholder comments remain available through plain mode.
     const VALID_SOURCE_MODES = new Set(SOURCE_MODES);
-    const requestedSourceMode = options.sourceMode === undefined ? 'plain' : options.sourceMode;
-    const sourceMode = VALID_SOURCE_MODES.has(requestedSourceMode) ? requestedSourceMode : 'plain';
-    const sourceModeFallback = requestedSourceMode !== sourceMode ? requestedSourceMode : undefined;
+    const requestedSourceMode = options.sourceMode === undefined ? 'plain' : options.sourceMode;
+    const sourceMode = VALID_SOURCE_MODES.has(requestedSourceMode) ? requestedSourceMode : 'plain';
+    const sourceModeFallback = requestedSourceMode !== sourceMode ? requestedSourceMode : undefined;
 
     // Destination is where the text is going, not how it is formatted (#122),
     // so it is a separate opt-in from SOURCE_MODES and is never inferred from
@@ -2826,27 +2862,27 @@ const AIDetector = (() => {
 
     if (!text || text.trim().length === 0) {
       return {
-                ...buildV2Defaults('UNSCORED', 'low'),
-                    score: 0,
-                    label: 'Empty',
-                    issues: [],
-                    stats: {
-                        wordCount: 0,
-                        contextMode,
-                        contextModeFallback,
-                        sourceMode,
-                        sourceModeFallback,
-                        destination,
-                        destinationFallback,
-                        maskedFrontmatter: 0,
-                        maskedHtmlComments: 0,
-                        ignoredRegions: 0,
-                        quotedLines: 0,
-                        maskedQuotes: 0,
-                    },
-                  tooShort: true,
-                };
-              }
+        ...buildV2Defaults('UNSCORED', 'low'),
+        score: 0,
+        label: 'Empty',
+        issues: [],
+        stats: {
+          wordCount: 0,
+          contextMode,
+          contextModeFallback,
+          sourceMode,
+          sourceModeFallback,
+          destination,
+          destinationFallback,
+          maskedFrontmatter: 0,
+          maskedHtmlComments: 0,
+          ignoredRegions: 0,
+          quotedLines: 0,
+          maskedQuotes: 0,
+        },
+        tooShort: true,
+      };
+    }
 
     // Map each working-string code unit back to the caller's source. Every
     // length-changing preprocessing stage composes this map as it removes
@@ -3105,6 +3141,7 @@ const AIDetector = (() => {
       .filter((m) => !npFrames.some((f) => m.index === f.index));
     issues.push(...negativeParallelismIssues(text, npReveals, npContrasts, npMinimizers, highlightAt));
     issues.push(...matchPatterns(text, TRADEOFF_FREE_PROMISE, 'tradeoff-free-promise', 'medium'));
+    issues.push(...matchPatterns(text, TRAILING_SIGNIFICANCE_PARTICIPLE, 'trailing-significance-participle', 'medium'));
     issues.push(...matchPatterns(text, LESS_MORE_REFRAME, 'less-more-reframe', 'medium'));
     issues.push(...matchPatterns(text, DEV_BLOG_BOILERPLATE, 'dev-blog-boilerplate', 'medium'));
     issues.push(...findUnnecessaryHyphenation(text));
@@ -3317,12 +3354,12 @@ const AIDetector = (() => {
     // threshold flag.
     if (wordCount >= 150) {
       const FUNC_WORDS = new Set([
-        'the','a','an','and','or','but','of','to','in','on','at','by','for','with',
-        'from','as','is','was','are','were','be','been','being','have','has','had',
-        'do','does','did','will','would','should','could','may','might','must','can',
-        'this','that','these','those','it','its','they','them','their','there','here',
-        'we','our','us','i','you','your','he','she','his','her','him','not','no','so',
-        'if','then','than','when','where','which','who','what','how','why','because',
+        'the', 'a', 'an', 'and', 'or', 'but', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with',
+        'from', 'as', 'is', 'was', 'are', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
+        'do', 'does', 'did', 'will', 'would', 'should', 'could', 'may', 'might', 'must', 'can',
+        'this', 'that', 'these', 'those', 'it', 'its', 'they', 'them', 'their', 'there', 'here',
+        'we', 'our', 'us', 'i', 'you', 'your', 'he', 'she', 'his', 'her', 'him', 'not', 'no', 'so',
+        'if', 'then', 'than', 'when', 'where', 'which', 'who', 'what', 'how', 'why', 'because',
       ]);
       const seq = tokens.map((t) => FUNC_WORDS.has(t) ? t : '_').filter((_, i, arr) => arr[i] !== '_' || (i > 0 && arr[i - 1] !== '_'));
       if (seq.length >= 50) {
@@ -3633,6 +3670,20 @@ const AIDetector = (() => {
         const tokens = trimmed.split(/\s+/);
         return tokens.every((token) => /^(?:https?:\/\/|mailto:|www\.)\S+$/i.test(token));
       };
+      const isParagraphProseLine = (idx) => {
+        if (idx < 0 || idx >= scanCount) return false;
+        const l = scanLines[idx];
+        if (l.trim() === '') return false;
+        if (excludedLines.has(idx)) return false;
+        if (/^\s/.test(l)) return false;
+        if (/^#{1,6}(?:\s|$)/.test(l)) return false;
+        if (/^(?:[-*+]|\d{1,9}[.)])(?:\s|$)/.test(l)) return false;
+        if (l.startsWith('>')) return false;
+        if (/^\|.*\|\s*$/.test(l) || l.includes(' | ')) return false;
+        if (/^(?:-{3,}|\*{3,}|_{3,})[ \t]*$/.test(l)) return false;
+        if (isUriOnlyLine(l)) return false;
+        return true;
+      };
       const SIGN_OFF = /^[ \t]*(?:best regards|kind regards|warm regards|regards|many thanks|thanks again|cheers|sincerely|yours(?:\s+(?:truly|sincerely|faithfully))?|signed|on behalf of)(?:[,.:;!—–-]?|\s*--*)[ \t]*$/i;
       const EMAIL = /[\w.+-]+@[\w-]+\.[A-Za-z]{2,}/;
       const parseHtmlOpenTag = (l) => {
@@ -3729,7 +3780,10 @@ const AIDetector = (() => {
       // clause punctuation or a lowercase continuation marks a mid-clause break.
       // Common abbreviations (e.g., i.e., etc.) before a lowercase continuation
       // do not terminate the sentence.
-      const terminalEnd = /[.!?…][)"'”’\]]*$/;
+      // A period-ended line inside a continuing paragraph continues the run,
+      // provided the run contains mid-clause evidence (to exclude one-sentence-per-line prose).
+      const nonPeriodTerminal = /(?:[!?…]|\.{3,})[)"'”’\]]*$/;
+      const periodEnd = /(?<!\.)\.[)"'”’\]]*$/;
       const abbreviationEnd = /\b(?:e\.g\.|i\.e\.|etc\.)[)"'”’\]]*$/i;
       const clauseEnd = /[,;:—–-]$/;
       const startsLower = (s) => {
@@ -3738,8 +3792,9 @@ const AIDetector = (() => {
       };
       let runLength = 0;
       let runStartLine = -1;
+      let runHasMidClause = false;
       const flushHardWrap = () => {
-        if (runLength >= 3) {
+        if (runLength >= 3 && runHasMidClause) {
           const runIndex = runStartLine >= 0 && runStartLine < lineStarts.length ? lineStarts[runStartLine] : undefined;
           issues.push({
             type: 'hard-wrap-artifact',
@@ -3751,47 +3806,33 @@ const AIDetector = (() => {
         }
         runLength = 0;
         runStartLine = -1;
+        runHasMidClause = false;
       };
       for (let i = 0; i < scanCount; i += 1) {
         const line = scanLines[i];
         let prose = false;
-        if (line.trim() !== '') {
-          if (excludedLines.has(i)) {
-            // Sign-off block or raw HTML block: shape exclusion, not prose.
-          } else if (/^\s/.test(line)) {
-            // Leading whitespace: indented code, list continuation, or
-            // indented prose — structural, not an author's prose wrap.
-          } else if (/^#{1,6}(?:\s|$)/.test(line)) {
-            // Heading.
-          } else if (/^(?:[-*+]|\d{1,9}[.)])(?:\s|$)/.test(line)) {
-            // List item; its continuation lines match the indent class above.
-          } else if (line.startsWith('>')) {
-            // Quote (plain mode strips most of these before the scan; this
-            // is defense-in-depth for a stray marker).
-          } else if (/^\|.*\|\s*$/.test(line) || line.includes(' | ')) {
-            // Table row.
-          } else if (/^(?:-{3,}|\*{3,}|_{3,})[ \t]*$/.test(line)) {
-            // Thematic break.
-          } else if (isUriOnlyLine(line)) {
-            // Link list or contact block: no prose, and it flushes the run.
-          } else {
-            const width = [...line.trimEnd()].length;
-            // Below 60 columns is a short line (poetry, addresses); above 90
-            // is not the narrow band editor wraps land in.
-            if (width >= 60 && width <= 90 && !/(?:[ ]{2,}|\\)$/.test(line)) {
-              prose = true;
-            }
+        if (isParagraphProseLine(i)) {
+          const width = [...line.trimEnd()].length;
+          // Below 60 columns is a short line (poetry, addresses); above 90
+          // is not the narrow band editor wraps land in.
+          if (width >= 60 && width <= 90 && !/(?:[ ]{2,}|\\)$/.test(line)) {
+            prose = true;
           }
         }
         const trimmed = prose ? line.trimEnd() : line;
         const hasNextLower = i + 1 < scanCount && startsLower(scanLines[i + 1]);
-        const isTerminal = terminalEnd.test(trimmed) && !(abbreviationEnd.test(trimmed) && hasNextLower);
+        const hasNextParagraphLine = i + 1 < scanCount && !blockquoteBreaks.has(i) && isParagraphProseLine(i + 1);
+        const isAbbrev = abbreviationEnd.test(trimmed) && hasNextLower;
+        const isPeriod = periodEnd.test(trimmed) && !isAbbrev;
+        const isTerminal = nonPeriodTerminal.test(trimmed) || (isPeriod && !hasNextParagraphLine);
+        const isMidClause = hasNextLower || clauseEnd.test(trimmed);
         const qualifies =
           prose &&
           !isTerminal &&
-          (hasNextLower || clauseEnd.test(trimmed));
+          (isMidClause || (isPeriod && hasNextParagraphLine));
         if (qualifies) {
           if (runLength === 0) runStartLine = i;
+          if (isMidClause) runHasMidClause = true;
           runLength += 1;
           if (blockquoteBreaks.has(i)) flushHardWrap();
         } else flushHardWrap();
@@ -4411,6 +4452,7 @@ const AIDetector = (() => {
     'dev-blog-boilerplate': 'Dev-blog boilerplate',
     'hard-wrap-artifact': 'Hard-wrapped prose run',
     'tradeoff-free-promise': 'Tradeoff-free promise',
+    'trailing-significance-participle': 'Trailing significance participle',
     'less-more-reframe': '"Less like X, more like Y" reframe',
   };
 
@@ -4501,6 +4543,7 @@ const AIDetector = (() => {
           ],
         },
         'tradeoff-free-promise': { patterns: list(TRADEOFF_FREE_PROMISE) },
+        'trailing-significance-participle': { patterns: list(TRAILING_SIGNIFICANCE_PARTICIPLE) },
         'less-more-reframe': { patterns: list(LESS_MORE_REFRAME) },
         'dev-blog-boilerplate': { patterns: list(DEV_BLOG_BOILERPLATE) },
         'unnecessary-hyphenation': {

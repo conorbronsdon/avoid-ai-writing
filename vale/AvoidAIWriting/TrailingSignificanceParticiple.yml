@@ -1,0 +1,9 @@
+# Generated from detector/patterns.js (PATTERN_TABLES.types['trailing-significance-participle']). Do not edit; run scripts/build-vale.js.
+extends: existence
+message: 'Trailing significance participle: ''%s''.'
+link: https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  - ',(?:[ \t]+|[ \t]*(?:\r\n|\r|\n)[ \t]*)(?:highlighting|underscoring|underlining|emphasi[sz]ing|reflecting|showcasing|symboli[sz]ing|signall?ing|showing|demonstrating|illustrating|providing[ \t]+evidence[ \t]+of)(?:[ \t]+|[ \t]*(?:\r\n|\r|\n)[ \t]*)(?!(?:on|upon|about|that|how|whether|what|why|when|where|no|little|any|not)\b)(?:[^\s,;:.!?()\x{2014}\x{2013}]+(?:[ \t]+|[ \t]*(?:\r\n|\r|\n)[ \t]*)){0,5}?(?:commitment|importance|significance|influence|legacy|role|appeal|dedication)(?![\w''\x{2019}-])(?!(?:[ \t]+|[ \t]*(?:\r\n|\r|\n)[ \t]*)(?!(?:and|or|nor|of|for|in|on|at|as|to|by|from|with|while|when|whether|even|across|under|over|during|through|so|because|since)\b)[a-z])'

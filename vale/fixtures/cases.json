@@ -507,6 +507,26 @@
         "detector": false
       }
     ],
+    "TrailingSignificanceParticiple": [
+      {
+        "id": "fire",
+        "text": "The city opened a second rail line in 2019, highlighting its commitment to sustainable growth.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "near-miss-concrete-consequence",
+        "text": "The patch fixes the race, ensuring that two workers never claim the same job.",
+        "vale": false,
+        "detector": false
+      },
+      {
+        "id": "concrete-head",
+        "text": "The chart compares both estimators, showing the importance sampling result alongside the baseline.",
+        "vale": false,
+        "detector": false
+      }
+    ],
     "LessMoreReframe": [
       {
         "id": "fire",

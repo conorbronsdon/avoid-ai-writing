@@ -187,9 +187,12 @@ mask already blanks these lines); and raw HTML blocks (a tag alone on its line
 opens a skip to the matching closer, capped at 100 lines, failing open when no
 closer exists). An invalid destination value falls back to unset, and
 `stats` reports `destination` (the effective value or `null`) and
-`destinationFallback` (the rejected request, else `undefined`), mirroring
-`sourceMode` / `sourceModeFallback`, on every return path. The type carries
-score weight 0.
+`destinationFallback` (the rejected request, else `undefined`), mirroring `sourceMode` / `sourceModeFallback`, on every return path. The
+finding carries score weight 0, so the composite 0–100 score, label,
+probabilities, and highlights are byte-identical with the option on or off;
+however, it still appends an issue to `issues[]` and increments
+`stats.patternCount`, so count-based gates (`avoid-ai-writing-gate`) can be
+affected when the destination option is armed.
 
 In both source modes, `<!-- avoid-ai-writing:ignore-start -->` and
 `<!-- avoid-ai-writing:ignore-end -->` exclude everything between them, markers
@@ -291,7 +294,7 @@ in `patterns.js` maps them to P-labels:
 |---|---|---|
 | `critical` | P0 | `chatbot`, `sycophantic`, `reasoning-artifact`, `vague-attribution`, `cutoff-disclaimer`, `ai-placeholder`, `ai-citation-markup`, `ai-utm-source`, `normalization-flag` (zero-width or homoglyph characters) |
 | `high` | P1 | `tier1`, `significance-inflation`, `template-phrase`, `hedge-stack`, `future-narrative`, `social-cta-closer`, `negation-chain`, `negative-parallelism`, `formulaic-opener`, `speculative-opener`, `launch-intro`, `fake-casual-prop`, `tier3-phrase-cluster`, `bullet-np-list`, `normalization-flag` (roleplay markers), `fnword-trigram-entropy` (one trigram repeated across the document) |
-| `medium` | P2 | `tier1-clarity`, `tier2`, `transition`, `filler`, `generic-conclusion`, `lets-construction`, `hollow-intensifier`, `lingering-attention`, `novelty-inflation`, `false-concession`, `rhetorical-question`, `real-actual-inflation`, `performed-insight`, `dev-blog-boilerplate`, `tradeoff-free-promise`, `less-more-reframe`, `crowd-contrast`, `parenthetical-hedge`, `title-case-header`, `unnecessary-hyphenation`, `tier3-phrase`, `hashtag-stuff`, `em-dash`, `formatting`, `punct-distribution`, `cross-para-burstiness`, `uniformity` (sentence length), `fnword-trigram-entropy` (low entropy) |
+| `medium` | P2 | `tier1-clarity`, `tier2`, `transition`, `filler`, `generic-conclusion`, `lets-construction`, `hollow-intensifier`, `lingering-attention`, `novelty-inflation`, `false-concession`, `rhetorical-question`, `real-actual-inflation`, `performed-insight`, `dev-blog-boilerplate`, `tradeoff-free-promise`, `trailing-significance-participle`, `less-more-reframe`, `crowd-contrast`, `parenthetical-hedge`, `title-case-header`, `unnecessary-hyphenation`, `tier3-phrase`, `hashtag-stuff`, `em-dash`, `formatting`, `punct-distribution`, `cross-para-burstiness`, `uniformity` (sentence length), `fnword-trigram-entropy` (low entropy) |
 | `low` | P3 | `smart-punct-signature`, `hard-wrap-artifact`, `tier3`, `emotional-flatline`, `confidence-calibration`, `low-ttr`, `uniformity` (paragraph length) |
 
 The skill's writing rules define only P0 to P2, so `low` / P3 has no
@@ -370,7 +373,13 @@ establish improvement. Browser callers can inject `options.detector`; Node
 loads `./patterns.js` by default. `skipResidual` never bypasses mechanical checks.
 
 **Mechanical warnings:** heading wording changed, numeric literals added or
-missing, or more than 40% of the words dropped. Number comparisons are literal:
+missing, more than 40% of the words dropped, or a sentence lost its negation
+(`negation-flipped` when the matched sentence has the same content-word
+stems, `negation-dropped` otherwise), every hedge (`hedge-dropped`), or the qualifier on a figure
+(`approximation-dropped`). Claim checks align each
+sentence with its best rewritten match; see
+[preservation validator](../docs/preservation-validator.md) for what stays
+silent. Number comparisons are literal:
 `2` to `two` may warn without being wrong. Added or removed prose claims can
 escape every mechanical check. Separately review meaning, facts, units,
 negation, causality, and uncertainty. A mechanical pass is not semantic proof.
