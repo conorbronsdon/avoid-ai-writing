@@ -467,6 +467,11 @@ const AIDetectorValidate = (() => {
   const LOWER_TAIL = new Set(['less', 'fewer', 'earlier', 'shorter', 'lower', 'under']);
   // Rewritten-side words that state a bound on the figure after them.
   const UPPER_LEAD = new Set(['maximum', 'max', 'within', 'under', 'below', 'capped']);
+  // Nouns that bound only a figure right after them ("a limit of $50",
+  // "a cap of 10"); "limit the damage" states no bound.
+  const LIMIT_LEAD = new Set(['limit', 'limits', 'cap', 'ceiling']);
+  // Clock suffixes, which are never the figure ("5 a.m. or earlier").
+  const CLOCK_SUFFIX = /^(?:a\.m|p\.m|am|pm)$/;
   // "by" and "before" bound only a date or time ("by June 1"); "rose by 10"
   // is a change, not a limit.
   const DEADLINE_LEAD = new Set(['by', 'before']);
@@ -619,27 +624,46 @@ const AIDetectorValidate = (() => {
     return null;
   }
 
-  /** Every "direction|figure" bound a sentence states, found in one pass. */
-  function statedBounds(words) {
-    const bounds = new Set();
-    const add = (dir, from) => {
+  /** "17:00": a 24-hour time, which the tokenizer splits at the colon. */
+  const isClockTime = (sentence, i) => /^(?:[01]?\d|2[0-3])$/.test(sentence.words[i] || '')
+    && /^[0-5]\d$/.test(sentence.words[i + 1] || '')
+    && sentence.body.slice(sentence.tokens[i].end, sentence.tokens[i + 1].start) === ':';
+
+  /**
+   * Every "direction|figure" bound a sentence states, found in one pass,
+   * mapped to the content stems of each clause that states it, so a cap in
+   * one clause can't stand in for a negated bound in another.
+   */
+  function statedBounds(sentence, clauseOf) {
+    const { words } = sentence;
+    const bounds = new Map();
+    const add = (dir, from, at) => {
       const figure = boundFigure(words, from);
-      if (figure) bounds.add(`${dir}|${figure}`);
+      if (!figure) return;
+      const key = `${dir}|${figure}`;
+      if (!bounds.has(key)) bounds.set(key, []);
+      const clauses = bounds.get(key);
+      if (clauses.length < POSTING_CAP) clauses.push(clauseOf(at));
     };
     for (let i = 0; i < words.length; i += 1) {
       const w = words[i];
       const next = words[i + 1];
-      if (w === 'up' && next === 'to') add('upper', i + 2);
-      else if (w === 'at' && next === 'most') add('upper', i + 2);
-      else if (w === 'at' && next === 'least') add('lower', i + 2);
-      else if (w === 'at' && next === 'the' && words[i + 2] === 'most') add('upper', i + 3);
-      else if (w === 'at' && next === 'the' && words[i + 2] === 'least') add('lower', i + 3);
-      else if (UPPER_LEAD.has(w)) add('upper', i + 1);
-      else if (DEADLINE_LEAD.has(w) && (MONTHS.has(next) || next === 'may' || DEADLINES.has(next)
-        || /^\d{1,2}(?::\d\d)?$/.test(next || '') && /^(?:a\.m|p\.m|am|pm)$/.test(words[i + 2] || ''))) add('upper', i + 1);
-      else if (LOWER_LEAD.has(w)) add('lower', i + 1);
-      else if (w === 'or' && i > 0 && ['fewer', 'less', 'earlier', 'sooner'].includes(next)) add('upper', i - 1);
-      else if (w === 'or' && i > 0 && ['more', 'greater', 'later', 'longer'].includes(next)) add('lower', i - 1);
+      if (w === 'up' && next === 'to') add('upper', i + 2, i);
+      else if (w === 'at' && next === 'most') add('upper', i + 2, i);
+      else if (w === 'at' && next === 'least') add('lower', i + 2, i);
+      else if (w === 'at' && next === 'the' && words[i + 2] === 'most') add('upper', i + 3, i);
+      else if (w === 'at' && next === 'the' && words[i + 2] === 'least') add('lower', i + 3, i);
+      else if (UPPER_LEAD.has(w)) add('upper', i + 1, i);
+      else if (LIMIT_LEAD.has(w) && (isNumberToken(next || '') || next === 'of' && isNumberToken(words[i + 2] || ''))) add('upper', i + 1, i);
+      else if (w === 'limited' && next === 'to' && isNumberToken(words[i + 2] || '')) add('upper', i + 2, i);
+      else if (DEADLINE_LEAD.has(w) && (MONTHS.has(next) || next === 'may' || DEADLINES.has(next) || isClockTime(sentence, i + 1)
+        || /^\d{1,2}$/.test(next || '') && CLOCK_SUFFIX.test(words[i + 2] || ''))) add('upper', i + 1, i);
+      else if (LOWER_LEAD.has(w)) add('lower', i + 1, i);
+      else if (w === 'or' && i > 0 && ['fewer', 'less', 'earlier', 'sooner', 'more', 'greater', 'later', 'longer'].includes(next)) {
+        // The figure before "or": "5 a.m. or earlier" bounds 5, not "a.m".
+        const at = CLOCK_SUFFIX.test(words[i - 1]) && i > 1 ? i - 2 : i - 1;
+        add(['fewer', 'less', 'earlier', 'sooner'].includes(next) ? 'upper' : 'lower', at, i);
+      }
     }
     return bounds;
   }
@@ -671,10 +695,22 @@ const AIDetectorValidate = (() => {
       // same direction ("at most 5", "5 or fewer"), never the opposite one
       // ("at least 5").
       let bound = null;
+      let boundScope = null;
       for (let t = i + 1; t + 1 < clauseEnd; t += 1) {
         if (words[t + 1] !== 'than' || !(UPPER_TAIL.has(words[t]) || LOWER_TAIL.has(words[t]))) continue;
         const figure = boundFigure(words, t + 2);
-        if (figure) bound = `${UPPER_TAIL.has(words[t]) ? 'upper' : 'lower'}|${figure}`;
+        if (figure) {
+          bound = `${UPPER_TAIL.has(words[t]) ? 'upper' : 'lower'}|${figure}`;
+          // The rewritten bound must sit in a clause that shares a word only
+          // this clause uses ("overnight" in "the daytime rate is at the most
+          // $100, but the overnight rate is not higher than $100").
+          const clause = words.slice(Math.max(sentence.clauseStart[i], i - SCOPE_WINDOW), clauseEnd)
+            .filter((x) => isContent(x) && x !== words[t]).map(stem);
+          const counts = new Map();
+          for (const st of clause) counts.set(st, (counts.get(st) || 0) + 1);
+          const own = [...counts.keys()].filter((st) => (sentence.stemCounts.get(st) || 0) <= counts.get(st));
+          boundScope = own.length ? own : [...counts.keys()];
+        }
         break;
       }
       let scope = words.slice(i + 1, clauseEnd).filter(isContent).slice(0, 6).map(stem);
@@ -687,7 +723,7 @@ const AIDetectorValidate = (() => {
       const inScope = new Map();
       for (const st of scope) inScope.set(st, (inScope.get(st) || 0) + 1);
       const distinct = [...inScope.keys()].filter((st) => (sentence.stemCounts.get(st) || 0) <= inScope.get(st));
-      if (scope.length) found.push({ index: i, word: w, bound, scope: distinct.length ? distinct : [...inScope.keys()] });
+      if (scope.length) found.push({ index: i, word: w, bound, boundScope, scope: distinct.length ? distinct : [...inScope.keys()] });
     }
     return found;
   }
@@ -753,7 +789,7 @@ const AIDetectorValidate = (() => {
     };
     const p = {
       negations: clauseIndex(), equivalents: clauseIndex(), equivalentCount: 0, affixes: [],
-      hedge: false, hedgeLike: 0, qualified: new Set(), bounds: statedBounds(words),
+      hedge: false, hedgeLike: 0, qualified: new Set(), bounds: statedBounds(sentence, clauseOf),
     };
     for (let i = 0; i < words.length; i += 1) {
       const w = words[i];
@@ -910,7 +946,8 @@ const AIDetectorValidate = (() => {
         const { scope } = n;
         const kept = scope.filter(has).length * 2;
         if (framed(n) ? kept <= scope.length : kept < scope.length) return false;
-        if (n.bound && match.close.some((s) => claimProfile(s).bounds.has(n.bound))) return false;
+        if (n.bound && match.close.some((s) => (claimProfile(s).bounds.get(n.bound) || [])
+          .some((clause) => n.boundScope.some((st) => clause.has(st))))) return false;
         // profiles[0] is the best match; a neighbour's equivalent must cover
         // more than half the scope ("Staff can remove records" is not "does
         // not retain records").

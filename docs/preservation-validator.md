@@ -54,10 +54,15 @@ These stay silent:
   just X", "not X but Y"), since the negated words are gone with it;
 - bounds restated without a negation: "no more than $50" → "at most $50",
   "may not carry more than 5 days" → "may carry up to 5 days", "not less than
-  10" → "at least 10". The rewrite must bound the same figure in the same
-  direction: "does not process more than 10" → "processes at least 10" warns,
-  as does keeping "more than" without the negation. Idioms such as "if not"
-  and "no doubt" also stay silent;
+  10" → "at least 10", "no more than $50" → "has a cost limit of $50", "no
+  later than 17:00" → "by 17:00", "no later than 5 a.m." → "at 5 a.m. or
+  earlier". The rewrite must bound the same figure in the same direction:
+  "does not process more than 10" → "processes at least 10" warns, as does
+  keeping "more than" without the negation. The bound must also sit in the
+  negation's own clause, so a cap on another clause with the same figure
+  ("the daytime rate is at the most $100, but the overnight rate is higher
+  than $100") doesn't hide the reversal. Idioms such as "if not" and "no
+  doubt" also stay silent;
 - contractions, curly apostrophes, merged or split sentences, and reordered
   sentences that kept their wording;
 - negative or hedged equivalents in the rewrite: "excludes", "failed to",

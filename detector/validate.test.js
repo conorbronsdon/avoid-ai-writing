@@ -909,6 +909,33 @@ test('bounds count only in the same direction on the same figure', () => {
   assert.ok(claimCodes(claim('The job costs no more than $50 and ships in 5 days.', 'The job costs more than $50 and ships within 5 days.')).length > 0);
 });
 
+// Codex confirm on 5432b28: four bound-matching cases.
+test('a cap on another clause with the same figure does not hide a reversed bound', () => {
+  const before = 'The daytime rate is at the most $100, but the overnight rate is not higher than $100.';
+  assert.deepEqual(claimCodes(claim(before, 'The daytime rate is at the most $100, but the overnight rate is higher than $100.')), ['negation-flipped']);
+  // Control: the same bound restated in the negation's own clause stays silent.
+  assert.deepEqual(claimCodes(claim(before, 'The daytime rate is at the most $100, but the overnight rate is at the most $100.')), []);
+});
+
+test('"by" a 24-hour time bounds a deadline', () => {
+  assert.deepEqual(claimCodes(claim('Submit the report no later than 17:00.', 'Submit the report by 17:00.')), []);
+  // Control: a reversed deadline still fires.
+  assert.deepEqual(claimCodes(claim('Submit the report no later than 17:00.', 'Submit the report later than 17:00.')), ['negation-flipped']);
+});
+
+test('"or earlier" after a clock time bounds the hour, not "a.m."', () => {
+  assert.deepEqual(claimCodes(claim('The shift starts no later than 5 a.m.', 'The shift starts at 5 a.m. or earlier.')), []);
+  // Control: the opposite direction still fires.
+  assert.deepEqual(claimCodes(claim('The shift starts no later than 5 a.m.', 'The shift starts at 5 a.m. or later.')), ['negation-flipped']);
+});
+
+test('"a limit of" a figure is an upper bound', () => {
+  assert.deepEqual(claimCodes(claim('The job costs no more than $50.', 'The job has a cost limit of $50.')), []);
+  // Controls: the limit removed, or turned into a floor, still fires.
+  assert.deepEqual(claimCodes(claim('The job costs no more than $50.', 'The job has a cost of $50.')), ['negation-flipped']);
+  assert.deepEqual(claimCodes(claim('The job costs no more than $50.', 'The job has a cost minimum of $50.')), ['negation-dropped']);
+});
+
 test('duplicate matching and bound checks stay linear as inputs grow', () => {
   // Many identical copies: each verbatim copy is claimed with a cursor.
   // V8 often trims arrays in place on shift(), so timing alone can't reliably
