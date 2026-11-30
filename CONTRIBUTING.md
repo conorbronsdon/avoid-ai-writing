@@ -47,8 +47,11 @@ First decide which kind of rule it is:
   add a row to `detector/CATEGORIES.md` section A. Cover it with a fixture in
   `detector/patterns.test.js` (both a true positive and a case that must *not*
   fire).
-The category contract in `detector/categories.test.js` requires each type
-to appear by name in `detector/patterns.test.js`; `LEGACY_UNCOVERED_TYPES` in `detector/categories.test.js` is empty and must stay empty (no new exceptions). The name check prevents omissions but does not replace assertions that the intended behavior fires and stays clean.
+  The category contract in `detector/categories.test.js` requires each type
+  to appear by name in `detector/patterns.test.js`; `LEGACY_UNCOVERED_TYPES`
+  in `detector/categories.test.js` is empty and must stay empty (no new
+  exceptions). The name check prevents omissions but does not replace
+  assertions that the intended behavior fires and stays clean.
 - **Judgment-only** (needs reading for meaning — tone, structure, name-dropping)
   → add it to `references/patterns.md` prose and list it under "Skill-only" in
   `detector/CATEGORIES.md`. There is no detector type for these.
