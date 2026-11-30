@@ -1,0 +1,4293 @@
+{
+  "generated_by": "evals/l2-persuade/2026-11-29/compute.js",
+  "rules": {
+    "ci": "95% Wilson score interval per group rate (scripts/fp-measure.js wilson, z = 1.96). Nominal: it treats units as independent, which paragraphs within one essay are not, and it ignores the pairing",
+    "ratio": "rate ratio with a Katz log interval, exp(ln(RR) +/- 1.96 * sqrt(1/a - 1/n1 + 1/b - 1/n0)), only when both groups have at least 5 firing units. Nominal, as for ci",
+    "minFirings": 5,
+    "claimCellN": 100,
+    "readings": {
+      "ell-higher": "Katz lower bound > 1",
+      "ell-lower": "Katz upper bound < 1",
+      "no-clear-difference": "interval spans 1",
+      "too-few-firings": "a group has fewer than 5 firing units",
+      "ell-only": "fires on ELL units only",
+      "non-ell-only": "fires on non-ELL units only",
+      "unobserved": "fires on neither arm"
+    },
+    "paired": "document unit only: exact two-sided McNemar test on the matched pairs (binomial on discordant pairs, p = 0.5)",
+    "bootstrap": "paragraph unit only, where the Katz rule gives an interval: seeded percentile bootstrap of ln(RR) that resamples matched pairs with replacement within each prompt, carrying both essays paragraphs, B = 2000. Draws with a zero count in either arm are dropped, so kept draws are conditional on both counts being positive; the interval is withheld when more than 2.5% of draws are dropped. Revised in review from an independent per-arm essay bootstrap",
+    "multipleComparisons": "intervals and p-values are unadjusted; the planned types are listed in `planned`, the rest are screening",
+    "planning": "issue #548 named tier1, uniformity and low-ttr; the task brief for this PR added the vocabulary tiers and hedges; the author added the composite thresholds. The author reports fixing the list before any PERSUADE unit was scored; no dated record of it predates the measured run",
+    "lengthBands": "post hoc, added after the first tables were read: document-unit counts for the planned types within detector word-count bands 0-299, 300-449 and 450+. Descriptive only; they do not isolate length"
+  },
+  "planned": {
+    "vocabulary": [
+      "tier1",
+      "tier1-clarity",
+      "tier2",
+      "tier3",
+      "tier3-phrase"
+    ],
+    "uniformity": [
+      "uniformity"
+    ],
+    "low-ttr": [
+      "low-ttr"
+    ],
+    "hedges": [
+      "hedge-stack",
+      "parenthetical-hedge"
+    ],
+    "composite": [
+      "score>=3",
+      "score>=5"
+    ]
+  },
+  "seed": 20261129,
+  "paragraph": {
+    "run": {
+      "measuredAt": "be1783ec135adc3d6454301c0b888e30910f3b0d",
+      "manifestHash": "908889d289dda896ba0d47fa16ee07c8e1695b5e6596103c5cf02abbc1fbcfa1",
+      "unitRecordsSha256": "36fe32b3e39fc37dc618047f572732b1726f48fa781d037f3d44bec493783ae5"
+    },
+    "n": {
+      "ell": 838,
+      "nonEll": 1066,
+      "existing": 961
+    },
+    "selection": {
+      "ell": {
+        "essays": 301,
+        "essaysWithAScoredUnit": 293,
+        "scored": 838,
+        "skipped": 506,
+        "reasons": {
+          "below-min": 503,
+          "above-max": 3
+        }
+      },
+      "non-ell": {
+        "essays": 301,
+        "essaysWithAScoredUnit": 295,
+        "scored": 1066,
+        "skipped": 453,
+        "reasons": {
+          "below-min": 452,
+          "above-max": 1
+        }
+      }
+    },
+    "rows": [
+      {
+        "type": "tier1",
+        "planned": true,
+        "ell": {
+          "k": 5,
+          "n": 838,
+          "rate": 0.0059665871121718375,
+          "ci": [
+            0.0025511448921629975,
+            0.013890903113067442
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 12,
+          "n": 1066,
+          "rate": 0.01125703564727955,
+          "ci": [
+            0.0064510109240961434,
+            0.01957302852249109
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 37,
+          "n": 961,
+          "rate": 0.03850156087408949,
+          "ci": [
+            0.02806015243793363,
+            0.052617960943578936
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.5300318217979316,
+          "ci": [
+            0.18746251602245798,
+            1.4986128324703514
+          ],
+          "bootstrap": {
+            "ci": [
+              0.13788487282463188,
+              1.4167650531286893
+            ],
+            "dropped": 10
+          }
+        },
+        "ellVsExisting": {
+          "reading": "ell-lower",
+          "ratio": 0.154970005805328,
+          "ci": [
+            0.061187900012475524,
+            0.39249104307235366
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-lower",
+          "ratio": 0.29237868262258504,
+          "ci": [
+            0.15336042590688959,
+            0.5574142973756436
+          ]
+        }
+      },
+      {
+        "type": "tier1-clarity",
+        "planned": true,
+        "ell": {
+          "k": 14,
+          "n": 838,
+          "rate": 0.016706443914081145,
+          "ci": [
+            0.009977261232738082,
+            0.027846481381074307
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 25,
+          "n": 1066,
+          "rate": 0.02345215759849906,
+          "ci": [
+            0.015934835060407736,
+            0.03439186750939325
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 35,
+          "n": 961,
+          "rate": 0.036420395421436005,
+          "ci": [
+            0.02630221085795308,
+            0.050230144297546006
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.7123627684964201,
+          "ci": [
+            0.3726385420726112,
+            1.361804152403006
+          ],
+          "bootstrap": {
+            "ci": [
+              0.32983652417169335,
+              1.4062206646223168
+            ],
+            "dropped": 0
+          }
+        },
+        "ellVsExisting": {
+          "reading": "ell-lower",
+          "ratio": 0.4587112171837709,
+          "ci": [
+            0.24853320622862543,
+            0.8466312568979422
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "no-clear-difference",
+          "ratio": 0.643929241490217,
+          "ci": [
+            0.38830830194157273,
+            1.0678238553564487
+          ]
+        }
+      },
+      {
+        "type": "tier2",
+        "planned": true,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 1066,
+          "rate": 0,
+          "ci": [
+            0,
+            0.0035908119482360753
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 961,
+          "rate": 0.001040582726326743,
+          "ci": [
+            0.0001837072992628772,
+            0.005870758014007197
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "tier3",
+        "planned": true,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 1066,
+          "rate": 0,
+          "ci": [
+            0,
+            0.0035908119482360753
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 961,
+          "rate": 0.001040582726326743,
+          "ci": [
+            0.0001837072992628772,
+            0.005870758014007197
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "transition",
+        "planned": false,
+        "ell": {
+          "k": 66,
+          "n": 838,
+          "rate": 0.07875894988066826,
+          "ci": [
+            0.06238389263228966,
+            0.09897852994221842
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 72,
+          "n": 1066,
+          "rate": 0.0675422138836773,
+          "ci": [
+            0.053976831255518776,
+            0.08421334568282426
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 27,
+          "n": 961,
+          "rate": 0.02809573361082206,
+          "ci": [
+            0.019379709112876963,
+            0.040569613138568245
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 1.1660700079554494,
+          "ci": [
+            0.8454565106947451,
+            1.6082663581783603
+          ],
+          "bootstrap": {
+            "ci": [
+              0.8127962085308058,
+              1.649732246798603
+            ],
+            "dropped": 0
+          }
+        },
+        "ellVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 2.8032352161230443,
+          "ci": [
+            1.8088723719361115,
+            4.344213444147818
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 2.404002501563477,
+          "ci": [
+            1.5581576485630848,
+            3.7090136757682988
+          ]
+        }
+      },
+      {
+        "type": "filler",
+        "planned": false,
+        "ell": {
+          "k": 3,
+          "n": 838,
+          "rate": 0.003579952267303103,
+          "ci": [
+            0.0012182156701410498,
+            0.010472344644293401
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 4,
+          "n": 1066,
+          "rate": 0.00375234521575985,
+          "ci": [
+            0.001460128387079709,
+            0.009608426060606754
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 8,
+          "n": 961,
+          "rate": 0.008324661810613945,
+          "ci": [
+            0.004224106900699491,
+            0.016340512203617735
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "too-few-firings",
+          "ratio": 0.9540572792362769,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 0.4300417661097852,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 0.4507504690431519,
+          "ci": null
+        }
+      },
+      {
+        "type": "generic-conclusion",
+        "planned": false,
+        "ell": {
+          "k": 1,
+          "n": 838,
+          "rate": 0.0011933174224343676,
+          "ci": [
+            0.00021067547434014828,
+            0.006728397149298314
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 1066,
+          "rate": 0,
+          "ci": [
+            0,
+            0.0035908119482360753
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 961,
+          "rate": 0,
+          "ci": [
+            0,
+            0.003981586200263338
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "vague-attribution",
+        "planned": false,
+        "ell": {
+          "k": 6,
+          "n": 838,
+          "rate": 0.007159904534606206,
+          "ci": [
+            0.0032854144696216453,
+            0.01553237738100679
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 3,
+          "n": 1066,
+          "rate": 0.0028142589118198874,
+          "ci": [
+            0.0009575362129556991,
+            0.008241582609868167
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 961,
+          "rate": 0.001040582726326743,
+          "ci": [
+            0.0001837072992628772,
+            0.005870758014007197
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "too-few-firings",
+          "ratio": 2.544152744630072,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 6.880668257756563,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 2.7045028142589116,
+          "ci": null
+        }
+      },
+      {
+        "type": "hollow-intensifier",
+        "planned": false,
+        "ell": {
+          "k": 9,
+          "n": 838,
+          "rate": 0.010739856801909307,
+          "ci": [
+            0.005660337564157493,
+            0.020284685822664923
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 15,
+          "n": 1066,
+          "rate": 0.014071294559099437,
+          "ci": [
+            0.008545616894364071,
+            0.023086729426810948
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 14,
+          "n": 961,
+          "rate": 0.014568158168574402,
+          "ci": [
+            0.008697419943241138,
+            0.024304473839116502
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.7632458233890215,
+          "ci": [
+            0.3356740172185171,
+            1.735446168124358
+          ],
+          "bootstrap": {
+            "ci": [
+              0.28632685524586765,
+              1.783291976840364
+            ],
+            "dropped": 0
+          }
+        },
+        "ellVsExisting": {
+          "reading": "no-clear-difference",
+          "ratio": 0.7372144561882031,
+          "ci": [
+            0.3207350006218168,
+            1.6944990517380396
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "no-clear-difference",
+          "ratio": 0.9658938622353256,
+          "ci": [
+            0.4686854987728943,
+            1.990569274164686
+          ]
+        }
+      },
+      {
+        "type": "template-phrase",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 1066,
+          "rate": 0.0009380863039399625,
+          "ci": [
+            0.00016561020460207696,
+            0.005294637368496595
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 961,
+          "rate": 0,
+          "ci": [
+            0,
+            0.003981586200263338
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "confidence-calibration",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 1066,
+          "rate": 0,
+          "ci": [
+            0,
+            0.0035908119482360753
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 961,
+          "rate": 0.001040582726326743,
+          "ci": [
+            0.0001837072992628772,
+            0.005870758014007197
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "em-dash",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 1066,
+          "rate": 0.0009380863039399625,
+          "ci": [
+            0.00016561020460207696,
+            0.005294637368496595
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 122,
+          "n": 961,
+          "rate": 0.12695109261186263,
+          "ci": [
+            0.10737689951361429,
+            0.14949593847347079
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 0.0073893519515270826,
+          "ci": null
+        }
+      },
+      {
+        "type": "uniformity",
+        "planned": true,
+        "ell": {
+          "k": 55,
+          "n": 838,
+          "rate": 0.06563245823389022,
+          "ci": [
+            0.05076901635227983,
+            0.08446022392285034
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 96,
+          "n": 1066,
+          "rate": 0.0900562851782364,
+          "ci": [
+            0.07431146109761107,
+            0.10874517083743428
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 19,
+          "n": 961,
+          "rate": 0.019771071800208116,
+          "ci": [
+            0.012693157684575957,
+            0.03067313166281536
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.7287937549721559,
+          "ci": [
+            0.5298130081958565,
+            1.0025052784096
+          ],
+          "bootstrap": {
+            "ci": [
+              0.49428212479463973,
+              1.0486005641136906
+            ],
+            "dropped": 0
+          }
+        },
+        "ellVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 3.3196206506720265,
+          "ci": [
+            1.98689246354279,
+            5.546289729600577
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 4.554952108225536,
+          "ci": [
+            2.8062658815330828,
+            7.393308255201286
+          ]
+        }
+      },
+      {
+        "type": "tier3-phrase",
+        "planned": true,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 1066,
+          "rate": 0,
+          "ci": [
+            0,
+            0.0035908119482360753
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 961,
+          "rate": 0,
+          "ci": [
+            0,
+            0.003981586200263338
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "hedge-stack",
+        "planned": true,
+        "ell": {
+          "k": 6,
+          "n": 838,
+          "rate": 0.007159904534606206,
+          "ci": [
+            0.0032854144696216453,
+            0.01553237738100679
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 15,
+          "n": 1066,
+          "rate": 0.014071294559099437,
+          "ci": [
+            0.008545616894364071,
+            0.023086729426810948
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 3,
+          "n": 961,
+          "rate": 0.003121748178980229,
+          "ci": [
+            0.0010622125425156002,
+            0.009138010996767944
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.5088305489260143,
+          "ci": [
+            0.19827980716282642,
+            1.305773549132689
+          ],
+          "bootstrap": {
+            "ci": [
+              0.12147480351363847,
+              1.4347437425506555
+            ],
+            "dropped": 9
+          }
+        },
+        "ellVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 2.2935560859188544,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 4.50750469043152,
+          "ci": null
+        }
+      },
+      {
+        "type": "real-actual-inflation",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 1066,
+          "rate": 0.0009380863039399625,
+          "ci": [
+            0.00016561020460207696,
+            0.005294637368496595
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 961,
+          "rate": 0,
+          "ci": [
+            0,
+            0.003981586200263338
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "speculative-opener",
+        "planned": false,
+        "ell": {
+          "k": 1,
+          "n": 838,
+          "rate": 0.0011933174224343676,
+          "ci": [
+            0.00021067547434014828,
+            0.006728397149298314
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 1066,
+          "rate": 0,
+          "ci": [
+            0,
+            0.0035908119482360753
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 961,
+          "rate": 0,
+          "ci": [
+            0,
+            0.003981586200263338
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "parenthetical-hedge",
+        "planned": true,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 1066,
+          "rate": 0,
+          "ci": [
+            0,
+            0.0035908119482360753
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 961,
+          "rate": 0.001040582726326743,
+          "ci": [
+            0.0001837072992628772,
+            0.005870758014007197
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "smart-punct-signature",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 1066,
+          "rate": 0,
+          "ci": [
+            0,
+            0.0035908119482360753
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 6,
+          "n": 961,
+          "rate": 0.006243496357960458,
+          "ci": [
+            0.0028644600409528554,
+            0.013554400837350896
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "low-ttr",
+        "planned": true,
+        "ell": {
+          "k": 3,
+          "n": 838,
+          "rate": 0.003579952267303103,
+          "ci": [
+            0.0012182156701410498,
+            0.010472344644293401
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 1066,
+          "rate": 0.0009380863039399625,
+          "ci": [
+            0.00016561020460207696,
+            0.005294637368496595
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 961,
+          "rate": 0,
+          "ci": [
+            0,
+            0.003981586200263338
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "too-few-firings",
+          "ratio": 3.8162291169451077,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "negative-parallelism",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 1066,
+          "rate": 0.0009380863039399625,
+          "ci": [
+            0.00016561020460207696,
+            0.005294637368496595
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 961,
+          "rate": 0,
+          "ci": [
+            0,
+            0.003981586200263338
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "dev-blog-boilerplate",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 1066,
+          "rate": 0,
+          "ci": [
+            0,
+            0.0035908119482360753
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 961,
+          "rate": 0.001040582726326743,
+          "ci": [
+            0.0001837072992628772,
+            0.005870758014007197
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "less-more-reframe",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 838,
+          "rate": 0,
+          "ci": [
+            0,
+            0.004563328778240467
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 1066,
+          "rate": 0.0009380863039399625,
+          "ci": [
+            0.00016561020460207696,
+            0.005294637368496595
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 961,
+          "rate": 0,
+          "ci": [
+            0,
+            0.003981586200263338
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        }
+      },
+      {
+        "type": "score>=3",
+        "planned": true,
+        "ell": {
+          "k": 79,
+          "n": 838,
+          "rate": 0.09427207637231504,
+          "ci": [
+            0.0762976265525056,
+            0.11594946601217643
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 135,
+          "n": 1066,
+          "rate": 0.12664165103189493,
+          "ci": [
+            0.10800848045235133,
+            0.14795614085233527
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 70,
+          "n": 961,
+          "rate": 0.07284079084287201,
+          "ci": [
+            0.05805553504167084,
+            0.09102758906906401
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "ell-lower",
+          "ratio": 0.7444002475028728,
+          "ci": [
+            0.5725488777602201,
+            0.9678330532234581
+          ],
+          "bootstrap": {
+            "ci": [
+              0.5416328885008731,
+              1.0027559928973069
+            ],
+            "dropped": 0
+          }
+        },
+        "ellVsExisting": {
+          "reading": "no-clear-difference",
+          "ratio": 1.2942209341970679,
+          "ci": [
+            0.9510469278206152,
+            1.761225211412352
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 1.738608952023586,
+          "ci": [
+            1.3203347965405166,
+            2.2893898547373426
+          ]
+        }
+      },
+      {
+        "type": "score>=5",
+        "planned": true,
+        "ell": {
+          "k": 50,
+          "n": 838,
+          "rate": 0.059665871121718374,
+          "ci": [
+            0.04554866422266137,
+            0.07780185682547881
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 67,
+          "n": 1066,
+          "rate": 0.06285178236397748,
+          "ci": [
+            0.049793854651365675,
+            0.07904914416266437
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 30,
+          "n": 961,
+          "rate": 0.031217481789802288,
+          "ci": [
+            0.021952999171310727,
+            0.04421496041915469
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.9493107256082357,
+          "ci": [
+            0.6656724320353398,
+            1.3538052807735799
+          ],
+          "bootstrap": {
+            "ci": [
+              0.6354614131239816,
+              1.3950819672131147
+            ],
+            "dropped": 0
+          }
+        },
+        "ellVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 1.911296738265712,
+          "ci": [
+            1.2271818122345493,
+            2.976784030928049
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 2.013352095059412,
+          "ci": [
+            1.3206846128986598,
+            3.0693070995831837
+          ]
+        }
+      }
+    ],
+    "unobservedTypes": [
+      "chatbot",
+      "sycophantic",
+      "lets-construction",
+      "reasoning-artifact",
+      "significance-inflation",
+      "emotional-flatline",
+      "lingering-attention",
+      "novelty-inflation",
+      "cutoff-disclaimer",
+      "false-concession",
+      "rhetorical-question",
+      "formatting",
+      "tier3-phrase-cluster",
+      "hashtag-stuff",
+      "bullet-np-list",
+      "future-narrative",
+      "social-cta-closer",
+      "formulaic-opener",
+      "launch-intro",
+      "crowd-contrast",
+      "fake-casual-prop",
+      "title-case-header",
+      "punct-distribution",
+      "fnword-trigram-entropy",
+      "cross-para-burstiness",
+      "normalization-flag",
+      "ai-placeholder",
+      "ai-citation-markup",
+      "ai-utm-source",
+      "unnecessary-hyphenation",
+      "performed-insight",
+      "negation-chain",
+      "tradeoff-free-promise"
+    ]
+  },
+  "document": {
+    "run": {
+      "measuredAt": "be1783ec135adc3d6454301c0b888e30910f3b0d",
+      "manifestHash": "908889d289dda896ba0d47fa16ee07c8e1695b5e6596103c5cf02abbc1fbcfa1",
+      "unitRecordsSha256": "21f01a9a7d869cddb785ea2357507f0b800efa0f720afc89ebc72c879778d444"
+    },
+    "n": {
+      "ell": 301,
+      "nonEll": 301,
+      "existing": 379
+    },
+    "selection": {
+      "ell": {
+        "essays": 301,
+        "essaysWithAScoredUnit": 301,
+        "scored": 301,
+        "skipped": 0,
+        "reasons": {}
+      },
+      "non-ell": {
+        "essays": 301,
+        "essaysWithAScoredUnit": 301,
+        "scored": 301,
+        "skipped": 0,
+        "reasons": {}
+      }
+    },
+    "length": {
+      "arms": {
+        "ell": {
+          "detectorWordsMedian": 292
+        },
+        "non-ell": {
+          "detectorWordsMedian": 362
+        }
+      },
+      "bands": [
+        "0-299",
+        "300-449",
+        "450-"
+      ],
+      "byType": {
+        "tier1": [
+          {
+            "ell": {
+              "k": 3,
+              "n": 156,
+              "rate": 0.019230769230769232,
+              "ci": [
+                0.006561287554149497,
+                0.05500966769154373
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 4,
+              "n": 105,
+              "rate": 0.0380952380952381,
+              "ci": [
+                0.014912218047781598,
+                0.09388441853234951
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 2,
+              "n": 95,
+              "rate": 0.021052631578947368,
+              "ci": [
+                0.005792385451523926,
+                0.07354263138349292
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 3,
+              "n": 90,
+              "rate": 0.03333333333333333,
+              "ci": [
+                0.011400183632439493,
+                0.09347441356112925
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 0,
+              "n": 50,
+              "rate": 0,
+              "ci": [
+                0,
+                0.07135003417431873
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 5,
+              "n": 106,
+              "rate": 0.04716981132075472,
+              "ci": [
+                0.02031377339137627,
+                0.10570041431164336
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "tier1-clarity": [
+          {
+            "ell": {
+              "k": 7,
+              "n": 156,
+              "rate": 0.04487179487179487,
+              "ci": [
+                0.02190305846204288,
+                0.08971744583721336
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 2,
+              "n": 105,
+              "rate": 0.01904761904761905,
+              "ci": [
+                0.005239072265250377,
+                0.06680691015323667
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 4,
+              "n": 95,
+              "rate": 0.042105263157894736,
+              "ci": [
+                0.016493505976432808,
+                0.10331030132737451
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 7,
+              "n": 90,
+              "rate": 0.07777777777777778,
+              "ci": [
+                0.038184329597727634,
+                0.15194030595835836
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 4,
+              "n": 50,
+              "rate": 0.08,
+              "ci": [
+                0.031549003255790686,
+                0.18838502545063707
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 15,
+              "n": 106,
+              "rate": 0.14150943396226415,
+              "ci": [
+                0.08766959878366441,
+                0.22042496648122611
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "tier2": [
+          {
+            "ell": {
+              "k": 0,
+              "n": 156,
+              "rate": 0,
+              "ci": [
+                0,
+                0.024033793455520962
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 105,
+              "rate": 0,
+              "ci": [
+                0,
+                0.035295328256842964
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 0,
+              "n": 95,
+              "rate": 0,
+              "ci": [
+                0,
+                0.038866226366226365
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 90,
+              "rate": 0,
+              "ci": [
+                0,
+                0.04093706842168078
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 0,
+              "n": 50,
+              "rate": 0,
+              "ci": [
+                0,
+                0.07135003417431873
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 106,
+              "rate": 0,
+              "ci": [
+                0,
+                0.03497399892208416
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "tier3": [
+          {
+            "ell": {
+              "k": 0,
+              "n": 156,
+              "rate": 0,
+              "ci": [
+                0,
+                0.024033793455520962
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 105,
+              "rate": 0,
+              "ci": [
+                0,
+                0.035295328256842964
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 0,
+              "n": 95,
+              "rate": 0,
+              "ci": [
+                0,
+                0.038866226366226365
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 90,
+              "rate": 0,
+              "ci": [
+                0,
+                0.04093706842168078
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 0,
+              "n": 50,
+              "rate": 0,
+              "ci": [
+                0,
+                0.07135003417431873
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 106,
+              "rate": 0,
+              "ci": [
+                0,
+                0.03497399892208416
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "uniformity": [
+          {
+            "ell": {
+              "k": 6,
+              "n": 156,
+              "rate": 0.038461538461538464,
+              "ci": [
+                0.017744190180119704,
+                0.08136392685574578
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 10,
+              "n": 105,
+              "rate": 0.09523809523809523,
+              "ci": [
+                0.052555742983156815,
+                0.1664928560819065
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 8,
+              "n": 95,
+              "rate": 0.08421052631578947,
+              "ci": [
+                0.04328759724614253,
+                0.1574537909952457
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 8,
+              "n": 90,
+              "rate": 0.08888888888888889,
+              "ci": [
+                0.04572994532477847,
+                0.16570719982193682
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 3,
+              "n": 50,
+              "rate": 0.06,
+              "ci": [
+                0.02061459636463048,
+                0.16217343370877002
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 9,
+              "n": 106,
+              "rate": 0.08490566037735849,
+              "ci": [
+                0.045311045103536174,
+                0.15353529362423177
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "tier3-phrase": [
+          {
+            "ell": {
+              "k": 0,
+              "n": 156,
+              "rate": 0,
+              "ci": [
+                0,
+                0.024033793455520962
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 105,
+              "rate": 0,
+              "ci": [
+                0,
+                0.035295328256842964
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 0,
+              "n": 95,
+              "rate": 0,
+              "ci": [
+                0,
+                0.038866226366226365
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 90,
+              "rate": 0,
+              "ci": [
+                0,
+                0.04093706842168078
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 0,
+              "n": 50,
+              "rate": 0,
+              "ci": [
+                0,
+                0.07135003417431873
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 106,
+              "rate": 0,
+              "ci": [
+                0,
+                0.03497399892208416
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "hedge-stack": [
+          {
+            "ell": {
+              "k": 1,
+              "n": 156,
+              "rate": 0.00641025641025641,
+              "ci": [
+                0.0011324361725977038,
+                0.03541374454631401
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 2,
+              "n": 105,
+              "rate": 0.01904761904761905,
+              "ci": [
+                0.005239072265250377,
+                0.06680691015323667
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 2,
+              "n": 95,
+              "rate": 0.021052631578947368,
+              "ci": [
+                0.005792385451523926,
+                0.07354263138349292
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 4,
+              "n": 90,
+              "rate": 0.044444444444444446,
+              "ci": [
+                0.017416960013248817,
+                0.1087701467709492
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 2,
+              "n": 50,
+              "rate": 0.04,
+              "ci": [
+                0.011038652660826579,
+                0.13460337877954667
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 8,
+              "n": 106,
+              "rate": 0.07547169811320754,
+              "ci": [
+                0.03873637400565599,
+                0.14190192696592488
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "parenthetical-hedge": [
+          {
+            "ell": {
+              "k": 0,
+              "n": 156,
+              "rate": 0,
+              "ci": [
+                0,
+                0.024033793455520962
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 105,
+              "rate": 0,
+              "ci": [
+                0,
+                0.035295328256842964
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 0,
+              "n": 95,
+              "rate": 0,
+              "ci": [
+                0,
+                0.038866226366226365
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 90,
+              "rate": 0,
+              "ci": [
+                0,
+                0.04093706842168078
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 0,
+              "n": 50,
+              "rate": 0,
+              "ci": [
+                0,
+                0.07135003417431873
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 106,
+              "rate": 0,
+              "ci": [
+                0,
+                0.03497399892208416
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "low-ttr": [
+          {
+            "ell": {
+              "k": 6,
+              "n": 156,
+              "rate": 0.038461538461538464,
+              "ci": [
+                0.017744190180119704,
+                0.08136392685574578
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 1,
+              "n": 105,
+              "rate": 0.009523809523809525,
+              "ci": [
+                0.001683125905052792,
+                0.051987529432612214
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 7,
+              "n": 95,
+              "rate": 0.07368421052631578,
+              "ci": [
+                0.036148509700308494,
+                0.1443584833066845
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 1,
+              "n": 90,
+              "rate": 0.011111111111111112,
+              "ci": [
+                0.001964033535512348,
+                0.06028554447679776
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 2,
+              "n": 50,
+              "rate": 0.04,
+              "ci": [
+                0.011038652660826579,
+                0.13460337877954667
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 0,
+              "n": 106,
+              "rate": 0,
+              "ci": [
+                0,
+                0.03497399892208416
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "score>=3": [
+          {
+            "ell": {
+              "k": 6,
+              "n": 156,
+              "rate": 0.038461538461538464,
+              "ci": [
+                0.017744190180119704,
+                0.08136392685574578
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 11,
+              "n": 105,
+              "rate": 0.10476190476190476,
+              "ci": [
+                0.059510259416906686,
+                0.17791366672897868
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 11,
+              "n": 95,
+              "rate": 0.11578947368421053,
+              "ci": [
+                0.06589789764646396,
+                0.19554667629811
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 8,
+              "n": 90,
+              "rate": 0.08888888888888889,
+              "ci": [
+                0.04572994532477847,
+                0.16570719982193682
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 6,
+              "n": 50,
+              "rate": 0.12,
+              "ci": [
+                0.05617523710624645,
+                0.23805078886623582
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 15,
+              "n": 106,
+              "rate": 0.14150943396226415,
+              "ci": [
+                0.08766959878366441,
+                0.22042496648122611
+              ],
+              "thin": false
+            }
+          }
+        ],
+        "score>=5": [
+          {
+            "ell": {
+              "k": 1,
+              "n": 156,
+              "rate": 0.00641025641025641,
+              "ci": [
+                0.0011324361725977038,
+                0.03541374454631401
+              ],
+              "thin": false
+            },
+            "nonEll": {
+              "k": 1,
+              "n": 105,
+              "rate": 0.009523809523809525,
+              "ci": [
+                0.001683125905052792,
+                0.051987529432612214
+              ],
+              "thin": false
+            }
+          },
+          {
+            "ell": {
+              "k": 1,
+              "n": 95,
+              "rate": 0.010526315789473684,
+              "ci": [
+                0.0018605283639709968,
+                0.0572400932366506
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 1,
+              "n": 90,
+              "rate": 0.011111111111111112,
+              "ci": [
+                0.001964033535512348,
+                0.06028554447679776
+              ],
+              "thin": true
+            }
+          },
+          {
+            "ell": {
+              "k": 1,
+              "n": 50,
+              "rate": 0.02,
+              "ci": [
+                0.0035391680889764613,
+                0.10495686471836953
+              ],
+              "thin": true
+            },
+            "nonEll": {
+              "k": 2,
+              "n": 106,
+              "rate": 0.018867924528301886,
+              "ci": [
+                0.005189500019088129,
+                0.0662005744153702
+              ],
+              "thin": false
+            }
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "type": "tier1",
+        "planned": true,
+        "ell": {
+          "k": 5,
+          "n": 301,
+          "rate": 0.016611295681063124,
+          "ci": [
+            0.0071155849735820825,
+            0.03829029138974892
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 12,
+          "n": 301,
+          "rate": 0.03986710963455149,
+          "ci": [
+            0.022950103141283904,
+            0.06838126370628546
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 31,
+          "n": 379,
+          "rate": 0.08179419525065963,
+          "ci": [
+            0.05821952455775787,
+            0.11376178572827166
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.41666666666666674,
+          "ci": [
+            0.14860661784805224,
+            1.1682596214431422
+          ]
+        },
+        "ellVsExisting": {
+          "reading": "ell-lower",
+          "ratio": 0.20308648590719108,
+          "ci": [
+            0.07993756824429299,
+            0.5159541585264109
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-lower",
+          "ratio": 0.48740756617725856,
+          "ci": [
+            0.25471227700947263,
+            0.932684275591489
+          ]
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 1,
+          "ellOnly": 4,
+          "nonEllOnly": 11,
+          "neither": 285,
+          "mcnemarP": 0.11846923828125
+        },
+        "byPrompt": {
+          "Exploring Venus": {
+            "ell": 2,
+            "nonEll": 5
+          },
+          "Community service": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Summer projects": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "The Face on Mars": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Facial action coding system": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Driverless cars": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Seeking multiple opinions": {
+            "ell": 0,
+            "nonEll": 1
+          }
+        }
+      },
+      {
+        "type": "tier1-clarity",
+        "planned": true,
+        "ell": {
+          "k": 15,
+          "n": 301,
+          "rate": 0.04983388704318937,
+          "ci": [
+            0.030429158630726986,
+            0.08058456128151596
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 24,
+          "n": 301,
+          "rate": 0.07973421926910298,
+          "ci": [
+            0.05416392024426832,
+            0.11589685886199538
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 26,
+          "n": 379,
+          "rate": 0.06860158311345646,
+          "ci": [
+            0.04724203506003305,
+            0.09861881182807943
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.625,
+          "ci": [
+            0.3345323038510316,
+            1.1676749763871734
+          ]
+        },
+        "ellVsExisting": {
+          "reading": "no-clear-difference",
+          "ratio": 0.7264247380526451,
+          "ci": [
+            0.3918636842593619,
+            1.346623637891362
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "no-clear-difference",
+          "ratio": 1.162279580884232,
+          "ci": [
+            0.6815421216096968,
+            1.9821134766400414
+          ]
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 15,
+          "nonEllOnly": 24,
+          "neither": 262,
+          "mcnemarP": 0.19959086691960692
+        },
+        "byPrompt": {
+          "Driverless cars": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Exploring Venus": {
+            "ell": 5,
+            "nonEll": 3
+          },
+          "Summer projects": {
+            "ell": 2,
+            "nonEll": 7
+          },
+          "Car-free cities": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Grades for extracurricular activities": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Community service": {
+            "ell": 2,
+            "nonEll": 1
+          },
+          "Seeking multiple opinions": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Does the electoral college work?": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "The Face on Mars": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Distance learning": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Facial action coding system": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          }
+        }
+      },
+      {
+        "type": "tier2",
+        "planned": true,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 379,
+          "rate": 0.002638522427440633,
+          "ci": [
+            0.0004659039492156828,
+            0.014792625949311541
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 0,
+          "neither": 301,
+          "mcnemarP": 1
+        },
+        "byPrompt": {}
+      },
+      {
+        "type": "tier3",
+        "planned": true,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 0,
+          "neither": 301,
+          "mcnemarP": 1
+        },
+        "byPrompt": {}
+      },
+      {
+        "type": "transition",
+        "planned": false,
+        "ell": {
+          "k": 67,
+          "n": 301,
+          "rate": 0.22259136212624583,
+          "ci": [
+            0.17925863452748422,
+            0.27291587183910093
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 77,
+          "n": 301,
+          "rate": 0.2558139534883721,
+          "ci": [
+            0.20981426190952795,
+            0.30796808800596914
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 24,
+          "n": 379,
+          "rate": 0.0633245382585752,
+          "ci": [
+            0.042919476495874485,
+            0.09249318503307118
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.8701298701298701,
+          "ci": [
+            0.6538027744965489,
+            1.1580342274858626
+          ]
+        },
+        "ellVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 3.5150885935769653,
+          "ci": [
+            2.2615207203711982,
+            5.463512984602167
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 4.0397286821705425,
+          "ci": [
+            2.621311518121606,
+            6.2256651728466075
+          ]
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 27,
+          "ellOnly": 40,
+          "nonEllOnly": 50,
+          "neither": 184,
+          "mcnemarP": 0.3428331194207882
+        }
+      },
+      {
+        "type": "filler",
+        "planned": false,
+        "ell": {
+          "k": 4,
+          "n": 301,
+          "rate": 0.013289036544850499,
+          "ci": [
+            0.005179572748049918,
+            0.033665519260389874
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 4,
+          "n": 301,
+          "rate": 0.013289036544850499,
+          "ci": [
+            0.005179572748049918,
+            0.033665519260389874
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 9,
+          "n": 379,
+          "rate": 0.023746701846965697,
+          "ci": [
+            0.012542378194007227,
+            0.04450889314118728
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "too-few-firings",
+          "ratio": 1,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 0.5596160944998155,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 0.5596160944998155,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 4,
+          "nonEllOnly": 4,
+          "neither": 293,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "generic-conclusion",
+        "planned": false,
+        "ell": {
+          "k": 1,
+          "n": 301,
+          "rate": 0.0033222591362126247,
+          "ci": [
+            0.0005866861492277459,
+            0.01857605279453846
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 301,
+          "rate": 0.0033222591362126247,
+          "ci": [
+            0.0005866861492277459,
+            0.01857605279453846
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "too-few-firings",
+          "ratio": 1,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 1,
+          "nonEllOnly": 1,
+          "neither": 299,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "vague-attribution",
+        "planned": false,
+        "ell": {
+          "k": 6,
+          "n": 301,
+          "rate": 0.019933554817275746,
+          "ci": [
+            0.009166844614370666,
+            0.04279981610385151
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 2,
+          "n": 301,
+          "rate": 0.006644518272425249,
+          "ci": [
+            0.0018240236022184,
+            0.023899499696439
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 379,
+          "rate": 0.002638522427440633,
+          "ci": [
+            0.0004659039492156828,
+            0.014792625949311541
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "too-few-firings",
+          "ratio": 2.9999999999999996,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 7.554817275747508,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 2.5182724252491697,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 1,
+          "ellOnly": 5,
+          "nonEllOnly": 1,
+          "neither": 294,
+          "mcnemarP": 0.21875
+        }
+      },
+      {
+        "type": "hollow-intensifier",
+        "planned": false,
+        "ell": {
+          "k": 9,
+          "n": 301,
+          "rate": 0.029900332225913623,
+          "ci": [
+            0.01580871436196775,
+            0.055840299420928025
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 15,
+          "n": 301,
+          "rate": 0.04983388704318937,
+          "ci": [
+            0.030429158630726986,
+            0.08058456128151596
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 13,
+          "n": 379,
+          "rate": 0.03430079155672823,
+          "ci": [
+            0.020153077578748933,
+            0.0577945644747792
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.6,
+          "ci": [
+            0.26669664191120124,
+            1.3498482673803776
+          ]
+        },
+        "ellVsExisting": {
+          "reading": "no-clear-difference",
+          "ratio": 0.8717096856631741,
+          "ci": [
+            0.37770869599946144,
+            2.011809058481601
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "no-clear-difference",
+          "ratio": 1.4528494761052901,
+          "ci": [
+            0.7021547786098095,
+            3.006134351742953
+          ]
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 9,
+          "nonEllOnly": 15,
+          "neither": 277,
+          "mcnemarP": 0.30745625495910645
+        }
+      },
+      {
+        "type": "template-phrase",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 301,
+          "rate": 0.0033222591362126247,
+          "ci": [
+            0.0005866861492277459,
+            0.01857605279453846
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 1,
+          "neither": 300,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "confidence-calibration",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 5,
+          "n": 379,
+          "rate": 0.013192612137203167,
+          "ci": [
+            0.005647822863192751,
+            0.030507077753668115
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 0,
+          "neither": 301,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "em-dash",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 301,
+          "rate": 0.0033222591362126247,
+          "ci": [
+            0.0005866861492277459,
+            0.01857605279453846
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 38,
+          "n": 379,
+          "rate": 0.10026385224274406,
+          "ci": [
+            0.07392195858152203,
+            0.13462800046159135
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 0.033135163490120655,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 1,
+          "neither": 300,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "uniformity",
+        "planned": true,
+        "ell": {
+          "k": 17,
+          "n": 301,
+          "rate": 0.05647840531561462,
+          "ci": [
+            0.03555764530204751,
+            0.08857764331997785
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 27,
+          "n": 301,
+          "rate": 0.08970099667774087,
+          "ci": [
+            0.062379352239385344,
+            0.12736377993155196
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 8,
+          "n": 379,
+          "rate": 0.021108179419525065,
+          "ci": [
+            0.010733675971311672,
+            0.04109350268429942
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.6296296296296297,
+          "ci": [
+            0.3506183351090124,
+            1.1306695366752213
+          ]
+        },
+        "ellVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 2.6756644518272426,
+          "ci": [
+            1.1706881177008628,
+            6.115360829690517
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 4.2495847176079735,
+          "ci": [
+            1.9591174860445446,
+            9.217910819931618
+          ]
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 2,
+          "ellOnly": 15,
+          "nonEllOnly": 25,
+          "neither": 259,
+          "mcnemarP": 0.1538599441628321
+        },
+        "byPrompt": {
+          "\"A Cowboy Who Rode the Waves\"": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Seeking multiple opinions": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Does the electoral college work?": {
+            "ell": 2,
+            "nonEll": 0
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "The Face on Mars": {
+            "ell": 2,
+            "nonEll": 4
+          },
+          "Summer projects": {
+            "ell": 3,
+            "nonEll": 2
+          },
+          "Distance learning": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Car-free cities": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Facial action coding system": {
+            "ell": 3,
+            "nonEll": 3
+          },
+          "Exploring Venus": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Driverless cars": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Grades for extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Cell phones at school": {
+            "ell": 0,
+            "nonEll": 2
+          }
+        }
+      },
+      {
+        "type": "tier3-phrase",
+        "planned": true,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 379,
+          "rate": 0.002638522427440633,
+          "ci": [
+            0.0004659039492156828,
+            0.014792625949311541
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 0,
+          "neither": 301,
+          "mcnemarP": 1
+        },
+        "byPrompt": {}
+      },
+      {
+        "type": "hashtag-stuff",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 379,
+          "rate": 0.002638522427440633,
+          "ci": [
+            0.0004659039492156828,
+            0.014792625949311541
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 0,
+          "neither": 301,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "hedge-stack",
+        "planned": true,
+        "ell": {
+          "k": 5,
+          "n": 301,
+          "rate": 0.016611295681063124,
+          "ci": [
+            0.0071155849735820825,
+            0.03829029138974892
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 14,
+          "n": 301,
+          "rate": 0.046511627906976744,
+          "ci": [
+            0.027904983206619563,
+            0.07654795235073218
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 3,
+          "n": 379,
+          "rate": 0.0079155672823219,
+          "ci": [
+            0.002695537159201565,
+            0.023011178098492478
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "ell-lower",
+          "ratio": 0.35714285714285715,
+          "ci": [
+            0.13026558059335455,
+            0.9791613396813909
+          ]
+        },
+        "ellVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 2.0985603543743077,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 5.875968992248062,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 5,
+          "nonEllOnly": 14,
+          "neither": 282,
+          "mcnemarP": 0.063568115234375
+        },
+        "byPrompt": {
+          "Exploring Venus": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "Seeking multiple opinions": {
+            "ell": 2,
+            "nonEll": 2
+          },
+          "Summer projects": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Driverless cars": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Community service": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Distance learning": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "The Face on Mars": {
+            "ell": 0,
+            "nonEll": 2
+          },
+          "Does the electoral college work?": {
+            "ell": 0,
+            "nonEll": 1
+          }
+        }
+      },
+      {
+        "type": "real-actual-inflation",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 301,
+          "rate": 0.0033222591362126247,
+          "ci": [
+            0.0005866861492277459,
+            0.01857605279453846
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 1,
+          "neither": 300,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "speculative-opener",
+        "planned": false,
+        "ell": {
+          "k": 1,
+          "n": 301,
+          "rate": 0.0033222591362126247,
+          "ci": [
+            0.0005866861492277459,
+            0.01857605279453846
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 1,
+          "nonEllOnly": 0,
+          "neither": 300,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "title-case-header",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 301,
+          "rate": 0.0033222591362126247,
+          "ci": [
+            0.0005866861492277459,
+            0.01857605279453846
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 1,
+          "neither": 300,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "parenthetical-hedge",
+        "planned": true,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 379,
+          "rate": 0.002638522427440633,
+          "ci": [
+            0.0004659039492156828,
+            0.014792625949311541
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 0,
+          "neither": 301,
+          "mcnemarP": 1
+        },
+        "byPrompt": {}
+      },
+      {
+        "type": "smart-punct-signature",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 13,
+          "n": 379,
+          "rate": 0.03430079155672823,
+          "ci": [
+            0.020153077578748933,
+            0.0577945644747792
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 0,
+          "neither": 301,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "punct-distribution",
+        "planned": false,
+        "ell": {
+          "k": 9,
+          "n": 301,
+          "rate": 0.029900332225913623,
+          "ci": [
+            0.01580871436196775,
+            0.055840299420928025
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 23,
+          "n": 301,
+          "rate": 0.07641196013289037,
+          "ci": [
+            0.051453882832552415,
+            0.11204611191882011
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "ell-lower",
+          "ratio": 0.391304347826087,
+          "ci": [
+            0.184122091311558,
+            0.8316171706332742
+          ]
+        },
+        "ellVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 1,
+          "ellOnly": 8,
+          "nonEllOnly": 22,
+          "neither": 270,
+          "mcnemarP": 0.016124801710247993
+        }
+      },
+      {
+        "type": "cross-para-burstiness",
+        "planned": false,
+        "ell": {
+          "k": 20,
+          "n": 301,
+          "rate": 0.0664451827242525,
+          "ci": [
+            0.04342104517852606,
+            0.10039659650817288
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 34,
+          "n": 301,
+          "rate": 0.11295681063122924,
+          "ci": [
+            0.08196684369193369,
+            0.153701778963242
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "ell-lower",
+          "ratio": 0.5882352941176471,
+          "ci": [
+            0.3466824023264382,
+            0.9980915065883833
+          ]
+        },
+        "ellVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 4,
+          "ellOnly": 16,
+          "nonEllOnly": 30,
+          "neither": 251,
+          "mcnemarP": 0.054076031858869555
+        }
+      },
+      {
+        "type": "low-ttr",
+        "planned": true,
+        "ell": {
+          "k": 15,
+          "n": 301,
+          "rate": 0.04983388704318937,
+          "ci": [
+            0.030429158630726986,
+            0.08058456128151596
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 2,
+          "n": 301,
+          "rate": 0.006644518272425249,
+          "ci": [
+            0.0018240236022184,
+            0.023899499696439
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "too-few-firings",
+          "ratio": 7.5,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 1,
+          "ellOnly": 14,
+          "nonEllOnly": 1,
+          "neither": 285,
+          "mcnemarP": 0.0009765625
+        },
+        "byPrompt": {
+          "Distance learning": {
+            "ell": 7,
+            "nonEll": 0
+          },
+          "Grades for extracurricular activities": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Summer projects": {
+            "ell": 4,
+            "nonEll": 0
+          },
+          "\"A Cowboy Who Rode the Waves\"": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Community service": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Cell phones at school": {
+            "ell": 1,
+            "nonEll": 0
+          }
+        }
+      },
+      {
+        "type": "negative-parallelism",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 301,
+          "rate": 0.0033222591362126247,
+          "ci": [
+            0.0005866861492277459,
+            0.01857605279453846
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 1,
+          "neither": 300,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "dev-blog-boilerplate",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 1,
+          "n": 379,
+          "rate": 0.002638522427440633,
+          "ci": [
+            0.0004659039492156828,
+            0.014792625949311541
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 0,
+          "neither": 301,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "less-more-reframe",
+        "planned": false,
+        "ell": {
+          "k": 0,
+          "n": 301,
+          "rate": 0,
+          "ci": [
+            0,
+            0.012601954588875008
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 1,
+          "n": 301,
+          "rate": 0.0033222591362126247,
+          "ci": [
+            0.0005866861492277459,
+            0.01857605279453846
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 0,
+          "n": 379,
+          "rate": 0,
+          "ci": [
+            8.586582510824449e-19,
+            0.010034437218943815
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "non-ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "unobserved",
+          "ratio": null,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-only",
+          "ratio": null,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 0,
+          "nonEllOnly": 1,
+          "neither": 300,
+          "mcnemarP": 1
+        }
+      },
+      {
+        "type": "score>=3",
+        "planned": true,
+        "ell": {
+          "k": 23,
+          "n": 301,
+          "rate": 0.07641196013289037,
+          "ci": [
+            0.051453882832552415,
+            0.11204611191882011
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 34,
+          "n": 301,
+          "rate": 0.11295681063122924,
+          "ci": [
+            0.08196684369193369,
+            0.153701778963242
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 24,
+          "n": 379,
+          "rate": 0.0633245382585752,
+          "ci": [
+            0.042919476495874485,
+            0.09249318503307118
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "no-clear-difference",
+          "ratio": 0.676470588235294,
+          "ci": [
+            0.4084707054947964,
+            1.1203066721592214
+          ]
+        },
+        "ellVsExisting": {
+          "reading": "no-clear-difference",
+          "ratio": 1.2066722037652269,
+          "ci": [
+            0.6951196037195381,
+            2.0946867266415192
+          ]
+        },
+        "nonEllVsExisting": {
+          "reading": "ell-higher",
+          "ratio": 1.7837763012181616,
+          "ci": [
+            1.0817463169613202,
+            2.9414085750950782
+          ]
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 4,
+          "ellOnly": 19,
+          "nonEllOnly": 30,
+          "neither": 248,
+          "mcnemarP": 0.15240777196147803
+        },
+        "byPrompt": {
+          "Driverless cars": {
+            "ell": 4,
+            "nonEll": 3
+          },
+          "Seeking multiple opinions": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Does the electoral college work?": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Summer projects": {
+            "ell": 4,
+            "nonEll": 3
+          },
+          "Distance learning": {
+            "ell": 1,
+            "nonEll": 3
+          },
+          "The Face on Mars": {
+            "ell": 2,
+            "nonEll": 3
+          },
+          "Car-free cities": {
+            "ell": 4,
+            "nonEll": 3
+          },
+          "Exploring Venus": {
+            "ell": 2,
+            "nonEll": 8
+          },
+          "Community service": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Mandatory extracurricular activities": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Facial action coding system": {
+            "ell": 1,
+            "nonEll": 2
+          },
+          "Cell phones at school": {
+            "ell": 1,
+            "nonEll": 1
+          },
+          "Grades for extracurricular activities": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "\"A Cowboy Who Rode the Waves\"": {
+            "ell": 0,
+            "nonEll": 1
+          }
+        }
+      },
+      {
+        "type": "score>=5",
+        "planned": true,
+        "ell": {
+          "k": 3,
+          "n": 301,
+          "rate": 0.009966777408637873,
+          "ci": [
+            0.003395220304144924,
+            0.028889087349403677
+          ],
+          "thin": false
+        },
+        "nonEll": {
+          "k": 4,
+          "n": 301,
+          "rate": 0.013289036544850499,
+          "ci": [
+            0.005179572748049918,
+            0.033665519260389874
+          ],
+          "thin": false
+        },
+        "existing": {
+          "k": 5,
+          "n": 379,
+          "rate": 0.013192612137203167,
+          "ci": [
+            0.005647822863192751,
+            0.030507077753668115
+          ],
+          "thin": false
+        },
+        "ellVsNonEll": {
+          "reading": "too-few-firings",
+          "ratio": 0.7499999999999999,
+          "ci": null
+        },
+        "ellVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 0.7554817275747507,
+          "ci": null
+        },
+        "nonEllVsExisting": {
+          "reading": "too-few-firings",
+          "ratio": 1.0073089700996678,
+          "ci": null
+        },
+        "paired": {
+          "pairs": 301,
+          "both": 0,
+          "ellOnly": 3,
+          "nonEllOnly": 4,
+          "neither": 294,
+          "mcnemarP": 1
+        },
+        "byPrompt": {
+          "Summer projects": {
+            "ell": 2,
+            "nonEll": 1
+          },
+          "Exploring Venus": {
+            "ell": 1,
+            "nonEll": 0
+          },
+          "Distance learning": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "Driverless cars": {
+            "ell": 0,
+            "nonEll": 1
+          },
+          "The Face on Mars": {
+            "ell": 0,
+            "nonEll": 1
+          }
+        }
+      }
+    ],
+    "unobservedTypes": [
+      "chatbot",
+      "sycophantic",
+      "lets-construction",
+      "reasoning-artifact",
+      "significance-inflation",
+      "emotional-flatline",
+      "lingering-attention",
+      "novelty-inflation",
+      "cutoff-disclaimer",
+      "false-concession",
+      "rhetorical-question",
+      "formatting",
+      "tier3-phrase-cluster",
+      "bullet-np-list",
+      "future-narrative",
+      "social-cta-closer",
+      "formulaic-opener",
+      "launch-intro",
+      "crowd-contrast",
+      "fake-casual-prop",
+      "fnword-trigram-entropy",
+      "normalization-flag",
+      "ai-placeholder",
+      "ai-citation-markup",
+      "ai-utm-source",
+      "unnecessary-hyphenation",
+      "performed-insight",
+      "negation-chain",
+      "tradeoff-free-promise"
+    ]
+  }
+}
