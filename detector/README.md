@@ -343,7 +343,13 @@ establish improvement. Browser callers can inject `options.detector`; Node
 loads `./patterns.js` by default. `skipResidual` never bypasses mechanical checks.
 
 **Mechanical warnings:** heading wording changed, numeric literals added or
-missing, or more than 40% of the words dropped. Number comparisons are literal:
+missing, more than 40% of the words dropped, or a sentence lost its negation
+(`negation-flipped` when the matched sentence has the same content-word
+stems, `negation-dropped` otherwise), every hedge (`hedge-dropped`), or the qualifier on a figure
+(`approximation-dropped`). Claim checks align each
+sentence with its best rewritten match; see
+[preservation validator](../docs/preservation-validator.md) for what stays
+silent. Number comparisons are literal:
 `2` to `two` may warn without being wrong. Added or removed prose claims can
 escape every mechanical check. Separately review meaning, facts, units,
 negation, causality, and uncertainty. A mechanical pass is not semantic proof.

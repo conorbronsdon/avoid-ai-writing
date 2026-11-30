@@ -340,9 +340,639 @@ const AIDetectorValidate = (() => {
     return shown.join(', ') + (list.length > n ? ` (+${list.length - n} more)` : '');
   }
 
+  function quoteSample(list, n = 3) {
+    return sample(list.map((s) => `"${s}"`), n);
+  }
+
   function wordCount(text) {
     const words = maskCode(text).trim().match(/\S+/g);
     return words ? words.length : 0;
+  }
+
+  // ═══ Claim polarity and certainty ═════════════════════════════════
+  /**
+   * A rewrite may reword a sentence freely, but dropping its "not" flips the
+   * claim, and dropping its only "may" turns a guess into a fact. These checks
+   * work per claim: each original sentence that carries a negation or hedge is
+   * aligned to the rewritten sentence that shares most of its content words,
+   * plus that sentence's neighbours, since rewrites merge and split sentences.
+   * They fire only when the claim survived and its polarity or uncertainty did
+   * not. A sentence with no match was deleted, which is not a flip, so it
+   * stays silent. Every finding is a warning: a heuristic over word sets can't
+   * tell "no more than $50" from "at most $50" reliably enough to block.
+   *
+   * The lexicons are asymmetric on purpose. The original side triggers on a
+   * narrow list; the rewritten side accepts a broad one ("fails", "lacks",
+   * "unavailable", "seems", "typically", "if"), because "does not work" →
+   * "fails" and "may help" → "helps when the set fits" are correct edits. A
+   * broad accept list costs recall only, matching the detector's FN bias.
+   *
+   * Polarity is compared per clause. A negation's scope is the content words
+   * after it in its clause (a clause ends at , ; : a dash, a parenthesis or
+   * "but"). The claim survived when half its scope is in the matched text, and
+   * it kept its polarity only when a matched clause holding a negation, or a
+   * new negative equivalent, also holds half that scope. So an unrelated "not"
+   * elsewhere in the sentence does not hide a flip.
+   *
+   * Edits this skill documents as correct stay silent:
+   *   - Contrast frames ("It's not X, it's Y", "isn't just X", "not X but
+   *     Y"): the rewrite drops the dismissed X, so the negation's scope is gone.
+   *   - Hedge stacks ("might possibly perhaps" → "might"): a sentence fires
+   *     only when it loses every hedge, never for a reduced count.
+   *   - "You can run X" → "Run X": modals after "you", modal-led questions,
+   *     and weak modals (can, would, should) in a sentence without a number.
+   *
+   * Linear time: one pass to split and tokenize each side, an inverted index
+   * from content stems to rewritten sentences, capped posting lists so a
+   * document of repeated sentences can't go quadratic, and capped scope
+   * windows so a run-on sentence can't either.
+   */
+  const NEGATIONS = new Set(['not', 'no', 'never', 'none', 'nor', 'nobody', 'nothing', 'nowhere', 'neither', 'without']);
+  // Rewritten-side words that keep a claim's negative polarity in other words.
+  const NEGATIVE_EQUIVALENTS = new Set([
+    'fail', 'fails', 'failed', 'failing', 'failure', 'failures', 'lack', 'lacks', 'lacked', 'lacking',
+    'miss', 'misses', 'missed', 'missing', 'absent', 'absence', 'unable', 'impossible', 'zero', '0',
+    'rarely', 'seldom', 'hardly', 'barely', 'scarcely', 'avoid', 'avoids', 'avoided', 'prevent',
+    'prevents', 'prevented', 'stop', 'stops', 'stopped', 'cease', 'ceased', 'refuse', 'refuses',
+    'refused', 'deny', 'denies', 'denied', 'reject', 'rejects', 'rejected', 'decline', 'declines',
+    'declined', 'exclude', 'excludes', 'excluded', 'except', 'omit', 'omits', 'omitted', 'instead',
+    'rather', 'few', 'fewer', 'less', 'only', 'anymore', 'false', 'wrong', 'broken',
+    'unless', 'against', 'contrary', 'free', 'drop', 'drops', 'dropped', 'remove', 'removes', 'removed',
+    'deprecated', 'discontinued', 'retired', 'former', 'formerly', 'ended', 'outside', 'earliest', 'latest', 'until',
+    'lose', 'loses', 'losing', 'lost', 'closed', 'off', 'blocked', 'banned', 'forbidden', 'prohibited',
+  ]);
+  // Original-side "not" uses that are minimizers the skill rewrites on purpose.
+  // The negation is ignored when the next word is one.
+  const NOT_MINIMIZERS = new Set(['just', 'only', 'merely', 'simply', 'solely', 'least']);
+  // Idioms whose negation is not a claim's polarity. Bounds ("no more than
+  // $50") are handled by UPPER_TAIL and LOWER_TAIL below.
+  const NEGATION_IDIOMS = [
+    ['if', 'not'], ['or', 'not'], ['not', 'to', 'mention'], ['no', 'doubt'], ['no', 'question'],
+    ['no', 'wonder'], ['no', 'matter'], ['nothing', 'but'], ['none', 'other'], ['not', 'until'],
+    ['no', 'sooner'], ['not', 'before'], ['not', 'after'],
+  ];
+  const STRONG_HEDGES = new Set(['may', 'might', 'could', 'likely', 'unlikely', 'possibly', 'perhaps', 'probably', 'maybe', 'potentially']);
+  const WEAK_MODALS = new Set(['can', 'would', 'should']);
+  // "appears to" and "seems to" qualify a claim; bare "appears" may not.
+  const HEDGE_VERBS = new Set(['appear', 'appears', 'appeared', 'seem', 'seems', 'seemed']);
+  const APPROXIMATORS = new Set(['approximately', 'approx', 'about', 'around', 'roughly', 'estimated', 'nearly', 'almost']);
+  // "about" after these is a topic, not an approximation ("questions about 5G").
+  const TOPICAL = new Set([
+    'talk', 'talks', 'talked', 'talking', 'think', 'thinking', 'ask', 'asked', 'asking', 'question',
+    'questions', 'know', 'learn', 'read', 'write', 'wrote', 'care', 'worry', 'worried', 'news',
+    'details', 'information', 'post', 'article', 'story', 'concerns', 'complaints', 'say', 'said',
+  ]);
+  // Rewritten-side words that keep a claim uncertain or conditional.
+  const HEDGE_EQUIVALENTS = new Set([
+    'presumably', 'apparently', 'seem', 'seems', 'seemed', 'appear', 'appears', 'appeared',
+    'suggest', 'suggests', 'suggested', 'tend', 'tends', 'tended', 'typically', 'usually', 'often',
+    'sometimes', 'generally', 'mostly', 'expected', 'expect', 'expects', 'estimate', 'estimates',
+    'some', 'if', 'unless', 'whether', 'possible', 'possibility', 'probable', 'chance', 'potential',
+    'risk', 'risks', 'uncertain', 'unclear', 'unknown', 'believed', 'thought', 'reportedly',
+    'projected', 'forecast', 'predicted',
+  ]);
+  // Rewritten-side words before a figure that keep it approximate or bounded
+  // ("under 40 ms", "on the order of 500", "a projected $40 million").
+  const FIGURE_QUALIFIERS = new Set([
+    ...APPROXIMATORS, 'approx', 'circa', 'ca', 'some', 'up', 'under', 'over', 'below', 'above',
+    'within', 'least', 'most', 'less', 'more', 'fewer', 'than', 'order', 'like', 'projected',
+    'expected', 'estimate', 'estimates', 'est', 'predicted', 'forecast', 'potential',
+  ]);
+  const NUMBER_WORDS = new Set([
+    'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+    'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+    'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety',
+    'hundred', 'hundreds', 'thousand', 'thousands', 'million', 'millions', 'billion', 'billions',
+    'dozen', 'dozens', 'half', 'third', 'quarter', 'twice', 'double', 'triple',
+  ]);
+  const MONTHS = new Set(['january', 'february', 'march', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december']);
+  const STOPWORDS = new Set((
+    'a an the and or but if then than so as at by for from in into of on onto to within over under '
+    + 'up down out off about around through across during between among per via '
+    + 'is are was were be been being am do does did done has have had having will shall would should can could '
+    + 'may might must it its this that these those there here they them their theirs he him his she her hers '
+    + 'we us our ours you your yours i me my mine who whom whose which what when where why how '
+    + "it's that's there's they're we're you're i'm he's she's let's what's "
+    + 'also just very really too more most much many such some any each every all both either other '
+    + 'own same only even still yet again further once now'
+  ).split(' '));
+  const APOSTROPHE = /[‘’ʼ]/g;
+  // Words, with internal ' - . kept and digit groups ("1,200") joined.
+  const WORD = /[\p{L}\p{N}]+(?:['\-.][\p{L}\p{N}]+|,\d{3}(?!\d))*/gu;
+  const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|etc|vs|cf|approx|est|no|nos|fig|dr|mr|mrs|ms|st|jr|sr|inc|ltd|co|corp|u\.s|a\.m|p\.m)\.$/i;
+  // The corrective half of a contrast frame: "It's Y", "This is Y", "The real story is Y".
+  // A comparison bound after a negation: "not more than 5" is "at most 5".
+  // "not more than N" is an upper bound on N, "not less than N" a lower one.
+  const UPPER_TAIL = new Set(['more', 'greater', 'longer', 'later', 'higher', 'over']);
+  const LOWER_TAIL = new Set(['less', 'fewer', 'earlier', 'shorter', 'lower', 'under']);
+  // Rewritten-side words that state a bound on the figure after them.
+  const UPPER_LEAD = new Set(['maximum', 'max', 'within', 'under', 'below', 'capped']);
+  // Nouns that bound only a figure right after them ("a limit of $50",
+  // "a cap of 10"); "limit the damage" states no bound.
+  const LIMIT_LEAD = new Set(['limit', 'limits', 'cap', 'ceiling']);
+  // Clock suffixes, which are never the figure ("5 a.m. or earlier").
+  const CLOCK_SUFFIX = /^(?:a\.m|p\.m|am|pm)$/;
+  // "by" and "before" bound only a date or time ("by June 1"); "rose by 10"
+  // is a change, not a limit.
+  const DEADLINE_LEAD = new Set(['by', 'before']);
+  const DEADLINES = new Set([
+    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+    'noon', 'midnight', 'tomorrow', 'tonight', 'today', 'end',
+  ]);
+  const LOWER_LEAD = new Set(['minimum', 'min']);
+  const FRAME_OPENER = /^(?:it's|it is|it was|this is|that's|that is|they're|they are|the real|what matters)\b/i;
+  const CLOSING_MARKS =/[*_)\]"'”’»]/;
+  const POSTING_CAP = 64;
+  const MIN_OVERLAP = 0.5;
+  const SCOPE_WINDOW = 12;
+
+  /** Crude suffix stripping so "fix"/"fixes"/"fixed" and "reduce"/"reduces" compare equal. */
+  function stem(word) {
+    const w = word.replace(/'s$/, '');
+    for (const suffix of ['ies', 'ing', 'ed', 'es', 's', 'e']) {
+      if (w.endsWith(suffix) && !(suffix === 's' && w.endsWith('ss')) && w.length - suffix.length >= 3) {
+        return suffix === 'ies' ? w.slice(0, -3) + 'y' : w.slice(0, -suffix.length);
+      }
+    }
+    return w;
+  }
+
+  /**
+   * Lowercase tokens with "n't" and "cannot" split into a base word and "not".
+   * Each token records the body offset where it ends, for clause breaks.
+   */
+  function claimTokens(body) {
+    const out = [];
+    for (const m of body.matchAll(WORD)) {
+      const raw = m[0];
+      const end = m.index + raw.length;
+      const lower = raw.toLowerCase();
+      if (lower === 'cannot') {
+        out.push({ word: 'can', raw, start: m.index, end }, { word: 'not', raw, start: m.index, end });
+      } else if (/n't$/.test(lower) && lower.length > 3) {
+        const base = lower.slice(0, -3);
+        out.push({ word: { wo: 'will', ca: 'can', sha: 'shall', ai: 'is' }[base] || base, raw, start: m.index, end },
+          { word: 'not', raw, start: m.index, end });
+      } else {
+        out.push({ word: lower, raw, start: m.index, end });
+      }
+    }
+    return out;
+  }
+
+  const isNumberToken = (word) => /^\d/.test(word) || NUMBER_WORDS.has(word)
+    || /^(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-/.test(word);
+  const isContent = (word) => !STOPWORDS.has(word) && !NEGATIONS.has(word)
+    && !STRONG_HEDGES.has(word) && !APPROXIMATORS.has(word) && (word.length > 1 || /\d/.test(word));
+
+  /**
+   * Mask protected regions, headings (ATX up to three spaces in, and Setext),
+   * keeping offsets and newlines.
+   */
+  function claimProse(text) {
+    const chars = text.split('');
+    for (const { start, end } of protectedRegions(text)) {
+      for (let i = start; i < end; i += 1) if (chars[i] !== '\n') chars[i] = ' ';
+    }
+    // Line by line: a regex spanning two lines backtracks quadratically on
+    // one long line.
+    const lines = chars.join('').split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const setext = i + 1 < lines.length && /\S/.test(lines[i]) && /^ {0,3}(?:=+|-+)[ \t]*$/.test(lines[i + 1]);
+      if (setext || /^ {0,3}#{1,6}(?:[ \t]|$)/.test(lines[i])) lines[i] = ' '.repeat(lines[i].length);
+      if (setext) lines[i + 1] = ' '.repeat(lines[i + 1].length);
+    }
+    return lines.join('\n');
+  }
+
+  /**
+   * Prose sentences. Boundaries: . ! ? (and any closing emphasis, bracket or
+   * quote) before whitespace, unless after a known abbreviation; a blank line;
+   * or a line that opens a list item, heading or table row. A soft line break
+   * inside a paragraph is a space.
+   */
+  function claimSentences(text) {
+    const masked = claimProse(text);
+    const bodies = [];
+    let start = 0;
+    const push = (end) => {
+      const body = masked.slice(start, end).replace(/\s+/g, ' ').trim();
+      if (body) bodies.push(body);
+      start = end;
+    };
+    for (let i = 0; i < masked.length; i += 1) {
+      const c = masked[i];
+      if (c === '\n') {
+        if (/^[ \t]*(?:\n|[-*+][ \t]|\d+[.)][ \t]|\||#)/.test(masked.slice(i + 1, i + 41))) push(i + 1);
+      } else if (c === '.' || c === '!' || c === '?') {
+        let j = i + 1;
+        while (j < masked.length && CLOSING_MARKS.test(masked[j])) j += 1;
+        if (!/\s/.test(masked[j] || ' ')) continue;
+        if (c === '.' && j === i + 1 && ABBREVIATION.test(masked.slice(Math.max(0, i - 6), i + 1))) continue;
+        push(j);
+        i = j - 1;
+      }
+    }
+    push(masked.length);
+    return bodies.map((raw, index) => {
+      const body = raw.replace(APOSTROPHE, "'");
+      const tokens = claimTokens(body);
+      const words = tokens.map((t) => t.word);
+      const stemList = words.filter(isContent).map(stem);
+      const stems = new Set(stemList);
+      const stemCounts = new Map();
+      for (const st of stemList) stemCounts.set(st, (stemCounts.get(st) || 0) + 1);
+      const sentence = { index, body, tokens, words, stems, stemCounts };
+      addClauses(sentence);
+      return sentence;
+    });
+  }
+
+  /**
+   * For each token, the index where its clause starts and ends. A clause
+   * breaks before a token that follows , ; : a dash or a parenthesis, and
+   * before "but", so "not X but Y" scopes the negation to X. Linear passes.
+   */
+  function addClauses(sentence) {
+    const { words, tokens, body } = sentence;
+    const breakBefore = new Array(words.length).fill(false);
+    for (let i = 1; i < tokens.length; i += 1) {
+      if (tokens[i].start === tokens[i - 1].start) continue; // the "not" of "doesn't"
+      if (words[i] === 'but' || /[,;:–—()]|\s-\s/.test(body.slice(tokens[i - 1].end, tokens[i].start))) breakBefore[i] = true;
+    }
+    sentence.clauseStart = new Array(words.length);
+    sentence.clauseEnd = new Array(words.length);
+    let begin = 0;
+    for (let i = 0; i < words.length; i += 1) {
+      if (breakBefore[i]) begin = i;
+      sentence.clauseStart[i] = begin;
+    }
+    let end = words.length;
+    for (let i = words.length - 1; i >= 0; i -= 1) {
+      sentence.clauseEnd[i] = end;
+      if (breakBefore[i]) end = i;
+    }
+  }
+
+  const startsWith = (words, i, seq) => seq.every((w, k) => words[i + k] === w);
+
+  /** The figure a bound applies to: the first number or content word in the next three tokens. */
+  function boundFigure(words, from) {
+    for (let k = from; k < Math.min(words.length, from + 3); k += 1) {
+      if (isNumberToken(words[k]) || isContent(words[k])) return stem(words[k]);
+    }
+    return null;
+  }
+
+  /** "17:00": a 24-hour time, which the tokenizer splits at the colon. */
+  const isClockTime = (sentence, i) => /^(?:[01]?\d|2[0-3])$/.test(sentence.words[i] || '')
+    && /^[0-5]\d$/.test(sentence.words[i + 1] || '')
+    && sentence.body.slice(sentence.tokens[i].end, sentence.tokens[i + 1].start) === ':';
+
+  /**
+   * Every "direction|figure" bound a sentence states, found in one pass,
+   * mapped to the content stems of each clause that states it, so a cap in
+   * one clause can't stand in for a negated bound in another.
+   */
+  function statedBounds(sentence, clauseOf) {
+    const { words } = sentence;
+    const bounds = new Map();
+    const add = (dir, from, at) => {
+      const figure = boundFigure(words, from);
+      if (!figure) return;
+      const key = `${dir}|${figure}`;
+      if (!bounds.has(key)) bounds.set(key, []);
+      const clauses = bounds.get(key);
+      if (clauses.length < POSTING_CAP) clauses.push(clauseOf(at));
+    };
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      const next = words[i + 1];
+      if (w === 'up' && next === 'to') add('upper', i + 2, i);
+      else if (w === 'at' && next === 'most') add('upper', i + 2, i);
+      else if (w === 'at' && next === 'least') add('lower', i + 2, i);
+      else if (w === 'at' && next === 'the' && words[i + 2] === 'most') add('upper', i + 3, i);
+      else if (w === 'at' && next === 'the' && words[i + 2] === 'least') add('lower', i + 3, i);
+      else if (UPPER_LEAD.has(w)) add('upper', i + 1, i);
+      else if (LIMIT_LEAD.has(w) && (isNumberToken(next || '') || next === 'of' && isNumberToken(words[i + 2] || ''))) add('upper', i + 1, i);
+      else if (w === 'limited' && next === 'to' && isNumberToken(words[i + 2] || '')) add('upper', i + 2, i);
+      else if (DEADLINE_LEAD.has(w) && (MONTHS.has(next) || next === 'may' || DEADLINES.has(next) || isClockTime(sentence, i + 1)
+        || /^\d{1,2}$/.test(next || '') && CLOCK_SUFFIX.test(words[i + 2] || ''))) add('upper', i + 1, i);
+      else if (LOWER_LEAD.has(w)) add('lower', i + 1, i);
+      else if (w === 'or' && i > 0 && ['fewer', 'less', 'earlier', 'sooner', 'more', 'greater', 'later', 'longer'].includes(next)) {
+        // The figure before "or": "5 a.m. or earlier" bounds 5, not "a.m".
+        const at = CLOCK_SUFFIX.test(words[i - 1]) && i > 1 ? i - 2 : i - 1;
+        add(['fewer', 'less', 'earlier', 'sooner'].includes(next) ? 'upper' : 'lower', at, i);
+      }
+    }
+    return bounds;
+  }
+
+  /**
+   * Negations in an original sentence that state a claim: not minimizers
+   * ("not just"), idioms or bounds ("if not", "no more than"), number
+   * abbreviations ("no. 5"), or a leading contraction in a rhetorical
+   * question ("Isn't it fast?").
+   */
+  function claimNegations(sentence) {
+    const { words, tokens } = sentence;
+    const found = [];
+    const question = /\?\s*$/.test(sentence.body);
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      if (!NEGATIONS.has(w)) continue;
+      if (w === 'not' && NOT_MINIMIZERS.has(words[i + 1])) continue;
+      if (NEGATION_IDIOMS.some((seq) => seq.some((s, k) => s === w && startsWith(words, i - k, seq)))) continue;
+      if (w === 'no' && /^\d/.test(words[i + 1] || '') && sentence.body[tokens[i].end] === '.') continue;
+      if (question && i === 1 && /n't$/i.test(tokens[0].raw)) continue;
+      // The negated claim: content words after the negation in its clause, or
+      // before it when nothing follows ("Nobody does."). Windows are capped so
+      // a run-on sentence of negations stays linear.
+      const clauseEnd = Math.min(sentence.clauseEnd[i], i + 1 + SCOPE_WINDOW);
+      // A bound later in the clause ("may not carry more than 5 days") is a
+      // limit, which "up to 5 days" states without a negation. Such a
+      // negation counts as kept when the rewrite bounds the same figure in the
+      // same direction ("at most 5", "5 or fewer"), never the opposite one
+      // ("at least 5").
+      let bound = null;
+      let boundScope = null;
+      for (let t = i + 1; t + 1 < clauseEnd; t += 1) {
+        if (words[t + 1] !== 'than' || !(UPPER_TAIL.has(words[t]) || LOWER_TAIL.has(words[t]))) continue;
+        const figure = boundFigure(words, t + 2);
+        if (figure) {
+          bound = `${UPPER_TAIL.has(words[t]) ? 'upper' : 'lower'}|${figure}`;
+          // The rewritten bound must sit in a clause that shares a word only
+          // this clause uses ("overnight" in "the daytime rate is at the most
+          // $100, but the overnight rate is not higher than $100").
+          const clause = words.slice(Math.max(sentence.clauseStart[i], i - SCOPE_WINDOW), clauseEnd)
+            .filter((x) => isContent(x) && x !== words[t]).map(stem);
+          const counts = new Map();
+          for (const st of clause) counts.set(st, (counts.get(st) || 0) + 1);
+          const own = [...counts.keys()].filter((st) => (sentence.stemCounts.get(st) || 0) <= counts.get(st));
+          boundScope = own.length ? own : [...counts.keys()];
+        }
+        break;
+      }
+      let scope = words.slice(i + 1, clauseEnd).filter(isContent).slice(0, 6).map(stem);
+      if (scope.length === 0) {
+        scope = words.slice(Math.max(sentence.clauseStart[i], i - SCOPE_WINDOW), i).filter(isContent).map(stem);
+      }
+      // A scope word the sentence also uses outside the scope ("steady" in
+      // "it was steady and ... not having something steady") is no evidence
+      // that this claim survived, unless it is all the scope has.
+      const inScope = new Map();
+      for (const st of scope) inScope.set(st, (inScope.get(st) || 0) + 1);
+      const distinct = [...inScope.keys()].filter((st) => (sentence.stemCounts.get(st) || 0) <= inScope.get(st));
+      if (scope.length) found.push({ index: i, word: w, bound, boundScope, scope: distinct.length ? distinct : [...inScope.keys()] });
+    }
+    return found;
+  }
+
+  /** "May" the month, not the modal: capitalized and not opening a "May I" request. */
+  function isMonthMay(tokens, i) {
+    const next = tokens[i + 1] ? tokens[i + 1].word : '';
+    return tokens[i].raw === 'May' && !['i', 'we', 'you'].includes(next)
+      || /^\d/.test(next) || MONTHS.has(next);
+  }
+
+  /** Hedge words that qualify a claim, as opposed to an instruction or a request. */
+  function isHedge(tokens, i, numbered) {
+    const w = tokens[i].word;
+    const prev = i > 0 ? tokens[i - 1].word : '';
+    if (w === 'may' && isMonthMay(tokens, i)) return false;
+    if (HEDGE_VERBS.has(w)) return tokens[i + 1] !== undefined && tokens[i + 1].word === 'to';
+    const modal = WEAK_MODALS.has(w) || ['may', 'could'].includes(w);
+    if (modal && (prev === 'you' || i === 0 && tokens.length > 1 && ['i', 'we', 'you'].includes(tokens[1].word))) return false;
+    if (STRONG_HEDGES.has(w)) return !(w === 'could' && tokens[i + 1] && tokens[i + 1].word === 'not');
+    return WEAK_MODALS.has(w) && numbered && !(tokens[i + 1] && tokens[i + 1].word === 'not');
+  }
+
+  /** Hedges and approximated figures an original sentence uses to qualify a claim. */
+  function claimHedges(sentence) {
+    const { words, tokens } = sentence;
+    const hedges = [];
+    const figures = [];
+    const numbered = words.some((w) => /\d/.test(w));
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      if (isHedge(tokens, i, numbered)) hedges.push(w);
+      if (APPROXIMATORS.has(w) && !(w === 'about' && TOPICAL.has(words[i - 1]))) {
+        for (let k = i + 1; k < Math.min(words.length, i + 4); k += 1) {
+          if (isNumberToken(words[k])) {
+            figures.push(words[k]);
+            break;
+          }
+        }
+      }
+    }
+    for (const m of sentence.body.matchAll(/[~≈]\s?(\d[\d,.]*)/g)) figures.push(m[1].replace(/\.$/, ''));
+    return { hedges, figures };
+  }
+
+  /**
+   * Per-sentence facts for the rewritten side, computed once: content stems
+   * of each clause holding a negation, of each clause holding a negative
+   * equivalent (with prefixed words like "incomplete" kept apart, since they
+   * count only on a stem the original used), the hedge words, and the figures
+   * a qualifier or bound sits next to.
+   */
+  function claimProfile(sentence) {
+    if (sentence.profile) return sentence.profile;
+    const { words, tokens } = sentence;
+    const clauseStems = new Map();
+    const clauseOf = (i) => {
+      const at = sentence.clauseStart[i];
+      if (!clauseStems.has(at)) {
+        clauseStems.set(at, new Set(words.slice(at, sentence.clauseEnd[i]).filter(isContent).map(stem)));
+      }
+      return clauseStems.get(at);
+    };
+    const p = {
+      negations: clauseIndex(), equivalents: clauseIndex(), equivalentCount: 0, affixes: [],
+      hedge: false, hedgeLike: 0, qualified: new Set(), bounds: statedBounds(sentence, clauseOf),
+    };
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      if (NEGATIONS.has(w)) {
+        indexClause(p.negations, sentence.clauseStart[i], clauseOf(i));
+      } else if (NEGATIVE_EQUIVALENTS.has(w) || /^non-/.test(w) || /-(?:free|less)$/.test(w) || (/^(?:un|non)/.test(w) && w.length > 5)) {
+        p.equivalentCount += 1;
+        indexClause(p.equivalents, sentence.clauseStart[i], clauseOf(i));
+      } else if (p.affixes.length < POSTING_CAP) {
+        const m = w.match(/^(?:un|in|im|ir|il|dis|non)(.{3,})$/);
+        if (m) p.affixes.push({ stem: stem(m[1]), clause: clauseOf(i) });
+      }
+      if (STRONG_HEDGES.has(w) && !(w === 'may' && isMonthMay(tokens, i)) || WEAK_MODALS.has(w)
+        || (HEDGE_VERBS.has(w) && words[i + 1] === 'to')) p.hedge = true;
+      if (HEDGE_EQUIVALENTS.has(w)) p.hedgeLike += 1;
+      if (isNumberToken(w)) {
+        const before = words.slice(Math.max(0, i - 3), i);
+        // After the figure, past a unit: "20 kg or so", "80 kg, give or take".
+        const after = words.slice(i + 1, i + 5).join(' ');
+        if (before.some((x) => FIGURE_QUALIFIERS.has(x)) || /^(?:\S+ )?(?:or (?:more|less|fewer|so)|give or take|ish)\b/.test(after)
+          || /\bshy of$/.test(before.join(' '))) p.qualified.add(w);
+      }
+    }
+    for (const m of sentence.body.matchAll(/[~≈<>≤≥]\s?(\d[\d,.]*)/g)) p.qualified.add(m[1].replace(/\.$/, ''));
+    sentence.profile = p;
+    return p;
+  }
+
+  /** Clause stem sets, indexed by stem with capped postings, for scope lookups. */
+  const clauseIndex = () => ({ ids: new Set(), byStem: new Map() });
+  function indexClause(index, id, stems) {
+    if (index.ids.has(id)) return;
+    index.ids.add(id);
+    for (const st of stems) {
+      const list = index.byStem.get(st);
+      if (!list) index.byStem.set(st, [id]);
+      else if (list.length <= POSTING_CAP) list.push(id);
+    }
+  }
+
+  /**
+   * True when one indexed clause holds half of `scope` (more than half when
+   * `strict`, used for negative equivalents such as "remove", which a
+   * neighbouring sentence can hold for its own reasons). A stem in more than
+   * POSTING_CAP clauses counts as present in all of them: that can only hide a
+   * finding, never invent one.
+   */
+  function coversHalf(index, scope, strict = false) {
+    if (index.ids.size === 0) return false;
+    const counts = new Map();
+    let common = 0;
+    for (const st of scope) {
+      const list = index.byStem.get(st);
+      if (!list) continue;
+      if (list.length > POSTING_CAP) common += 1;
+      else for (const id of list) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    let best = 0;
+    for (const n of counts.values()) best = Math.max(best, n);
+    return strict ? (best + common) * 2 > scope.length : (best + common) * 2 >= scope.length;
+  }
+
+  /** The rewritten sentences that carry an original sentence's claim, or null if it was deleted. */
+  function alignedSentences(sentence, total, rewritten, postings, used) {
+    const scores = new Map();
+    for (const s of sentence.stems) {
+      const list = postings.get(s);
+      if (!list || list.length > POSTING_CAP) continue;
+      for (const id of list) if (!used.has(id)) scores.set(id, (scores.get(id) || 0) + 1);
+    }
+    let best = -1;
+    let bestScore = 0;
+    const expected = rewritten.length * (sentence.index / Math.max(1, total));
+    for (const [id, shared] of scores) {
+      const score = shared / sentence.stems.size;
+      if (score > bestScore || (score === bestScore && Math.abs(id - expected) < Math.abs(best - expected))) {
+        best = id;
+        bestScore = score;
+      }
+    }
+    if (best === -1 || bestScore < MIN_OVERLAP) return null;
+    const aligned = [rewritten[best]];
+    const close = [rewritten[best]];
+    for (const id of [best - 1, best + 1]) {
+      if (!scores.has(id)) continue;
+      aligned.push(rewritten[id]);
+      if (scores.get(id) / sentence.stems.size >= MIN_OVERLAP) close.push(rewritten[id]);
+    }
+    return { best: rewritten[best], aligned, close };
+  }
+
+  const halfOf = (scope, stems) => scope.filter((s) => stems.has(s)).length * 2 >= scope.length;
+
+  /**
+   * @returns {{flipped: string[], dropped: string[], hedges: string[], approximations: string[]}}
+   *   original sentences whose negation, hedge or approximation was lost
+   */
+  function claimInvariants(original, rewritten) {
+    const before = claimSentences(original);
+    const after = claimSentences(rewritten);
+    const postings = new Map();
+    const verbatim = new Map();
+    // Rewritten sentences a verbatim source sentence already claimed; they
+    // can't also stand in for a reworded copy.
+    const used = new Set();
+    for (const s of after) {
+      const key = s.body.toLowerCase();
+      if (!verbatim.has(key)) verbatim.set(key, { ids: [], next: 0 });
+      verbatim.get(key).ids.push(s.index);
+      for (const st of s.stems) {
+        const list = postings.get(st);
+        if (!list) postings.set(st, [s.index]);
+        else if (list.length <= POSTING_CAP) list.push(s.index);
+      }
+    }
+    // A sentence that survived word for word kept its claim, wherever it
+    // moved. Each rewritten copy vouches for one source copy, claimed before
+    // any alignment so a reworded copy can't borrow it.
+    const kept = new Set();
+    for (const sentence of before) {
+      // A cursor, not shift(): thousands of identical copies stay linear.
+      const copies = verbatim.get(sentence.body.toLowerCase());
+      if (copies && copies.next < copies.ids.length) {
+        used.add(copies.ids[copies.next]);
+        copies.next += 1;
+        kept.add(sentence.index);
+      }
+    }
+    const out = { flipped: [], dropped: [], hedges: [], approximations: [] };
+    for (const sentence of before) {
+      if (sentence.stems.size === 0 || kept.has(sentence.index)) continue;
+      const negations = claimNegations(sentence);
+      const { hedges, figures } = claimHedges(sentence);
+      if (negations.length === 0 && hedges.length === 0 && figures.length === 0) continue;
+      const match = alignedSentences(sentence, before.length, after, postings, used);
+      if (!match) continue;
+      const has = (st) => match.aligned.some((s) => s.stems.has(st));
+      const quote = sentence.body.length > 90 ? `${sentence.body.slice(0, 87)}...` : sentence.body;
+      const own = claimProfile(sentence);
+      const profiles = match.aligned.map(claimProfile);
+
+      // A negation survived when half its scope is in the matched text; one
+      // whose scope is gone was dropped with that claim (the dismissed half of
+      // a contrast frame). It kept its polarity when a matched clause holding
+      // a negation, or a negative equivalent the original sentence didn't
+      // already have, also holds half its scope.
+      // In a contrast frame ("It isn't X. It's Y." or "isn't X, it's Y") the
+      // rewrite keeps Y, which often repeats a word of X, so the dismissed
+      // claim must keep more than half its scope to count as surviving.
+      const next = before[sentence.index + 1];
+      const framed = (n) => FRAME_OPENER.test(next && sentence.clauseEnd[n.index] === sentence.words.length ? next.body : '')
+        || FRAME_OPENER.test(sentence.words.slice(sentence.clauseEnd[n.index], sentence.clauseEnd[n.index] + 3).join(' '));
+      const flips = negations.filter((n) => {
+        const { scope } = n;
+        const kept = scope.filter(has).length * 2;
+        if (framed(n) ? kept <= scope.length : kept < scope.length) return false;
+        if (n.bound && match.close.some((s) => (claimProfile(s).bounds.get(n.bound) || [])
+          .some((clause) => n.boundScope.some((st) => clause.has(st))))) return false;
+        // profiles[0] is the best match; a neighbour's equivalent must cover
+        // more than half the scope ("Staff can remove records" is not "does
+        // not retain records").
+        return !profiles.some((p, k) => coversHalf(p.negations, scope)
+          || (p.equivalentCount > own.equivalentCount && coversHalf(p.equivalents, scope, k > 0))
+          || p.affixes.some((a) => sentence.stems.has(a.stem) && halfOf(scope, a.clause)));
+      });
+      if (flips.length) {
+        const same = match.best.stems.size === sentence.stems.size
+          && [...sentence.stems].every((s) => match.best.stems.has(s));
+        (same ? out.flipped : out.dropped).push(quote);
+      }
+
+      // A hedge trigger in the best match, or in a neighbour that carries half
+      // the claim (a split), keeps it; "Staff can reset it" next door does
+      // not. Another equivalent keeps it only when that sentence has more of
+      // them than the original did, so "may fail if X" → "fails if X" fires.
+      if (hedges.length && !match.close.map(claimProfile).some((p) => p.hedge || p.hedgeLike > own.hedgeLike)) out.hedges.push(quote);
+
+      // Each approximated figure must stay qualified. A figure that changed is
+      // number-missing's to report, not this check's.
+      const exact = figures.filter((f) => (has(stem(f)) || has(f)) && !profiles.some((p) => p.qualified.has(f)));
+      if (exact.length) out.approximations.push(quote);
+    }
+    return out;
   }
 
   /**
@@ -483,6 +1113,21 @@ const AIDetectorValidate = (() => {
       warn('large-shrink', `Rewrite dropped ${Math.round((1 - newWords / origWords) * 100)}% of the words (${origWords} → ${newWords}). Check for lost content.`);
     }
 
+    // ── Claim polarity and certainty, per aligned sentence. ──
+    const claims = claimInvariants(original, rewritten);
+    if (claims.flipped.length) {
+      warn('negation-flipped', `Possible reversed claim: the matching rewritten sentence uses the same content words with no negation over them: ${quoteSample(claims.flipped)}. Verify against the source; a bound such as "at most" or an antonym can be correct.`);
+    }
+    if (claims.dropped.length) {
+      warn('negation-dropped', `Possible reversed claim: no negation or negative equivalent covers the negated words in the matching rewritten text: ${quoteSample(claims.dropped)}. Verify against the source; an antonym such as "remember" for "don't forget" is correct.`);
+    }
+    if (claims.hedges.length) {
+      warn('hedge-dropped', `Possible certainty change: no hedge is left in the matching rewritten text: ${quoteSample(claims.hedges)}. Verify against the source; cutting a stacked hedge or a permission "may" is fine.`);
+    }
+    if (claims.approximations.length) {
+      warn('approximation-dropped', `Possible precision change: an approximate figure has no qualifier in the matching rewritten text: ${quoteSample(claims.approximations)}. Verify against the source.`);
+    }
+
     // Keep mechanical preservation independent of the residual policy.
     const preservation = { ok: errors.length === 0, errors: errors.slice(), warnings: warnings.slice() };
     const quality = { status: options.skipResidual ? 'skipped' : 'unavailable', policy: residualPolicy, findings: [], residual: null };
@@ -548,9 +1193,12 @@ const AIDetectorValidate = (() => {
     if (frontmatter) add('frontmatter', 0, frontmatter[0].length);
     const fences = fenceSpans(text);
     for (const [start, end] of fences) add('fenced-code', start, end);
-    const inFence = (i) => fences.some(([start, end]) => i >= start && i < end);
+    // Fences are sorted and inline matches arrive in order, so one cursor
+    // keeps this linear on documents with many of both.
+    let f = 0;
     for (const m of text.matchAll(INLINE_CODE)) {
-      if (!inFence(m.index)) add('inline-code', m.index, m.index + m[0].length);
+      while (f < fences.length && fences[f][1] <= m.index) f += 1;
+      if (!(f < fences.length && m.index >= fences[f][0])) add('inline-code', m.index, m.index + m[0].length);
     }
     // maskCode keeps offsets, so matches on it index the original text.
     const prose = maskCode(text);
