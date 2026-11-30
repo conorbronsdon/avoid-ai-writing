@@ -286,6 +286,30 @@ const CASES = {
     assert.strictEqual(impl('\uFEFFSame text.\n', 'Same text.\n').hunkCount, 0);
   },
 
+  'rewrapping a list item after its first line is not a change'(impl) {
+    for (const [source, final] of [
+      ['- One two three four.\n', '- One two\n  three four.\n'],
+      ['1. One two three\n   four five.\n', '1. One two\n   three four five.\n'],
+      ['- Parent\n  - Child one two\n    three.\n', '- Parent\n  - Child one\n    two three.\n'],
+      ['- One two\nthree.\n', '- One two three.\n'],
+      ['-\tOne two three.\n', '-\tOne two\n\tthree.\n'],
+    ]) {
+      assert.strictEqual(impl(source, final).hunkCount, 0, JSON.stringify(final));
+      assert.strictEqual(impl(crlf(source), final).hunkCount, 0, JSON.stringify(final));
+    }
+    // Still compared exactly: a nested item joined onto its parent, an item
+    // that opens with a heading, an item that opens with indented code, and a
+    // line indented 4 or more columns past the item's text.
+    for (const [source, final] of [
+      ['- Parent\n  - child\n', '- Parent - child\n'],
+      ['- # Title\n  more\n', '- # Title more\n'],
+      ['-     a b\n  c\n', '-     a b c\n'],
+      ['- One\n      two\n', '- One two\n'],
+    ]) {
+      assert.strictEqual(impl(source, final).hunkCount, 1, JSON.stringify(source));
+    }
+  },
+
   'Japanese compares by character and sentences end at 。'(impl) {
     const ja = impl('今日は晴れです。明日は雨です。\n', '今日は曇りです。明日は雪です。\n');
     assert.deepStrictEqual(ja.sentences.map((s) => [s.sentence, s.hunks.length]), [[1, 1], [2, 1]]);
