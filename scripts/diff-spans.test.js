@@ -173,6 +173,17 @@ const CASES = {
     assert.deepStrictEqual(text.map((h) => h.protected), [false]);
   },
 
+  'an indented code block edit is protected; the paragraph above is not'(impl) {
+    const source = 'Moreover, run the tool.\n\n    npm run build --robust\n';
+    const final = 'Run the tool.\n\n    npm run build --fast\n';
+    const marked = hunksOf(impl(source, final));
+    assert.deepStrictEqual(marked.map((h) => [h.before, h.after, h.protected, h.regions]), [
+      ['Moreover, run', 'Run', false, []],
+      ['--robust', '--fast', true, ['indented-code']],
+    ]);
+    assert.strictEqual(marked[1].sourceLine, 3);
+  },
+
   'an insertion before an indented quote is not protected'(impl) {
     const source = 'Intro line.\n\n   > quoted words.\n';
     const final = 'Intro line.\n\nNew paragraph.\n\n   > quoted words.\n';
