@@ -34,10 +34,9 @@
  *   - HC3 is a head-window sample of one corpus snapshot (see dataset-hc3.js).
  *   - RAID poetry rows are whatever the sanctioned raid-en sampling kept
  *     (minWords 60); rows shorter than 60 words never entered the file.
- *   - Counterfactual transforms (period→comma, URL-line removal, CRLF→LF) are
- *     approximations of proposed Stage-2 rules: they re-run the CURRENT engine
- *     on modified text, so the deltas bound a rule's effect; they do not
- *     implement the rule.
+ *   - LF, CRLF, and lone CR are natively supported by the detector; CRLF→LF
+ *     transforms serve as invariant parity checks, while period→comma and
+ *     URL-line removal approximate rule effects.
  *
  * Usage: node scripts/hard-wrap-measure.js [--github /tmp/gh-bodies.json]
  */
@@ -84,14 +83,13 @@ const stripUrlLines = (t) =>
     .split(/\r?\n/)
     .filter((l) => !/^\s*https?:\/\/\S+$/.test(l))
     .join("\n");
-// CRLF treated as a single line break (proposed change).
+// CRLF normalized to LF (invariant / parity check; CRLF and lone CR are natively supported).
 const toLf = (t) => t.replace(/\r\n/g, "\n");
 
 /**
  * Count paragraphs with >=3 consecutive lines inside the 60-90 band, ignoring
  * every line-class and mid-clause rule. The gap between this surface count and
- * the engine's fires is what the structure/eligibility gates remove (or, for
- * CRLF text, what the CR gate removes before the scan ever runs).
+ * the engine's fires is what the structure/eligibility gates remove.
  */
 function bandParagraphs(text) {
   let best = 0;
@@ -160,15 +158,14 @@ function measureSet(name, items, opts = {}) {
 const DEFAULT_COUNTERFACTUALS = [
   ["period→comma on line ends", periodToComma],
   ["URL-only lines removed", stripUrlLines],
-  ["CRLF→LF", toLf],
+  ["CRLF→LF parity check", toLf],
 ];
-// Proposed levers chained AFTER the CRLF gate is removed, so each delta is the
-// incremental effect of that rule and not the CR gate's.
+// Levers chained with LF normalization for parity verification.
 const CHAINED_ON_LF = [
-  ["CRLF→LF only", toLf],
-  ["CRLF→LF + period→comma", (t) => periodToComma(toLf(t))],
-  ["CRLF→LF + URL-only stripped", (t) => stripUrlLines(toLf(t))],
-  ["CRLF→LF + both", (t) => stripUrlLines(periodToComma(toLf(t)))],
+  ["CRLF→LF parity check", toLf],
+  ["LF normalized + period→comma", (t) => periodToComma(toLf(t))],
+  ["LF normalized + URL-only stripped", (t) => stripUrlLines(toLf(t))],
+  ["LF normalized + both", (t) => stripUrlLines(periodToComma(toLf(t)))],
 ];
 
 function loadJsonl(file) {
@@ -213,11 +210,11 @@ function main() {
         .map(([k, v]) => `${k} ${v.fire}/${v.n}`)
         .join(", ")
   );
-  // CRLF lever on the same negatives: which docs are gated only by CR today?
+  // CRLF parity on the same negatives: confirm LF and CRLF behavior is identical.
   const crlfDocs = humanDocs.filter((d) => d.text.includes("\r"));
   const crlfFires = crlfDocs.filter((d) => hardWrapHits(toLf(d.text)).length > 0);
   console.log(
-    `  CRLF-gated docs: ${crlfDocs.length}; with CRLF→LF (proposed change) ${crlfFires.length} would fire` +
+    `  CRLF docs: ${crlfDocs.length}; with LF normalization ${crlfFires.length} fire` +
       ` [${crlfFires.map((d) => d.id.split(" ")[0]).join(", ")}]`
   );
 

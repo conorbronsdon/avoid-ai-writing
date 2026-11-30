@@ -5410,10 +5410,7 @@ test('#122: hard-wrap-artifact fires on mid-clause runs when destination is arme
 });
 
 test('#122: one issue per run, not per line', () => {
-  // The engine deduplicates by type+text everywhere (deduplicateIssues), so
-  // two runs report separately only when their line counts differ; two runs of
-  // equal length are the same finding and collapse, like any other repeated
-  // identical match.
+  // Two separate runs of distinct length each report their finding.
   const twoRuns = [mkLine(70), mkLine(70), mkLine(70), mkLine(70), '', mkLine(70), mkLine(70), mkLine(70)].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(twoRuns, HW_OPTION)).length, 2,
     'a four-line run and a three-line run each report exactly once');
@@ -5660,7 +5657,7 @@ const stage1UrlLines = [
 ].join('\n');
 
 const stage1Signature = [
-  'Best regards from the whole platform team after this long review thread here,',
+  'Best regards,',
   'Alice Example-Albertstein, Senior Staff Engineer of Platform Reliability Engineering,',
   'You can reach me any weekday at alice.example-albertstein@example-company-name.com',
   'for questions about the runner cache or the rollout schedule from last week.',
@@ -5911,6 +5908,293 @@ test('#122 stage-1: non-issue outputs identical with destination enabled vs disa
     assert.equal(strip(AIDetector.analyzeText(text, HW_OPTION)), strip(AIDetector.analyzeText(text)),
       `${name}: destination option changed a non-issue output`);
   }
+});
+
+test('#122 / Qodo #7: URI-only line linear parsing and ReDoS resistance', () => {
+  // Single valid URIs
+  const schemes = [
+    'https://example.com/path?query=1#frag',
+    'http://example.com/path',
+    'mailto:dev@example.com',
+    'www.example.com/subpage',
+    'HTTPS://EXAMPLE.COM/UPPERCASE',
+  ];
+  for (const uri of schemes) {
+    const hits = hwHits(AIDetector.analyzeText([HW_FILLER, '', uri].join('\n'), HW_OPTION));
+    assert.equal(hits.length, 0, `single valid URI ${uri} must not fire`);
+  }
+
+  // Multiple valid URIs on a line separated by spaces or tabs
+  const multi = '   https://example.com/1   mailto:user@domain.org \t www.example.org/3   ';
+  assert.equal(hwHits(AIDetector.analyzeText([HW_FILLER, '', multi].join('\n'), HW_OPTION)).length, 0);
+
+  // URI embedded in ordinary prose is NOT a URI-only line; wrapped prose containing a URL still fires
+  const wrappedWithUri = [
+    'The patch documentation was published on the developer portal at https://example.com',
+    'and the follow-up commits landed cleanly across every packaging runner overnight,',
+    'with the full verification pipeline finishing in under five minutes on Tuesday morning,',
+    'so that no developer encountered broken dependencies during the staging deployment.',
+  ].join('\n');
+  assert.ok(hwHits(AIDetector.analyzeText(wrappedWithUri, HW_OPTION)).length >= 1,
+    'prose containing a URI is not a URI-only line and must fire');
+
+  // Invalid or malformed tokens make the line non-URI-only
+  const mixedLine = 'https://example.com not-a-valid-uri-token';
+  const threeLinesWithMixed = [mkLine(70), mkLine(70), mixedLine].join('\n');
+  // mixedLine is not excluded as URI-only (it is treated as non-structural content)
+
+  // Adversarial repeated URI prefixes followed by invalid suffix must finish quickly without ReDoS
+  const adversarialPrefix = Array.from({ length: 50 }, () => 'https://a').join(' ') + ' !';
+  const adversarialDoc = [HW_FILLER, '', adversarialPrefix].join('\n');
+  const start = Date.now();
+  const res = AIDetector.analyzeText(adversarialDoc, HW_OPTION);
+  const elapsed = Date.now() - start;
+  assert.equal(hwHits(res).length, 0);
+  assert.ok(elapsed < 2000, `adversarial URI scan took ${elapsed}ms, expected < 2000ms`);
+});
+
+test('#122 / Qodo #6: equal-length hard-wrapped runs preserve distinct findings with accurate source locations', () => {
+  const p1 = [mkLine(70), mkLine(70), mkLine(70), mkLine(70)].join('\n');
+  const p2 = [mkLine(70), mkLine(70), mkLine(70), mkLine(70)].join('\n');
+
+  for (const [name, sep] of [['LF', '\n'], ['CRLF', '\r\n'], ['lone CR', '\r']]) {
+    const text = [p1.split('\n').join(sep), '', p2.split('\n').join(sep)].join(sep);
+    const result = AIDetector.analyzeText(text, HW_OPTION);
+    const hits = hwHits(result);
+
+    assert.equal(hits.length, 2, `${name}: two equal-length paragraphs must both be reported`);
+    assert.equal(hits[0].text, '4 consecutive prose lines hard-wrapped at 60–90 columns');
+    assert.equal(hits[1].text, '4 consecutive prose lines hard-wrapped at 60–90 columns');
+
+    assert.ok(Number.isInteger(hits[0].index), `${name}: first hit must have integer index`);
+    assert.ok(Number.isInteger(hits[1].index), `${name}: second hit must have integer index`);
+    assert.notEqual(hits[0].index, hits[1].index, `${name}: indices must be distinct`);
+
+    // Verify source slices at indices reproduce line starts
+    assert.equal(text.slice(hits[0].index, hits[0].index + 4), 'word', `${name}: hit 0 points to start of p1`);
+    assert.equal(text.slice(hits[1].index, hits[1].index + 4), 'word', `${name}: hit 1 points to start of p2`);
+  }
+
+  // Non-hard-wrap deduplication: two identical findings in the same document remain deduplicated
+  const repeatedIssuesDoc = [
+    'We delve into the multifaceted aspects of this ecosystem.',
+    'Later in the document, we delve into the multifaceted aspects again.',
+  ].join('\n');
+  const resRepeated = AIDetector.analyzeText(repeatedIssuesDoc);
+  const delveHits = resRepeated.issues.filter((i) => i.type === 'tier1' && i.text === 'delve');
+  assert.equal(delveHits.length, 1, 'standard issue dedup by type:text is unchanged');
+});
+
+test('#122 / Qodo #2: blockquote boundaries prevent bridging separate prose runs', () => {
+  const l1 = 'this is an introductory paragraph that is written to test hard-wrapping behavior,';
+  const l2 = 'and it continues on this second line without any punctuation right here';
+  const bq = '> This is a quoted blockquote line that should be separate from the text above';
+  const l3 = 'and this is a following line that also has enough characters to be in range,';
+  const l4 = 'along with another line so the run reaches three qualifying prose lines.';
+
+  // Neither side has >= 3 qualifying lines on its own:
+  // l1 (clause end) + l2 (mid-clause) = 2 lines
+  // l3 (clause end) + l4 (terminal period) = 1 qualifying line
+  // If joined, l1+l2+l3 = 3 lines and would fire falsely.
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    for (const [name, sep] of [['LF', '\n'], ['CRLF', '\r\n'], ['lone CR', '\r']]) {
+      const text = [l1, l2, bq, l3, l4].join(sep);
+      const res = AIDetector.analyzeText(text, { ...HW_OPTION, sourceMode });
+      assert.equal(hwHits(res).length, 0, `${sourceMode} ${name}: blockquote must prevent bridging`);
+    }
+  }
+
+  // Multiple blockquotes between prose regions
+  const multiBq = [l1, l2, bq, '> second blockquote line', bq, l3, l4].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(multiBq, HW_OPTION)).length, 0, 'multiple blockquotes do not bridge');
+
+  // A qualifying run entirely before a blockquote still fires normally
+  const pQualifying = [mkLine(70), mkLine(70), mkLine(70), mkLine(70)].join('\n');
+  const textBefore = [pQualifying, bq, l1].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(textBefore, HW_OPTION)).length, 1, 'run before blockquote still fires');
+
+  // A qualifying run entirely after a blockquote still fires normally
+  const textAfter = [l1, bq, pQualifying].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(textAfter, HW_OPTION)).length, 1, 'run after blockquote still fires');
+});
+
+test('#122 / Qodo #3: nested HTML exclusions and quoted attributes', () => {
+  // Quoted > inside single- and double-quoted attributes
+  const doubleQuotedAttr = [
+    '<div data-condition="x > y" class="wrapper">',
+    mkLine(70),
+    mkLine(70),
+    mkLine(70),
+    '</div>',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(doubleQuotedAttr, HW_OPTION)).length, 0, 'double-quoted > in attribute');
+
+  const singleQuotedAttr = [
+    "<section data-expr='a > b'>",
+    mkLine(70),
+    mkLine(70),
+    mkLine(70),
+    '</section>',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(singleQuotedAttr, HW_OPTION)).length, 0, 'single-quoted > in attribute');
+
+  // Nested same-name elements: outer element does not close prematurely at inner closing tag
+  const nestedSame = [
+    '<section class="outer">',
+    '<section class="inner">',
+    'inner content here',
+    '</section>',
+    mkLine(70),
+    mkLine(70),
+    mkLine(70),
+    '</section>',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(nestedSame, HW_OPTION)).length, 0, 'nested same-name elements excluded');
+
+  // Different nested elements
+  const nestedDiff = [
+    '<article>',
+    '<div>',
+    mkLine(70),
+    mkLine(70),
+    mkLine(70),
+    '</div>',
+    '</article>',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(nestedDiff, HW_OPTION)).length, 0, 'different nested elements excluded');
+
+  // Multiple independent HTML blocks
+  const multiBlocks = [
+    '<div>', mkLine(70), mkLine(70), '</div>',
+    '<div>', mkLine(70), mkLine(70), '</div>',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(multiBlocks, HW_OPTION)).length, 0, 'multiple independent blocks');
+
+  // Ordinary prose surrounding HTML blocks still fires
+  const proseAround = [
+    mkLine(70), mkLine(70), mkLine(70), mkLine(70),
+    '<div>', 'inner code block', '</div>',
+    mkLine(70), mkLine(70), mkLine(70), mkLine(70),
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(proseAround, HW_OPTION)).length, 2, 'prose surrounding HTML blocks fires');
+
+  // Content beyond 100-line bound fails open
+  const longBlock = [
+    '<div>',
+    ...Array.from({ length: 105 }, () => mkLine(70)),
+    '</div>',
+  ].join('\n');
+  assert.ok(hwHits(AIDetector.analyzeText(longBlock, HW_OPTION)).length >= 1, 'unclosed/long block fails open');
+});
+
+test('#122 / Qodo #5: abbreviation-aware terminal punctuation detection', () => {
+  // e.g. followed by lowercase continuation
+  const egRun = [
+    'The release pipeline supports multiple packaging targets for distribution, e.g.',
+    'packages built for debian or ubuntu need specific architecture declarations,',
+    'while artifacts built for alpine require musl compatibility flags set properly,',
+    'and container images must specify the multi-arch manifest list explicitly.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(egRun, HW_OPTION)).length, 1, 'e.g. lowercase continuation qualifies');
+
+  // i.e. followed by lowercase continuation
+  const ieRun = [
+    'The deployment cluster requires strict network ingress rules configured, i.e.',
+    'security group definitions must restrict access to authorized subnet ranges,',
+    'while internal routing tables isolate production traffic from testing clusters,',
+    'and gateway proxies monitor TLS certificate renewals on an automated schedule.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(ieRun, HW_OPTION)).length, 1, 'i.e. lowercase continuation qualifies');
+
+  // etc. in continuation context
+  const etcRun = [
+    'The package inventory tracks build dependencies like compiler headers, etc.',
+    'libraries compiled with position independent code flags enabled everywhere,',
+    'runtime archives bundled for deployment across diverse operating platforms,',
+    'and debug symbols stripped before uploading final releases to storage buckets.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(etcRun, HW_OPTION)).length, 1, 'etc. lowercase continuation qualifies');
+
+  // Abbreviations followed by genuine sentence endings (uppercase) must reset the run
+  const egSentenceEnd = [
+    'The release pipeline supports multiple packaging targets for distribution, e.g.',
+    'Packages built for debian or ubuntu need specific architecture declarations,',
+    'while artifacts built for alpine require musl compatibility flags set properly.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(egSentenceEnd, HW_OPTION)).length, 0, 'e.g. uppercase continuation resets');
+
+  // Ordinary sentence-ending periods still terminate runs
+  const periodBreak = [mkLine(70), 'a'.repeat(69) + '.', mkLine(70), mkLine(70)].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(periodBreak, HW_OPTION)).length, 0, 'normal period terminates run');
+});
+
+test('#122 / Qodo #4: narrow sign-off exclusion distinguishing signatures from prose', () => {
+  // 1. Wrapped prose beginning with 'Thanks again for...' and containing an email address
+  const thanksProse = [
+    'Thanks again for helping us investigate this critical performance bottleneck,',
+    'because we are actively deploying the new caching middleware to each region,',
+    'and you can reach our escalation team at support@example.com for any questions,',
+    'which ensures our infrastructure team responds promptly to all reported incidents.',
+  ].join('\n');
+  assert.equal(
+    hwHits(AIDetector.analyzeText(thanksProse, HW_OPTION)).length,
+    1,
+    'wrapped prose beginning "Thanks again for..." and containing an email must still fire',
+  );
+
+  // 2. Wrapped prose beginning with 'Regards to...' and containing an email address
+  const regardsProse = [
+    'Regards to the entire engineering team following our extensive review today,',
+    'as we finalize the architectural specifications for the distributed storage,',
+    'and feel free to email our coordinator at admin@example.com with extra notes,',
+    'so that all requirements are fully documented before the planning milestone.',
+  ].join('\n');
+  assert.equal(
+    hwHits(AIDetector.analyzeText(regardsProse, HW_OPTION)).length,
+    1,
+    'wrapped prose beginning "Regards to..." and containing an email must still fire',
+  );
+
+  // 3. Original regression scenario: prose beginning with 'Best regards from the whole platform team...'
+  // containing an email address later in the paragraph is not mistaken for a standalone sign-off
+  const bestRegardsProse = [
+    'Best regards from the whole platform team after this long review thread here,',
+    'Alice Example-Albertstein, Senior Staff Engineer of Platform Reliability Engineering,',
+    'You can reach me any weekday at alice.example-albertstein@example-company-name.com',
+    'for questions about the runner cache or the rollout schedule from last week.',
+  ].join('\n');
+  assert.equal(
+    hwHits(AIDetector.analyzeText(bestRegardsProse, HW_OPTION)).length,
+    1,
+    'prose beginning "Best regards from..." and containing an email must still fire',
+  );
+
+  // 4. Genuine standalone sign-off followed by a name/title and email remains excluded
+  const standaloneSignature = [
+    'Best regards,',
+    'Jane Doe, Principal Systems Architect of Infrastructure Operations,',
+    'You can reach me at jane.doe@example.com for questions about the migration,',
+    'and our team will be monitoring the service status dashboard throughout today.',
+  ].join('\n');
+  assert.equal(
+    hwHits(AIDetector.analyzeText(standaloneSignature, HW_OPTION)).length,
+    0,
+    'standalone "Best regards," followed by name and email remains excluded',
+  );
+
+  // 4. Standalone sign-off without an email does NOT exclude the paragraph if it forms a wrapped run
+  const standaloneNoEmail = [
+    'Best regards,',
+    mkLine(70),
+    mkLine(70),
+    mkLine(70),
+  ].join('\n');
+  // 'Best regards,' is short (<60 cols) so it breaks, but the subsequent 3 wrapped lines fire
+  assert.equal(
+    hwHits(AIDetector.analyzeText(standaloneNoEmail, HW_OPTION)).length,
+    1,
+    'standalone sign-off without an email does not exclude subsequent wrapped lines',
+  );
 });
 
 

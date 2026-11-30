@@ -2191,9 +2191,16 @@ const AIDetector = (() => {
     const kept = rawLines
       .map((_, index) => index)
       .filter((index) => !stripIndexes.has(index));
+    const blockquoteBreaks = new Set();
+    for (let i = 0; i < kept.length - 1; i += 1) {
+      if (kept[i + 1] - kept[i] > 1) {
+        blockquoteBreaks.add(i);
+      }
+    }
     const result = {
       text: kept.map((index) => rawLines[index]).join('\n'),
       quotedLines: stripIndexes.size + blankedLines,
+      blockquoteBreaks,
     };
     if (!Array.isArray(sourceMap)) return result;
 
@@ -2885,6 +2892,7 @@ const AIDetector = (() => {
     text = blockquotes.text;
     if (blockquotes.sourceMap) sourceMap = blockquotes.sourceMap;
     const { quotedLines } = blockquotes;
+    const blockquoteBreaks = blockquotes.blockquoteBreaks || new Set();
 
     // Pre-pass: the inline half of the blockquote escape hatch. Words inside
     // a double-quoted span belong to whoever is quoted (#238). Masking runs
@@ -3587,6 +3595,12 @@ const AIDetector = (() => {
       // \r each count as one break, matching the rest of the engine.
       const scanLines = maskCode(text).split(/\r\n|\r|\n/);
       const scanCount = scanLines.length;
+      const lineStarts = [0];
+      const lineBreakRe = /\r\n|\r|\n/g;
+      let lineBreakMatch;
+      while ((lineBreakMatch = lineBreakRe.exec(text)) !== null) {
+        lineStarts.push(lineBreakMatch.index + lineBreakMatch[0].length);
+      }
 
       // Narrow shape exclusions (#122), computed only when the scan is armed.
       // Each is a conjunction of cheap line tests, not a document parser:
@@ -3613,11 +3627,38 @@ const AIDetector = (() => {
       // maintainer): markup lines are not the author's prose either way,
       // and the finding's own advice — unwrap this paragraph — would
       // corrupt YAML or read as markup.
-      const URI_ONLY = /^(?:\s*(?:https?:\/\/|mailto:|www\.)\S+\s*)+$/;
-      const SIGN_OFF = /^(?:best regards|kind regards|warm regards|regards|many thanks|thanks again|cheers|sincerely|yours(?:\s+(?:truly|sincerely|faithfully))?|signed|on behalf of)\b/i;
+      const isUriOnlyLine = (l) => {
+        const trimmed = l.trim();
+        if (trimmed === '') return false;
+        const tokens = trimmed.split(/\s+/);
+        return tokens.every((token) => /^(?:https?:\/\/|mailto:|www\.)\S+$/i.test(token));
+      };
+      const SIGN_OFF = /^[ \t]*(?:best regards|kind regards|warm regards|regards|many thanks|thanks again|cheers|sincerely|yours(?:\s+(?:truly|sincerely|faithfully))?|signed|on behalf of)(?:[,.:;!—–-]?|\s*--*)[ \t]*$/i;
       const EMAIL = /[\w.+-]+@[\w-]+\.[A-Za-z]{2,}/;
-      const HTML_OPEN = /^<([A-Za-z][\w-]*)(?:\s[^<>]*)?>\s*$/;
-      const HTML_CLOSE = /^<\/([A-Za-z][\w-]*)\s*>\s*$/;
+      const parseHtmlOpenTag = (l) => {
+        const trimmed = l.trim();
+        if (!trimmed.startsWith('<') || !trimmed.endsWith('>') || trimmed.startsWith('</') || trimmed.startsWith('<!--') || trimmed.startsWith('<!') || trimmed.endsWith('/>')) return null;
+        const inner = trimmed.slice(1, -1).trim();
+        const tagMatch = /^([A-Za-z][\w-]*)(?:\s+([\s\S]*))?$/.exec(inner);
+        if (!tagMatch) return null;
+        const tagName = tagMatch[1];
+        const attrs = tagMatch[2];
+        if (!attrs) return tagName.toLowerCase();
+        let inDouble = false;
+        let inSingle = false;
+        for (let idx = 0; idx < attrs.length; idx += 1) {
+          const ch = attrs[idx];
+          if (ch === '"' && !inSingle) inDouble = !inDouble;
+          else if (ch === "'" && !inDouble) inSingle = !inSingle;
+          else if (!inDouble && !inSingle && (ch === '<' || ch === '>')) return null;
+        }
+        if (inDouble || inSingle) return null;
+        return tagName.toLowerCase();
+      };
+      const parseHtmlCloseTag = (l) => {
+        const m = /^<\/([A-Za-z][\w-]*)\s*>\s*$/.exec(l);
+        return m ? m[1].toLowerCase() : null;
+      };
       const excludedLines = new Set();
       // Initial YAML front matter, computed here from the scan's own lines
       // so no other check's plain-mode masking changes. In rendered-markdown
@@ -3646,18 +3687,23 @@ const AIDetector = (() => {
       {
         let openAt = 0;
         while (openAt < scanCount) {
-          const open = HTML_OPEN.exec(scanLines[openAt]);
-          if (!open) {
+          const tag = parseHtmlOpenTag(scanLines[openAt]);
+          if (!tag) {
             openAt += 1;
             continue;
           }
-          const tag = open[1].toLowerCase();
+          let depth = 1;
           let closeAt = -1;
           for (let j = openAt + 1; j < scanCount && j - openAt <= 100; j += 1) {
-            const close = HTML_CLOSE.exec(scanLines[j]);
-            if (close && close[1].toLowerCase() === tag) {
-              closeAt = j;
-              break;
+            const nextOpen = parseHtmlOpenTag(scanLines[j]);
+            if (nextOpen === tag) depth += 1;
+            const nextClose = parseHtmlCloseTag(scanLines[j]);
+            if (nextClose === tag) {
+              depth -= 1;
+              if (depth === 0) {
+                closeAt = j;
+                break;
+              }
             }
           }
           if (closeAt === -1) {
@@ -3681,23 +3727,30 @@ const AIDetector = (() => {
 
       // Terminal punctuation closes a sentence, so the line is not a wrap;
       // clause punctuation or a lowercase continuation marks a mid-clause break.
+      // Common abbreviations (e.g., i.e., etc.) before a lowercase continuation
+      // do not terminate the sentence.
       const terminalEnd = /[.!?…][)"'”’\]]*$/;
+      const abbreviationEnd = /\b(?:e\.g\.|i\.e\.|etc\.)[)"'”’\]]*$/i;
       const clauseEnd = /[,;:—–-]$/;
       const startsLower = (s) => {
         const first = s.trimStart()[0];
         return first !== undefined && first >= 'a' && first <= 'z';
       };
       let runLength = 0;
+      let runStartLine = -1;
       const flushHardWrap = () => {
         if (runLength >= 3) {
+          const runIndex = runStartLine >= 0 && runStartLine < lineStarts.length ? lineStarts[runStartLine] : undefined;
           issues.push({
             type: 'hard-wrap-artifact',
             text: `${runLength} consecutive prose lines hard-wrapped at 60–90 columns`,
+            ...(runIndex !== undefined ? { index: runIndex } : {}),
             severity: 'low',
             suggestion: 'Unwrap this paragraph if the destination renders single newlines literally; keep intentional line breaks. Style-only — not evidence of AI authorship.',
           });
         }
         runLength = 0;
+        runStartLine = -1;
       };
       for (let i = 0; i < scanCount; i += 1) {
         const line = scanLines[i];
@@ -3719,7 +3772,7 @@ const AIDetector = (() => {
             // Table row.
           } else if (/^(?:-{3,}|\*{3,}|_{3,})[ \t]*$/.test(line)) {
             // Thematic break.
-          } else if (URI_ONLY.test(line)) {
+          } else if (isUriOnlyLine(line)) {
             // Link list or contact block: no prose, and it flushes the run.
           } else {
             const width = [...line.trimEnd()].length;
@@ -3731,12 +3784,17 @@ const AIDetector = (() => {
           }
         }
         const trimmed = prose ? line.trimEnd() : line;
+        const hasNextLower = i + 1 < scanCount && startsLower(scanLines[i + 1]);
+        const isTerminal = terminalEnd.test(trimmed) && !(abbreviationEnd.test(trimmed) && hasNextLower);
         const qualifies =
           prose &&
-          !terminalEnd.test(trimmed) &&
-          ((i + 1 < scanCount && startsLower(scanLines[i + 1])) || clauseEnd.test(trimmed));
-        if (qualifies) runLength += 1;
-        else flushHardWrap();
+          !isTerminal &&
+          (hasNextLower || clauseEnd.test(trimmed));
+        if (qualifies) {
+          if (runLength === 0) runStartLine = i;
+          runLength += 1;
+          if (blockquoteBreaks.has(i)) flushHardWrap();
+        } else flushHardWrap();
       }
       flushHardWrap();
     }
@@ -4277,7 +4335,9 @@ const AIDetector = (() => {
   function deduplicateIssues(issues) {
     const seen = new Set();
     return issues.filter(issue => {
-      const key = `${issue.type}:${issue.text.toLowerCase()}`;
+      const key = issue.type === 'hard-wrap-artifact' && Number.isInteger(issue.index)
+        ? `${issue.type}:${issue.index}`
+        : `${issue.type}:${issue.text.toLowerCase()}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
