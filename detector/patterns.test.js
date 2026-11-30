@@ -62,7 +62,7 @@ function test(name, fn) {
  * separate windows (#526). So the runs alternate sizes, and the base input
  * runs four times the batch, so both sides take about as long and share the
  * same load; `small` is its time per batch. A ratio at or over `limit` is
- * measured again, up to three times, and the lowest is returned: noise rarely
+ * measured up to three times in total, and the lowest is returned: noise rarely
  * repeats, while the quadratic each caller guards against (13-16x at 4x the
  * input) stays over the limit every time.
  */
