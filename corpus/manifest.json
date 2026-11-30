@@ -1049,7 +1049,7 @@
         "maxWords": 6000
       },
       "note": "An Informational RFC (June 1996) edited by Brian Carpenter for the IAB, a short design-principles essay rather than a protocol specification. The RFC has no copyright notice beyond the unlimited-distribution status line. The header, Abstract and table of contents are front matter; measurement starts at the first sentence of section 1, which occurs once in the text. The sample retains the page headers and footers and the editor's address block.",
-      "added": "2026-11-30",
+      "added": "2026-11-29",
       "sha256": "5082395ca38fa968ba9370be4d44184badc7f01d741e1f8ffebc30817d2de5d8",
       "words": 2189
     },
