@@ -6,14 +6,14 @@ the skill, decide here whether it's regex-detectable (give it a detector `type`)
 or LLM-only judgment (mark it so). When you add a detector `type`, point it back
 at the skill section it enforces.
 
-The engine exposes 57 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
+The engine exposes 58 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
 skill has more `###` sections than that — the gap is **not** missing coverage,
 it's rules that are judgment calls a regex can't make. Sections A to C account
 for every type; section D maps every `###` heading and tolerance-matrix row.
 
 Three counts coexist on purpose and should not be forced to match: the README's
 **pattern-category count** (the human-facing prose catalog, derived from references/patterns.md
-and guarded in CI), the engine's **57 `type`s** (which split the vocabulary tiers
+and guarded in CI), the engine's **58 `type`s** (which split the vocabulary tiers
 and add stylometric signals), and references/patterns.md's `###` sections (which also include
 writer-side tests with no detectable form). `categories.test.js` enforces the
 engine ↔ this-file mapping and section D's catalog coverage, and checks every
@@ -106,6 +106,7 @@ not as a phrase a human editor would look up:
 | `fnword-trigram-entropy` | Grammar repetition | Function-word trigram entropy |
 | `cross-para-burstiness` | Cross-paragraph rhythm | Sentence-length variance across paragraphs |
 | `normalization-flag` | Bypass-trick chars | Zero-width / homoglyph humanizer-bypass detection |
+| `hard-wrap-artifact` | Hard-wrapped prose run | Destination-gated engine-level layout signal (`destination: 'literal-newlines'`); supporting guidance is documented in SKILL.md Output format, not as a references/patterns.md detection heading |
 
 ## C. Skill-only (LLM judgment — no detector `type`)
 

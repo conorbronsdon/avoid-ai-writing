@@ -8,7 +8,7 @@
   "counts": {
     "verified": 36,
     "approximation": 8,
-    "unsupported": 13,
+    "unsupported": 14,
     "unassessed": 0
   },
   "types": [
@@ -472,6 +472,13 @@
         "AvoidAIWriting.DevBlogBoilerplate"
       ],
       "reason": ""
+    },
+    {
+      "type": "hard-wrap-artifact",
+      "label": "Hard-wrapped prose run",
+      "status": "unsupported",
+      "rules": [],
+      "reason": "Line-run scan over wrapped prose, gated on a destination option Vale does not expose."
     },
     {
       "type": "tradeoff-free-promise",

@@ -7,8 +7,8 @@ tokens. Do not edit these files by hand.
 
 ## What this is and is not
 
-The detector exposes 57 issue types. `manifest.json` gives each one a status, and these
-counts come from it: 36 verified, 8 approximation, 13 unsupported, 0 unassessed.
+The detector exposes 58 issue types. `manifest.json` gives each one a status, and these
+counts come from it: 36 verified, 8 approximation, 14 unsupported, 0 unassessed.
 
 - **verified**: the detector reports every match of the type's table, with no gating beyond
   the document-wide masking and de-duplication listed under "How alerts differ", and the rule
@@ -143,6 +143,7 @@ disclaimers, placeholders) are errors, P1 is a warning, P2 and P3 are suggestion
 - `cross-para-burstiness`: Stylometric.
 - `normalization-flag`: Pre-pass over invisible and homoglyph characters, not a prose pattern.
 - `low-ttr`: Stylometric.
+- `hard-wrap-artifact`: Line-run scan over wrapped prose, gated on a destination option Vale does not expose.
 
 Patterns dropped from otherwise ported types:
 

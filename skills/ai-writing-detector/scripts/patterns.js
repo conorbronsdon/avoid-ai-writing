@@ -373,11 +373,11 @@ const AIDetector = (() => {
     // context heuristic, not a grammatical parse of every use of the word.
     const product = /\b([A-Z][\w]*)(?:[-/]\d[\w.-]*|[ \t]+\d+(?:\.\d+)*)[ \t]+$/.exec(before);
     if (product && !FEATURES_NOUN_BEFORE_RE.test(`${product[1]} `)
-        && /^\s+(?:a|an|the)(?![\w-])/i.test(after)) return false;
+      && /^\s+(?:a|an|the)(?![\w-])/i.test(after)) return false;
     // A short comma-delimited aside can precede the verb's article-led
     // object. Strong noun contexts still take priority over punctuation.
     if (!FEATURES_NOUN_BEFORE_RE.test(before)
-        && /^[ \t]*,[^,\n]{1,80},\s*(?:a|an|the)(?![\w-])/i.test(text.slice(end, end + 110))) return false;
+      && /^[ \t]*,[^,\n]{1,80},\s*(?:a|an|the)(?![\w-])/i.test(text.slice(end, end + 110))) return false;
 
     // "which/what features" is a noun in an indirect question: right after a
     // question verb ("Decide which features matter") or at the start of a
@@ -390,7 +390,7 @@ const AIDetector = (() => {
       const match = /^\s+(?:a|an|the)\s+[\w-]+\s*(?:(?:and\b|or\b)\s+(?:a\s+|an\s+|the\s+)?(?:[\w-]+\s+){0,2}[\w-]+\s*)?(?:([,.!?;])|$)/i.exec(after);
       if (match) {
         const predicateRe = /\b(?:can|could|should|will|would|may|might|must|is|are|was|were|has|have|had|do|does|did|include|includes|disable|disables|reject|accept|allow|deny|provide|require|use|make|work|help|give|take|need|become|seem|look|show|offer|support|supports|fail|pass|lack|prefer|choose|prevent|stop)\b/i;
-        
+
         // If the matched subject ends with a predicate right before the punctuation, 
         // the predicate was consumed as part of the compound subject.
         const subjectText = match[0].slice(0, match[1] ? -match[1].length : undefined).trim();
@@ -443,7 +443,7 @@ const AIDetector = (() => {
       const hasSingularEvidence = hasUnambiguousSingular
         || /\b(?:the|my|our|your|their|its|his|her)\s+(?:(?!(?:of|for|in|with|and|or|which|what|that|who|two|three|four|five|six|seven|eight|nine|ten|multiple|several|many|few|both|various)\b)[\w-]+\s+){1,3}$/i.test(before)
         || /\b(?:the|my|our|your|their|its|his|her)\s+[\w-]+\s+(?:which|that|who)\s+$/i.test(before);
-      
+
       // Unambiguous singular subjects ("It", "This app") cannot be plural-noun phrases,
       // so hasForObject ("support for loops") only suppresses ambiguous determiners ("The library").
       if (!hasPluralDeterminer && !hasPluralCount && !hasPartitivePlural && !hasPluralPredicate && (hasUnambiguousSingular || (!hasForObject && hasSingularEvidence))) {
@@ -705,6 +705,11 @@ const AIDetector = (() => {
     // House-style typography is a style review prompt, not authorship
     // evidence. Keep it neutral in both the score and classifier (#351).
     'smart-punct-signature': 0,
+    // Destination-aware hard wrap (#122): a style/layout finding that only
+    // runs when the caller says the destination renders newlines literally.
+    // Weight 0 like smart-punct-signature — the wrap shape is not evidence
+    // of AI authorship, so it changes no score, probability, or label.
+    'hard-wrap-artifact': 0,
     'punct-distribution': 6,
     'fnword-trigram-entropy': 5,
     'cross-para-burstiness': 5,
@@ -2222,9 +2227,16 @@ const AIDetector = (() => {
     const kept = rawLines
       .map((_, index) => index)
       .filter((index) => !stripIndexes.has(index));
+    const blockquoteBreaks = new Set();
+    for (let i = 0; i < kept.length - 1; i += 1) {
+      if (kept[i + 1] - kept[i] > 1) {
+        blockquoteBreaks.add(i);
+      }
+    }
     const result = {
       text: kept.map((index) => rawLines[index]).join('\n'),
       quotedLines: stripIndexes.size + blankedLines,
+      blockquoteBreaks,
     };
     if (!Array.isArray(sourceMap)) return result;
 
@@ -2802,6 +2814,10 @@ const AIDetector = (() => {
   // import these lists instead of keeping their own copies.
   const CONTEXT_MODES = Object.freeze(['general', 'technical', 'marketing', 'personal']);
   const SOURCE_MODES = Object.freeze(['plain', 'rendered-markdown']);
+  // Destinations where a single newline renders literally. Only this exact
+  // value arms the hard-wrap-artifact scan (#122); anything else — including
+  // unset — leaves it off.
+  const DESTINATIONS = Object.freeze(['literal-newlines']);
 
   function analyzeText(text, options = {}) {
 
@@ -2816,39 +2832,57 @@ const AIDetector = (() => {
     decideListFences(inputText);
 
     const VALID_CONTEXT_MODES = new Set(CONTEXT_MODES);
-    const requestedMode = options.contextMode === undefined ? 'general' : options.contextMode;
-    const contextMode = VALID_CONTEXT_MODES.has(requestedMode) ? requestedMode : 'general';
-    const contextModeFallback = requestedMode !== contextMode ? requestedMode : null;
+    const requestedMode = options.contextMode === undefined ? 'general' : options.contextMode;
+    const contextMode = VALID_CONTEXT_MODES.has(requestedMode) ? requestedMode : 'general';
+    const contextModeFallback = requestedMode !== contextMode ? requestedMode : null;
 
-    // Source mode controls which parts of a Markdown file count as prose.
-    // Plain remains the compatibility default. Rendered Markdown masks only
-    // initial YAML frontmatter and HTML comments; source-hygiene checks for
-    // hidden TODO/placeholder comments remain available through plain mode.
+    // Source mode controls which parts of a Markdown file count as prose.
+    // Plain remains the compatibility default. Rendered Markdown masks only
+    // initial YAML frontmatter and HTML comments; source-hygiene checks for
+    // hidden TODO/placeholder comments remain available through plain mode.
     const VALID_SOURCE_MODES = new Set(SOURCE_MODES);
-    const requestedSourceMode = options.sourceMode === undefined ? 'plain' : options.sourceMode;
-    const sourceMode = VALID_SOURCE_MODES.has(requestedSourceMode) ? requestedSourceMode : 'plain';
-    const sourceModeFallback = requestedSourceMode !== sourceMode ? requestedSourceMode : undefined;
+    const requestedSourceMode = options.sourceMode === undefined ? 'plain' : options.sourceMode;
+    const sourceMode = VALID_SOURCE_MODES.has(requestedSourceMode) ? requestedSourceMode : 'plain';
+    const sourceModeFallback = requestedSourceMode !== sourceMode ? requestedSourceMode : undefined;
+
+    // Destination is where the text is going, not how it is formatted (#122),
+    // so it is a separate opt-in from SOURCE_MODES and is never inferred from
+    // the bytes: only the exact string 'literal-newlines' arms the hard-wrap
+    // scan below. Unset or unknown, nothing fires, so ordinary hard-wrapped
+    // Markdown and unknown-destination layout are never called defective.
+    // The destination arms the scan independently of sourceMode: a caller can
+    // hand over Markdown source (rendered-markdown) for a destination that
+    // still renders single newlines literally, and the layout defect is the
+    // same one. Line endings are not a gate either — LF and CRLF both count
+    // as one line break inside the scan, and the caller's source bytes are
+    // never rewritten (sourceMap keeps every reported offset aligned).
+    const requestedDestination = options.destination === undefined ? null : options.destination;
+    const destination = DESTINATIONS.includes(requestedDestination) ? requestedDestination : null;
+    const destinationFallback = requestedDestination !== destination ? requestedDestination : undefined;
+
     if (!text || text.trim().length === 0) {
       return {
-                ...buildV2Defaults('UNSCORED', 'low'),
-                    score: 0,
-                    label: 'Empty',
-                    issues: [],
-                    stats: {
-                        wordCount: 0,
-                        contextMode,
-                        contextModeFallback,
-                        sourceMode,
-                        sourceModeFallback,
-                        maskedFrontmatter: 0,
-                        maskedHtmlComments: 0,
-                        ignoredRegions: 0,
-                        quotedLines: 0,
-                        maskedQuotes: 0,
-                    },
-                  tooShort: true,
-                };
-              }
+        ...buildV2Defaults('UNSCORED', 'low'),
+        score: 0,
+        label: 'Empty',
+        issues: [],
+        stats: {
+          wordCount: 0,
+          contextMode,
+          contextModeFallback,
+          sourceMode,
+          sourceModeFallback,
+          destination,
+          destinationFallback,
+          maskedFrontmatter: 0,
+          maskedHtmlComments: 0,
+          ignoredRegions: 0,
+          quotedLines: 0,
+          maskedQuotes: 0,
+        },
+        tooShort: true,
+      };
+    }
 
     // Map each working-string code unit back to the caller's source. Every
     // length-changing preprocessing stage composes this map as it removes
@@ -2894,6 +2928,7 @@ const AIDetector = (() => {
     text = blockquotes.text;
     if (blockquotes.sourceMap) sourceMap = blockquotes.sourceMap;
     const { quotedLines } = blockquotes;
+    const blockquoteBreaks = blockquotes.blockquoteBreaks || new Set();
 
     // Pre-pass: the inline half of the blockquote escape hatch. Words inside
     // a double-quoted span belong to whoever is quoted (#238). Masking runs
@@ -2938,7 +2973,7 @@ const AIDetector = (() => {
         score: 0,
         label: 'Unsupported script',
         issues: [],
-        stats: { wordCount, cjkChars, reason: 'unsegmented-script document: no inter-word spaces to count', contextMode, contextModeFallback, sourceMode, sourceModeFallback, maskedFrontmatter, maskedHtmlComments, ignoredRegions, quotedLines, maskedQuotes },
+        stats: { wordCount, cjkChars, reason: 'unsegmented-script document: no inter-word spaces to count', contextMode, contextModeFallback, sourceMode, sourceModeFallback, destination, destinationFallback, maskedFrontmatter, maskedHtmlComments, ignoredRegions, quotedLines, maskedQuotes },
         unsupportedScript: true,
       };
     }
@@ -2948,7 +2983,7 @@ const AIDetector = (() => {
         score: 0,
         label: 'Too short',
         issues: [],
-        stats: { wordCount, contextMode, contextModeFallback, sourceMode, sourceModeFallback, maskedFrontmatter, maskedHtmlComments, ignoredRegions, quotedLines, maskedQuotes },
+        stats: { wordCount, contextMode, contextModeFallback, sourceMode, sourceModeFallback, destination, destinationFallback, maskedFrontmatter, maskedHtmlComments, ignoredRegions, quotedLines, maskedQuotes },
         tooShort: true,
       };
     }
@@ -2958,7 +2993,7 @@ const AIDetector = (() => {
         score: 0,
         label: 'Text too long',
         issues: [],
-        stats: { wordCount, contextMode, contextModeFallback, sourceMode, sourceModeFallback, maskedFrontmatter, maskedHtmlComments, ignoredRegions, quotedLines, maskedQuotes },
+        stats: { wordCount, contextMode, contextModeFallback, sourceMode, sourceModeFallback, destination, destinationFallback, maskedFrontmatter, maskedHtmlComments, ignoredRegions, quotedLines, maskedQuotes },
         tooLong: true,
       };
     }
@@ -3319,12 +3354,12 @@ const AIDetector = (() => {
     // threshold flag.
     if (wordCount >= 150) {
       const FUNC_WORDS = new Set([
-        'the','a','an','and','or','but','of','to','in','on','at','by','for','with',
-        'from','as','is','was','are','were','be','been','being','have','has','had',
-        'do','does','did','will','would','should','could','may','might','must','can',
-        'this','that','these','those','it','its','they','them','their','there','here',
-        'we','our','us','i','you','your','he','she','his','her','him','not','no','so',
-        'if','then','than','when','where','which','who','what','how','why','because',
+        'the', 'a', 'an', 'and', 'or', 'but', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with',
+        'from', 'as', 'is', 'was', 'are', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
+        'do', 'does', 'did', 'will', 'would', 'should', 'could', 'may', 'might', 'must', 'can',
+        'this', 'that', 'these', 'those', 'it', 'its', 'they', 'them', 'their', 'there', 'here',
+        'we', 'our', 'us', 'i', 'you', 'your', 'he', 'she', 'his', 'her', 'him', 'not', 'no', 'so',
+        'if', 'then', 'than', 'when', 'where', 'which', 'who', 'what', 'how', 'why', 'because',
       ]);
       const seq = tokens.map((t) => FUNC_WORDS.has(t) ? t : '_').filter((_, i, arr) => arr[i] !== '_' || (i > 0 && arr[i - 1] !== '_'));
       if (seq.length >= 50) {
@@ -3569,6 +3604,242 @@ const AIDetector = (() => {
     // (CONTRIBUTING.md: "a signal that fires on most normal prose is not
     // worth adding"). Left as an LLM-judgment rule; see CATEGORIES.md §C.
 
+    // ── Destination-aware hard wrap (#122) ────────────────────────
+    // A run of prose lines hard-wrapped inside the 60-90 column band that
+    // ends mid-clause is an editor wrap, which a literal-newline destination
+    // (GitHub PR/issue bodies, plain-text fields) renders as ragged
+    // mid-sentence breaks. The caller must opt in: with destination unset or
+    // unknown nothing here fires, so unknown-destination layout is never
+    // called defective. The armed scan runs in both source modes and on both
+    // line endings — LF and CRLF each split as one line break, and the
+    // source bytes are never rewritten (sourceMap keeps reported offsets
+    // aligned with the caller's text). Quoted and ignored material already
+    // left `text` above (stripBlockquotes / maskQuotedSpans /
+    // maskIgnoreRegions); maskCode blanks fenced and inline code here, the
+    // same per-check call the hashtag and em-dash checks make. Indented
+    // code, list continuations, headings, tables, thematic breaks, and
+    // explicit hard-break syntax are excluded by line class below, plus the
+    // narrow shape exclusions in every source mode: URI-only lines,
+    // sign-off blocks, YAML front matter (scan-local, same three legs as
+    // initialFrontmatterRange — the rendered pipeline's maskRenderedMarkdown
+    // already blanks it there), and raw HTML blocks (tag-pair skip). Both
+    // shape rules are computed from the scan's own lines inside this armed
+    // block, so no other check's plain-mode masking changes. Style-only:
+    // weight 0, so it changes no score, probability, confidence, or
+    // classification (the paired fixture asserts that directly).
+    if (destination !== null) {
+      // Line endings are not part of the source contract: \r\n and a lone
+      // \r each count as one break, matching the rest of the engine.
+      const scanLines = maskCode(text).split(/\r\n|\r|\n/);
+      const scanCount = scanLines.length;
+      const lineStarts = [0];
+      const lineBreakRe = /\r\n|\r|\n/g;
+      let lineBreakMatch;
+      while ((lineBreakMatch = lineBreakRe.exec(text)) !== null) {
+        lineStarts.push(lineBreakMatch.index + lineBreakMatch[0].length);
+      }
+
+      // Narrow shape exclusions (#122), computed only when the scan is armed.
+      // Each is a conjunction of cheap line tests, not a document parser:
+      //   URI-only  — the line is nothing but scheme-prefixed tokens. It is
+      //               structure (a link list), and it must flush the run so
+      //               prose cannot read through it.
+      //   sign-off  — a closed opener list at a paragraph start, ending at
+      //               the first blank line, the document end, or eight
+      //               lines, and only when some line in that window carries
+      //               an email address. The contact leg keeps an ordinary
+      //               paragraph ("Thanks again for the review — mail me at
+      //               …") from ever qualifying.
+      //   front matter — line 0 opens with `---`, a closing `---` follows,
+      //               and the first substantive line looks like a YAML
+      //               mapping entry: the same three legs as
+      //               initialFrontmatterRange, so a pair of thematic breaks
+      //               around ordinary prose never qualifies.
+      //   HTML block — a tag alone on its line
+      //               opens a skip to the matching closing tag, capped at
+      //               100 lines; no closer in range means no skip, so an
+      //               unclosed tag fails open to scanning instead of
+      //               swallowing the rest of the document.
+      // Both shape rules run in every source mode (confirmed with the
+      // maintainer): markup lines are not the author's prose either way,
+      // and the finding's own advice — unwrap this paragraph — would
+      // corrupt YAML or read as markup.
+      const isUriOnlyLine = (l) => {
+        const trimmed = l.trim();
+        if (trimmed === '') return false;
+        const tokens = trimmed.split(/\s+/);
+        return tokens.every((token) => /^(?:https?:\/\/|mailto:|www\.)\S+$/i.test(token));
+      };
+      const isParagraphProseLine = (idx) => {
+        if (idx < 0 || idx >= scanCount) return false;
+        const l = scanLines[idx];
+        if (l.trim() === '') return false;
+        if (excludedLines.has(idx)) return false;
+        if (/^\s/.test(l)) return false;
+        if (/^#{1,6}(?:\s|$)/.test(l)) return false;
+        if (/^(?:[-*+]|\d{1,9}[.)])(?:\s|$)/.test(l)) return false;
+        if (l.startsWith('>')) return false;
+        if (/^\|.*\|\s*$/.test(l) || l.includes(' | ')) return false;
+        if (/^(?:-{3,}|\*{3,}|_{3,})[ \t]*$/.test(l)) return false;
+        if (isUriOnlyLine(l)) return false;
+        return true;
+      };
+      const SIGN_OFF = /^[ \t]*(?:best regards|kind regards|warm regards|regards|many thanks|thanks again|cheers|sincerely|yours(?:\s+(?:truly|sincerely|faithfully))?|signed|on behalf of)(?:[,.:;!—–-]?|\s*--*)[ \t]*$/i;
+      const EMAIL = /[\w.+-]+@[\w-]+\.[A-Za-z]{2,}/;
+      const parseHtmlOpenTag = (l) => {
+        const trimmed = l.trim();
+        if (!trimmed.startsWith('<') || !trimmed.endsWith('>') || trimmed.startsWith('</') || trimmed.startsWith('<!--') || trimmed.startsWith('<!') || trimmed.endsWith('/>')) return null;
+        const inner = trimmed.slice(1, -1).trim();
+        const tagMatch = /^([A-Za-z][\w-]*)(?:\s+([\s\S]*))?$/.exec(inner);
+        if (!tagMatch) return null;
+        const tagName = tagMatch[1];
+        const attrs = tagMatch[2];
+        if (!attrs) return tagName.toLowerCase();
+        let inDouble = false;
+        let inSingle = false;
+        for (let idx = 0; idx < attrs.length; idx += 1) {
+          const ch = attrs[idx];
+          if (ch === '"' && !inSingle) inDouble = !inDouble;
+          else if (ch === "'" && !inDouble) inSingle = !inSingle;
+          else if (!inDouble && !inSingle && (ch === '<' || ch === '>')) return null;
+        }
+        if (inDouble || inSingle) return null;
+        return tagName.toLowerCase();
+      };
+      const parseHtmlCloseTag = (l) => {
+        const m = /^<\/([A-Za-z][\w-]*)\s*>\s*$/.exec(l);
+        return m ? m[1].toLowerCase() : null;
+      };
+      const excludedLines = new Set();
+      // Initial YAML front matter, computed here from the scan's own lines
+      // so no other check's plain-mode masking changes. In rendered-markdown
+      // the pipeline's maskRenderedMarkdown already blanked these lines and
+      // this is a no-op; in plain mode it is the only place they are skipped.
+      // Both paths use initialFrontmatterRange's three legs, so they agree
+      // by construction on what counts as front matter.
+      if (scanLines.length >= 3 && /^---[ \t]*$/.test((scanLines[0] || '').replace(/^\uFEFF/, ''))) {
+        let frontClose = -1;
+        for (let j = 1; j < scanLines.length; j += 1) {
+          if (/^---[ \t]*$/.test(scanLines[j])) {
+            frontClose = j;
+            break;
+          }
+        }
+        if (frontClose > 0) {
+          const yamlKey = /^[ \t]*(?:[A-Za-z0-9_.-]+|"[^"\r\n]+"|'[^'\r\n]+')[ \t]*:/;
+          const firstContent = scanLines
+            .slice(1, frontClose)
+            .find((line) => line.trim() && !/^[ \t]*#/.test(line));
+          if (firstContent && yamlKey.test(firstContent)) {
+            for (let k = 0; k <= frontClose; k += 1) excludedLines.add(k);
+          }
+        }
+      }
+      {
+        let openAt = 0;
+        while (openAt < scanCount) {
+          const tag = parseHtmlOpenTag(scanLines[openAt]);
+          if (!tag) {
+            openAt += 1;
+            continue;
+          }
+          let depth = 1;
+          let closeAt = -1;
+          for (let j = openAt + 1; j < scanCount && j - openAt <= 100; j += 1) {
+            const nextOpen = parseHtmlOpenTag(scanLines[j]);
+            if (nextOpen === tag) depth += 1;
+            const nextClose = parseHtmlCloseTag(scanLines[j]);
+            if (nextClose === tag) {
+              depth -= 1;
+              if (depth === 0) {
+                closeAt = j;
+                break;
+              }
+            }
+          }
+          if (closeAt === -1) {
+            openAt += 1;
+            continue;
+          }
+          for (let k = openAt; k <= closeAt; k += 1) excludedLines.add(k);
+          openAt = closeAt + 1;
+        }
+      }
+      for (let i = 0; i < scanCount; i += 1) {
+        if (!SIGN_OFF.test(scanLines[i]) || (i > 0 && scanLines[i - 1].trim() !== '')) {
+          continue;
+        }
+        let end = i;
+        while (end < scanCount && end - i < 8 && scanLines[end].trim() !== '') end += 1;
+        if (scanLines.slice(i, end).some((line) => EMAIL.test(line))) {
+          for (let k = i; k < end; k += 1) excludedLines.add(k);
+        }
+      }
+
+      // Terminal punctuation closes a sentence, so the line is not a wrap;
+      // clause punctuation or a lowercase continuation marks a mid-clause break.
+      // Common abbreviations (e.g., i.e., etc.) before a lowercase continuation
+      // do not terminate the sentence.
+      // A period-ended line inside a continuing paragraph continues the run,
+      // provided the run contains mid-clause evidence (to exclude one-sentence-per-line prose).
+      const nonPeriodTerminal = /(?:[!?…]|\.{3,})[)"'”’\]]*$/;
+      const periodEnd = /(?<!\.)\.[)"'”’\]]*$/;
+      const abbreviationEnd = /\b(?:e\.g\.|i\.e\.|etc\.)[)"'”’\]]*$/i;
+      const clauseEnd = /[,;:—–-]$/;
+      const startsLower = (s) => {
+        const first = s.trimStart()[0];
+        return first !== undefined && first >= 'a' && first <= 'z';
+      };
+      let runLength = 0;
+      let runStartLine = -1;
+      let runHasMidClause = false;
+      const flushHardWrap = () => {
+        if (runLength >= 3 && runHasMidClause) {
+          const runIndex = runStartLine >= 0 && runStartLine < lineStarts.length ? lineStarts[runStartLine] : undefined;
+          issues.push({
+            type: 'hard-wrap-artifact',
+            text: `${runLength} consecutive prose lines hard-wrapped at 60–90 columns`,
+            ...(runIndex !== undefined ? { index: runIndex } : {}),
+            severity: 'low',
+            suggestion: 'Unwrap this paragraph if the destination renders single newlines literally; keep intentional line breaks. Style-only — not evidence of AI authorship.',
+          });
+        }
+        runLength = 0;
+        runStartLine = -1;
+        runHasMidClause = false;
+      };
+      for (let i = 0; i < scanCount; i += 1) {
+        const line = scanLines[i];
+        let prose = false;
+        if (isParagraphProseLine(i)) {
+          const width = [...line.trimEnd()].length;
+          // Below 60 columns is a short line (poetry, addresses); above 90
+          // is not the narrow band editor wraps land in.
+          if (width >= 60 && width <= 90 && !/(?:[ ]{2,}|\\)$/.test(line)) {
+            prose = true;
+          }
+        }
+        const trimmed = prose ? line.trimEnd() : line;
+        const hasNextLower = i + 1 < scanCount && startsLower(scanLines[i + 1]);
+        const hasNextParagraphLine = i + 1 < scanCount && !blockquoteBreaks.has(i) && isParagraphProseLine(i + 1);
+        const isAbbrev = abbreviationEnd.test(trimmed) && hasNextLower;
+        const isPeriod = periodEnd.test(trimmed) && !isAbbrev;
+        const isTerminal = nonPeriodTerminal.test(trimmed) || (isPeriod && !hasNextParagraphLine);
+        const isMidClause = hasNextLower || clauseEnd.test(trimmed);
+        const qualifies =
+          prose &&
+          !isTerminal &&
+          (isMidClause || (isPeriod && hasNextParagraphLine));
+        if (qualifies) {
+          if (runLength === 0) runStartLine = i;
+          if (isMidClause) runHasMidClause = true;
+          runLength += 1;
+          if (blockquoteBreaks.has(i)) flushHardWrap();
+        } else flushHardWrap();
+      }
+      flushHardWrap();
+    }
+
     // Confidence calibration is only flagged when it stacks (3+ instances).
     // Gating happens pre-dedup on raw match count, since that signals actual
     // stacking, not just vocabulary use.
@@ -3792,6 +4063,8 @@ const AIDetector = (() => {
         contextModeFallback,
         sourceMode,
         sourceModeFallback,
+        destination,
+        destinationFallback,
         maskedFrontmatter,
         maskedHtmlComments,
         ignoredRegions,
@@ -3893,6 +4166,7 @@ const AIDetector = (() => {
       'cross-para-burstiness',
       'fnword-trigram-entropy',
       'smart-punct-signature',
+      'hard-wrap-artifact',
       'normalization-flag',
       'uniformity',
       'em-dash',
@@ -4102,7 +4376,9 @@ const AIDetector = (() => {
   function deduplicateIssues(issues) {
     const seen = new Set();
     return issues.filter(issue => {
-      const key = `${issue.type}:${issue.text.toLowerCase()}`;
+      const key = issue.type === 'hard-wrap-artifact' && Number.isInteger(issue.index)
+        ? `${issue.type}:${issue.index}`
+        : `${issue.type}:${issue.text.toLowerCase()}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -4174,6 +4450,7 @@ const AIDetector = (() => {
     'negation-chain': 'Negation chain',
     'negative-parallelism': 'Negative parallelism',
     'dev-blog-boilerplate': 'Dev-blog boilerplate',
+    'hard-wrap-artifact': 'Hard-wrapped prose run',
     'tradeoff-free-promise': 'Tradeoff-free promise',
     'trailing-significance-participle': 'Trailing significance participle',
     'less-more-reframe': '"Less like X, more like Y" reframe',
@@ -4299,6 +4576,7 @@ const AIDetector = (() => {
     TYPE_LABELS,
     CONTEXT_MODES,
     SOURCE_MODES,
+    DESTINATIONS,
     PATTERN_TABLES,
   };
 })();

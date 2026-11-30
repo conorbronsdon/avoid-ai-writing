@@ -164,6 +164,36 @@ Comment contents are fully excluded in rendered mode. Use plain mode or a
 source-hygiene linter when TODO placeholders inside comments should still be
 reported.
 
+`options.destination` accepts `'literal-newlines'` or is left unset. Setting it
+to `'literal-newlines'` arms the `hard-wrap-artifact` scan (#122): a run of three
+or more prose lines wrapped at 60–90 columns that ends mid-clause (no terminal
+punctuation, followed by a lowercase continuation or a clause-punctuation line
+ending), reported once per run as a style-only finding. The destination alone
+gates the scan: it runs in both source modes, and LF and CRLF input both count
+as one line break — the caller's source bytes are never rewritten, so reported
+offsets stay aligned with the original text. Only an unset or unknown
+destination keeps the finding silent. Fenced and inline code, indentation,
+headings, blockquotes, lists, tables, thematic breaks, and explicit hard breaks
+(trailing two spaces or backslash) are excluded; quoted and ignored regions
+were already masked before the scan. Four narrow shape exclusions apply on
+top, in both source modes: URI-only lines (a link list); sign-off blocks (a
+closed greeting opener at a paragraph start, ending at a blank line, the
+document end, or eight lines, and only when that window carries an email
+address); YAML front matter (line 0 opens with `---`, a closing `---` follows,
+and the first substantive line is a YAML mapping entry — the same three legs
+as the rendered pipeline's frontmatter mask, computed inside the scan so no
+other check's plain-mode masking changes; in `rendered-markdown` the pipeline
+mask already blanks these lines); and raw HTML blocks (a tag alone on its line
+opens a skip to the matching closer, capped at 100 lines, failing open when no
+closer exists). An invalid destination value falls back to unset, and
+`stats` reports `destination` (the effective value or `null`) and
+`destinationFallback` (the rejected request, else `undefined`), mirroring `sourceMode` / `sourceModeFallback`, on every return path. The
+finding carries score weight 0, so the composite 0–100 score, label,
+probabilities, and highlights are byte-identical with the option on or off;
+however, it still appends an issue to `issues[]` and increments
+`stats.patternCount`, so count-based gates (`avoid-ai-writing-gate`) can be
+affected when the destination option is armed.
+
 In both source modes, `<!-- avoid-ai-writing:ignore-start -->` and
 `<!-- avoid-ai-writing:ignore-end -->` exclude everything between them, markers
 included, before any other pass runs. Matching is case-insensitive. A marker
@@ -265,7 +295,7 @@ in `patterns.js` maps them to P-labels:
 | `critical` | P0 | `chatbot`, `sycophantic`, `reasoning-artifact`, `vague-attribution`, `cutoff-disclaimer`, `ai-placeholder`, `ai-citation-markup`, `ai-utm-source`, `normalization-flag` (zero-width or homoglyph characters) |
 | `high` | P1 | `tier1`, `significance-inflation`, `template-phrase`, `hedge-stack`, `future-narrative`, `social-cta-closer`, `negation-chain`, `negative-parallelism`, `formulaic-opener`, `speculative-opener`, `launch-intro`, `fake-casual-prop`, `tier3-phrase-cluster`, `bullet-np-list`, `normalization-flag` (roleplay markers), `fnword-trigram-entropy` (one trigram repeated across the document) |
 | `medium` | P2 | `tier1-clarity`, `tier2`, `transition`, `filler`, `generic-conclusion`, `lets-construction`, `hollow-intensifier`, `lingering-attention`, `novelty-inflation`, `false-concession`, `rhetorical-question`, `real-actual-inflation`, `performed-insight`, `dev-blog-boilerplate`, `tradeoff-free-promise`, `trailing-significance-participle`, `less-more-reframe`, `crowd-contrast`, `parenthetical-hedge`, `title-case-header`, `unnecessary-hyphenation`, `tier3-phrase`, `hashtag-stuff`, `em-dash`, `formatting`, `punct-distribution`, `cross-para-burstiness`, `uniformity` (sentence length), `fnword-trigram-entropy` (low entropy) |
-| `low` | P3 | `smart-punct-signature`, `tier3`, `emotional-flatline`, `confidence-calibration`, `low-ttr`, `uniformity` (paragraph length) |
+| `low` | P3 | `smart-punct-signature`, `hard-wrap-artifact`, `tier3`, `emotional-flatline`, `confidence-calibration`, `low-ttr`, `uniformity` (paragraph length) |
 
 The skill's writing rules define only P0 to P2, so `low` / P3 has no
 counterpart there. The engine assigns its labels independently: a type can

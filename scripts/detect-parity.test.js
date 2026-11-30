@@ -89,6 +89,28 @@ for (const DETECT of DETECTS) {
   assert.strictEqual(detectOut.status, 0, detectOut.stderr);
   assert.strictEqual(JSON.parse(detectOut.stdout).stats.sourceMode, "rendered-markdown");
 
+  // --destination reaches analyzeText() through both entry points and arms the
+  // same scan (#122). Same bytes, same flags, same JSON.
+  const WRAPPED_LINE = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron,";
+  const wrapped = path.join(tmp, "wrapped.md");
+  fs.writeFileSync(wrapped, [WRAPPED_LINE, WRAPPED_LINE, WRAPPED_LINE].join("\n"), "utf8");
+  for (const destination of ["literal-newlines", null]) {
+    const destArgs = destination === null ? [] : ["--destination", destination];
+    const destRoot = run(ROOT_CLI, [...destArgs, wrapped]);
+    assert.strictEqual(destRoot.status, 0, `root CLI --destination ${destination}: ${destRoot.stderr}`);
+    const destDetect = run(DETECT, ["--file", wrapped, ...destArgs]);
+    assert.strictEqual(destDetect.status, 0, `detect.js --destination ${destination}: ${destDetect.stderr}`);
+    assert.deepStrictEqual(
+      JSON.parse(destDetect.stdout),
+      JSON.parse(destRoot.stdout),
+      `--destination ${destination} must agree between the two entry points`,
+    );
+    const stats = JSON.parse(destDetect.stdout).stats;
+    assert.strictEqual(stats.destination, destination, "selected destination must stay visible");
+    const armed = JSON.parse(destDetect.stdout).issues.some((i) => i.type === "hard-wrap-artifact");
+    assert.strictEqual(armed, destination === "literal-newlines", "hard-wrap scan must follow the flag");
+  }
+
   // The flag is not a no-op: plain mode still scores the YAML frontmatter as
   // prose, which is the false positive rendered-markdown removes.
   const plainOut = run(DETECT, ["--file", draft, "--context", "general"]);
@@ -137,6 +159,8 @@ for (const DETECT of DETECTS) {
     ["invalid context", ["--context", "nope"]],
     ["missing --source-mode value", ["--source-mode"]],
     ["invalid source mode", ["--source-mode", "nope"]],
+    ["missing --destination value", ["--destination"]],
+    ["invalid destination", ["--destination", "nope"]],
   ];
 
   for (const [label, args] of errorCases) {
@@ -152,6 +176,7 @@ for (const DETECT of DETECTS) {
   assert.strictEqual(help.status, 0);
   assert.ok(help.stdout.includes("Usage: detect.js"));
   assert.ok(help.stdout.includes("--source-mode <plain|rendered-markdown>"));
+  assert.ok(help.stdout.includes("--destination <literal-newlines>"));
 }
 
 // An installed copy whose engine is missing says so and exits 2.
