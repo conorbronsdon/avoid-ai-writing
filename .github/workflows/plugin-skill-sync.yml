@@ -90,6 +90,7 @@ jobs:
           python3 -m json.tool .claude-plugin/marketplace.json > /dev/null
           python3 -m json.tool plugins/avoid-ai-writing/.claude-plugin/plugin.json > /dev/null
           python3 -m json.tool plugins/avoid-ai-writing/.antigravity-plugin/plugin.json > /dev/null
+          python3 -m json.tool plugins/avoid-ai-writing-directory/.claude-plugin/plugin.json > /dev/null
           python3 -m json.tool .agents/plugins/marketplace.json > /dev/null
           python3 -m json.tool .codex-plugin/plugin.json > /dev/null
           python3 -m json.tool skills/avoid-ai-writing-router/references/skill-graph.json > /dev/null
@@ -116,10 +117,12 @@ jobs:
 
       - name: Fail if a generated copy drifted
         run: |
-          if ! git diff --quiet; then
+          # git diff misses untracked files, so a newly generated file that was
+          # never committed would pass; git status reports both.
+          if [ -n "$(git status --porcelain)" ]; then
             echo "::error::A generated Plugin/Cursor copy is out of sync with its canonical repository source."
             echo "Run 'bash scripts/sync-plugin-skill.sh && bash scripts/sync-cursor-rules.sh' and commit the result."
-            git --no-pager diff --stat
+            git status --porcelain
             exit 1
           fi
           echo "generated copies are in sync"

@@ -24,21 +24,23 @@ Edit `SKILL.md` and `references/patterns.md` directly. When making changes:
   - `plugins/avoid-ai-writing/.claude-plugin/plugin.json`
   - `plugins/avoid-ai-writing/.antigravity-plugin/plugin.json`
   - `.codex-plugin/plugin.json`
+
+  Don't edit `plugins/avoid-ai-writing-directory/.claude-plugin/plugin.json`. The sync copies it from the Claude manifest, so the plugin directory copy takes the same version.
 - Update the same version in the six hand-written `skills/*/SKILL.md` frontmatters (all but the generated `skills/avoid-ai-writing/SKILL.md`). `python3 scripts/validate-openai-plugin.py . --json` fails when one differs from the OpenAI manifest.
-- Run `bash scripts/sync-plugin-skill.sh && bash scripts/sync-cursor-rules.sh`. The first script validates all three manifest versions and the `package.json` version against `SKILL.md` and regenerates bundled skill copies, detector resources, scripts, and examples; the second regenerates the portable paste/Cursor artifacts. Neither script generates the manifest versions. A mismatch fails with messages such as `version mismatch: SKILL.md=X Claude plugin=Y`, `version mismatch: SKILL.md=X OpenAI plugin=Y`, `version mismatch: SKILL.md=X Antigravity plugin=Y`, or `version mismatch: SKILL.md=X package.json=Y`.
+- Run `bash scripts/sync-plugin-skill.sh && bash scripts/sync-cursor-rules.sh`. The first script validates all three manifest versions and the `package.json` version against `SKILL.md` and regenerates bundled skill copies, detector resources, scripts, and examples, plus the Markdown, JSON, and icon-only plugin directory copy in `plugins/avoid-ai-writing-directory/`; the second regenerates the portable paste/Cursor artifacts. Neither script writes the three manifest versions. A mismatch fails with messages such as `version mismatch: SKILL.md=X Claude plugin=Y`, `version mismatch: SKILL.md=X OpenAI plugin=Y`, `version mismatch: SKILL.md=X Antigravity plugin=Y`, or `version mismatch: SKILL.md=X package.json=Y`.
 - Run `npm test` to exercise the detector, category contract, validator, corpus helpers, and style checks.
 - Update README.md if the change affects installation, usage, feature list, or pattern count
-- The pattern count is canonical in the README "74 pattern categories" bullet (derived from references/patterns.md's detection `###` entries). This bullet quotes that number here as a **checked copy** for agent context — update README and this sentence when you add or remove a detection category. Don't restate the count elsewhere; CI (`scripts/check-pattern-count.sh`) fails if either literal drifts from `references/patterns.md`.
+- The pattern count is canonical in the README "77 pattern categories" bullet (derived from references/patterns.md's detection `###` entries). This bullet quotes that number here as a **checked copy** for agent context — update README and this sentence when you add or remove a detection category. Don't restate the count elsewhere; CI (`scripts/check-pattern-count.sh`) fails if either literal drifts from `references/patterns.md`.
 
 ## Architecture of the skill
 
-The skill has three modes (`rewrite` default, `detect` flag-only, `edit` in-place) and processes text through this pipeline:
+The skill has four modes (`rewrite` default, `detect` flag-only, `edit` in-place, `structure` skeleton report) and processes text through this pipeline:
 
 1. **Context profile detection** — auto-detects or accepts a profile hint (linkedin, blog, technical-blog, investor-email, docs, casual) that adjusts rule strictness via the tolerance matrix
 2. **Pattern matching** — detection categories across content, language, structure, communication, and meta patterns (see references/patterns.md for the catalog; the count is in the README bullet)
 3. **Vocabulary flagging** — 3-tier system: Tier 1 (always flag), Tier 2 (flag in clusters), Tier 3 (flag at high density)
 4. **Severity classification** — P0 (credibility killers), P1 (obvious AI smell), P2 (stylistic polish)
-5. **Output** — rewrite mode: one final rewrite, useful change summary, and verification; detailed findings on request. Detect mode: findings and assessment
+5. **Output** — rewrite mode: one final rewrite, useful change summary, and verification; detailed findings on request. Detect mode: findings and assessment. Structure mode: skeleton, findings, and assessment, with no score and no rewrite
 
 ## Key constraints
 

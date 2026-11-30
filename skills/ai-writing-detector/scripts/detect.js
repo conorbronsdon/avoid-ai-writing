@@ -3,7 +3,17 @@
 
 const fs = require("fs");
 const path = require("path");
-const AIDetector = require("./patterns.js");
+
+// One file ships in two layouts: next to patterns.js in the ai-writing-detector
+// skill, and under scripts/ in the avoid-ai-writing skill, whose engine sits in
+// detector/. scripts/sync-plugin-skill.sh copies this file to the second.
+const ENGINE_PATHS = ["patterns.js", path.join("..", "detector", "patterns.js")];
+const enginePath = ENGINE_PATHS.map((rel) => path.join(__dirname, rel)).find((p) => fs.existsSync(p));
+if (!enginePath) {
+  process.stderr.write(`detect.js: detector engine not found; looked for ${ENGINE_PATHS.join(" and ")} relative to this script\n`);
+  process.exit(2);
+}
+const AIDetector = require(enginePath);
 
 const USAGE = `Usage: detect.js [options]
 

@@ -16,13 +16,90 @@ readme="$repo_root/README.md"
 # Detection categories = the `###` entries under "## What to remove or fix",
 # minus the writer-side tests (judgment checks with no detectable form):
 # paragraph-reshuffle immunity, treadmill effect, and rewrite-vs-patch.
+# Lines inside fenced code blocks and HTML comments are skipped, as the
+# catalog contract in detector/categories.test.js skips them, so a quoted
+# example heading is not counted.
 detection_count="$(awk '
-  /^## What to remove or fix/ { inside = 1; next }
-  /^## / { inside = 0 }
-  inside && /^### / {
-    if ($0 ~ /\(structure test\)/) next
-    if ($0 ~ /\(content test\)/) next
-    if ($0 ~ /^### When to rewrite from scratch/) next
+  # Lines end at LF, CR or CRLF, as in the contract.
+  BEGIN { RS = "\r\n|\r|\n"; setext_ok = 1 }
+  # Three or more of one of "-", "*", "_", with only spaces and tabs between,
+  # indented at most three spaces: a thematic break.
+  function thematic(l,   c, t) {
+    if (l !~ /^ {0,3}[-*_]/) return 0
+    t = l; gsub(/[ \t]/, "", t)
+    c = substr(t, 1, 1)
+    if (length(t) < 3) return 0
+    gsub("[" c "]", "", t)
+    return t == ""
+  }
+  # A fence or comment line ends any paragraph, as a blank line does.
+  function reset_block() { para = 0; setext_ok = 1; table = 0 }
+  fence != "" {
+    if ($0 ~ /^ {0,3}(```+|~~~+)[ \t]*$/) {
+      marker = $0; sub(/^ */, "", marker); sub(/[ \t]*$/, "", marker)
+      if (substr(marker, 1, 1) == substr(fence, 1, 1) && length(marker) >= length(fence)) fence = ""
+    }
+    reset_block()
+    next
+  }
+  incomment {
+    if (index($0, "-->")) incomment = 0
+    reset_block()
+    next
+  }
+  /^ {0,3}(```+|~~~+)/ {
+    marker = $0; sub(/^ */, "", marker)
+    run = substr(marker, 1, 1); n_run = 0
+    while (substr(marker, n_run + 1, 1) == run) n_run++
+    info = substr(marker, n_run + 1)
+    if (!(run == "`" && index(info, "`"))) { fence = substr(marker, 1, n_run); next }
+  }
+  # Read the line with each comment turned into spaces, as the contract
+  # does, so a heading written after a comment on the same line is indented
+  # past where it would render. A comment that opens and stays open hides
+  # the rest of the line and the lines after it; the text before it is
+  # still read. Headings may be indented up to three spaces.
+  {
+    line = $0
+    while ((s = index(line, "<!--")) > 0) {
+      e = index(substr(line, s + 4), "-->")
+      # Right after a heading marker or a run of underline or break
+      # characters ("###<!-- x -->Title", "---<!-- x -->"), fill with "x":
+      # the line renders as paragraph text, and spaces would make it a
+      # heading, an underline or a break. Left open there, leave an "x".
+      marked = (substr(line, 1, s - 1) ~ /^ {0,3}(#+|[-=*_][-=*_ \t]*)$/)
+      if (e == 0) {
+        line = substr(line, 1, s - 1) (marked ? "x" : "")
+        incomment = 1; break
+      }
+      pad = sprintf("%" (e + 6) "s", "")
+      if (marked) gsub(/ /, "x", pad)
+      line = substr(line, 1, s - 1) pad substr(line, s + 4 + e + 2)
+    }
+  }
+  # A level-one or level-two heading ends the catalog, read with the
+  # state machine of levelTwoBoundaries() in detector/categories.test.js:
+  # an ATX "#" or "##" line, or a Setext underline under paragraph text
+  # that no list item, quote or table holds.
+  {
+    boundary = 0
+    if (line ~ /^[ \t]*$/) reset_block()
+    else if (line ~ /^ {0,3}#{1,2}([ \t]|$)/) { boundary = 1; para = 0; setext_ok = 1; table = 0 }
+    else if (line ~ /^ {0,3}#{1,6}([ \t]|$)/) { para = 0; setext_ok = 1; table = 0 }
+    else if (table) { }
+    else if (line ~ /^ {0,3}(=+|-+)[ \t]*$/ && para > 0 && setext_ok) { boundary = 1; para = 0 }
+    else if (line ~ /^ {0,3}(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
+    else if (para > 0 && index(line, "|") && line ~ /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/) table = 1
+    else if (line ~ /^ {0,3}(>|[-*+]([ \t]|$)|[0-9]{1,9}[.)]([ \t]|$))/) { para = 0; setext_ok = 0 }
+    else if (para == 0 && line ~ /^( {0,3}\t|    )/) { }
+    else para++
+  }
+  line ~ /^ {0,3}##[ \t]+What to remove or fix/ { inside = 1; next }
+  boundary { inside = 0 }
+  inside && line ~ /^ {0,3}###[ \t]/ {
+    if (line ~ /\(structure test\)/) next
+    if (line ~ /\(content test\)/) next
+    if (line ~ /^ {0,3}###[ \t]+When to rewrite from scratch/) next
     n++
   }
   END { print n + 0 }

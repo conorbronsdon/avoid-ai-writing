@@ -7,7 +7,7 @@ This is an orchestration contract, not a user-facing output format. Keep the env
 ## Handoff envelope
 
 ```yaml
-intent: detect | rewrite | edit_file | verify | interpret | multi_stage
+intent: detect | structure | rewrite | edit_file | verify | interpret | multi_stage
 source_kind: pasted_text | named_file | before_after_pair | visual_prompt | other
 source_ref: optional path or user-supplied label
 requested_scope: optional user-authorized editing boundary

@@ -1,5 +1,99 @@
 ## What to remove or fix
 
+<!-- contents:start -->
+Contents:
+
+- [What to remove or fix](#what-to-remove-or-fix)
+  - [Formatting](#formatting)
+  - [Sentence structure](#sentence-structure)
+  - [Words and phrases to replace](#words-and-phrases-to-replace)
+  - [Template phrases (avoid)](#template-phrases-avoid)
+  - [Transition phrases to remove or rewrite](#transition-phrases-to-remove-or-rewrite)
+  - [Structural issues](#structural-issues)
+  - [Significance inflation](#significance-inflation)
+  - [Aphorism formulas](#aphorism-formulas)
+  - [Mannered prose](#mannered-prose)
+  - [Generic future-narrative closers](#generic-future-narrative-closers)
+  - [Hedge-stacked predictions](#hedge-stacked-predictions)
+  - ["Real/actual" adjective inflation](#realactual-adjective-inflation)
+  - [Moral-adjective category errors](#moral-adjective-category-errors)
+  - [Transformation crutch](#transformation-crutch)
+  - [Hashtag stuffing](#hashtag-stuffing)
+  - [Bullet lists of bare noun phrases](#bullet-lists-of-bare-noun-phrases)
+  - [Copula avoidance](#copula-avoidance)
+  - [Subjectless fragments and agentless passives](#subjectless-fragments-and-agentless-passives)
+  - [False agency](#false-agency)
+  - [Synonym cycling](#synonym-cycling)
+  - [Vague attributions](#vague-attributions)
+  - [Filler phrases](#filler-phrases)
+  - [Generic conclusions (P2)](#generic-conclusions-p2)
+  - [Chatbot artifacts](#chatbot-artifacts)
+  - ["Let's" constructions](#lets-constructions)
+  - [Notability name-dropping](#notability-name-dropping)
+  - [Vague third-party validation](#vague-third-party-validation)
+  - [Superficial -ing analyses](#superficial--ing-analyses)
+  - [Promotional language](#promotional-language)
+  - [Tradeoff-free promises](#tradeoff-free-promises)
+  - [Formulaic challenges](#formulaic-challenges)
+  - [Speculative scenario openers](#speculative-scenario-openers)
+  - [False ranges](#false-ranges)
+  - [Inline-header lists](#inline-header-lists)
+  - [List-label periods](#list-label-periods)
+  - [Title case headings](#title-case-headings)
+  - [Hyphenated modifier stacking](#hyphenated-modifier-stacking)
+  - [Unnecessary hyphenation](#unnecessary-hyphenation)
+  - [Cutoff disclaimers](#cutoff-disclaimers)
+  - [Speculative gap-filling](#speculative-gap-filling)
+  - [Unfilled placeholders](#unfilled-placeholders)
+  - [Chatbot citation markup leaks](#chatbot-citation-markup-leaks)
+  - [AI-tool URL parameters](#ai-tool-url-parameters)
+  - [Novelty inflation](#novelty-inflation)
+  - [Infomercial engagement hooks](#infomercial-engagement-hooks)
+  - [Launch-copy dramatic introductions](#launch-copy-dramatic-introductions)
+  - [Fake-casual register](#fake-casual-register)
+  - [Social endorsement closers](#social-endorsement-closers)
+  - [Stock reaction framing](#stock-reaction-framing)
+  - [Lingering-attention claims](#lingering-attention-claims)
+  - [False concession structure](#false-concession-structure)
+  - [Invented contrast-pair mirroring](#invented-contrast-pair-mirroring)
+  - ["Less like X, more like Y" reframes](#less-like-x-more-like-y-reframes)
+  - [Rhetorical question openers](#rhetorical-question-openers)
+  - [Parenthetical hedging](#parenthetical-hedging)
+  - [Numbered list inflation](#numbered-list-inflation)
+  - [Reasoning chain artifacts](#reasoning-chain-artifacts)
+  - [Sycophantic tone](#sycophantic-tone)
+  - [Narrated candor](#narrated-candor)
+  - [Acknowledgment loops](#acknowledgment-loops)
+  - [Confidence calibration phrases](#confidence-calibration-phrases)
+  - [Self-labeling significance](#self-labeling-significance)
+  - [Dramatized contrast against the crowd](#dramatized-contrast-against-the-crowd)
+  - [Wall-of-text replies (missing line breaks)](#wall-of-text-replies-missing-line-breaks)
+  - [Recap-flattery opener](#recap-flattery-opener)
+  - [Excessive structure](#excessive-structure)
+  - [Diff-anchored writing](#diff-anchored-writing)
+  - [Performed-insight phrases](#performed-insight-phrases)
+  - [Negation chains](#negation-chains)
+  - [Dev-blog boilerplate](#dev-blog-boilerplate)
+  - [Stacked rhetorical questions](#stacked-rhetorical-questions)
+  - [Same-opener sentence runs](#same-opener-sentence-runs)
+  - [Stranded auxiliary contrast](#stranded-auxiliary-contrast)
+  - [Colon into a triple](#colon-into-a-triple)
+  - [Manufactured punchlines and staccato drama](#manufactured-punchlines-and-staccato-drama)
+  - [Rhythm and uniformity](#rhythm-and-uniformity)
+  - [Vocabulary diversity (stylometric)](#vocabulary-diversity-stylometric)
+  - [Paragraph-reshuffle immunity (structure test)](#paragraph-reshuffle-immunity-structure-test)
+  - [Treadmill effect / low information density (content test)](#treadmill-effect--low-information-density-content-test)
+  - [When to rewrite from scratch vs. patch](#when-to-rewrite-from-scratch-vs-patch)
+- [Context profiles](#context-profiles)
+  - [Profile definitions](#profile-definitions)
+  - [Detector mode mapping](#detector-mode-mapping)
+  - [Tolerance matrix](#tolerance-matrix)
+  - [Auto-detection cues](#auto-detection-cues)
+- [Voice profiles](#voice-profiles)
+- [Structure mode](#structure-mode)
+- [Return to the output contract](#return-to-the-output-contract)
+<!-- contents:end -->
+
 Use the editing contract in `../SKILL.md` before applying this catalog. Entries
 describe candidate matches, not automatic edits. Check each entry's context,
 pass conditions, protected status, and surrounding meaning before reporting a
@@ -14,7 +108,7 @@ exceptions and sources; none adds a measured authorship claim. Apply protection,
 context, and scope before selecting **edit**, **keep**, or **flag a gap**.
 
 ### Formatting
-- **Em dashes (— and --)**: Replace with commas, periods, parentheses, or rewrite as two sentences. Target: zero. Hard max: one per 1,000 words. This applies to headings and section titles too, not just body prose. Catch both the Unicode em dash (—) and the double-hyphen substitute (--). Carve-out: an em dash acting as the separator in a bulleted or numbered list item that opens with a bolded lead term or a markdown link (`- **Term** — description`, `- [label](url) — description`) is typography, not a prose splice — don't count it toward the rate. Only the list-item form qualifies: a mid-sentence splice still counts, as does a line-initial `**Bold lead** — full sentence` outside a list (itself an AI tell), and the double-hyphen substitute is never carved out.
+- **Em dashes (— and --)**: A readability and register habit, not evidence of authorship. Heavy use chops sentences apart and stages emphasis, so replace the extras with commas, periods, colons, parentheses, or two sentences. Set strictness by register, as the [tolerance matrix](#tolerance-matrix) does; the split is the maintainer's editorial judgment, not a measured threshold. In strict registers (LinkedIn posts, marketing and promotional copy, casual public web copy such as social posts, and investor email), em dash overuse is widely known as an AI sign, and the maintainer judges that readers of these registers are the quickest to read heavy use as machine-written: review each dash, and flag a single one where a comma, period, or colon would do. In relaxed registers (essays, long-form blog posts, technical prose, and docs), flag only clusters: consecutive sentences that each pivot on a dash, several dash splices in one paragraph, or a pair of dashes splicing a second clause into a sentence that would read better split. A single well-placed dash passes there. The `casual` profile covers chat and internal notes, not public copy, and skips this rule. To change the default, pick a different profile or set the house-style `emDash` mechanic. `--context blog` judges a LinkedIn draft by the relaxed, clusters-only rule. A `--style` config such as `{"mechanics": {"emDash": "deliberate"}}` keeps your deliberate dashes, though stacked dashes are still flagged as an AI habit; `"never"` is a hard check that fails on any em dash in prose, and `"sparing"` is an advisory check on a rate above about one per 1,000 words (see [house-style configs](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/examples/README.md)). This applies to headings and section titles too, not just body prose. Catch both the Unicode em dash (—) and the double-hyphen substitute (--). Evidence: the [#528 per-rule false-positive audit](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/evals/fp-by-rule/2026-11-29/README.md) (November 2026, detector v3.41.0) found the em dash check fired on 13.5% of human paragraphs (122/903) and 1.3% of machine paragraphs (10/775) in the repository corpus, and the direction held without the maintainer's blog. Its machine text is 2022 ChatGPT (HC3) and 2024-or-earlier RAID models, so it does not measure current models. Wikipedia's ["Signs of AI writing"](https://en.wikipedia.org/w/index.php?title=Wikipedia:Signs_of_AI_writing&oldid=1388199657) (revision 1388199657, 2026-11-27) lists "Overuse of em dashes (2022–September 2026)" under Historical indicators, describes that section's indicators as "common in text generated by older AI models" but "much less frequent in newer models", says the sign "is most useful when taken in combination with other indicators, not by itself", and notes that LLMs' em dash use "has become somewhat notorious". Together they support dropping the zero target and any standalone authorship reading; they do not show that heavy em dash use has stopped reading as AI. The detector keeps the em dash at weight 0: it still reports a rate above one per 1,000 words as style guidance, which does not move the score, so treat that report as a prompt to apply the selected profile, not as a ceiling. Carve-out: an em dash acting as the separator in a bulleted or numbered list item that opens with a bolded lead term or a markdown link (`- **Term** — description`, `- [label](url) — description`) is typography, not a prose splice — don't count it toward a cluster. Only the list-item form qualifies: a mid-sentence splice still counts, as does a line-initial `**Bold lead** — full sentence` outside a list, and the double-hyphen substitute is never carved out.
 - **Bold overuse**: Strip bold from most phrases. One bolded phrase per major section at most, or none. If something's important enough to bold, restructure the sentence to lead with it instead.
 - **Emoji in headers**: Remove entirely. No `## 🚀 What This Means`. Exception: social posts may use one or two emoji sparingly — at the end of a line, never mid-sentence.
 - **Excessive bullet lists**: Flag bullet-heavy sections whose content is not genuinely list-like. Convert them to prose only when the user's scope permits restructuring; otherwise report the structural problem. Feature comparisons, step-by-step instructions, and API parameters stay as lists.
@@ -22,7 +116,7 @@ context, and scope before selecting **edit**, **keep**, or **flag a gap**.
 - **Immaculate typography in casual registers**: Review it as a style choice, not evidence of authorship. Correct spacing, punctuation, and capitalization can reflect a careful writer or an editor. When editing casual text, preserve the source's contractions, idiosyncratic capitalization, and deliberate rough edges; do not impose a formal house style or add mistakes to imitate a person.
 
 ### Sentence structure
-- **"It's not X — it's Y" / "This isn't about X, it's about Y"**: Rewrite as a direct positive statement. Max one per piece, and only if it serves the argument. This includes the **split-sentence form**, where the negation and the correction fall in two separate sentences rather than pivoting on a single dash or comma: "The headline isn't the speed. The real story is Y." Read on its own, each sentence looks like an innocent declarative, which is exactly why the split version slips past a check tuned to the joined phrasing — flag it the same way. AI also stacks the negation across several options before the reveal ("It's not the price. It's not the features. It's the trust."). The multi-negation countdown is the same move inflated; flag it and cut straight to the positive claim. The **tailing negation** is the clipped cousin: a bare negation fragment tacked onto the end of a sentence — "The options come from the selected item, no guessing." Write the constraint as a real clause ("without forcing the user to guess") or cut it. Carve-out: negations enumerating spec constraints in a list ("no dependencies, no telemetry") are list content, not a reveal. The detector matches only the joined frame with a restated "it / this / that / they" + be after the comma, semicolon, colon, or dash. It flags the minimizer form ("isn't just / merely / simply X, it's Y") on sight; the plain "isn't X, it's Y", "isn't only X, it's Y", and the split-sentence "isn't just X. It's Y." flag only when another frame starts within three sentences in the same paragraph, so one real correction ("It isn't raining, it's snowing.") passes. "Not only X but also Y" and "not X but Y" are ordinary correlatives and stay judgment calls. Adapted from `blader/humanizer` P9.
+- **"It's not X — it's Y" / "This isn't about X, it's about Y"**: Rewrite as a direct positive statement. Max one per piece, and only if it serves the argument. This includes the **split-sentence form**, where the negation and the correction fall in two separate sentences rather than pivoting on a single dash or comma: "The headline isn't the speed. The real story is Y." Read on its own, each sentence looks like an innocent declarative, which is exactly why the split version slips past a check tuned to the joined phrasing — flag it the same way. The **multi-negation countdown** stacks the negation across several options before the reveal ("It's not the price. It's not the features. It's the trust."). Flag it and cut straight to the positive claim. The [Antislop paper](https://arxiv.org/abs/2510.15061v2) (Paech et al., 2025, Appendix C, Fig. 7) counted regex matches for the broader "not X, but Y" family: six of the seven models it plotted without regex bans, including GPT-4o (`chatgpt-4o-latest`), Gemini 2.5 Flash and Claude Opus 4.1 (models measured in 2025), had a higher regex-hit rate than the paper's human baseline (0.22–1.10 against 0.17 hits per 1,000 characters), and OpenAI o3 had a lower one (0.10). The paper does not count the stacked form on its own. The **tailing negation** is the clipped cousin: a bare negation fragment tacked onto the end of a sentence — "The options come from the selected item, no guessing." Write the constraint as a real clause ("without forcing the user to guess") or cut it. Carve-out: negations enumerating spec constraints in a list ("no dependencies, no telemetry") are list content, not a reveal. For the "isn't X, it's Y" family, the detector matches only the joined frame with a restated "it / this / that / they" + be after the comma, semicolon, colon, or dash. It flags the minimizer form ("isn't just / merely / simply X, it's Y") on sight; the plain "isn't X, it's Y", "isn't only X, it's Y", and the split-sentence "isn't just X. It's Y." flag only when another frame starts within three sentences in the same paragraph, so one real correction ("It isn't raining, it's snowing.") passes. "Not only X but also Y" and "not X but Y" are ordinary correlatives and stay judgment calls. Adapted from `blader/humanizer` P9. The **minimizer contrast** defines a thing by dismissing a weaker reading the reader never proposed: "The goal is to understand the system rather than simply patch it." One instance can be a real contrast, so flag a repeated pattern of "rather than merely / simply / just" and the copular "is not simply", or a single one that dismisses a minimum nobody proposed, and state the positive claim on its own. "Is not simply X but / nor / yet / though Y", "is not simply X, rather Y" and "is not simply X; Y" are ordinary correlatives, like "not only X but Y", and technical terms such as "simply connected" and "simply typed" are not minimizers. Graphite's ["AI Tells"](https://graphite.io/five-percent/research/ai-tells) study (September 2026, not peer reviewed) compared 10,000 web articles published before ChatGPT with 10,000 topic-matched articles from each of nine models. Against the human rate, Claude Opus 5 used "rather than merely" 160x and "rather than simply" 43x as often, and GPT-6 Astra used "not simply" 157x and "the _ is not simply" 576x as often (models measured in 2026). OpenAI's [prompting guide for GPT-6 Astra](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md) (2026, a vendor guide, not peer reviewed) tells developers to instruct the model to avoid "X, not Y" framing that introduces an alternative the user didn't ask about, and Wikipedia's ["Signs of AI writing"](https://en.wikipedia.org/w/index.php?title=Wikipedia:Signs_of_AI_writing&oldid=1388199657) (revision 1388199657, 2026-11-27) lists "Y rather than X" as a negative-parallelism form common in recent model output. Bare "rather than" and "X, not Y" stay judgment calls: they are everywhere in academic, legal and technical prose. Flag them only when the dismissed half is a minimum nobody proposed ("Treat onboarding as a relationship, not a checklist."); keep a contrast that names a real alternative ("Use a queue rather than polling, because polling misses events under load.") or corrects a stated misreading. The detector flags a minimizer only when another frame starts within three sentences in the same paragraph or when the text holds two or more minimizers; a single one passes, and it does not match the bare forms. Philosophy and criticism use the minimizer form for real contrasts ("Popper attacks verificationism rather than merely refining it."), so keep those by judgment. A single one passes the detector; a piece with two of them fires, a disclosed false positive.
 - **Hollow intensifiers**: Cut `genuine` / `genuinely`, `real` (as in "a real improvement"), `truly`, `quite frankly`, `to be honest`, `let's be clear`, `it's worth noting that`, and `actually` when it only adds emphasis. The default fix for `actually` is deletion, not substitution: "This actually makes the process simpler" becomes "This makes the process simpler." Keep it when it marks a specific correction or expectation gap the sentence names ("we expected a cache hit; it was actually a miss"), though a direct contrast may still be clearer ("it was a miss, not a hit"). Just state the fact.
 - **Vague endorsement ("worth [verb]ing")**: Cut `worth reading`, `worth paying attention to`, `worth a look`, `worth exploring`, `worth checking out`, `worth your time` when it substitutes a generic thumbs-up for a reason. State why something matters only when the source supplies that reason.
 - **Hedging**: Cut empty padding such as `it's important to note that` and redundant stacks such as `could potentially`. Preserve a modal or qualifier that carries uncertainty, a condition, or a technical limitation.
@@ -49,27 +143,37 @@ context, and scope before selecting **edit**, **keep**, or **flag a gap**.
 
 ### Words and phrases to replace
 
-Words are organized into three tiers based on how reliably they signal AI-generated text. This tiered approach — adapted from [brandonwise/humanizer](https://github.com/brandonwise/humanizer)'s vocabulary research — reduces false positives on words that are fine in isolation but suspicious in clusters.
+Words are organized into three tiers by how much weight a single match carries. This tiered approach — adapted from [brandonwise/humanizer](https://github.com/brandonwise/humanizer)'s vocabulary research — is meant to reduce false positives on words that are fine in isolation but suspicious in clusters.
 
 In replacement tables (`| Replace | With |`), the **Replace** column defines catalog patterns to flag; the **With** column provides suggested human alternatives to use. Words appearing only as suggested replacements are never catalog patterns.
 
 - **Tier 1 — Review every match.** These words are strong candidates in their listed senses. Apply the context exceptions and preserve legitimate technical or author-specific uses.
-- **Tier 2 — Flag in clusters.** Individually fine, but two or more in the same paragraph is a strong AI signal. Flag when they appear together; an isolated single occurrence does not meet the threshold and must not be reported as a standalone finding.
-- **Tier 3 — Flag by density.** Common words that AI simply overuses. Flag a word only when that one word repeats heavily: at least `max(3, floor(wordCount × 0.03))` uses. Round 3% of the total word count down to a whole number, with a minimum of three uses. Count each listed form on its own (`significant` and `significantly` are separate), so several different Tier 3 words that together pass 3% do not trigger the rule. The threshold is deliberately conservative: in a 1,000-word piece, one word has to appear 30 times.
+- **Tier 2 — Flag in clusters.** Individually fine; two or more in the same paragraph meet the cluster threshold. The threshold is an operating rule: no measurement here ties a paragraph-level cluster to authorship. Flag when they appear together; an isolated single occurrence does not meet the threshold and must not be reported as a standalone finding.
+- **Tier 3 — Flag by density.** Common words. Flag a word only when that one word repeats heavily: at least `max(3, floor(wordCount × 0.03))` uses. Round 3% of the total word count down to a whole number, with a minimum of three uses. Count each listed form on its own (`significant` and `significantly` are separate), so several different Tier 3 words that together pass 3% do not trigger the rule. The threshold is deliberately conservative: in a 1,000-word piece, one word has to appear 30 times.
 
-**Match inflected forms.** Each entry below covers the listed word *and its morphological variants* — adverb (`-ly`), gerund/participle (`-ing`), plural, comparative/superlative, and verb conjugations — unless a variant carries a distinct, legitimate meaning. So `genuine` also flags `genuinely`, `leverage` also flags `leveraging` / `leveraged`, `delve` covers `delving`, and `meticulous` covers `meticulously`. When a variant has a separate honest sense (e.g. `real` meaning factual, not the intensifier in "a real improvement"), judge by context rather than matching blindly. For Tier 3 density, keep separately listed forms in separate counts as specified above; this matching guidance does not combine them.
+**Match inflected forms.** Each entry below covers the listed word *and its morphological variants* — adverb (`-ly`), gerund/participle (`-ing`), plural, comparative/superlative, and verb conjugations — unless a variant carries a distinct, legitimate meaning. So `genuine` also flags `genuinely`, `leverage` also flags `leveraging` / `leveraged`, `delve` covers `delving`, and `meticulous` covers `meticulously`. When a variant has a separate honest sense (e.g. `real` meaning factual, not the intensifier in "a real improvement"), judge by context rather than matching blindly. An entry marked *(this form only)* is the exception: it covers that exact form and no variants, because the evidence measured that form and no other. Variants can also carry other senses (`practically` can mean almost). For Tier 3 density, keep separately listed forms in separate counts as specified above; this matching guidance does not combine them.
 
 #### Tier 1 — Default replacements
 
 Tier 1 splits into two bands. Once a match is a justified finding and editing is authorized, both bands use the same replacement approach. What differs is what a flag *means*.
 
-**1A — AI frequency markers.** Words claimed to appear far more often in machine text than in human writing. A cluster of these is evidence about how a passage was produced.
+**1A — AI frequency markers.** Words that, in the maintainer's judgment, many readers now treat as signs of AI writing (evidence below). A cluster of these can make a passage read as machine-written, whoever wrote it. That reader reaction is why every 1A match is reviewed at full strength. The band keeps the name it got from its original frequency rationale, which the historical note below dates.
 
 **1B — Clarity edits.** Wordiness and inflated formality. Replacing them is good writing regardless of who wrote the sentence, and a 1B hit is **not** evidence of machine authorship. Measured against 257 paragraphs of verified pre-2023 human prose, 1B entries fire on ordinary professional and formal writing at a meaningful rate — `in order to`, `utilize`, `commence`, `ascertain`, and `endeavor` are simply the words some people reach for. The detector emits these as `tier1-clarity`, weights them like Tier 2, and excludes them from the dense-AI-vocabulary signal so a wordiness fix can never push a document toward an AI classification.
 
 In `detect` mode, report the two bands separately. Presenting a wordiness fix as authorship evidence is the error this split exists to prevent.
 
-Caveat worth keeping visible: the "appears far more often in AI text" claim behind 1A is **inherited, not measured here**. It traces to [brandonwise/humanizer](https://github.com/brandonwise/humanizer), which states a 5–20x ratio without publishing a method or dataset. Treat 1A as a well-supported convention rather than a verified statistic until this repo measures the ratios itself against a machine-written corpus.
+Why 1A stays strict (maintainer decision, November 29, 2026): the rule rests on how readers react to these words. In [Russell, Karpinska and Iyyer](https://aclanthology.org/2025.acl-long.267/) (ACL 2025, peer reviewed; articles from GPT-4o, Claude 3.5 Sonnet and o1-pro), five annotators who often use LLMs for writing named "AI vocabulary" as their most common giveaway. When they mislabeled a human-written article as AI-generated, 31% of their explanations mentioned vocabulary, "typically when human-written content contains 'AI vocab' like delve and crucial." [Geng and Trotta](https://aclanthology.org/2025.findings-acl.657/) (Findings of ACL 2025, peer reviewed) suggest that the main reason `delve` fell in arXiv abstracts is that LLMs "may have given these words a bad reputation." Russell et al. studied five expert readers and name words such as `delve` and `crucial`, not this whole list. Extending it to readers in general and to every 1A entry is the maintainer's judgment, not a measurement. The skill exists to keep text from drawing that reaction, so the rule holds even for words that current models no longer overuse.
+
+Historical note (November 29, 2026): 1A was first defined by frequency, as words that appear far more often in machine text than in human writing. That claim was **inherited, not measured here**. It traces to [brandonwise/humanizer](https://github.com/brandonwise/humanizer), which states a 5–20x ratio without publishing a method or dataset. Later measurements weaken that claim for newer models. Yakura et al. and Graphite track a decline across model versions; the others measure it on their own terms:
+
+- [Yakura et al.](https://arxiv.org/abs/2409.01754v3) (arXiv 2409.01754 v3, 2025, preprint): the odds ratio for `delve` in GPT-revised arXiv abstracts, relative to human text, fell from over 300:1 (GPT-3.5-turbo and GPT-4) to about 100:1 (GPT-4-turbo) and about 40:1 (GPT-4o). GPT-4o still used the word far more than people did.
+- [Geng and Trotta](https://arxiv.org/abs/2502.09606) (arXiv 2502.09606, published in Findings of ACL 2025): "a marked drop in the frequency" of words previously identified as overused by ChatGPT, such as `delve`, in arXiv abstracts, "starting soon after they were pointed out in early 2024." The study counted submitted abstracts without separating unaided from LLM-assisted writing, and the authors suggest that some authors changed how they use LLMs.
+- [SlopBench](https://arxiv.org/abs/2609.33905) (Roongta, Gaddipati and Huynh, arXiv 2609.33905, 2026, preprint; 18 models from 11 developers, including Anthropic, Google and OpenAI): the median score across models is zero, which the benchmark defines as usage at or below the human rate, for `delve` in the three domains where either side uses it and for `tapestry` and related elevated nouns in all four.
+- [Graphite's "AI Tells"](https://graphite.io/five-percent/research/ai-tells) (September 2026, not peer reviewed): GPT-6 Astra uses a basket of well-known tells 29% less often than human writers. The basket includes "hallmark words like 'crucial' and 'delve'" alongside features that are not vocabulary. Within the GPT, Claude Opus and Gemini Pro families (nine tested versions), the average strength of those tells fell by 21% to 50% across versions.
+- This repo's [per-rule audit](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/evals/fp-by-rule/2026-11-29/README.md) (#528, November 2026, an internal audit, not peer reviewed) used older machine text: HC3's December 2022 ChatGPT answers and RAID's nine models from 2024 and earlier, three of them base models. Across the pooled sample, `tier1` fired on 4.0% of human and 3.9% of machine paragraphs, a pooled paragraph lift of 0.97 (95% interval 0.60–1.56), so it did not separate the two.
+
+No frequency ratio is claimed for current models until this repo measures the ratios itself against a machine-written corpus of current models. The replacements remain good edits whoever wrote the text.
 
 ##### Tier 1A — AI frequency markers
 
@@ -111,7 +215,7 @@ Caveat worth keeping visible: the "appears far more often in AI text" claim behi
 | enduring | lasting, long-running (or cite how long) |
 | daunting | hard, difficult, challenging |
 | holistic / holistically | complete, full, whole (or describe what's included) |
-| actionable | practical, useful, concrete |
+| actionable | concrete, specific, useful (or name the next step) |
 | impactful | effective, significant (or describe the impact) |
 | learnings | lessons, findings, takeaways |
 | thought leader / thought leadership | expert, authority (or describe their actual contribution) |
@@ -192,10 +296,18 @@ These words are legitimate on their own. When two or more show up together, the 
 | quietly | cut, or name the concrete contrast |
 | deeply *(significance collocations only — "deeply integrated," "deeply committed," "deeply rooted"; literal uses like "deeply nested" or "cares deeply" never count toward a cluster)* | cut, or name what specifically runs deep |
 | underpinning / underpinnings | basis, foundation, what supports |
+| dependable *(this form only)* | reliable, consistent (or name the record: uptime, failure rate, years in service) |
+| clearer *(this form only; `clear` and `clearly` never count toward a cluster)* | easier to read, easier to follow (or say what changed: shorter steps, labeled axes) |
+| practical *(this form only; `practically` meaning "almost" never counts)* | workable, usable (or name what makes it work: cost, time, number of steps) |
+| steady *(this form only)* | constant, even, regular (or give the rate or range) |
+
+**Evaluative adjectives (added 2026-11-29, #547).** `dependable`, `clearer`, `practical` and `steady` rate something without describing it. Graphite's ["AI Tells"](https://graphite.io/five-percent/research/ai-tells) study (September 2026, with an [October update](https://graphite.io/five-percent/research/ai-tells-opus-5-5-update); an industry study, not peer reviewed) compared 10,000 web articles published before ChatGPT with topic-matched articles from each model. In its October measurement CSV, exact-word rates against the human rate were: `dependable` 59x for GPT-6 Astra and 23x for Claude Opus 5.5; `clearer` 43x for GPT-6 Astra and 14x for Claude Opus 5.5; `practical` 26x for GPT-6 Astra, 11x for Claude Opus 5.5 and 6x for Gemini 3.1 Pro; `steady` 14x for GPT-5 and 11x for Claude Opus 5.5, but only 4x for GPT-6 Astra (models measured in 2025–2026). Gemini 3.1 Pro has no row for `dependable` or `clearer`. All four are common in human prose: `practical` appeared in 288 of about 10,000 human articles. Only the listed forms count, and one of them alone is never a finding. A literal use with a stated property ("Rainfall was steady at two millimeters an hour") is not a rating, though two such uses in one paragraph can still meet the threshold. Treat that as a judgment call and keep the sentence.
 
 #### Tier 3 — Flag only at high density
 
-These are normal words. Only flag one when that word alone passes the per-word density threshold in the tier summary above — a sign that AI filled space with vague praise instead of specifics.
+These are normal words. Only flag one when that word alone passes the per-word density threshold in the tier summary above. Reaching the threshold prompts a check against the word's guidance in the table and its context exceptions.
+
+Some entries have been measured as overrepresented in model-written academic text, though not at this threshold. In [Liang et al. (2024)](https://arxiv.org/abs/2403.07183v2), `innovative`, `compelling`, `unprecedented`, `exceptional`, `remarkable`, and `instrumental` are among the top 100 adjectives that GPT-4 (`gpt-4-0613`, 2023) used disproportionately in generated ML-conference peer reviews (Appendix A, Table 2), and `effectively`, `remarkably`, and `exceptionally` are among the top 100 adverbs (Appendix B, Table 3). When GPT-3.5 Turbo (`gpt-3.5-turbo-1106`, 2023) revised arXiv abstracts, uses of `significant` per abstract nearly doubled in computer science, from 0.09 to 0.18 ([Geng and Trotta, 2024](https://arxiv.org/abs/2404.08627v2), Table 1). This repository has not measured the other entries.
 
 | Word | What to do |
 |---|---|
@@ -215,7 +327,7 @@ These are normal words. Only flag one when that word alone passes the per-word d
 
 #### Tier 3 phrases — Flag at density or in clusters
 
-Multi-word boilerplate that's individually unobjectionable but stacks heavily in AI-generated content (crypto, web3, DePIN, AI/infra reviews are the worst offenders). Flag at **2+ uses of the same phrase** (the per-phrase rule — lower threshold than single-word Tier 3 because a two-word match repeated twice is already stronger evidence than re-using "significant"), *plus* a **cluster rule**: three or more *distinct* phrases from this table in one piece is a strong signal even when each phrase only appears once — that's the shape LLMs take when they vary their own boilerplate to seem less repetitive.
+Multi-word boilerplate that's individually unobjectionable. The entries lean toward crypto, web3, DePIN, and AI/infra vocabulary. Flag at **2+ uses of the same phrase** (the per-phrase rule, a lower threshold than single-word Tier 3), *plus* a **cluster rule**: three or more *distinct* phrases from this table in one piece meet the threshold even when each phrase appears only once. Both thresholds are operating rules, not measured rates.
 
 | Phrase | What to do |
 |---|---|
@@ -283,6 +395,15 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - Distinct from significance inflation (which puffs up an event's importance) and from the persuasive-authority tropes under Confidence calibration (which announce depth): this pattern manufactures a general law out of a specific observation.
 - Carve-out: quotations and established idioms ("time is money") are attributed speech or common coin — leave them. Adapted from `blader/humanizer` P32.
 
+### Mannered prose
+- A figure of speech stands in for a plain statement the writer could have made: "Temperature is a dial worth turning here" for "try a few temperatures here," or "the caching layer earns its keep once the corpus grows" for "the cache is worth having once the corpus grows." Other examples: "The naive approach starts to buckle under its own weight" and "This flag is the lever that moves everything downstream."
+- Test: would a literal phrase say the same thing more exactly? If so, use it. Take the literal claim from the source ("the naive approach slows down once the table passes a million rows"). When the source does not say what the figure means, flag the gap instead of inventing a mechanism.
+- Stock idioms such as "earns its keep," "moves the needle," and "does the heavy lifting" can hide the claim they stand for, depending on context. They are examples for reading, not detector patterns: each is also ordinary English.
+- Definition: Anthropic's [prompting guide for Claude Fable 5.1](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1) (2026, section "Writing density") gives it as an instruction to add to a prompt: "Mannered prose substitutes metaphor and flourish for direct statement." It ends: "When a literal phrase is available, use it." The guide offers the definition as a prompt; it does not measure how often the model writes this way.
+- Evidence: Graphite's ["AI Tells"](https://graphite.io/five-percent/research/ai-tells) (September 2026) had Claude Opus 5 score articles from 0 to 100 against that definition, on a 1,000-topic subsample, and compared them with web articles published before ChatGPT. Claude Opus 5 and Gemini 3.1 Pro scored about 2.5 times the human score and GPT-6 Astra about 1.2 times. A [follow-up](https://graphite.io/five-percent/research/ai-tells-opus-5-5-update) (October 2026) puts Claude Opus 5.5 at about 1.6 times, 37% below Opus 5. The scores are one model's judgment of style, not a phrase count, and are not peer reviewed.
+- Distinct from the metaphor entries in the Tier 1 word table (`tapestry`, `beacon`, `load-bearing`), which list single words; from Aphorism formulas, which turn an observation into a general law; and from Transformation crutch, which relabels a change without explaining it. This entry covers the general case: any figure used where a literal phrase was available.
+- Carve-out: literary essays, columns, sports writing, speeches, creative nonfiction, fiction, and any writer whose established voice relies on figurative language. Keep a metaphor the writer develops and returns to ("In her essay, the city is a machine for forgetting, and she returns to that image in every section"), an established idiom in a casual register ("That fix really earned its keep last night"), and quotations. Flag a figure that replaces a plain claim, especially in docs, technical posts, reports, and investor email. Treat a hit as P2 clarity editing, not evidence of authorship.
+
 ### Generic future-narrative closers
 - "May become one of the most important narratives of the next market cycle," "could become the defining trend of the coming decade," "is poised to become the next major chapter in [X]." This shape lands a closing thought without committing to a falsifiable claim. The closer is grammatically a prediction but contains no testable content.
 - Pattern: modal (may / could / will / is poised to) + "become" + (one of) the most [adjective] + (narrative / story / trend / theme / chapter / movement / force).
@@ -302,14 +423,14 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - **Flag a gap:** When two qualifiers carry an unclear distinction, retain them and report the uncertainty instead of upgrading a hypothesis to a result.
 
 ### "Real/actual" adjective inflation
-- "Real on-chain tokenomics," "actual reward sustainability," "genuine utility," "true product-market fit." Using `real` / `actual` / `genuine` / `true` as an empty intensifier on an abstract noun implies the rest of the field is fake or superficial — without naming what makes this instance the real one. Common in crypto/AI/web3 content where the writer wants to signal sophistication.
+- "Real on-chain tokenomics," "actual reward sustainability," "genuine utility," "true product-market fit." Using `real` / `actual` / `genuine` / `true` as an empty intensifier on an abstract noun implies the rest of the field is fake or superficial — without naming what makes this instance the real one. This repository has not measured how often models or people write it.
 - Distinct from the existing "hollow intensifiers" rule (genuine / truly / quite frankly as sentence-level hedges). This is the noun-modifier form, where the intensifier latches onto an abstract noun to manufacture a contrast that goes unsaid.
-- **Carve-out — named contrast:** if the sentence explicitly names what the fake/superficial version is, leave it. "Real on-chain settlement, not bridged IOUs" or "actual revenue from paying customers, not grants" is honest contrastive writing. The AI tell is the unsaid contrast.
+- **Carve-out — named contrast:** if the sentence explicitly names what the fake/superficial version is, leave it. "Real on-chain settlement, not bridged IOUs" or "actual revenue from paying customers, not grants" is honest contrastive writing. The problem is the unsaid contrast.
 - Fix when no contrast is named: drop the adjective. Add a specific claim only when the source supplies it. For example, a source that already says rewards come from monthly fees rather than emissions can state that contrast directly.
 
 ### Moral-adjective category errors
 - AI glues moral or character adjectives (`honest`, `genuine`, `faithful`, `truthful`) onto non-agentic technical nouns (`shape`, `number`, `representation`, `accuracy`, `curve`, `output`) where the adjective cannot literally modify the noun. "An honest shape" — shapes are not moral agents; it is a category error. The same move appears as the adverb form: "described honestly," "flagged honestly" — the passive voice hides that there is no subject capable of honesty.
-- **Fix:** state a concrete property only when the source establishes it; `realistic` and `clearer` are valid replacements only when those are the intended properties. Otherwise cut the unsupported moral adjective or flag the missing property. Cut empty moral adverbs from passive constructions — "flagged honestly" → "flagged" or "noted" when that preserves the source action.
+- **Fix:** state a concrete property only when the source establishes it; `realistic` and `clearer` are valid replacements only when those are the intended properties (`clearer` is also a Tier 2 watch word, so say what became clearer). Otherwise cut the unsupported moral adjective or flag the missing property. Cut empty moral adverbs from passive constructions — "flagged honestly" → "flagged" or "noted" when that preserves the source action.
 - **Related — ontological slop on assumptions:** "The assumption stops being true." Assumptions do not flip from true to false; they degrade in adequacy. Write "the assumption breaks down" or "no longer holds."
 - **Related — gratuitous universal quantifiers:** "Taught in every first-year biochemistry course" instead of "taught in introductory biochemistry." The universal claim ("every") is unverifiable and unnecessary — it borrows authority from a scope the writer cannot check. Replace with the actual scope or drop the quantifier.
 
@@ -412,11 +533,17 @@ These slot-fill constructions signal that a sentence was generated, not written.
 ### Promotional language
 - Tourism-brochure prose such as "nestled within the breathtaking foothills," "a vibrant hub of innovation," or "a thriving ecosystem" adds promotional color without a concrete claim. Use a plain description grounded in the source, such as an existing location or startup count. If the source supplies no concrete replacement, cut the promotional modifier rather than inventing one.
 
+### Tradeoff-free promises
+- A benefit with an attached denial of cost: "Teams can ship faster without sacrificing quality." / "It scales to millions of users without compromising security." The clause reads like a guarantee and gives the reader nothing to check: it never says what the cost would have been or how it was avoided. Fix: name the avoided cost and the mechanism when the source supplies them; otherwise cut the clause.
+- Graphite's ["AI Tells"](https://graphite.io/five-percent/research/ai-tells) study (September 2026, not peer reviewed; 10,000 pre-ChatGPT web articles against 10,000 topic-matched articles per model) found the form above the human rate in all three current families it reports (models measured in 2026): GPT-6 Astra used "without requiring" 70x, "without losing" 22x and "without sacrificing" 6.4x as often; Claude Opus 5 used "without losing" 6.1x, "without sacrificing" 4.3x and "without compromising" 2.6x; Gemini 3.1 Pro used "without sacrificing" 7.8x, "without losing" 5.4x and "without compromising" 5.2x. It measured web articles only; nobody has measured the form in email or social posts. Human marketing copy makes the same promise, so a match is an edit, not evidence of who wrote the text.
+- Carve-outs: keep the clause when its object is concrete (data, state, downtime, a named file or setting), as in "Restart the service without losing data: the queue is persisted to disk first.", or when the same or next sentence names the avoided cost and the mechanism ("The migration runs without requiring downtime because it copies rows in batches."). Contract and procurement clauses are literal: "The parties may share the report without compromising the confidentiality obligations in section 4." "Without losing" and "without requiring" have too many literal uses for a pattern; judge them by the same test.
+- The detector matches only "without sacrificing" or "without compromising", with an optional "on" and determiner, directly before quality, performance, security, flexibility, speed, control, accuracy or reliability, and only where that noun ends its phrase (one line break counts as a space), so "the security deposit" stays clean. The finding carries no authorship weight.
+
 ### Formulaic challenges
 - "Despite challenges, [subject] continues to thrive" or "While facing headwinds, the organization remains resilient." This is a non-statement. Name the challenge and response only when the source supplies them; otherwise cut the unsupported sentence or flag the gap.
 
 ### Speculative scenario openers
-- "Imagine a world where…", "Picture a future in which…", "Envision a world where…" AI opens an argument with a hypothetical that lists desirable outcomes instead of making a claim. The scenario does the persuading; no evidence is offered.
+- "Imagine a world where…", "Picture a future in which…", "Envision a world where…" The opener is a hypothetical that lists desirable outcomes instead of making a claim. The scenario does the persuading; no evidence is offered.
 - Fix: cut the scene-setting and retain the source's claim at the same confidence. "Imagine a world where every deploy is instant" becomes "Every deploy would be instant." Add an effect on release time only when the source supplies it.
 - Carve-out: fiction, a thought experiment with a stated payoff, and instructional "imagine you have a sorted array" (a teaching device pointing at a concrete example, not a speculative world) are fine. Flag only the world/future-scenario opener that stands in for an argument. Source: tropes.fyi (Imagine a World Where).
 
@@ -443,7 +570,9 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - Treat a clear hit as P2 copyediting, not evidence of machine authorship. The deterministic detector uses a curated list and excludes code, quoted material, URLs, paths, filenames, and command flags. General attributive-versus-predicate cases stay judgment-only.
 
 ### Cutoff disclaimers
-- "While specific details are limited based on available information," "As of my last update," "I don't have access to real-time data." These are model limitations leaking into prose. Use corrected information only when the user supplies it; otherwise remove the unsupported sentence or flag the gap. Never turn missing information into a confident factual claim.
+- **Source-availability hedges:** "While specific details are limited based on available information," "is not widely documented," "in the available sources." A model that could not find a source says so in the prose, and often goes on to guess what the missing information "likely" is. Wikipedia's ["Signs of AI writing"](https://en.wikipedia.org/w/index.php?title=Wikipedia:Signs_of_AI_writing&oldid=1388199657) (revision 1388199657, 2026-11-27) keeps these hedges as a current sign and names them among the most common signs of new AI-generated text on Wikipedia as of October 2026. Use corrected information only when the user supplies it; otherwise remove the unsupported sentence or flag the gap. Never turn missing information into a confident factual claim. **Carve-out, documented source limits:** a checkable statement of what a named source omits ("The 1890 register does not name the owner") states evidence, not a hedge. Keep it. Naming a source does not cover a broader claim drawn from its silence ("The register does not name the owner, so he likely kept a low profile"): flag the inference. Flag the boilerplate form, where no source is named and the hedge stands in for a search the text never shows.
+- **Historical note, knowledge-cutoff statements (2026-11-29):** "As of my last update," "as of my knowledge cutoff," "I don't have access to real-time data." The first two come from models with a fixed training cutoff. On 2026-10-05 Wikipedia moved its knowledge-cutoff wording to "Historical indicators," now headed "Statements about knowledge cutoffs (2022–2023)" ([revision 1378597190](https://en.wikipedia.org/w/index.php?oldid=1378597190)), and left the source-availability hedge in the current list. The real-time-data phrase reports a different limitation (no live access, not a fixed cutoff); this catalog groups it here, and Wikipedia does not name it. This changes the order of emphasis, not the rule: when one of these phrases appears it is still a near-certain artifact, it gets the same fix, and the detector's `cutoff-disclaimer` type and weight are unchanged.
+- **Detector coverage:** `cutoff-disclaimer` matches the knowledge-cutoff phrases, first-person AI self-identification ("as an AI language model"), professional-advice refusals and "based on available information." It has no pattern for most source-availability hedges ("While specific details are limited"), so those need a reader.
 
 ### Speculative gap-filling
 - Hedged speculation dressed up as background, filling a gap where a fact is missing: "maintains a relatively low public profile," "is believed to have," "likely began his career in," "appears to have studied." These are guesses formatted as statements. Distinct from cutoff disclaimers, which *admit* the gap — this one hides it behind plausible-sounding filler, which is worse because the reader can't tell what's known from what's invented. Cut the speculation, or use a fact supplied in the source or an explicit user correction. Adapted from `blader/humanizer` P21.
@@ -475,7 +604,10 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - Two problems. First, the claim is factually risky: if the concept already has a Wikipedia page or conference talks from last year, claiming novelty makes the writer look uninformed. Second, it flatters the subject in a way that reads as promotional rather than analytical.
 - The fix: remove the unsupported novelty claim while preserving any supported action and first-person experience. If the source says Michel demonstrated context poisoning, describe that demonstration; the sentence alone does not establish it. When novelty is uncertain, retain the uncertainty or flag the gap rather than assuming either novelty or prior art.
 - Related patterns to flag: "the failure mode nobody's naming," "a problem nobody talks about," "the insight everyone's missing," "what nobody tells you about." These are engagement-bait framings that claim scarcity of knowledge where none exists.
-- Also flag invented labels: pseudo-analytical compound terms coined mid-sentence and never defined ("the supervision paradox," "the context-collapse problem," "a coordination tax"). Naming a concept is not explaining it. Define the term on first use or describe the mechanism instead of branding it. Source: tropes.fyi (Invented Labels).
+- Also flag invented labels: compound terms coined mid-sentence and never defined. Some brand a concept ("the supervision paradox," "the context-collapse problem," "a coordination tax"; source: tropes.fyi, Invented concept labels). Others are descriptive compound labels, nouns stacked into a name the text never explains ("run the exact-head checks before merging," "we moved the editorial-row layouts behind the review gate," "the retry window absorbed the deadline friction"). Naming a concept is not explaining it. Define the term on first use, or state the relationship with plain verbs and prepositions instead of a label.
+  - Carve-out: a term defined on first use ("Exact-head check" means the CI run was on the exact commit you are merging), glossary entries, and established domain compounds and terms of art ("a change of control provision," or "the tenant token refresh" in a codebase whose docs define it). Any flagged example could be an established term inside one team, so the test is whether this reader knows what it means. Also keep a term the reader can work out from the surrounding text, an intentional coinage in fiction or an essay, and shorthand the audience already shares. Flag a label this reader cannot decode, especially when it carries the sentence's main claim. Lower priority in casual writing (see the tolerance matrix).
+  - Distinct from Hyphenated modifier stacking (several modifiers before one noun) and Unnecessary hyphenation (which corrects the hyphens themselves). This sub-rule is about an undefined meaning, with or without hyphens.
+  - Evidence: OpenAI's [guide for GPT-6 Astra](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md) (2026) tells the model to avoid invented compound labels, naming `exact-head checks` and `editorial-row layouts`, and to "use plain verbs and prepositions to state the actual relationship directly." Clark, Martin and Mahowald, ["Why is AI-generated language so hard to understand?"](https://arxiv.org/abs/2610.29162) (arXiv 2610.29162, 2026; nine Claude, GPT, GLM and Kimi models; a preprint, not peer reviewed), found that most of the models used more stacked nouns than human writing in conversation. Reinhart et al. ([PNAS 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11874169/); GPT-4o and Llama 3 Instruct) found instruction-tuned models using nominalizations at 1.5 to 2 times the human rate, in a "noun-heavy" style. Clark et al. counted compounds of three or more nouns in a modifier relationship; Reinhart et al. counted nominalizations, single words included. Neither study measured whether a label was coined or left unexplained. That is the editorial judgment this sub-rule adds; the vendor guide is guidance, not a measurement.
 
 ### Infomercial engagement hooks
 - Punchy fragment-hooks that tee up a reveal: "The catch?", "The kicker?", "Here's the thing.", "But here's the kicker:", "The best part?", "Plot twist:", "The result?". They fake momentum and manufacture suspense around ordinary information, the prose equivalent of a late-night infomercial.
@@ -489,7 +621,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - Disclosed residue and misses, measured. Residue: the heads do not know a product name from a person, so "Meet Alice, your new favorite aunt" and "Think Alice meets Bob at noon" fire. Both are accepted — they are person-name variants of the two surfaces this rule exists to catch, and narrowing them would cost the surfaces themselves. Misses: the name is one token, so a two-token product name is not detected ("Meet North Star", "Think Google Docs meets Microsoft Word"). Before the head nouns required a tail, "Meet Rosa, the new home secretary" and "Meet Emma, the new way station manager" fired — the tail is what separates a launch-copy head from a compound noun. Source: `welttowelt/stop-slop-refined` ([#108](https://github.com/conorbronsdon/avoid-ai-writing/issues/108)).
 
 ### Fake-casual register
-- The register models emit when asked for a lowercase-casual social voice. Infomercial engagement hooks (above) catch "Plot twist:" and the fake-candid openers; the rest of the kit is what survives cleanup, because it sits closest to an actual casual voice:
+- A staged lowercase-casual social voice. This repository has not measured how often models or people use these props. Infomercial engagement hooks (above) catch "Plot twist:" and the fake-candid openers. Review these other devices when they impose a casual voice:
   - one-word verdict closers as the whole closing line: "wild." / "insane." / "unhinged."
   - stage directions: "*checks notes*", "*chef's kiss*", "*mic drop*"
   - wink asides: "(yes, really)", "(no, seriously)"
@@ -544,6 +676,12 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - An AI-specific form of forced symmetry: one half of a contrast pair is a legitimate term of art, and the other is the AI inventing its mirror to balance the sentence. "False precision rather than genuine accuracy" — "false precision" is a real statistical term; "genuine accuracy" is a phantom counterpart generated for parallelism. The asymmetry is invisible unless you know which half is real. The same pattern can produce pairs like "real data rather than theoretical models" (both real) or "practical results rather than abstract speculation" (both real), but the AI-specific tell is when one term is borrowed from the domain and the other is entirely fabricated.
 - **Fix:** if you need a contrast, reach for an actual opposite. If no real opposite exists, drop the contrast structure and state the positive claim directly. "May create a misleadingly exact number rather than a more accurate one" — the contrast works because both halves are real descriptions.
 
+### "Less like X, more like Y" reframes
+- A comparison that moves a thing from a plain category into a flattering one: "The new dashboard feels less like a report and more like a conversation." / "Think of it less as a tool and more as a teammate." The frame claims a change of kind without saying what changed. Fix: say what changed when the source supplies it; otherwise cut the frame and keep the plain claim.
+- Graphite's ["AI Tells"](https://graphite.io/five-percent/research/ai-tells) study (September 2026, not peer reviewed) found "less like a _ and more like" 125 times in Claude Opus 5's 10,000 articles and once in the 10,000 human articles, about 105x after normalizing for length. The page's chart headline gives 82x for Claude's "less X, more Y" comparisons and shows the rate rising across Claude versions; the page does not explain the gap between 82x and 105x. One family (Claude, measured in 2026) in one study: Graphite reports the frame under Claude only.
+- Carve-outs: quoted speech, and a single instance followed at once by the concrete difference ("After the reorg, the job became less like teaching and more like crowd control: forty students, one room, no aide."). Conversation, memoir, essays and fiction use the frame for real comparisons. An unfinished frame ("This skill makes your writing sound less like AI.") is a plain comparative.
+- The detector matches the joined frame "less like / about / as X, and / but more like / about / as" with the same word on both sides, outside double-quoted spans, with X up to 40 characters and no clause punctuation or line break. Because the evidence is one study of one family, and technical, legal and philosophical prose uses the frame for real comparisons ("Weber characterized the modern state less as a voluntary contract and more as an institution"), the finding is style guidance with no authorship weight. The teaching example above fires: a disclosed false positive the skill keeps by judgment.
+
 ### Rhetorical question openers
 - "But what does this mean for developers?" / "So why should you care?" / "What's next?" — AI uses rhetorical questions to stall before the actual point. State an answer only when the source supplies it; otherwise cut an empty transition or leave an open question open. Rhetorical questions are earned by strong setup, not dropped as section transitions.
 
@@ -559,12 +697,12 @@ These slot-fill constructions signal that a sentence was generated, not written.
 
 ### Sycophantic tone
 - "Great question!", "Excellent point!", "You're absolutely right!", "That's a really insightful observation" — these reward the asker instead of answering. In writing they carry no information. Remove entirely.
-- Distinct from chatbot artifacts: sycophancy specifically validates the reader/questioner rather than just performing helpfulness.
+- Distinct from chatbot artifacts: sycophancy validates the reader or questioner, while chatbot artifacts perform helpfulness.
 - **Cold-outreach flattery asks.** "I'd value your take on this", "I'd love your perspective", "Curious to hear your thoughts" as the whole ask of a cold email or DM. The line flatters the recipient's judgment to get a reply without saying what the question is or why this person is the one to answer it. Fix: state the specific question and, when the source supplies it, the reason for asking this recipient; if neither exists, cut the line and leave the ask plain. Carve-out: a colleague asking for feedback on a named draft ("I'd value your take on the retry section before Friday") is an ordinary request. Judgment-only. Source: [Charity Majors](https://charity.wtf/p/confessions-of-an-unrepentant-slop) ([#325](https://github.com/conorbronsdon/avoid-ai-writing/issues/325)).
 
 ### Narrated candor
 - Announcing your own disclosure instead of disclosing: "Two caveats I would rather flag than let you discover later:", "I want to be upfront:", "To be fully transparent:", "Rather than bury this, I'll say it plainly:", "I could have left this out, but:", "Being honest about the limitations here:". The content is "Two caveats:"; the rest advertises the writer's forthrightness.
-- Completes the set with two neighbours. Chatbot artifacts perform **helpfulness** ("I hope this helps!"); sycophantic tone validates **the reader** ("Great question!"); this performs **candor about oneself**. The frame narrates being forthcoming rather than simply being it. Why models produce it, and how often compared with people, is unmeasured here.
+- Completes the set with two neighbours. Chatbot artifacts perform **helpfulness** ("I hope this helps!"); sycophantic tone validates **the reader** ("Great question!"); this performs **candor about oneself**. The frame narrates being forthcoming instead of being it. Why models produce it, and how often compared with people, is unmeasured here.
 - Note the shape is usually a matched antithesis (flag rather than let you discover, say plainly rather than bury), which is its own tell — the symmetry is doing the work that content should.
 - **The deletion test.** Cut the frame. If the sentence loses no information, it was never content: "Two caveats I would rather flag than let you discover later: X and Y" and "Two caveats: X and Y" say the same thing.
 - **Carve-out — the disclosure itself.** Substantive admissions stay, and are the point: "I haven't tested this on Windows", "the numbers in the commit message don't reproduce on my hardware", "this is a mitigation, not a fix". Those carry information. The tell is the separable clause *about* disclosing, not the disclosure.
@@ -601,7 +739,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - The never-inject list guards the rewrite side of this move (forced contrarianism); this entry flags it on input. Adjacent to significance inflation and self-labeling significance, but the detectable surface is its own: the trailing "while everyone else..." clause with a dismissive verb.
 - **The teaser form.** The same invented, lagging crowd without the "while" clause, usually in a newsletter headline or opener: "the call most leaders still won't make", "the move most founders are too scared to make". The crowd flatters the writer and the reader by implication and names no one. Fix: state the call itself; say who hasn't made it only when the source names them. Judgment-only: the detector matches only the "while everyone else..." branches below. Source: [Charity Majors](https://charity.wtf/p/confessions-of-an-unrepentant-slop) ([#325](https://github.com/conorbronsdon/avoid-ai-writing/issues/325)).
 - Fix: state the supported fact and cut the crowd clause. Name a competitor and its action only when the source or user supplies them; otherwise do not replace one invented crowd with a more specific invented foil.
-- Carve-out: literal simultaneity is ordinary narrative and stays unflagged — "she read while everyone else watched the movie," "others debated the amendment." The detector matches three branches, gated differently. The debate/speculation branch requires one of "was", "were", "is" or "are", then "still", then a dismissive verb in its **-ing** form, so wire copy, memoir, and fiction using those verbs literally stay clean, as do the adjective ("was still deliberate about"), the passive ("was still debated by pundits"), and the bare present. The think-pieces branch accepts "writing" or "wrote"; the catch-up branch accepts "play", "plays", "played" or "playing", with the auxiliary and "still" both optional. The other two branches carry no "was still" requirement because their wording is stereotyped on its own: "while everyone else wrote think-pieces" and "while everyone else played catch-up". Disclosed residue, measured rather than assumed: the first branch fires on any literal progressive use of its verbs, not just "was still debating" — "while the market was still speculating about the price" and "while others were still arguing about procedure" are ordinary wire copy and both fire. The other two branches fire on literal contrasts of their own: "while everyone else wrote think-pieces from Washington" (a real reporting contrast) and "while everyone else played catch-up in the spring" (sports and classroom narrative). All of that is accepted under precision-over-recall only because the surrounding clause is the tell far more often than not; it is not a gate. The crowd is a closed list too — "everyone else", "others", "the industry", "the market", "the competition" — so measured misses include "while every competitor was still debating timelines" and "while our rivals were still debating timelines". Source: `welttowelt/stop-slop-refined` ([#108](https://github.com/conorbronsdon/avoid-ai-writing/issues/108)).
+- Carve-out: literal simultaneity is ordinary narrative and is not a finding, though the detector still matches some of it (see the residue below) — "she read while everyone else watched the movie," "others debated the amendment." The detector matches three branches, gated differently. The debate/speculation branch requires one of "was", "were", "is" or "are", then "still", then a dismissive verb in its **-ing** form, so wire copy, memoir, and fiction using those verbs in other forms stay clean, as do the adjective ("was still deliberate about"), the passive ("was still debated by pundits"), and the bare present. The think-pieces branch accepts "writing" or "wrote"; the catch-up branch accepts "play", "plays", "played" or "playing", with the auxiliary and "still" both optional. The other two branches carry no "was still" requirement because their wording is stereotyped on its own: "while everyone else wrote think-pieces" and "while everyone else played catch-up". Disclosed residue, measured rather than assumed: the first branch fires on any literal progressive use of its verbs, not just "was still debating" — "while the market was still speculating about the price" and "while others were still arguing about procedure" are ordinary wire copy and both fire. The other two branches fire on literal contrasts of their own: "while everyone else wrote think-pieces from Washington" (a real reporting contrast) and "while everyone else played catch-up in the spring" (sports and classroom narrative). All of that is accepted under precision-over-recall: the detector applies no surrounding-clause check. The crowd is a closed list too — "everyone else", "others", "the industry", "the market", "the competition" — so measured misses include "while every competitor was still debating timelines" and "while our rivals were still debating timelines". Source: `welttowelt/stop-slop-refined` ([#108](https://github.com/conorbronsdon/avoid-ai-writing/issues/108)).
 
 ### Wall-of-text replies (missing line breaks)
 - In conversational registers — issue and PR comments, chat, DMs, casual email — a reply reads best broken at thought boundaries: one idea, then a break, then the next. A single dense block is harder to scan, and one maintainer called it out as assisted-sounding (anecdote below). This repository has not measured how often human or model replies take this shape. The tell: a reply-length text (roughly under 150 words) with four or more sentences delivered as one unbroken paragraph, no line break anywhere in it.
@@ -633,7 +771,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - **Flag a gap:** If the logical connection is missing, report it; do not invent a cause, transition claim, or new conclusion to join sections.
 
 ### Diff-anchored writing
-- Documentation or comments narrating a change instead of describing the thing as it is: "This function was added to replace the previous approach of iterating through all items." A reader without the commit history gets archaeology, not documentation. The tell comes from how assistants work — they write docs in the context of the edit they just made, so the prose anchors to the diff; a person documenting later writes from the artifact.
+- Documentation or comments narrating a change instead of describing the thing as it is: "This function was added to replace the previous approach of iterating through all items." A reader without the commit history gets archaeology, not documentation.
 - Fix: describe current behavior using implementation and rationale already present in the source. Do not replace change history with an invented data structure, complexity claim, or reason. If the history matters, it belongs in the changelog or commit message when the user's scope permits moving it.
 - Carve-out: documents that are inherently version-scoped — changelogs, release notes, migration guides, decision records — narrate change correctly and stay unflagged. Adapted from `blader/humanizer` P30.
 
@@ -671,7 +809,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 
 ### Manufactured punchlines and staccato drama
 - A run of clipped fragments engineered so every beat lands like a quotable closer: "It had no preference for symmetry. No aesthetic prior. No nostalgia for human taste. The old rules were gone." Each fragment poses as a reveal; stacked, they read as a drumroll.
-- This composes with Rhythm and uniformity below, which encourages fragments and varied lengths: variation is the human signal, and one short sentence that lands a point is exactly that. The tell here is the opposite of variation — three or more same-shape fragments in a row, each carrying manufactured drama.
+- Rhythm and uniformity below cites HAP-E counts that measured more sentence-length variation in the matched human text than in GPT-4o, GPT-4o-mini and Llama 3 Instruct continuations (2024 models). One short sentence that lands a point is fine. The tell here is repetition of shape instead — three or more same-shape fragments in a row, each carrying manufactured drama.
 - Fix: keep a fragment that earns its emphasis and fold the rest into ordinary sentences using only the supplied subject, claims, and causal links. Do not add a product name, rationale, or conclusion that the fragment run does not establish. Adapted from `blader/humanizer` P31.
 
 - **Repeated empty concessions:** Pairs such as "Not always. Not perfectly." flag at P2 only when repeated across a passage to stage honesty without explaining where the claim fails. Preserve two meaningful concessions ("Not during failover. Not for expired tokens.") and an isolated intentional pair. Fold repeated empty concessions into a limitation already stated in the source, or cut them; never invent a failure case. Adapted from `welttowelt/stop-slop-refined` ([#108](https://github.com/conorbronsdon/avoid-ai-writing/issues/108)).
@@ -741,7 +879,7 @@ Pass an optional context hint to adjust rule applicability and thresholds. If no
 ### Profile definitions
 
 **`linkedin`** — Short-form social. Punchy fragments, visual formatting matter.
-**`blog`** — Default. Standard long-form prose. All rules apply at full strength.
+**`blog`** — Default. Standard long-form prose. All rules apply at full strength except em dashes, which the matrix relaxes for long-form prose.
 **`technical-blog`** — Long-form with code, architecture, APIs. Technical terms get a pass.
 **`investor-email`** — High-trust audience. Tighten everything; promotional language is the biggest risk.
 **`docs`** — Documentation, READMEs, guides. Clarity over voice.
@@ -766,15 +904,19 @@ The mapping aligns the skill's audience-specific profiles with the detector's br
 
 Rules not listed in the table apply at full strength across all profiles.
 
+**Adjusting a row for yourself.** The matrix is a default. To judge a draft by another column, pass that profile: `--context blog` applies the blog column to a LinkedIn draft. To change a mechanic for your own writing, pass a `--style` config: its `mechanics` win over the catalog where they conflict, while AI habits such as stacking are still flagged. The [house-style config reference](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/examples/README.md) lists each setting and whether it is a hard or advisory check.
+
 | Rule | linkedin | blog | technical-blog | investor-email | docs | casual |
 |------|----------|------|----------------|----------------|------|--------|
-| Em dashes | relaxed (2/post OK) | strict | strict | strict | relaxed | skip |
+| Em dashes | strict (review each dash) | relaxed (flag clusters only) | relaxed (flag clusters only) | strict | relaxed (flag clusters only) | skip |
 | Bold overuse | relaxed (bold hooks OK) | strict | strict | strict | relaxed | skip |
 | Emoji in headers | relaxed (1-2 end-of-line OK) | strict | strict | strict | skip | skip |
 | Excessive bullets | skip (lists work on LinkedIn) | strict | relaxed (technical lists OK) | strict | skip (lists are docs) | skip |
 | Hedging | strict | strict | relaxed ("may" is accurate in technical) | strict | relaxed | skip |
 | Word table (full list) | strict | strict | **partial** (see below) | strict | relaxed | P0 only |
 | Promotional language | relaxed (some sell is expected) | strict | strict | **extra strict** | strict | skip |
+| Tradeoff-free promises | strict | strict | relaxed (literal clauses about data and downtime are common) | **extra strict** | relaxed | skip |
+| "Less like X, more like Y" reframes | strict | strict | strict | strict | strict | relaxed (1 OK when the concrete difference follows) |
 | Significance inflation | strict | strict | strict | **extra strict** | relaxed | skip |
 | Copula avoidance | skip | strict | relaxed | strict | skip | skip |
 | Uniform paragraph length | skip (short-form) | strict | strict | strict | relaxed | skip |
@@ -791,6 +933,9 @@ Rules not listed in the table apply at full strength across all profiles.
 | Real/actual inflation | strict | strict | strict | **extra strict** | relaxed | skip |
 | Moral-adjective category errors | strict | strict | relaxed | strict | relaxed | skip |
 | Invented contrast-pair mirroring | strict | strict | relaxed | strict | relaxed | skip |
+| Mannered prose | strict | strict | strict | strict | strict | skip (established idioms are the register) |
+| Invented labels | strict | strict | strict | strict | strict | relaxed (shared shorthand is normal) |
+| Structure mode | strict | strict | relaxed (independent tutorial steps can swap) | strict | skip (a fixed skeleton is the docs format) | skip |
 | Subjectless fragments and agentless passives | relaxed (short-form fragments are the register) | strict | relaxed | strict | skip (fragment lists are docs) | skip |
 
 **Technical-blog word table exceptions:** These terms have legitimate technical meaning and should not be flagged in technical context: `robust`, `comprehensive`, `seamless`, `ecosystem`, `leverage` (when discussing actual platform leverage/APIs), `facilitate`, `underpin`, `streamline`, and the noun `harness` in established terms such as `test harness`. Still flag ornamental uses and the listed senses of `delve`, `tapestry`, `beacon`, `embark`, `testament to`, and `game-changer`; `harness` as a stock verb remains subject to its normal rule.
@@ -798,6 +943,13 @@ Rules not listed in the table apply at full strength across all profiles.
 **"Extra strict"** means: review every applicable instance rather than waiting for repetition. The rule's sense and pass conditions still apply. In investor emails, a single unsupported "thriving ecosystem" can undermine the message.
 
 **"Skip"** means: don't audit this category for this profile. The rule doesn't apply or isn't worth the edit.
+
+**The structure mode row** sets how `--mode structure` reports for each profile (see Structure mode below). `strict` reports every finding the mode defines. `relaxed` on `technical-blog` runs every check, but tutorial steps or examples that can swap without breaking a dependency are not beat-order findings. A missing prerequisite or broken transition still is. `skip` returns one line naming the profile and why the mode does not apply, with no report.
+
+- `docs` skips because a README, guide, or reference page follows a fixed skeleton on purpose. Release notes, changelogs, and migration guides skip under any profile for the same reason, as they do under Diff-anchored writing.
+- `blog` is strict, as it is in every row except em dashes. `linkedin` is strict too: its relaxed and skipped rows cover short-form formatting such as bold hooks, lists, and fragments, while a post's order and repeated points can still be audited.
+- `investor-email` is strict, matching a column that is strict or extra strict in every row. Its fixed update sections are the format; a restated ask or an unresolved promise inside them is still a finding.
+- `casual` skips, as it does almost every row: a chat message or quick reply has no skeleton worth auditing.
 
 ### Auto-detection cues
 
@@ -838,6 +990,26 @@ Each profile is a set of concrete targets, not a vibe:
 
 **How voice composes with context.** Apply context and each rule's pass conditions first. An inferred voice does not reactivate a category the context skips. An explicitly requested voice may authorize its stylistic target in otherwise editable prose, but it does not turn a context-exempt pattern into an AI-ism and cannot override source fidelity or protected content. House-style mechanics control typography after those gates. When applicable voice and context rules set numeric thresholds for the same feature, use the stricter threshold; do not apply a global strictness maximum across different dimensions. Sensible default pairings remain casual↔casual, professional↔linkedin/investor-email, and technical↔docs/technical-blog.
 
+## Structure mode
+
+`--mode structure` audits a piece's order and development: its skeleton. It is read-only and gives no 0–100 score until [#70](https://github.com/conorbronsdon/avoid-ai-writing/issues/70) settles what the score means. Structure mode runs as a model-only audit; say so in the report.
+
+Apply the context profile first. Check the structure mode row of the tolerance matrix. When it says `skip`, or the piece is release notes, a changelog, or a migration guide, return the one-line note the row describes and stop. An explicit `--context` decides the profile. When inferring, and the piece has both step-by-step `docs` cues and `technical-blog` code cues, choose by purpose: reference or setup documentation for a product is `docs`, and a standalone tutorial or a post that argues or narrates is `technical-blog`. Say which you chose. Sentence-level patterns are out of scope here; a user who wants both runs `detect` as well.
+
+**Extract the skeleton.** Number the beats in order. A beat is one move the piece makes: a claim, an example, evidence, an objection, a turn, a recap, or an ask. Consecutive paragraphs that make one move are one beat, and one paragraph can hold two. Describe each beat in a few words from the source's own terms, and locate it by heading or paragraph number. Do not add claims the source does not make.
+
+**Run these five checks.** Report each one, and say so when a check finds no problem. Only a problem the check describes is a finding.
+
+1. **Beat order.** List the numbered beats. Flag a swappable pair of beats when the piece promises a progression or needs a connection the current order fails to make (see Paragraph-reshuffle immunity), and flag transitions the argument needs but lacks (see Missing bridge sentences). Parallel examples, comparisons, and lists the piece presents as parallel can swap and pass. A conventional order, such as problem, approach, result, is not a finding when the content follows it. Under `technical-blog`, independent steps or examples that can swap without breaking a dependency are not findings either; a missing prerequisite or broken transition still is.
+2. **Thesis or lesson statements.** The thesis is the piece's central claim; the lesson is what it tells the reader to take away. Count each statement of either, including two in one beat, and give its beat number and form: first statement, restatement in new words, or closing summary. A first statement plus one closing summary passes. Flag any other restatement that adds no fact, example, or turn (see Treadmill effect). If no beat states a thesis, say so; that is a finding only when the piece reads as an argument.
+3. **Threads.** A thread is a question, promise, setup, or example the piece opens. Mark each one resolved, with the beat where it pays off, or open. An open thread is a finding when the piece said or implied it would return to it. A question the piece leaves open on purpose, and says is open, passes.
+4. **Tangents.** A tangent is a beat that serves neither the piece's main purpose (its thesis, when it has one) nor a thread that advances that purpose; an anecdote that opens and closes its own thread can still be one. Give the count and list each one. An aside the source labels as one ("a side note:") is counted by the same test, then reported as a judgment call.
+5. **Named versus vague references.** A reference is a mention of a source, person, organization, study, product, or event the piece relies on. It is named when the text identifies which one, and vague when it does not ("experts," "many teams," "recent research"). A number does not name its source: in "recent research found 42% agreed," the study is still vague. Count each mention, give both totals, and list the vague ones. A vague attribution is also a finding under Vague attributions.
+
+**Assess.** For each finding, say whether it is a clear problem or a judgment call. When no check finds a problem, say the structure is clean; do not return the source text. A skeleton is a writing signal, not evidence of who wrote the piece; many genres have a fixed shape, and the matrix row covers the ones that skip.
+
+**Return** three sections: **Skeleton** (the numbered beats), **Findings** (the five items above, each with beat numbers), and **Assessment**. State the context profile used and why, that no score is reported, that the audit is model-only, and that zero editing passes were used. Do not propose a new outline unless the user asks. A request to fix the structure is a `rewrite` or `edit` request, and restructuring then needs scope the editing contract permits.
+
 ---
 
 ## Return to the output contract
@@ -849,7 +1021,7 @@ detailed audit. Put protected and intentional residuals in Verification.
 Identify the applicable patterns retained in protected passages and why they
 remain; a list of protected region types alone is not a residual report.
 
-Before drafting, if context exceptions leave no justified, authorized edit and
+In rewrite mode, before drafting, if context exceptions leave no justified, authorized edit and
 no separate transformation was requested, copy the source exactly into Final
 rewrite with zero editing passes. Do not make optional clarity or cadence edits
 to text that needs no cleanup; an inferred profile does not request them.
@@ -867,4 +1039,5 @@ preservation validator did not run; the assessment is model-only. Use that
 status for unchanged text too. Do not replace it with a generic "no tools"
 statement. No change means zero editing passes. Detect mode returns findings
 and assessment without a rewrite, and reports its model-only status when the
-detector cannot run.
+detector cannot run. Structure mode returns the skeleton report defined
+above, never a rewrite.

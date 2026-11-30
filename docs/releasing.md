@@ -1,5 +1,10 @@
 # Release recovery
 
+The release steps themselves are in the
+[release checklist](../CONTRIBUTING.md#release-checklist). That checklist also
+covers the plugin directory copy in `plugins/avoid-ai-writing-directory/`,
+whose manifest version the sync script copies from the Claude plugin manifest.
+
 The release workflow runs only after a version change reaches `main`. Its
 read-only preflight checks the version agreement, test suite, and npm package
 payload before either publishing job receives write authority.

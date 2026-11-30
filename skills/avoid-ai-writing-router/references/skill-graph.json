@@ -55,6 +55,7 @@
     }
   },
   "edges": [
+    {"type": "ROUTE", "from": "avoid-ai-writing-router", "to": "avoid-ai-writing", "when": "structure_audit"},
     {"type": "ROUTE", "from": "avoid-ai-writing-router", "to": "ai-writing-detector", "when": "detect_or_audit_only"},
     {"type": "ROUTE", "from": "avoid-ai-writing-router", "to": "voice-preserving-rewriter", "when": "rewrite_returned_text"},
     {"type": "ROUTE", "from": "avoid-ai-writing-router", "to": "file-edit-in-place", "when": "mutate_named_file"},
