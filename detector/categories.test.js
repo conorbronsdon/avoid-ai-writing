@@ -1051,6 +1051,20 @@ test('scripts/check-pattern-count.sh counts the catalog as the contract does', (
   }
 });
 
+// mawk (the default awk on Debian and Ubuntu) rejects interval quantifiers in
+// some versions. A portable script must express bounded repeats with optional
+// atoms instead, or the count guard fails for contributors before it counts.
+// See #537.
+test('scripts/check-pattern-count.sh awk programs are portable to mawk', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'check-pattern-count.sh'), 'utf8');
+  const programs = [...source.matchAll(/awk '[\s\S]*?'\s/gm)].map((m) => m[0]);
+  assert.equal(programs.length, 2, 'expected both awk programs in the count script');
+  const interval = /\{[0-9]+(,[0-9]*)?\}/;
+  for (const program of programs) {
+    assert.ok(!interval.test(program), `awk program uses an interval quantifier unsupported by mawk:\n${program}`);
+  }
+});
+
 if (failed > 0) {
   console.error(`\n${failed} contract check(s) failed.`);
   process.exit(1);
