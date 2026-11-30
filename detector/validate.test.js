@@ -869,21 +869,30 @@ test('negations and hedges inside protected regions are left to the exact checks
   assert.deepEqual(claimCodes(claim('Run the job. It may not finish.', 'Run the job. It does not finish.')), ['hedge-dropped']);
 });
 
-// Same bound style as patterns.test.js timeScaling(): best of three runs,
-// and 4x the input may take at most 8x the time. Quadratic work takes ~16x.
+// Same bound style as patterns.test.js timeScaling(): best of three runs per
+// size, the sizes alternating and the base input claimed four times a run so
+// both sides share the same load (#526), and 4x the input may take at most 8x
+// the time, measured again up to three times when it doesn't. Quadratic work
+// takes ~16x every time.
 function claimScaling(build, base) {
-  const measure = (n) => {
-    const [before, after] = build(n);
-    let best = Infinity;
-    for (let run = 0; run < 3; run += 1) {
-      const started = performance.now();
-      claim(before, after);
-      best = Math.min(best, performance.now() - started);
-    }
-    return best;
+  const inputs = [build(base), build(base * 4)];
+  const time = ([before, after], times = 1) => {
+    const started = performance.now();
+    for (let i = 0; i < times; i += 1) claim(before, after);
+    return (performance.now() - started) / times;
   };
-  const small = Math.max(measure(base), 0.05);
-  return { small, large: measure(base * 4) };
+  let best = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    let [small, large] = [Infinity, Infinity];
+    for (let run = 0; run < 3; run += 1) {
+      small = Math.min(small, time(inputs[0], 4));
+      large = Math.min(large, time(inputs[1]));
+    }
+    small = Math.max(small, 0.05);
+    if (!best || large / small < best.large / best.small) best = { small, large };
+    if (best.large < best.small * 8) break;
+  }
+  return best;
 }
 
 test('bounds count only in the same direction on the same figure', () => {
