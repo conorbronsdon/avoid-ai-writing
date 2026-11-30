@@ -497,6 +497,10 @@ test('a paragraph at the item\'s content indentation keeps the list open', () =>
   assert.deepEqual(extractIndentedBlocks(ended), ['    npm test']);
   const outdented = '1. item\n\n  two spaces, left of the content\n\n    npm test\n';
   assert.deepEqual(extractIndentedBlocks(outdented), ['    npm test']);
+  // "100. item" has its content at column five, so four spaces is left of it.
+  const wide = '100. item\n\n     five-space paragraph\n\n    npm test\n';
+  assert.deepEqual(extractIndentedBlocks(wide), ['    npm test']);
+  assert.deepEqual(extractIndentedBlocks('100. item\n\n     five-space paragraph\n\n     still the item\n'), []);
 });
 
 test('a tab-indented fence marker counts as an indented block', () => {

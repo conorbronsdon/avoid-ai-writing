@@ -201,6 +201,14 @@ const CASES = {
     ]);
   },
 
+  'code left of a wide list item\'s content is protected'(impl) {
+    const source = '100. item\n\n     five-space paragraph\n\n    npm run build --robust\n';
+    const final = '100. item\n\n     five-space paragraph\n\n    npm run build --fast\n';
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.protected, h.regions]), [
+      ['--robust', '--fast', true, ['indented-code']],
+    ]);
+  },
+
   'an insertion before an indented quote is not protected'(impl) {
     const source = 'Intro line.\n\n   > quoted words.\n';
     const final = 'Intro line.\n\nNew paragraph.\n\n   > quoted words.\n';

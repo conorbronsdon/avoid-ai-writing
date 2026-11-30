@@ -310,9 +310,10 @@ const AIDetectorValidate = (() => {
           listMarkerIndent = markerIndent;
         }
         inList = true;
-      } else if (!isBlank && !isIndented && columns(line.match(/^[ \t]*/)[0]) < listContentIndent) {
+      } else if (!isBlank && columns(line.match(/^[ \t]*/)[0]) < listContentIndent) {
         // A paragraph at the item's content indentation continues the list;
-        // only a line to its left ends it.
+        // only a line to its left ends it, however far it is indented
+        // ("100. item" has its content at column five).
         inList = false;
         listContentIndent = 0;
       }
