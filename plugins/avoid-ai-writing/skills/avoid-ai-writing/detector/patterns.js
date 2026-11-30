@@ -1256,7 +1256,9 @@ const AIDetector = (() => {
     new RegExp(NP_NEG + "\\s+" + NP_MINIMIZER + "\\s+" + NP_BODY + NP_JOIN + NP_RESTATE, 'gi'),
   ];
   const NEGATIVE_PARALLELISM_CONTRAST = [
-    new RegExp(NP_NEG + "\\s+(?!" + NP_MINIMIZER + "\\b)" + NP_BODY + NP_JOIN + NP_RESTATE, 'gi'),
+    // "just" is a minimizer only when an X follows it (#532): the reveal above takes that case.
+    // "isn't just, it's ..." and "isn't just-in-time X, it's ..." are plain contrast frames.
+    new RegExp(NP_NEG + "\\s+(?!" + NP_MINIMIZER + "\\s+[^\\s,;:.!?\\u2014\\u2013])" + NP_BODY + NP_JOIN + NP_RESTATE, 'gi'),
     // Split-sentence reveal: the restatement opens the next sentence.
     new RegExp(NP_NEG + "\\s+" + NP_MINIMIZER + "\\s+" + NP_BODY + "[.!]\\s+" + NP_RESTATE, 'gi'),
   ];
@@ -1293,6 +1295,8 @@ const AIDetector = (() => {
     /\brather\s+than\s+(?:merely|simply|just)\b/gi,
     new RegExp(
       NP_NEG + "\\s+simply\\b(?![\\s-]+" + NP_SIMPLY_IDIOM + "\\b)" +
+      // X must hold a word character (#532): a masked HTML comment leaves only blanks.
+      "(?=[^,;:.!?\\u2014\\u2013]{0,160}?\\w)" +
       "(?!" + NP_CLAUSE_CHAR + "{0,160}" + NP_CORRELATIVE + ")",
       'gi'
     ),

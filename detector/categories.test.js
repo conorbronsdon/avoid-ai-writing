@@ -1004,6 +1004,7 @@ const SHELL_CONTROLS = [
   ['a Setext H1 whose text starts with "|"', '| Appendix\n===\n\n', 'less'],
   ['a bare "##" ended by a lone CR', '##\rAppendix\n\n', 'less'],
   ['a table with a row then "---"', '| a | b |\n|---|---|\n| c | d |\nExtra row\n---\n\n', 'same'],
+  ['an H4 then a thematic break', '#### Note\n---\n\n', 'same'],
 ];
 const SHELL_HEADING_CONTROLS = [
   ['"###<!-- note -->Formatting"', '###<!-- note -->Formatting\n', 'one fewer'],
@@ -1048,6 +1049,20 @@ test('scripts/check-pattern-count.sh counts the catalog as the contract does', (
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// mawk (the default awk on Debian and Ubuntu) rejects interval quantifiers in
+// some versions. A portable script must express bounded repeats with optional
+// atoms instead, or the count guard fails for contributors before it counts.
+// See #537.
+test('scripts/check-pattern-count.sh awk programs are portable to mawk', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'check-pattern-count.sh'), 'utf8');
+  const programs = [...source.matchAll(/awk '[\s\S]*?'\s/gm)].map((m) => m[0]);
+  assert.equal(programs.length, 2, 'expected both awk programs in the count script');
+  const interval = /\{[0-9]+(,[0-9]*)?\}/;
+  for (const program of programs) {
+    assert.ok(!interval.test(program), `awk program uses an interval quantifier unsupported by mawk:\n${program}`);
   }
 });
 
