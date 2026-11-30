@@ -3,10 +3,10 @@
   "source": {
     "path": "detector/patterns.js",
     "export": "PATTERN_TABLES",
-    "sha256": "bafa3bfed13387dc70ef3442032f5a5d44dd2f3c8dc3ce54ed4ebc69774ec564"
+    "sha256": "1a9261942cd7942776ddc478edc49b3265c04f41f4b10d6a30aee00e11c2d5cb"
   },
   "counts": {
-    "verified": 35,
+    "verified": 36,
     "approximation": 8,
     "unsupported": 13,
     "unassessed": 0
@@ -479,6 +479,15 @@
       "status": "verified",
       "rules": [
         "AvoidAIWriting.TradeoffFreePromise"
+      ],
+      "reason": ""
+    },
+    {
+      "type": "trailing-significance-participle",
+      "label": "Trailing significance participle",
+      "status": "verified",
+      "rules": [
+        "AvoidAIWriting.TrailingSignificanceParticiple"
       ],
       "reason": ""
     },
