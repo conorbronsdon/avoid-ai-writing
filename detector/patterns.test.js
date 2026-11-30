@@ -3931,6 +3931,65 @@ test('tradeoff-free-promise: a quoted promise belongs to the speaker', () => {
   assert.equal(tfpHits(text.replace(/"/g, '')).length, 1, 'precondition: unquoted promise fires');
 });
 
+// #542: trailing significance participle.
+const tspHits = (text, options) => AIDetector.analyzeText(text, options)
+  .issues.filter((i) => i.type === 'trailing-significance-participle');
+
+test('trailing-significance-participle: a participle tail glossing a fact flags', () => {
+  for (const [sentence, phrase] of [
+    ['The city opened a second rail line in 2019, highlighting its commitment to sustainable growth.', ', highlighting its commitment'],
+    ['The team rewrote the scheduler in Rust, underscoring the importance of reliability in modern infrastructure.', ', underscoring the importance'],
+    ['The firm moved its headquarters to Austin, reflecting the growing influence of the region\'s tech sector.', ', reflecting the growing influence'],
+    ['Medieval poets mention ornaments often, providing evidence of the social significance of adornment.', ', providing evidence of the social significance'],
+    // The word swap Tier 1A suggests ("showcasing" -> "showing") keeps the shape.
+    ['The festival drew 40,000 visitors, showing the region\'s enduring cultural appeal.', ', showing the region\'s enduring cultural appeal'],
+    ['The festival drew 40,000 visitors, showcasing the region\'s enduring cultural appeal.', ', showcasing the region\'s enduring cultural appeal'],
+  ]) {
+    assert.deepEqual(tspHits(sentence + NP_TAIL).map((i) => i.text), [phrase], sentence);
+  }
+  assert.equal(AIDetector.TYPE_LABELS['trailing-significance-participle'], 'Trailing significance participle');
+});
+
+test('trailing-significance-participle: concrete consequences, literal actions and narrative stay clean', () => {
+  for (const text of [
+    'The patch fixes the race, ensuring that two workers never claim the same job.',
+    'She left the room without a word, closing the door quietly behind her.',
+    'The script reads the log file, highlighting lines that contain the word error.',
+    'The parser walks the syntax tree, emitting one token for every node it visits.',
+    // Literal readings of a listed participle next to a listed noun.
+    'He left the club in May, reflecting on his role as captain for six seasons.',
+    'He retired in 1990, showing no interest in the role of coach after that.',
+    'The demo ran long, demonstrating how the role editor assigns permissions.',
+    // The listed noun modifies a concrete head: a named method, an identifier, a field.
+    'The chart compares both estimators, showing the importance sampling result alongside the baseline.',
+    'The export lists every user, showing the role identifier next to each account name.',
+    'The migration keeps old rows, showing the legacy field in a separate column for auditors.',
+    // No comma: a headline or a reduced relative clause, not a tacked-on tail.
+    'A new study highlighting the importance of sleep was published on Tuesday morning.',
+    // Clause punctuation between the participle and the noun ends the search.
+    'Sales rose four percent, showing growth. The influence of the board is limited by statute.',
+  ]) {
+    assert.deepEqual(tspHits(text + NP_TAIL).map((i) => i.text), [], text);
+  }
+});
+
+test('trailing-significance-participle: one line break counts as a space, a blank line does not', () => {
+  // A paragraph hard-wrapped right after the comma still matches.
+  assert.equal(tspHits('The city opened a second rail line in 2019,\nhighlighting its commitment to sustainable growth.' + NP_TAIL).length, 1);
+  assert.equal(tspHits('The city opened a second rail line in 2019,\r\nhighlighting its commitment to sustainable growth.' + NP_TAIL).length, 1);
+  assert.equal(tspHits('The city opened a second rail line in 2019, highlighting\nits commitment to sustainable growth.' + NP_TAIL).length, 1);
+  assert.equal(tspHits('The city opened a second rail line in 2019, highlighting\n\nits commitment to sustainable growth.' + NP_TAIL).length, 0);
+});
+
+test('trailing-significance-participle: an edit, not authorship evidence', () => {
+  const text = 'The city opened a second rail line in 2019, highlighting its commitment to sustainable growth, and ridership doubled by 2022.';
+  const r = AIDetector.analyzeText(text);
+  assert.equal(tspHits(text).length, 1, 'precondition: it fires');
+  const control = AIDetector.analyzeText(text.replace(', highlighting its commitment to sustainable growth', ''));
+  assert.equal(r.score, control.score, 'the finding does not move the score');
+  assert.equal(r.document_classification, control.document_classification);
+});
+
 // #507: "less like X, more like Y" reframes.
 const lmrHits = (text, options) => AIDetector.analyzeText(text, options)
   .issues.filter((i) => i.type === 'less-more-reframe');

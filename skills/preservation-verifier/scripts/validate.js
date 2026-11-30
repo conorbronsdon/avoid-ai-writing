@@ -254,11 +254,22 @@ const AIDetectorValidate = (() => {
    * list are counted.
    */
   function extractIndentedBlocks(text) {
+    return indentedBlocks(text).map((block) => block.text);
+  }
+
+  /**
+   * The parser behind extractIndentedBlocks(), which also keeps where each
+   * block sits: [{ text, start, end }], where `start` is the offset of the
+   * block's first line and `end` (exclusive) the end of its last line.
+   */
+  function indentedBlocks(text) {
     // Fenced lines are skipped so their indented content doesn't count. A tab
     // before the marker makes the line indented code, so that span is kept.
     const spans = fenceSpans(text).filter(([start]) => !/^ {0,3}\t/.test(text.slice(start, start + 4)));
     const lines = text.split('\n');
     const blocks = [];
+    const close = ({ lines: blockLines, start, end }) => ({ text: blockLines.join('\n'), start, end });
+    const columns = (value) => [...value].reduce((col, char) => char === '\t' ? col + 4 - col % 4 : col + 1, 0);
     let current = null;
     let inList = false;
     let listContentIndent = 0;
@@ -279,16 +290,17 @@ const AIDetectorValidate = (() => {
           inList = false;
           listContentIndent = 0;
         }
-        if (current !== null) blocks.push(current.join('\n'));
+        if (current !== null) blocks.push(close(current));
         current = null;
         prevBlank = true;
         continue;
       }
-      const isIndented = /^(?: {4}|\t)\S/.test(line);
+      // Four columns or more: a nested line ("        return 1") is still
+      // part of its block.
+      const isIndented = /^(?: {4}|\t)[ \t]*\S/.test(line);
       const isBlank = /^\s*$/.test(line);
       const listMarker = line.match(/^([ \t]*(?:[-*+]|\d+[.)]))([ \t]+)/);
       if (listMarker) {
-        const columns = (value) => [...value].reduce((col, char) => char === '\t' ? col + 4 - col % 4 : col + 1, 0);
         const markerEnd = columns(listMarker[1]);
         const padding = columns(listMarker[0]) - markerEnd;
         const contentIndent = markerEnd + (padding > 4 ? 1 : padding);
@@ -298,7 +310,10 @@ const AIDetectorValidate = (() => {
           listMarkerIndent = markerIndent;
         }
         inList = true;
-      } else if (!isBlank && !isIndented) {
+      } else if (!isBlank && columns(line.match(/^[ \t]*/)[0]) < listContentIndent) {
+        // A paragraph at the item's content indentation continues the list;
+        // only a line to its left ends it, however far it is indented
+        // ("100. item" has its content at column five).
         inList = false;
         listContentIndent = 0;
       }
@@ -306,14 +321,15 @@ const AIDetectorValidate = (() => {
       prevBlank = isBlank;
 
       if (isIndented && !inList && (current !== null || wasBlank)) {
-        if (current === null) current = [];
-        current.push(line);
+        if (current === null) current = { lines: [], start };
+        current.lines.push(line);
+        current.end = start + line.length;
       } else if (!isBlank && current !== null) {
-        blocks.push(current.join('\n'));
+        blocks.push(close(current));
         current = null;
       }
     }
-    if (current !== null) blocks.push(current.join('\n'));
+    if (current !== null) blocks.push(close(current));
     return blocks;
   }
 
@@ -531,7 +547,10 @@ const AIDetectorValidate = (() => {
    */
   function claimProse(text) {
     const chars = text.split('');
-    for (const { start, end } of protectedRegions(text)) {
+    for (const { kind, start, end } of protectedRegions(text)) {
+      // validate() has no check of its own for indented code, unlike fences,
+      // so its claims stay visible here.
+      if (kind === 'indented-code') continue;
       for (let i = start; i < end; i += 1) if (chars[i] !== '\n') chars[i] = ' ';
     }
     // Line by line: a regex spanning two lines backtracks quadratically on
@@ -1180,9 +1199,9 @@ const AIDetectorValidate = (() => {
 
   /**
    * Character ranges of the regions a rewrite must leave alone, found with the
-   * extractors validate() compares: YAML frontmatter, fenced code, inline code,
-   * blockquotes, tables, URLs and Markdown link destinations (the targets
-   * validate() reports as url-missing). Returns [{ kind, start, end }] sorted by
+   * extractors validate() compares: YAML frontmatter, fenced code, indented
+   * code blocks, inline code, blockquotes, tables, URLs and Markdown link
+   * destinations (the targets validate() reports as url-missing). Returns [{ kind, start, end }] sorted by
    * start; `end` is exclusive and ranges may overlap. Offsets index the text as
    * given, so normalize CRLF and a leading BOM first, as validate() does.
    */
@@ -1193,6 +1212,7 @@ const AIDetectorValidate = (() => {
     if (frontmatter) add('frontmatter', 0, frontmatter[0].length);
     const fences = fenceSpans(text);
     for (const [start, end] of fences) add('fenced-code', start, end);
+    for (const { start, end } of indentedBlocks(text)) add('indented-code', start, end);
     // Fences are sorted and inline matches arrive in order, so one cursor
     // keeps this linear on documents with many of both.
     let f = 0;

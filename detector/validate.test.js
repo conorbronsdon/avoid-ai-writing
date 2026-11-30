@@ -14,7 +14,7 @@
  */
 
 const assert = require('node:assert/strict');
-const { validate, formatResult, maskCode } = require('./validate.js');
+const { validate, formatResult, maskCode, extractIndentedBlocks } = require('./validate.js');
 
 let failed = 0;
 function test(name, fn) {
@@ -475,6 +475,32 @@ test('indented lines in fenced code or paragraph continuations are not indented 
   assert.equal(validate(code, code, { skipResidual: true }).stats.indentedBlocks, 1);
   const split = 'Run:\n\n    one\n\n```\nx\n```\n\n    two\n';
   assert.equal(validate(split, split, { skipResidual: true }).stats.indentedBlocks, 2);
+});
+
+test('an indented block keeps its deeper-indented lines', () => {
+  const nested = 'Intro.\n\n    def f():\n        return 1\n    x = 2\n\nAfter.\n';
+  assert.deepEqual(extractIndentedBlocks(nested), ['    def f():\n        return 1\n    x = 2']);
+  assert.deepEqual(extractIndentedBlocks('Intro.\n\n     five spaces\n'), ['     five spaces']);
+  assert.deepEqual(extractIndentedBlocks('Intro.\n\n\tone\n\t\ttwo\n'), ['\tone\n\t\ttwo']);
+  // Still not code: a deep lazy continuation, and a deep line under a list item.
+  assert.deepEqual(extractIndentedBlocks('A paragraph\n        lazily continued.\n'), []);
+  assert.deepEqual(extractIndentedBlocks('- item\n\n        deep continuation\n'), []);
+});
+
+test('a paragraph at the item\'s content indentation keeps the list open', () => {
+  const list = '- item\n\n  paragraph\n\n    still list prose\n';
+  assert.deepEqual(extractIndentedBlocks(list), []);
+  const ordered = '1. item\n\n   paragraph\n\n    still list prose\n';
+  assert.deepEqual(extractIndentedBlocks(ordered), []);
+  // A line to the left of the content indentation ends the list.
+  const ended = '- item\n\nParagraph.\n\n    npm test\n';
+  assert.deepEqual(extractIndentedBlocks(ended), ['    npm test']);
+  const outdented = '1. item\n\n  two spaces, left of the content\n\n    npm test\n';
+  assert.deepEqual(extractIndentedBlocks(outdented), ['    npm test']);
+  // "100. item" has its content at column five, so four spaces is left of it.
+  const wide = '100. item\n\n     five-space paragraph\n\n    npm test\n';
+  assert.deepEqual(extractIndentedBlocks(wide), ['    npm test']);
+  assert.deepEqual(extractIndentedBlocks('100. item\n\n     five-space paragraph\n\n     still the item\n'), []);
 });
 
 test('a tab-indented fence marker counts as an indented block', () => {

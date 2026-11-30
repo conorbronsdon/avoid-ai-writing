@@ -7,8 +7,8 @@ tokens. Do not edit these files by hand.
 
 ## What this is and is not
 
-The detector exposes 56 issue types. `manifest.json` gives each one a status, and these
-counts come from it: 35 verified, 8 approximation, 13 unsupported, 0 unassessed.
+The detector exposes 57 issue types. `manifest.json` gives each one a status, and these
+counts come from it: 36 verified, 8 approximation, 13 unsupported, 0 unassessed.
 
 - **verified**: the detector reports every match of the type's table, with no gating beyond
   the document-wide masking and de-duplication listed under "How alerts differ", and the rule
@@ -18,7 +18,7 @@ counts come from it: 35 verified, 8 approximation, 13 unsupported, 0 unassessed.
 - **unsupported**: not ported. Structural, stylometric, or gated on counts no built-in Vale
   check computes; listed below so the gap is visible.
 
-Ported types ship as 320 patterns across 74 rule files. `manifest.json` also records
+Ported types ship as 321 patterns across 75 rule files. `manifest.json` also records
 the schema version and a SHA-256 of the exported pattern data this style was built from.
 
 The false-positive rates published for the JS detector were measured on the JS
@@ -101,6 +101,7 @@ disclaimers, placeholders) are errors, P1 is a warning, P2 and P3 are suggestion
 | `dev-blog-boilerplate` | `AvoidAIWriting.DevBlogBoilerplate` | existence | suggestion | 4 |  |
 | `tradeoff-free-promise` | `AvoidAIWriting.TradeoffFreePromise` | existence | suggestion | 1 |  |
 | `less-more-reframe` | `AvoidAIWriting.LessMoreReframe` | existence | suggestion | 1 |  |
+| `trailing-significance-participle` | `AvoidAIWriting.TrailingSignificanceParticiple` | existence | suggestion | 1 |  |
 | `formulaic-opener` | `AvoidAIWriting.FormulaicOpeners` | existence | warning | 5 |  |
 | `speculative-opener` | `AvoidAIWriting.SpeculativeOpeners` | existence | warning | 1 |  |
 | `launch-intro` | `AvoidAIWriting.LaunchIntros` | existence | warning | 2 |  |

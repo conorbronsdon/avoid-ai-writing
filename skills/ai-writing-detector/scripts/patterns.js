@@ -675,6 +675,11 @@ const AIDetector = (() => {
     // copy makes the same promise, and the measured model lift is small
     // (2.6x to 7.8x), so it is an edit, not authorship evidence (#506).
     'tradeoff-free-promise': 0,
+    // Trailing significance participle ("..., highlighting its commitment to
+    // growth"). Human prose ends clauses this way too, and the cited study
+    // counts every participial clause, so it is an edit, not authorship
+    // evidence (#542).
+    'trailing-significance-participle': 0,
     // "Less like X, more like Y" reframe. It rests on one study of one model
     // family, and human technical, legal and philosophical prose uses the
     // frame, so it is style guidance with no authorship weight (#507, #520).
@@ -1385,6 +1390,33 @@ const AIDetector = (() => {
     new RegExp(
       "\\bwithout\\s+(?:sacrificing|compromising)\\s+(?:on\\s+)?(?:(?:the|its|your|their|our|any)\\s+)?" +
       TFP_QUALITY + "(?![\\w'\\u2019-])(?!" + TFP_GAP + "(?!" + TFP_NEXT_OK + "\\b)[a-z])",
+      'gi'
+    ),
+  ];
+
+  // ─── Trailing significance participle (#542) ───────────────────────
+  // "The city opened a second rail line in 2019, highlighting its commitment
+  // to sustainable growth." One participle clause tacked onto a fact to say
+  // what the fact means. Swapping the participle ("showcasing" -> "showing")
+  // leaves the shape. The match is the comma, one of a closed list of
+  // participles, and an abstract significance noun within five words with no
+  // clause punctuation between them. The noun must end its phrase, as for
+  // tradeoff-free promises: "importance sampling", "role identifier" and
+  // "legacy field" name a concrete head and stay clean. The noun is the test: "ensuring that two
+  // workers never claim the same job", "closing the door quietly" and
+  // "highlighting lines that contain the word error" name a concrete
+  // consequence or action and never reach a listed noun. "ensuring" and
+  // "fostering" are too often literal to list.
+  const TSP_VERB = "(?:highlighting|underscoring|underlining|emphasi[sz]ing|reflecting|showcasing|symboli[sz]ing|signall?ing|showing|demonstrating|illustrating|providing[ \\t]+evidence[ \\t]+of)";
+  const TSP_NOUN = "(?:commitment|importance|significance|influence|legacy|role|appeal|dedication)";
+  // "reflecting on his role as captain", "showing no interest in the role",
+  // "demonstrating how the role works" are literal, not significance glosses.
+  const TSP_NOT_LITERAL = "(?!(?:on|upon|about|that|how|whether|what|why|when|where|no|little|any|not)\\b)";
+  const TSP_WORD = "[^\\s,;:.!?()\\u2014\\u2013]+";
+  const TRAILING_SIGNIFICANCE_PARTICIPLE = [
+    new RegExp(
+      "," + TFP_GAP + TSP_VERB + TFP_GAP + TSP_NOT_LITERAL + "(?:" + TSP_WORD + TFP_GAP + "){0,5}?" + TSP_NOUN +
+      "(?![\\w'\\u2019-])(?!" + TFP_GAP + "(?!" + TFP_NEXT_OK + "\\b)[a-z])",
       'gi'
     ),
   ];
@@ -3074,6 +3106,7 @@ const AIDetector = (() => {
       .filter((m) => !npFrames.some((f) => m.index === f.index));
     issues.push(...negativeParallelismIssues(text, npReveals, npContrasts, npMinimizers, highlightAt));
     issues.push(...matchPatterns(text, TRADEOFF_FREE_PROMISE, 'tradeoff-free-promise', 'medium'));
+    issues.push(...matchPatterns(text, TRAILING_SIGNIFICANCE_PARTICIPLE, 'trailing-significance-participle', 'medium'));
     issues.push(...matchPatterns(text, LESS_MORE_REFRAME, 'less-more-reframe', 'medium'));
     issues.push(...matchPatterns(text, DEV_BLOG_BOILERPLATE, 'dev-blog-boilerplate', 'medium'));
     issues.push(...findUnnecessaryHyphenation(text));
@@ -4142,6 +4175,7 @@ const AIDetector = (() => {
     'negative-parallelism': 'Negative parallelism',
     'dev-blog-boilerplate': 'Dev-blog boilerplate',
     'tradeoff-free-promise': 'Tradeoff-free promise',
+    'trailing-significance-participle': 'Trailing significance participle',
     'less-more-reframe': '"Less like X, more like Y" reframe',
   };
 
@@ -4232,6 +4266,7 @@ const AIDetector = (() => {
           ],
         },
         'tradeoff-free-promise': { patterns: list(TRADEOFF_FREE_PROMISE) },
+        'trailing-significance-participle': { patterns: list(TRAILING_SIGNIFICANCE_PARTICIPLE) },
         'less-more-reframe': { patterns: list(LESS_MORE_REFRAME) },
         'dev-blog-boilerplate': { patterns: list(DEV_BLOG_BOILERPLATE) },
         'unnecessary-hyphenation': {
