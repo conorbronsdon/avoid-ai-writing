@@ -57,22 +57,37 @@ function test(name, fn) {
  * of timer noise; clamping the small total instead — as an earlier revision
  * did — turns the ratio into a fixed millisecond allowance, and a quadratic
  * regression then passes whenever the machine is fast enough to stay under it.
+ *
+ * On a shared runner, load skewed the ratio when the two sizes were timed in
+ * separate windows (#526). So the runs alternate sizes, and the base input
+ * runs four times the batch, so both sides take about as long and share the
+ * same load; `small` is its time per batch. A ratio at or over `limit` is
+ * measured again, up to three times, and the lowest is returned: noise rarely
+ * repeats, while the quadratic each caller guards against (13-16x at 4x the
+ * input) stays over the limit every time.
  */
-function timeScaling(build, base, options) {
-  const measure = (n, batch) => {
-    const text = build(n);
-    let best = Infinity;
-    for (let run = 0; run < 3; run += 1) {
-      const started = performance.now();
-      for (let i = 0; i < batch; i += 1) AIDetector.analyzeText(text, options);
-      best = Math.min(best, performance.now() - started);
-    }
-    return best;
+function timeScaling(build, base, options, limit = 8) {
+  const small = build(base);
+  const large = build(base * 4);
+  const time = (text, batch) => {
+    const started = performance.now();
+    for (let i = 0; i < batch; i += 1) AIDetector.analyzeText(text, options);
+    return performance.now() - started;
   };
 
-  const single = Math.max(measure(base, 1), 0.05);
+  const single = Math.max(Math.min(time(small, 1), time(small, 1), time(small, 1)), 0.05);
   const batch = Math.min(2000, Math.max(1, Math.ceil(20 / single)));
-  return { small: measure(base, batch), large: measure(base * 4, batch), batch };
+  let best = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const totals = { small: Infinity, large: Infinity, batch };
+    for (let run = 0; run < 3; run += 1) {
+      totals.small = Math.min(totals.small, time(small, batch * 4) / 4);
+      totals.large = Math.min(totals.large, time(large, batch));
+    }
+    if (!best || totals.large / totals.small < best.large / best.small) best = totals;
+    if (best.large < best.small * limit) break;
+  }
+  return best;
 }
 
 console.log('Detector fixtures');
@@ -4237,7 +4252,7 @@ test('ignore markers: a long line mixing code spans and <code> stays linear', ()
   // Round-5 review: rebuilding the backtick table after each <code> element
   // made this shape quadratic (116 KB took about 2 s).
   const build = (k) => `${IGNORE_START}\nThe team met on Tuesday.\n${IGNORE_END}\n${'`x` <code>y</code> '.repeat(k)}`;
-  const { small, large } = timeScaling(build, 1500);
+  const { small, large } = timeScaling(build, 1500, undefined, 6);
   assert.ok(large < small * 6, `4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
   const big = build(Math.ceil(116000 / '`x` <code>y</code> '.length));
   assert.ok(big.length >= 116000);
@@ -4651,23 +4666,12 @@ test('#235: sentence spans match the former regex scan on every boundary shape',
 });
 
 test('#260: punctuation-prefix analysis scales without rescanning each suffix', () => {
-  const timeFor = (n, ending) => {
-    const text = '.!?'.repeat(n) + ' We must delve into it and then keep going for a good while longer' + ending;
-    let best = Infinity;
-    for (let run = 0; run < 3; run += 1) {
-      const start = performance.now();
-      AIDetector.analyzeText(text, { sourceMode: 'plain' });
-      best = Math.min(best, performance.now() - start);
-    }
-    return best;
-  };
   for (const ending of ['', '.']) {
     // Cover both the trailing-fragment fallback and a later terminator. The
     // sizes keep the small run well above timer noise: at 3000 prefixes it
     // measured 6 ms on a CI runner and the ratio read 8x on a linear scan.
-    timeFor(100, ending);
-    const small = Math.max(timeFor(20000, ending), 20);
-    const large = timeFor(80000, ending);
+    const build = (n) => '.!?'.repeat(n) + ' We must delve into it and then keep going for a good while longer' + ending;
+    const { small, large } = timeScaling(build, 20000, { sourceMode: 'plain' });
     assert.ok(large < small * 8,
       `punctuation prefix (${JSON.stringify(ending)}): 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
   }
@@ -4675,19 +4679,7 @@ test('#260: punctuation-prefix analysis scales without rescanning each suffix', 
 
 test('#235: analysis time grows linearly on whitespace-heavy input', () => {
   // Ratio, not budget: a linear scan takes about 4x longer on 4x the input;
-  // the quadratic regexes this replaces took about 16x. The floor keeps
-  // timer noise on a fast machine from turning a few milliseconds into a
-  // meaningless ratio.
-  const timeFor = (build) => {
-    let best = Infinity;
-    for (let run = 0; run < 3; run += 1) {
-      const text = build();
-      const started = performance.now();
-      AIDetector.analyzeText(text, { sourceMode: text.startsWith('<!--') ? 'rendered-markdown' : 'plain' });
-      best = Math.min(best, performance.now() - started);
-    }
-    return best;
-  };
+  // the quadratic regexes this replaces took about 16x.
   const cases = [
     ['trailing whitespace, no terminator', (n) => `${' '.repeat(n)}one two three four five six seven eight nine ten`],
     ['blank-line run before prose', (n) => `${'\n'.repeat(n)}Interesting part: it still works. Another sentence follows here.`],
@@ -4695,8 +4687,8 @@ test('#235: analysis time grows linearly on whitespace-heavy input', () => {
     ['masked HTML comments before a terminated sentence', (n) => `${'<!-- x -->\n'.repeat(n / 10)}one two three four five six seven eight nine ten. Then more.`],
   ];
   for (const [name, build] of cases) {
-    const small = Math.max(timeFor(() => build(40000)), 15);
-    const large = timeFor(() => build(160000));
+    const sourceMode = build(10).startsWith('<!--') ? 'rendered-markdown' : 'plain';
+    const { small, large } = timeScaling(build, 40000, { sourceMode });
     assert.ok(
       large < small * 8,
       `${name}: 4x input took ${(large / small).toFixed(1)}x longer (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`,
