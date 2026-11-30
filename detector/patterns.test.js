@@ -3945,6 +3945,10 @@ test('trailing-significance-participle: concrete consequences, literal actions a
     'He left the club in May, reflecting on his role as captain for six seasons.',
     'He retired in 1990, showing no interest in the role of coach after that.',
     'The demo ran long, demonstrating how the role editor assigns permissions.',
+    // The listed noun modifies a concrete head: a named method, an identifier, a field.
+    'The chart compares both estimators, showing the importance sampling result alongside the baseline.',
+    'The export lists every user, showing the role identifier next to each account name.',
+    'The migration keeps old rows, showing the legacy field in a separate column for auditors.',
     // No comma: a headline or a reduced relative clause, not a tacked-on tail.
     'A new study highlighting the importance of sleep was published on Tuesday morning.',
     // Clause punctuation between the participle and the noun ends the search.
@@ -3955,6 +3959,9 @@ test('trailing-significance-participle: concrete consequences, literal actions a
 });
 
 test('trailing-significance-participle: one line break counts as a space, a blank line does not', () => {
+  // A paragraph hard-wrapped right after the comma still matches.
+  assert.equal(tspHits('The city opened a second rail line in 2019,\nhighlighting its commitment to sustainable growth.' + NP_TAIL).length, 1);
+  assert.equal(tspHits('The city opened a second rail line in 2019,\r\nhighlighting its commitment to sustainable growth.' + NP_TAIL).length, 1);
   assert.equal(tspHits('The city opened a second rail line in 2019, highlighting\nits commitment to sustainable growth.' + NP_TAIL).length, 1);
   assert.equal(tspHits('The city opened a second rail line in 2019, highlighting\n\nits commitment to sustainable growth.' + NP_TAIL).length, 0);
 });
