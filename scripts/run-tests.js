@@ -17,6 +17,7 @@ const SUITES = [
   'scripts/corpus.test.js',
   'scripts/corpus-intake-example.test.js',
   'scripts/check-style.test.js',
+  'scripts/check-pattern-count.test.js',
   'scripts/build-vale.test.js',
   'scripts/vale-cases.test.js',
   'scripts/normalize-quotes.test.js',

@@ -25,7 +25,7 @@ detection_count="$(awk '
   # Three or more of one of "-", "*", "_", with only spaces and tabs between,
   # indented at most three spaces: a thematic break.
   function thematic(l,   c, t) {
-    if (l !~ /^ {0,3}[-*_]/) return 0
+    if (l !~ /^ ? ? ?[-*_]/) return 0
     t = l; gsub(/[ \t]/, "", t)
     c = substr(t, 1, 1)
     if (length(t) < 3) return 0
@@ -35,7 +35,7 @@ detection_count="$(awk '
   # A fence or comment line ends any paragraph, as a blank line does.
   function reset_block() { para = 0; setext_ok = 1; table = 0 }
   fence != "" {
-    if ($0 ~ /^ {0,3}(```+|~~~+)[ \t]*$/) {
+    if ($0 ~ /^ ? ? ?(```+|~~~+)[ \t]*$/) {
       marker = $0; sub(/^ */, "", marker); sub(/[ \t]*$/, "", marker)
       if (substr(marker, 1, 1) == substr(fence, 1, 1) && length(marker) >= length(fence)) fence = ""
     }
@@ -47,7 +47,7 @@ detection_count="$(awk '
     reset_block()
     next
   }
-  /^ {0,3}(```+|~~~+)/ {
+  /^ ? ? ?(```+|~~~+)/ {
     marker = $0; sub(/^ */, "", marker)
     run = substr(marker, 1, 1); n_run = 0
     while (substr(marker, n_run + 1, 1) == run) n_run++
@@ -67,7 +67,7 @@ detection_count="$(awk '
       # characters ("###<!-- x -->Title", "---<!-- x -->"), fill with "x":
       # the line renders as paragraph text, and spaces would make it a
       # heading, an underline or a break. Left open there, leave an "x".
-      marked = (substr(line, 1, s - 1) ~ /^ {0,3}(#+|[-=*_][-=*_ \t]*)$/)
+      marked = (substr(line, 1, s - 1) ~ /^ ? ? ?(#+|[-=*_][-=*_ \t]*)$/)
       if (e == 0) {
         line = substr(line, 1, s - 1) (marked ? "x" : "")
         incomment = 1; break
@@ -84,22 +84,22 @@ detection_count="$(awk '
   {
     boundary = 0
     if (line ~ /^[ \t]*$/) reset_block()
-    else if (line ~ /^ {0,3}#{1,2}([ \t]|$)/) { boundary = 1; para = 0; setext_ok = 1; table = 0 }
-    else if (line ~ /^ {0,3}#{1,6}([ \t]|$)/) { para = 0; setext_ok = 1; table = 0 }
+    else if (line ~ /^ ? ? ?##?([ \t]|$)/) { boundary = 1; para = 0; setext_ok = 1; table = 0 }
+    else if (line ~ /^ ? ? ?##?##?##?##?#?([ \t]|$)/) { para = 0; setext_ok = 1; table = 0 }
     else if (table) { }
-    else if (line ~ /^ {0,3}(=+|-+)[ \t]*$/ && para > 0 && setext_ok) { boundary = 1; para = 0 }
-    else if (line ~ /^ {0,3}(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
-    else if (para > 0 && index(line, "|") && line ~ /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/) table = 1
-    else if (line ~ /^ {0,3}(>|[-*+]([ \t]|$)|[0-9]{1,9}[.)]([ \t]|$))/) { para = 0; setext_ok = 0 }
-    else if (para == 0 && line ~ /^( {0,3}\t|    )/) { }
+    else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ && para > 0 && setext_ok) { boundary = 1; para = 0 }
+    else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
+    else if (para > 0 && index(line, "|") && line ~ /^ ? ? ?\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/) table = 1
+    else if (line ~ /^ ? ? ?(>|[-*+]([ \t]|$)|[0-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[.)]([ \t]|$))/) { para = 0; setext_ok = 0 }
+    else if (para == 0 && line ~ /^( ? ? ?\t|    )/) { }
     else para++
   }
-  line ~ /^ {0,3}##[ \t]+What to remove or fix/ { inside = 1; next }
+  line ~ /^ ? ? ?##[ \t]+What to remove or fix/ { inside = 1; next }
   boundary { inside = 0 }
-  inside && line ~ /^ {0,3}###[ \t]/ {
+  inside && line ~ /^ ? ? ?###[ \t]/ {
     if (line ~ /\(structure test\)/) next
     if (line ~ /\(content test\)/) next
-    if (line ~ /^ {0,3}###[ \t]+When to rewrite from scratch/) next
+    if (line ~ /^ ? ? ?###[ \t]+When to rewrite from scratch/) next
     n++
   }
   END { print n + 0 }
