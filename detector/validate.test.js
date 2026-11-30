@@ -898,8 +898,8 @@ test('negations and hedges inside protected regions are left to the exact checks
 // Same bound style as patterns.test.js timeScaling(): best of three runs per
 // size, the sizes alternating and the base input claimed four times a run so
 // both sides share the same load (#526), and 4x the input may take at most 8x
-// the time, measured again up to three times when it doesn't. Quadratic work
-// takes ~16x every time.
+// the time. If it exceeds that bound, try up to three measurements in total;
+// quadratic work takes ~16x every time.
 function claimScaling(build, base) {
   const inputs = [build(base), build(base * 4)];
   const time = ([before, after], times = 1) => {
