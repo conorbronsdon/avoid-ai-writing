@@ -126,7 +126,8 @@ buckets are what let that assertion be checked instead of assumed.
 
 Four source groups, chosen for different reasons. The last two are deliberately
 small seed entries: they make the missing-register state visible in the manifest
-without pretending that one document is enough to support a rate.
+without pretending that one document is enough to support a rate. A fifth group,
+a matched English-language-learner slice, follows the exclusions below.
 
 **Nine public-domain works, 1788 to 1907**, sliced to 6,000 words each. Their
 provenance is beyond argument: nothing written in 1859 was machine-generated.
@@ -146,17 +147,19 @@ only **0.92 similar** to its currently published counterpart, and five of the
 twenty-five fall below 0.90. Measuring "his pre-2023 writing" against pages
 edited in 2025 would have measured the wrong thing.
 
-**Four documentation sources** are included as `docs` seeds:
+**Five documentation sources** are included as `docs` seeds:
 [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), a standards-track document
 with a named editor, [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180), an
 Informational RFC with a single named author,
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119), a Best Current Practice RFC
-with a single named author, and [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986),
+with a single named author, [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986),
 the January 2005 Internet Standard on URI syntax by Tim Berners-Lee, Roy
-Fielding, and Larry Masinter. All four are pre-LLM, human-authored documents
-with a stable IETF publication record. They are useful for checking that the
-fetch-and-hash path handles technical documents, but four sources are nowhere
-near a register-level sample.
+Fielding, and Larry Masinter, and [RFC 1958](https://www.rfc-editor.org/rfc/rfc1958),
+the June 1996 Informational RFC on the architectural principles of the Internet,
+edited by Brian Carpenter for the IAB. All five are pre-LLM, human-authored
+documents with a stable IETF publication record. They are useful for checking
+that the fetch-and-hash path handles technical documents, but five sources are
+nowhere near a register-level sample.
 
 **Two conversational sources**, both May 1995 messages from the public
 W3C `www-talk` archive, are included as small `conversational` seeds:
@@ -194,6 +197,30 @@ Exclusions, all recorded rather than quietly dropped:
   snapshot at all; four had candidate slugs that failed the content check. They
   are out rather than included on their current-site text, because a corpus
   whose provenance rule bends for convenience is not a provenance rule.
+
+**602 school essays from PERSUADE 2.0**, added for #548 as
+`persuade2-ell-en` and `persuade2-nonell-en`. The ELL half is **US
+secondary-school English-language-learner (ELL) writing, not adult
+second-language writing**. All 602 are argumentative essays by students in
+grades 6 to 12, written for school assessments and released as the Kaggle
+Feedback Prize 2021 training set, in a corpus whose first paper was received on February 8, 2022. Half are by
+students the dataset marks `ell_status` = `Yes`. The other half are non-ELL
+essays paired with them on the same prompt, and on the same grade in 299 of
+the 301 pairs, so the comparison is ELL against non-ELL peers on the same
+tasks. Both sit in the `academic` register, the closest existing one. The
+limits are large. The dataset does not define ELL beyond the label and gives
+no first language or proficiency level; the ELL essays are shorter and scored
+lower, so the comparison is descriptive and cannot separate ELL status from
+essay quality or length; the corpus kept only essays of at least 150 words
+with 75% correctly spelled words, so essays below either bar are absent from
+both arms; and Kaggle masked names with tokens
+such as `Generic_Name` (replacing them with a plain name changed no
+document-level type firing). The data is CC BY
+4.0 as of the dataset README's October 27, 2026 revision, which replaced a CC
+BY-NC-SA 4.0 notice; both are quoted in the manifest. These essays are 602 of
+the 981 human documents, so pooled human rates from `fp-measure.js` are no
+longer comparable with earlier runs. Results:
+[evals/l2-persuade/2026-11-29](../evals/l2-persuade/2026-11-29/README.md).
 
 ## The machine half
 
