@@ -1400,7 +1400,9 @@ const AIDetector = (() => {
   // what the fact means. Swapping the participle ("showcasing" -> "showing")
   // leaves the shape. The match is the comma, one of a closed list of
   // participles, and an abstract significance noun within five words with no
-  // clause punctuation between them. The noun is the test: "ensuring that two
+  // clause punctuation between them. The noun must end its phrase, as for
+  // tradeoff-free promises: "importance sampling", "role identifier" and
+  // "legacy field" name a concrete head and stay clean. The noun is the test: "ensuring that two
   // workers never claim the same job", "closing the door quietly" and
   // "highlighting lines that contain the word error" name a concrete
   // consequence or action and never reach a listed noun. "ensuring" and
@@ -1413,7 +1415,8 @@ const AIDetector = (() => {
   const TSP_WORD = "[^\\s,;:.!?()\\u2014\\u2013]+";
   const TRAILING_SIGNIFICANCE_PARTICIPLE = [
     new RegExp(
-      ",[ \\t]+" + TSP_VERB + TFP_GAP + TSP_NOT_LITERAL + "(?:" + TSP_WORD + TFP_GAP + "){0,5}?" + TSP_NOUN + "(?![\\w'\\u2019-])",
+      "," + TFP_GAP + TSP_VERB + TFP_GAP + TSP_NOT_LITERAL + "(?:" + TSP_WORD + TFP_GAP + "){0,5}?" + TSP_NOUN +
+      "(?![\\w'\\u2019-])(?!" + TFP_GAP + "(?!" + TFP_NEXT_OK + "\\b)[a-z])",
       'gi'
     ),
   ];
