@@ -147,17 +147,19 @@ only **0.92 similar** to its currently published counterpart, and five of the
 twenty-five fall below 0.90. Measuring "his pre-2023 writing" against pages
 edited in 2025 would have measured the wrong thing.
 
-**Four documentation sources** are included as `docs` seeds:
+**Five documentation sources** are included as `docs` seeds:
 [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), a standards-track document
 with a named editor, [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180), an
 Informational RFC with a single named author,
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119), a Best Current Practice RFC
-with a single named author, and [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986),
+with a single named author, [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986),
 the January 2005 Internet Standard on URI syntax by Tim Berners-Lee, Roy
-Fielding, and Larry Masinter. All four are pre-LLM, human-authored documents
-with a stable IETF publication record. They are useful for checking that the
-fetch-and-hash path handles technical documents, but four sources are nowhere
-near a register-level sample.
+Fielding, and Larry Masinter, and [RFC 1958](https://www.rfc-editor.org/rfc/rfc1958),
+the June 1996 Informational RFC on the architectural principles of the Internet,
+edited by Brian Carpenter for the IAB. All five are pre-LLM, human-authored
+documents with a stable IETF publication record. They are useful for checking
+that the fetch-and-hash path handles technical documents, but five sources are
+nowhere near a register-level sample.
 
 **Two conversational sources**, both May 1995 messages from the public
 W3C `www-talk` archive, are included as small `conversational` seeds:
