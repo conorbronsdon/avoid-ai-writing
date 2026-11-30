@@ -269,6 +269,7 @@ const AIDetectorValidate = (() => {
     const lines = text.split('\n');
     const blocks = [];
     const close = ({ lines: blockLines, start, end }) => ({ text: blockLines.join('\n'), start, end });
+    const columns = (value) => [...value].reduce((col, char) => char === '\t' ? col + 4 - col % 4 : col + 1, 0);
     let current = null;
     let inList = false;
     let listContentIndent = 0;
@@ -294,11 +295,12 @@ const AIDetectorValidate = (() => {
         prevBlank = true;
         continue;
       }
-      const isIndented = /^(?: {4}|\t)\S/.test(line);
+      // Four columns or more: a nested line ("        return 1") is still
+      // part of its block.
+      const isIndented = /^(?: {4}|\t)[ \t]*\S/.test(line);
       const isBlank = /^\s*$/.test(line);
       const listMarker = line.match(/^([ \t]*(?:[-*+]|\d+[.)]))([ \t]+)/);
       if (listMarker) {
-        const columns = (value) => [...value].reduce((col, char) => char === '\t' ? col + 4 - col % 4 : col + 1, 0);
         const markerEnd = columns(listMarker[1]);
         const padding = columns(listMarker[0]) - markerEnd;
         const contentIndent = markerEnd + (padding > 4 ? 1 : padding);
@@ -308,7 +310,9 @@ const AIDetectorValidate = (() => {
           listMarkerIndent = markerIndent;
         }
         inList = true;
-      } else if (!isBlank && !isIndented) {
+      } else if (!isBlank && !isIndented && columns(line.match(/^[ \t]*/)[0]) < listContentIndent) {
+        // A paragraph at the item's content indentation continues the list;
+        // only a line to its left ends it.
         inList = false;
         listContentIndent = 0;
       }

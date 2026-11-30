@@ -184,6 +184,23 @@ const CASES = {
     assert.strictEqual(marked[1].sourceLine, 3);
   },
 
+  'an edit on a deeper-indented line of a code block is protected'(impl) {
+    const source = 'Intro.\n\n    def f():\n        return 1\n    x = 2\n';
+    const final = 'Intro.\n\n    def f():\n        return 2\n    x = 3\n';
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.protected, h.regions]), [
+      ['1', '2', true, ['indented-code']],
+      ['2', '3', true, ['indented-code']],
+    ]);
+  },
+
+  'a four-space paragraph under a list item is prose, not indented code'(impl) {
+    const source = '- item\n\n  paragraph\n\n    robust prose under the item\n';
+    const final = '- item\n\n  paragraph\n\n    plain prose under the item\n';
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.protected, h.regions]), [
+      ['robust', 'plain', false, []],
+    ]);
+  },
+
   'an insertion before an indented quote is not protected'(impl) {
     const source = 'Intro line.\n\n   > quoted words.\n';
     const final = 'Intro line.\n\nNew paragraph.\n\n   > quoted words.\n';
