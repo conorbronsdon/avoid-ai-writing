@@ -76,7 +76,14 @@ detection_count="$(awk '
     run = substr(marker, 1, 1); n_run = 0
     while (substr(marker, n_run + 1, 1) == run) n_run++
     info = substr(marker, n_run + 1)
-    if (!(run == "`" && index(info, "`"))) { fence = substr(marker, 1, n_run); next }
+    if (!(run == "`" && index(info, "`"))) {
+      fence = substr(marker, 1, n_run)
+      # The fence starts a block, so it closes the items it starts left of.
+      match($0, /^[ \t]*/); indent = colw(substr($0, 1, RLENGTH))
+      while (depth > 0 && indent < item[depth]) depth--
+      prose = 0
+      next
+    }
   }
   # Read the line with each comment turned into spaces, as the contract
   # does, so a heading written after a comment on the same line is indented
@@ -111,7 +118,15 @@ detection_count="$(awk '
   # (#502). prose is set when the previous line was paragraph text.
   {
     boundary = 0
-    if (line ~ /^[ \t]*$/) { reset_block(); prose = 0 }
+    if (line ~ /^[ \t]*$/) {
+      # A comment that hid the whole line still starts a block, so it closes
+      # the items it starts left of.
+      if ($0 !~ /^[ \t]*$/) {
+        match($0, /^[ \t]*/); indent = colw(substr($0, 1, RLENGTH))
+        while (depth > 0 && indent < item[depth]) depth--
+      }
+      reset_block(); prose = 0
+    }
     else {
       container = (line ~ /^ ? ? ?(>|[-*+]([ \t]|$)|[0-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[.)]([ \t]|$))/)
       lazy = prose && line !~ /^ ? ? ?##?#?#?#?#?([ \t]|$)/ && line !~ /^ ? ? ?(=+|-+)[ \t]*$/ && !thematic(line) && !container

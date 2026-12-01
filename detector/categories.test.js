@@ -325,8 +325,15 @@ function levelTwoBoundaries(lines) {
   // previous line was paragraph text (an item's first line counts).
   const items = [];
   let prose = false;
+  const openers = blockOpeners.get(lines.join('\n'));
   lines.forEach((line, i) => {
-    if (/^[ \t]*$/.test(line)) { para = 0; setextOk = true; table = false; prose = false; return; }
+    if (/^[ \t]*$/.test(line)) {
+      // A fence or comment that blankFencedLines() hid still starts a block,
+      // so it closes the items whose content it starts left of.
+      const opener = openers && openers[i];
+      if (opener !== undefined) while (items.length > 0 && opener < items[items.length - 1]) items.pop();
+      para = 0; setextOk = true; table = false; prose = false; return;
+    }
     // A line indented less than an item's content closes it, unless it is
     // a lazy line continuing that item's paragraph.
     const lazy = prose && !ATX_HEADING_RE.test(line) && !SETEXT_UNDERLINE_RE.test(line)
@@ -468,6 +475,11 @@ const repeats = (list) => list.filter((t, i) => list.indexOf(t) !== i);
 // so a heading, table or card quoted in a fence or hidden in a comment is not
 // read as part of the mapping. scripts/check-pattern-count.sh skips the same
 // two constructs when it counts catalog headings.
+// For each text blankFencedLines() returns: the indent of every line it blanked
+// that opened a fence or an HTML comment, by line number. levelTwoBoundaries()
+// reads it, since such a line still ends the list items it starts left of.
+const blockOpeners = new Map();
+
 function blankFencedLines(text) {
   // One pass in document order, the same order scripts/check-pattern-count.sh
   // uses: an open fence or comment hides its lines first, so a fence marker
@@ -478,7 +490,8 @@ function blankFencedLines(text) {
   // of its line and the lines after it, up to a line holding "-->".
   let fence = null;
   let inComment = false;
-  return text.split('\n').map((line) => {
+  const openers = [];
+  const out = text.split('\n').map((line, i) => {
     if (fence) {
       const m = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
       if (m && m[1][0] === fence[0] && m[1].length >= fence.length) fence = null;
@@ -491,6 +504,7 @@ function blankFencedLines(text) {
     const f = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (f && !(f[1][0] === '`' && f[2].includes('`'))) {
       fence = f[1];
+      openers[i] = columnWidth(/^[ \t]*/.exec(line)[0]);
       return '';
     }
     let out = line;
@@ -505,8 +519,11 @@ function blankFencedLines(text) {
       if (close === -1) { out = out.slice(0, at) + (fill === 'x' ? 'x' : ''); inComment = true; break; }
       out = out.slice(0, at) + fill.repeat(close + 3 - at) + out.slice(close + 3);
     }
+    if (/^[ \t]*$/.test(out) && !/^[ \t]*$/.test(line)) openers[i] = columnWidth(/^[ \t]*/.exec(line)[0]);
     return out;
   }).join('\n');
+  blockOpeners.set(out, openers);
+  return out;
 }
 
 // The header labels of D1 to D4. A swapped label would show a column under
@@ -1055,6 +1072,10 @@ const SHELL_CONTROLS = [
   ['a Setext H2 inside a list item', '- Example\n\n  Sample title\n  ---\n\n', 'same'],
   ['an H1 after a list item closes', '- Example\n\n# Appendix\n\n', 'less'],
   ['an H1 under a list item opened with indented code', '-     code\n\n # Appendix\n\n', 'less'],
+  ['an H1 after a top-level fence closes a list item', '- Example\n\n```\ncode\n```\n\n  # Appendix\n\n', 'less'],
+  ['an H1 after a top-level comment closes a list item', '- Example\n\n<!-- note -->\n\n  # Appendix\n\n', 'less'],
+  ['an H1 after a top-level comment over two lines', '- Example\n\n<!-- note\nmore -->\n\n  # Appendix\n\n', 'less'],
+  ['an H1 inside a list item after a fence in the item', '- Example\n\n  ```\n  code\n  ```\n\n  # Sample title\n\n', 'same'],
 ];
 const SHELL_HEADING_CONTROLS = [
   ['"###<!-- note -->Formatting"', '###<!-- note -->Formatting\n', 'one fewer'],
