@@ -37,6 +37,25 @@ detection_count="$(awk '
     gsub("[" c "]", "", t)
     return t == ""
   }
+  # Columns taken by s, with tabs stopping every 4 columns.
+  function colw(s,   i, w) {
+    w = 0
+    for (i = 1; i <= length(s); i++) w += (substr(s, i, 1) == "\t") ? 4 - (w % 4) : 1
+    return w
+  }
+  # The column a list item opened on line l starts its content at: after
+  # the marker and the spaces that follow it, or one column after the marker
+  # when nothing or more than 4 columns of space follow it.
+  function item_column(l,   lead, mlen, prefix, gap, markend, content) {
+    match(l, /^ */); lead = RLENGTH
+    if (substr(l, lead + 1, 1) ~ /[-*+]/) mlen = 1
+    else { match(substr(l, lead + 1), /^[0-9]+/); mlen = RLENGTH + 1 }
+    prefix = substr(l, 1, lead + mlen)
+    match(substr(l, lead + mlen + 1), /^[ \t]*/); gap = substr(l, lead + mlen + 1, RLENGTH)
+    markend = colw(prefix); content = colw(prefix gap)
+    if (substr(l, lead + mlen + RLENGTH + 1) == "" || content - markend > 4) return markend + 1
+    return content
+  }
   # A fence or comment line ends any paragraph, as a blank line does.
   function reset_block() { para = 0; setext_ok = 1; table = 0 }
   fence != "" {
@@ -85,19 +104,36 @@ detection_count="$(awk '
   # A level-one or level-two heading ends the catalog, read with the
   # state machine of levelTwoBoundaries() in detector/categories.test.js:
   # an ATX "#" or "##" line, or a Setext underline under paragraph text
-  # that no list item, quote or table holds.
+  # that no list item, quote or table holds. A heading inside a list item
+  # is not a boundary: depth counts the open items and item[] holds their
+  # content columns; a line indented less than the column of an item closes
+  # it, unless it is a lazy line continuing the paragraph of that item
+  # (#502). prose is set when the previous line was paragraph text.
   {
     boundary = 0
-    if (line ~ /^[ \t]*$/) reset_block()
-    else if (line ~ /^ ? ? ?##?([ \t]|$)/) { boundary = 1; para = 0; setext_ok = 1; table = 0 }
-    else if (line ~ /^ ? ? ?##?#?#?#?#?([ \t]|$)/) { para = 0; setext_ok = 1; table = 0 }
-    else if (table) { }
-    else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ && para > 0 && setext_ok) { boundary = 1; para = 0 }
-    else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
-    else if (para > 0 && index(line, "|") && line ~ /^ ? ? ?\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/) table = 1
-    else if (line ~ /^ ? ? ?(>|[-*+]([ \t]|$)|[0-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[.)]([ \t]|$))/) { para = 0; setext_ok = 0 }
-    else if (para == 0 && line ~ /^( ? ? ?\t|    )/) { }
-    else para++
+    if (line ~ /^[ \t]*$/) { reset_block(); prose = 0 }
+    else {
+      container = (line ~ /^ ? ? ?(>|[-*+]([ \t]|$)|[0-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[.)]([ \t]|$))/)
+      lazy = prose && line !~ /^ ? ? ?##?#?#?#?#?([ \t]|$)/ && line !~ /^ ? ? ?(=+|-+)[ \t]*$/ && !thematic(line) && !container
+      match(line, /^[ \t]*/); indent = colw(substr(line, 1, RLENGTH))
+      while (depth > 0 && indent < item[depth] && !lazy) depth--
+      prose = 0
+      if (line ~ /^ ? ? ?##?([ \t]|$)/) { if (depth == 0) boundary = 1; para = 0; setext_ok = 1; table = 0 }
+      else if (line ~ /^ ? ? ?##?#?#?#?#?([ \t]|$)/) { para = 0; setext_ok = 1; table = 0 }
+      else if (table) { }
+      else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ && para > 0 && setext_ok) { if (depth == 0) boundary = 1; para = 0 }
+      else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
+      else if (para > 0 && index(line, "|") && line ~ /^ ? ? ?\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/) table = 1
+      else if (container) {
+        if (line !~ /^ ? ? ?>/) {
+          item[++depth] = item_column(line)
+          prose = (line !~ /^ ? ? ?([-*+]|[0-9]+[.)])[ \t]*$/)
+        }
+        para = 0; setext_ok = 0
+      }
+      else if (para == 0 && line ~ /^( ? ? ?\t|    )/) { }
+      else { para++; prose = 1 }
+    }
   }
   line ~ /^ ? ? ?##[ \t]+What to remove or fix/ { inside = 1; next }
   boundary { inside = 0 }

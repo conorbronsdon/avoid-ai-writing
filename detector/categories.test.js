@@ -285,14 +285,33 @@ function tableAfter(text, startRe, columns) {
 // headings and thematic breaks end it; a list item or quote starts a
 // container whose lazy lines an underline cannot close; a delimiter row
 // under it makes it a table until the next blank line; a first line
-// indented four columns is indented code. scripts/check-pattern-count.sh
-// runs the same state machine.
+// indented four columns is indented code. A heading inside a list item
+// ("- Example", a blank line, "  # Sample title") is not a boundary: the pass
+// keeps the content column of each open item, and a line indented to an
+// item's column, or a lazy paragraph line, stays inside it (#502).
+// scripts/check-pattern-count.sh runs the same state machine.
 const ATX_BOUNDARY_RE = /^ {0,3}#{1,2}(?:[ \t]|$)/;
 const ATX_HEADING_RE = /^ {0,3}#{1,6}(?:[ \t]|$)/;
 const SETEXT_UNDERLINE_RE = /^ {0,3}(?:=+|-+)[ \t]*$/;
 const THEMATIC_BREAK_RE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const TABLE_DELIMITER_RE = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 const CONTAINER_START_RE = /^ {0,3}(?:>|[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$))/;
+const LIST_MARKER_RE = /^( {0,3}(?:[-*+]|\d{1,9}[.)]))([ \t]*)(.*)$/;
+// Columns taken by `prefix`, with tabs stopping every 4 columns.
+function columnWidth(prefix) {
+  let width = 0;
+  for (const ch of prefix) width += ch === '\t' ? 4 - (width % 4) : 1;
+  return width;
+}
+// The column a list item's content starts at: after the marker and the
+// spaces that follow it, or one column after the marker when nothing or
+// more than 4 columns of space follow it.
+function itemContentColumn(line) {
+  const [, marker, spaces, rest] = LIST_MARKER_RE.exec(line);
+  const markerEnd = columnWidth(marker);
+  const content = columnWidth(marker + spaces);
+  return rest === '' || content - markerEnd > 4 ? markerEnd + 1 : content;
+}
 const boundaryCache = new WeakMap();
 // For each line, the index where the level-one or level-two heading that
 // ends on it starts (the text line of a Setext heading), or -1.
@@ -302,21 +321,40 @@ function levelTwoBoundaries(lines) {
   let para = 0;
   let setextOk = true;
   let table = false;
+  // Content columns of the open list items, outermost first, and whether the
+  // previous line was paragraph text (an item's first line counts).
+  const items = [];
+  let prose = false;
   lines.forEach((line, i) => {
-    if (/^[ \t]*$/.test(line)) { para = 0; setextOk = true; table = false; return; }
+    if (/^[ \t]*$/.test(line)) { para = 0; setextOk = true; table = false; prose = false; return; }
+    // A line indented less than an item's content closes it, unless it is
+    // a lazy line continuing that item's paragraph.
+    const lazy = prose && !ATX_HEADING_RE.test(line) && !SETEXT_UNDERLINE_RE.test(line)
+      && !THEMATIC_BREAK_RE.test(line) && !CONTAINER_START_RE.test(line);
+    const indent = columnWidth(/^[ \t]*/.exec(line)[0]);
+    while (items.length > 0 && indent < items[items.length - 1] && !lazy) items.pop();
+    const inItem = items.length > 0;
+    prose = false;
     // An ATX heading ends a table as well as a paragraph.
-    if (ATX_BOUNDARY_RE.test(line)) { out[i] = i; para = 0; setextOk = true; table = false; return; }
+    if (ATX_BOUNDARY_RE.test(line)) { if (!inItem) out[i] = i; para = 0; setextOk = true; table = false; return; }
     if (ATX_HEADING_RE.test(line)) { para = 0; setextOk = true; table = false; return; }
     if (table) return;
-    if (SETEXT_UNDERLINE_RE.test(line) && para > 0 && setextOk) { out[i] = i - para; para = 0; return; }
+    if (SETEXT_UNDERLINE_RE.test(line) && para > 0 && setextOk) { if (!inItem) out[i] = i - para; para = 0; return; }
     if (SETEXT_UNDERLINE_RE.test(line) || THEMATIC_BREAK_RE.test(line)) {
       para = 0; setextOk = true; return;
     }
     if (para > 0 && line.includes('|') && TABLE_DELIMITER_RE.test(line)) { table = true; return; }
-    if (CONTAINER_START_RE.test(line)) { para = 0; setextOk = false; return; }
+    if (CONTAINER_START_RE.test(line)) {
+      if (LIST_MARKER_RE.test(line) && !/^ {0,3}>/.test(line)) {
+        items.push(itemContentColumn(line));
+        prose = LIST_MARKER_RE.exec(line)[3] !== '';
+      }
+      para = 0; setextOk = false; return;
+    }
     // Four columns of indent, a tab reaching the next stop of four.
     if (para === 0 && /^(?: {0,3}\t| {4})/.test(line)) return;
     para += 1;
+    prose = true;
   });
   boundaryCache.set(lines, out);
   return out;
@@ -960,6 +998,11 @@ const COVERAGE_CONTROLS = [
     /"Brand-new rule" is neither mapped/],
   ['a "(structure test)" note inside a comment on a heading', 'patterns', '### Formatting\n', '### Formatting <!-- (structure test) is a separate category -->\n', null],
   ['a "### " line indented four spaces (indented code)', 'patterns', '### Formatting\n', '    ### Indented code, not a heading\n\n### Formatting\n', null],
+  // A heading inside a list item stays inside the item (#502).
+  ['an H1 inside a list item', 'patterns', '### Formatting\n', '- Example\n\n  # Sample title\n\n### Formatting\n', null],
+  ['a Setext H2 inside a list item', 'patterns', '### Formatting\n', '- Example\n\n  Sample title\n  ---\n\n### Formatting\n', null],
+  ['an H1 after a list item closes', 'patterns', '### Formatting\n', '- Example\n\n# Appendix\n\n### Formatting\n',
+    /D1 row "Formatting" is not a detection heading/],
 ];
 
 for (const [name, target, from, to, expected] of COVERAGE_CONTROLS) {
@@ -1005,6 +1048,13 @@ const SHELL_CONTROLS = [
   ['a bare "##" ended by a lone CR', '##\rAppendix\n\n', 'less'],
   ['a table with a row then "---"', '| a | b |\n|---|---|\n| c | d |\nExtra row\n---\n\n', 'same'],
   ['an H4 then a thematic break', '#### Note\n---\n\n', 'same'],
+  ['an H1 inside a list item', '- Example\n\n  # Sample title\n\n', 'same'],
+  ['an H2 inside an ordered list item', '1. Example\n\n   ## Sample title\n\n', 'same'],
+  ['an H1 inside a list item after a lazy line', '- Example\nlazy text\n\n  # Sample title\n\n', 'same'],
+  ['an H1 inside a nested list item', '- Parent\n  - Child\n\n    Text\n\n   # Sample title\n\n', 'same'],
+  ['a Setext H2 inside a list item', '- Example\n\n  Sample title\n  ---\n\n', 'same'],
+  ['an H1 after a list item closes', '- Example\n\n# Appendix\n\n', 'less'],
+  ['an H1 under a list item opened with indented code', '-     code\n\n # Appendix\n\n', 'less'],
 ];
 const SHELL_HEADING_CONTROLS = [
   ['"###<!-- note -->Formatting"', '###<!-- note -->Formatting\n', 'one fewer'],
