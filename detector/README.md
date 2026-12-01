@@ -168,7 +168,11 @@ reported.
 to `'literal-newlines'` arms the `hard-wrap-artifact` scan (#122): a run of three
 or more prose lines wrapped at 60–90 columns that ends mid-clause (no terminal
 punctuation, followed by a lowercase continuation or a clause-punctuation line
-ending), reported once per run as a style-only finding. The destination alone
+ending), reported once per run as a style-only finding. A run in which *every*
+line ends in clause punctuation is not reported (#570): that is a block written
+one clause per line — long-line verse, a postal address — and unwrapping it
+would destroy the author's lineation, whereas an editor's column wrap leaves at
+least one line ending on a bare word. The destination alone
 gates the scan: it runs in both source modes, and LF and CRLF input both count
 as one line break — the caller's source bytes are never rewritten, so reported
 offsets stay aligned with the original text. Only an unset or unknown
