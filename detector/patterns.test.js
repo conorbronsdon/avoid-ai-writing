@@ -5528,8 +5528,8 @@ test('#122: terminal punctuation and width band break the run', () => {
   assert.equal(hwHits(AIDetector.analyzeText(wideLines, HW_OPTION)).length, 0,
     'lines of 91 columns are above the 90-column band');
   const capitalizedContinuation = [mkLine(70, ''), mkLine(70, ',', 'upper'), mkLine(70)].join('\n');
-  assert.equal(hwHits(AIDetector.analyzeText(capitalizedContinuation, HW_OPTION)).length, 0,
-    'a capitalized continuation with no clause punctuation is not a mid-clause break');
+  assert.equal(hwHits(AIDetector.analyzeText(capitalizedContinuation, HW_OPTION)).length, 1,
+    'an unpunctuated prose line before a capitalized continuation is mid-clause when the run has lowercase continuation (#574)');
 });
 
 test('#570: clause-per-line blocks stay silent while ordinary wrapped prose still fires', () => {
@@ -6412,6 +6412,64 @@ test('#122: exclamation marks, question marks, and ellipses terminate runs', () 
     'and container images must specify the multi-arch manifest list explicitly.',
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(tripleDotsRun, HW_OPTION)).length, 0, '... terminates run');
+});
+
+test('#574: wraps before proper nouns, "I", digits, and closing brackets fire', () => {
+  const properNounWrap = [
+    'This series teaches the fetch code to honour the new protocol option when the',
+    'Git server advertises it, and falls back to the old behaviour when the remote does',
+    'not, so that existing setups keep working without any change to their config',
+    'files or to the hooks that some larger installations have come to depend on.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(properNounWrap, HW_OPTION)).length, 1,
+    'wrap before proper noun ("Git") must fire');
+
+  const pronounIWrap = [
+    'This series teaches the fetch code to honour the new protocol option when the',
+    'I noticed the remote advertises it, and falls back to the old behaviour when it',
+    'does not, so that existing setups keep working without any change to config',
+    'files or to the hooks that some larger installations have come to depend on.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(pronounIWrap, HW_OPTION)).length, 1,
+    'wrap before "I" must fire');
+
+  const digitWrap = [
+    'This series teaches the fetch code to honour the new protocol option when the',
+    '42 servers advertise it, and falls back to the old behaviour when the remote',
+    'does not, so that existing setups keep working without any change to config',
+    'files or to the hooks that some larger installations have come to depend on.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(digitWrap, HW_OPTION)).length, 1,
+    'wrap before a digit ("42") must fire');
+
+  const bracketWrap = [
+    'We updated the pipeline to validate incoming tokens (see RFC 7519 for details)',
+    'GitHub Actions workflows now cache the compiled artifacts between consecutive',
+    'runs, which cuts total CI wall time nearly in half across every pull request',
+    'that touches the core engine or the bundled distribution packages in the repo.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(bracketWrap, HW_OPTION)).length, 1,
+    'line ending in closing bracket before capitalized continuation and lowercase follow-up must fire');
+});
+
+test('#574: all-capitalized unpunctuated verse and address blocks stay clean', () => {
+  const unpunctuatedVerse = [
+    'Around his bed his friends and family but of them he is not aware',
+    'His life journey about to end old Joe the ex footballer player',
+    'On his back his eyes closed to his surroundings the life ebbing away',
+    'Last month he celebrated his eightieth birthday and today his final day.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(unpunctuatedVerse, HW_OPTION)).length, 0,
+    'unpunctuated verse with all-capitalized line starts must not fire');
+
+  const addressBlock = [
+    'Office of the Registrar, Department of Graduate Admissions and Student Records,',
+    'Room 214, Second Floor, North Administration Building, University Campus West,',
+    '1200 Old College Road, Post Office Box 4410, Riverside Station, Springfield,',
+    'Hampden County, Massachusetts 01109, United States of America',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(addressBlock, HW_OPTION)).length, 0,
+    'comma-ended address block without lowercase continuations must not fire');
 });
 
 

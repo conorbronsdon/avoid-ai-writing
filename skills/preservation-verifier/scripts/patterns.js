@@ -3777,11 +3777,14 @@ const AIDetector = (() => {
       }
 
       // Terminal punctuation closes a sentence, so the line is not a wrap;
-      // clause punctuation or a lowercase continuation marks a mid-clause break.
+      // clause punctuation, a lowercase continuation, or an unpunctuated
+      // letter/digit/closing-bracket/quote ending before another paragraph line
+      // marks a mid-clause break (#574).
       // Common abbreviations (e.g., i.e., etc.) before a lowercase continuation
       // do not terminate the sentence.
       // A period-ended line inside a continuing paragraph continues the run,
-      // provided the run contains mid-clause evidence (to exclude one-sentence-per-line prose).
+      // provided the run contains mid-clause evidence (to exclude one-sentence-per-line prose)
+      // and at least one lowercase-start continuation (to exclude all-capitalized verse/address blocks).
       const nonPeriodTerminal = /(?:[!?…]|\.{3,})[)"'”’\]]*$/;
       const periodEnd = /(?<!\.)\.[)"'”’\]]*$/;
       const abbreviationEnd = /\b(?:e\.g\.|i\.e\.|etc\.)[)"'”’\]]*$/i;
@@ -3794,6 +3797,7 @@ const AIDetector = (() => {
       let runStartLine = -1;
       let runHasMidClause = false;
       let runAllClauseEnded = false;
+      let runHasLowerContinuation = false;
       const flushHardWrap = () => {
         // A run whose every line ends in clause punctuation is a block
         // written one clause per line — long-line verse, a postal address —
@@ -3802,7 +3806,7 @@ const AIDetector = (() => {
         // (#570). At least one bare-word line keeps ordinary wrapped prose
         // firing, and a period-ended line (one-sentence-per-line prose) also
         // counts against the exclusion.
-        if (runLength >= 3 && runHasMidClause && !runAllClauseEnded) {
+        if (runLength >= 3 && runHasMidClause && !runAllClauseEnded && runHasLowerContinuation) {
           const runIndex = runStartLine >= 0 && runStartLine < lineStarts.length ? lineStarts[runStartLine] : undefined;
           issues.push({
             type: 'hard-wrap-artifact',
@@ -3816,6 +3820,7 @@ const AIDetector = (() => {
         runStartLine = -1;
         runHasMidClause = false;
         runAllClauseEnded = false;
+        runHasLowerContinuation = false;
       };
       for (let i = 0; i < scanCount; i += 1) {
         const line = scanLines[i];
@@ -3834,7 +3839,11 @@ const AIDetector = (() => {
         const isAbbrev = abbreviationEnd.test(trimmed) && hasNextLower;
         const isPeriod = periodEnd.test(trimmed) && !isAbbrev;
         const isTerminal = nonPeriodTerminal.test(trimmed) || (isPeriod && !hasNextParagraphLine);
-        const isMidClause = hasNextLower || clauseEnd.test(trimmed);
+        const unpunctuatedWordOrBracketEnd = /[A-Za-z0-9)\]"'”’`]$/.test(trimmed);
+        const isMidClause =
+          hasNextLower ||
+          clauseEnd.test(trimmed) ||
+          (!isPeriod && !isTerminal && hasNextParagraphLine && unpunctuatedWordOrBracketEnd);
         const qualifies =
           prose &&
           !isTerminal &&
@@ -3843,6 +3852,10 @@ const AIDetector = (() => {
           if (runLength === 0) {
             runStartLine = i;
             runAllClauseEnded = true;
+          }
+          if ((hasNextLower && hasNextParagraphLine) || (runLength > 0 && startsLower(scanLines[i]))) {
+            runHasLowerContinuation = true;
+          }
           }
           if (isMidClause) runHasMidClause = true;
           if (!clauseEnd.test(trimmed)) runAllClauseEnded = false;
