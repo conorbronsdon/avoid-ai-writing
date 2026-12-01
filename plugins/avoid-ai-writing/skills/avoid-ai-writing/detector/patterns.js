@@ -3784,15 +3784,12 @@ const AIDetector = (() => {
       // do not terminate the sentence.
       // A period-ended line inside a continuing paragraph continues the run,
       // provided the run contains mid-clause evidence (to exclude one-sentence-per-line prose)
-      // and at least one lowercase-start continuation (to exclude all-capitalized verse/address blocks).
+      // and at least one lowercase-start continuation (to exclude all-capitalized verse and address blocks).
       const nonPeriodTerminal = /(?:[!?…]|\.{3,})[)"'”’\]]*$/;
       const periodEnd = /(?<!\.)\.[)"'”’\]]*$/;
       const abbreviationEnd = /\b(?:e\.g\.|i\.e\.|etc\.)[)"'”’\]]*$/i;
       const clauseEnd = /[,;:—–-]$/;
-      const startsLower = (s) => {
-        const first = s.trimStart()[0];
-        return first !== undefined && first >= 'a' && first <= 'z';
-      };
+      const startsLower = (s) => /^\p{Ll}/u.test(s.trimStart().replace(/^[*_`\[]+/, ''));
       let runLength = 0;
       let runStartLine = -1;
       let runHasMidClause = false;
@@ -3839,7 +3836,7 @@ const AIDetector = (() => {
         const isAbbrev = abbreviationEnd.test(trimmed) && hasNextLower;
         const isPeriod = periodEnd.test(trimmed) && !isAbbrev;
         const isTerminal = nonPeriodTerminal.test(trimmed) || (isPeriod && !hasNextParagraphLine);
-        const unpunctuatedWordOrBracketEnd = /[A-Za-z0-9)\]"'”’`]$/.test(trimmed);
+        const unpunctuatedWordOrBracketEnd = /[\p{L}\p{N})\]"'”’`]$/u.test(trimmed);
         const isMidClause =
           hasNextLower ||
           clauseEnd.test(trimmed) ||
@@ -3855,7 +3852,6 @@ const AIDetector = (() => {
           }
           if ((hasNextLower && hasNextParagraphLine) || (runLength > 0 && startsLower(scanLines[i]))) {
             runHasLowerContinuation = true;
-          }
           }
           if (isMidClause) runHasMidClause = true;
           if (!clauseEnd.test(trimmed)) runAllClauseEnded = false;

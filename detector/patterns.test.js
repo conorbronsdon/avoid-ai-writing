@@ -6450,6 +6450,24 @@ test('#574: wraps before proper nouns, "I", digits, and closing brackets fire', 
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(bracketWrap, HW_OPTION)).length, 1,
     'line ending in closing bracket before capitalized continuation and lowercase follow-up must fire');
+
+  const inlineMarkdownWrap = [
+    'This series teaches the fetch code to honour the new protocol option when the',
+    '*remote* server advertises it, and falls back to the old behaviour when it',
+    '*does* not, so that existing setups keep working without any change to config',
+    'files or to the hooks that some larger installations have come to depend on.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(inlineMarkdownWrap, HW_OPTION)).length, 1,
+    'inline Markdown lowercase continuation (*remote*) must be recognized');
+
+  const unicodeWordEndingWrap = [
+    'This series teaches the fetch code to honour the new protocol option at the café',
+    'GitHub Actions workflows now cache the compiled artifacts between consecutive',
+    'runs, which cuts total CI wall time nearly in half across every pull request',
+    'that touches the core engine or the bundled distribution packages in the repo.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(unicodeWordEndingWrap, HW_OPTION)).length, 1,
+    'Unicode word ending (café) before capitalized continuation must fire');
 });
 
 test('#574: all-capitalized unpunctuated verse and address blocks stay clean', () => {
@@ -6470,6 +6488,33 @@ test('#574: all-capitalized unpunctuated verse and address blocks stay clean', (
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(addressBlock, HW_OPTION)).length, 0,
     'comma-ended address block without lowercase continuations must not fire');
+
+  const mixedCaseAddressBlock = [
+    'Office of the Registrar, Department of Graduate Admissions and Student Records,',
+    'Room 214, Second Floor, North Administration Building, University Campus West,',
+    'attn: Administrative Office, Post Office Box 4410, Riverside Station, Springfield,',
+    'Hampden County, Massachusetts 01109, United States of America',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(mixedCaseAddressBlock, HW_OPTION)).length, 0,
+    'mixed-case comma-ended address block with lowercase attn: line must not fire');
+
+  const pronounIVerse = [
+    'I stood upon the ancient wall and watched the river running slow',
+    'I felt the morning wind against my face and knew that I had come',
+    'I heard the bells across the valley ringing out a solemn toll',
+    'I turned and walked the long road home beneath the fading light',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(pronounIVerse, HW_OPTION)).length, 0,
+    'unpunctuated verse whose lines start with "I" must not fire');
+
+  const digitStartVerse = [
+    '1000 years before the tower fell the watchers stood on stone',
+    '2000 lanterns burned along the river through the winter night',
+    '3000 riders crossed the northern border by the morning light',
+    '4000 voices rose together in the courtyard as the bells rang',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(digitStartVerse, HW_OPTION)).length, 0,
+    'unpunctuated verse whose lines start with digits must not fire');
 });
 
 
