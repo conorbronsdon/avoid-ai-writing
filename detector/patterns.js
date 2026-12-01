@@ -3793,8 +3793,16 @@ const AIDetector = (() => {
       let runLength = 0;
       let runStartLine = -1;
       let runHasMidClause = false;
+      let runAllClauseEnded = false;
       const flushHardWrap = () => {
-        if (runLength >= 3 && runHasMidClause) {
+        // A run whose every line ends in clause punctuation is a block
+        // written one clause per line — long-line verse, a postal address —
+        // not an editor's column wrap, whose lines land mid-phrase and end
+        // on a bare word. Unwrapping it would destroy the author's lineation
+        // (#570). At least one bare-word line keeps ordinary wrapped prose
+        // firing, and a period-ended line (one-sentence-per-line prose) also
+        // counts against the exclusion.
+        if (runLength >= 3 && runHasMidClause && !runAllClauseEnded) {
           const runIndex = runStartLine >= 0 && runStartLine < lineStarts.length ? lineStarts[runStartLine] : undefined;
           issues.push({
             type: 'hard-wrap-artifact',
@@ -3807,6 +3815,7 @@ const AIDetector = (() => {
         runLength = 0;
         runStartLine = -1;
         runHasMidClause = false;
+        runAllClauseEnded = false;
       };
       for (let i = 0; i < scanCount; i += 1) {
         const line = scanLines[i];
@@ -3831,8 +3840,12 @@ const AIDetector = (() => {
           !isTerminal &&
           (isMidClause || (isPeriod && hasNextParagraphLine));
         if (qualifies) {
-          if (runLength === 0) runStartLine = i;
+          if (runLength === 0) {
+            runStartLine = i;
+            runAllClauseEnded = true;
+          }
           if (isMidClause) runHasMidClause = true;
+          if (!clauseEnd.test(trimmed)) runAllClauseEnded = false;
           runLength += 1;
           if (blockquoteBreaks.has(i)) flushHardWrap();
         } else flushHardWrap();

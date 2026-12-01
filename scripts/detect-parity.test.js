@@ -92,8 +92,12 @@ for (const DETECT of DETECTS) {
   // --destination reaches analyzeText() through both entry points and arms the
   // same scan (#122). Same bytes, same flags, same JSON.
   const WRAPPED_LINE = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron,";
+  // One line ends mid-phrase, where a column wrap lands; a run whose every
+  // line ends in clause punctuation is the excluded clause-per-line shape
+  // (#570) and would not arm the finding on its own.
+  const WRAPPED_MID_PHRASE = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron";
   const wrapped = path.join(tmp, "wrapped.md");
-  fs.writeFileSync(wrapped, [WRAPPED_LINE, WRAPPED_LINE, WRAPPED_LINE].join("\n"), "utf8");
+  fs.writeFileSync(wrapped, [WRAPPED_LINE, WRAPPED_MID_PHRASE, WRAPPED_LINE].join("\n"), "utf8");
   for (const destination of ["literal-newlines", null]) {
     const destArgs = destination === null ? [] : ["--destination", destination];
     const destRoot = run(ROOT_CLI, [...destArgs, wrapped]);
