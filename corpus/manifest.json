@@ -1054,6 +1054,28 @@
       "words": 2189
     },
     {
+      "id": "rfc-1855-netiquette-1995",
+      "title": "Netiquette Guidelines",
+      "author": "Sally Hambridge",
+      "year": 1995,
+      "register": "docs",
+      "class": "human",
+      "authorship": "human-pre-llm",
+      "source": {
+        "type": "url",
+        "url": "https://www.rfc-editor.org/rfc/rfc1855.txt",
+        "license": "No copyright notice in the RFC; its Status of this Memo says \"Distribution of this memo is unlimited.\""
+      },
+      "slice": {
+        "after": "1.0  Introduction",
+        "maxWords": 6000
+      },
+      "note": "An Informational RFC (October 1995, FYI 28) by Sally Hambridge, published with no copyright notice beyond the unlimited-distribution status line. The header, Abstract, and table of contents are front matter; measurement starts after \"1.0  Introduction\" (two spaces; the table-of-contents entry has one), which occurs once in the text, and hits the 6,000-word cap in section 5.0 (Selected Bibliography). The sample retains per-page RFC headers and footers.",
+      "added": "2026-12-01",
+      "sha256": "22f772a52e92ae4ddacb5b4bd5a803a44ce2f80180f443e35ffefa2377715f6e",
+      "words": 6000
+    },
+    {
       "id": "w3c-www-talk-session-tracking-1995",
       "title": "Re: Session tracking",
       "author": "Nathaniel Borenstein",
