@@ -290,6 +290,7 @@ const CASES = {
     for (const [source, final] of [
       ['- One two three four.\n', '- One two\n  three four.\n'],
       ['1. One two three\n   four five.\n', '1. One two\n   three four five.\n'],
+      ['1) One two three\n   four five.\n', '1) One two\n   three four five.\n'],
       ['- Parent\n  - Child one two\n    three.\n', '- Parent\n  - Child one\n    two three.\n'],
       ['- One two\nthree.\n', '- One two three.\n'],
       ['-\tOne two three.\n', '-\tOne two\n\tthree.\n'],
@@ -299,16 +300,21 @@ const CASES = {
     }
     // Still compared exactly: a nested item joined onto its parent, an item
     // that opens with a heading, an item that opens with indented code, a
-    // line indented 4 or more columns past the item's text, and text joined
-    // onto a thematic break.
+    // line indented 4 or more columns past the item's text (after spaces or a
+    // tab), and text joined onto a thematic break.
     for (const [source, final] of [
       ['- Parent\n  - child\n', '- Parent - child\n'],
       ['- # Title\n  more\n', '- # Title more\n'],
       ['-     a b\n  c\n', '-     a b c\n'],
       ['- One\n      two\n', '- One two\n'],
-      // A thematic break made of list markers is not an item.
+      ['-\tOne\n\t\ttwo\n', '-\tOne two\n'],
+      // A thematic break made of list markers is not an item: after the first
+      // marker, `- -` reads as a nested marker.
       ['- - -\ntext\n', '- - - text\n'],
       ['* * *\ntext\n', '* * * text\n'],
+      // An item whose text is a thematic break, which only the thematic-break
+      // pattern catches.
+      ['- _ _ _\ntext\n', '- _ _ _ text\n'],
     ]) {
       assert.strictEqual(impl(source, final).hunkCount, 1, JSON.stringify(source));
     }
