@@ -56,6 +56,32 @@ detection_count="$(awk '
     if (substr(l, lead + mlen + RLENGTH + 1) == "" || content - markend > 4) return markend + 1
     return content
   }
+  # The start of an HTML block that can interrupt a paragraph (CommonMark
+  # types 1 to 6), so it is never a lazy continuation line.
+  function html_interrupt(t) {
+    t = tolower(t)
+    if (t ~ /^ ? ? ?<(script|pre|style|textarea)([ \t>]|$)/) return 1
+    if (t ~ /^ ? ? ?<(!--|[?]|![a-z]|![[]cdata[[])/) return 1
+    return (t ~ /^ ? ? ?<\/?(address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)([ \t>]|\/>|$)/)
+  }
+  # Whether t, the content of a list item or block quote, starts a paragraph
+  # that a later lazy line could continue. A quote or a list marker is looked
+  # through to the content it holds, as startsParagraph() does.
+  function starts_para(t,   lead, mlen, marker, rest, g) {
+    if (t ~ /^[ \t]*$/ || t ~ /^( ? ? ?\t|    )/) return 0
+    if (t ~ /^ ? ? ?##?#?#?#?#?([ \t]|$)/ || thematic(t) || t ~ /^ ? ? ?(```|~~~)/ || html_interrupt(t)) return 0
+    if (t ~ /^ ? ? ?>/) { sub(/^ ? ? ?> ?/, "", t); return starts_para(t) }
+    if (t ~ /^ ? ? ?([-*+]|[0-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[.)])([ \t]|$)/) {
+      match(t, /^ */); lead = RLENGTH
+      if (substr(t, lead + 1, 1) ~ /[-*+]/) mlen = 1
+      else { match(substr(t, lead + 1), /^[0-9]+/); mlen = RLENGTH + 1 }
+      marker = substr(t, 1, lead + mlen); rest = substr(t, lead + mlen + 1)
+      match(rest, /^[ \t]*/); g = RLENGTH
+      if (substr(rest, g + 1) == "" || colw(marker substr(rest, 1, g)) - colw(marker) > 4) return 0
+      return starts_para(substr(rest, g + 1))
+    }
+    return 1
+  }
   # A fence or comment line ends any paragraph, as a blank line does.
   function reset_block() { para = 0; setext_ok = 1; table = 0 }
   fence != "" {
@@ -129,7 +155,7 @@ detection_count="$(awk '
     }
     else {
       container = (line ~ /^ ? ? ?(>|[-*+]([ \t]|$)|[0-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[.)]([ \t]|$))/)
-      lazy = prose && line !~ /^ ? ? ?##?#?#?#?#?([ \t]|$)/ && line !~ /^ ? ? ?(=+|-+)[ \t]*$/ && !thematic(line) && !container
+      lazy = prose && line !~ /^ ? ? ?##?#?#?#?#?([ \t]|$)/ && line !~ /^ ? ? ?(=+|-+)[ \t]*$/ && !thematic(line) && !container && !html_interrupt(line)
       match(line, /^[ \t]*/); indent = colw(substr(line, 1, RLENGTH))
       while (depth > 0 && indent < item[depth] && !lazy) depth--
       prose = 0
@@ -140,10 +166,8 @@ detection_count="$(awk '
       else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
       else if (para > 0 && index(line, "|") && line ~ /^ ? ? ?\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/) table = 1
       else if (container) {
-        if (line !~ /^ ? ? ?>/) {
-          item[++depth] = item_column(line)
-          prose = (line !~ /^ ? ? ?([-*+]|[0-9]+[.)])[ \t]*$/)
-        }
+        if (line !~ /^ ? ? ?>/) item[++depth] = item_column(line)
+        prose = starts_para(line)
         para = 0; setext_ok = 0
       }
       else if (para == 0 && line ~ /^( ? ? ?\t|    )/) { }

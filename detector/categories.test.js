@@ -296,7 +296,15 @@ const SETEXT_UNDERLINE_RE = /^ {0,3}(?:=+|-+)[ \t]*$/;
 const THEMATIC_BREAK_RE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const TABLE_DELIMITER_RE = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 const CONTAINER_START_RE = /^ {0,3}(?:>|[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$))/;
-const LIST_MARKER_RE = /^( {0,3}(?:[-*+]|\d{1,9}[.)]))([ \t]*)(.*)$/;
+const LIST_MARKER_RE = /^( {0,3}(?:[-*+]|\d{1,9}[.)]))([ \t]*)(.*)$/s;
+const FENCE_START_RE = /^ {0,3}(?:`{3,}|~{3,})/;
+// The start of an HTML block that can interrupt a paragraph (CommonMark
+// types 1 to 6), so it is never a lazy continuation line.
+const HTML_INTERRUPT_RE = new RegExp('^ {0,3}(?:<(?:script|pre|style|textarea)(?:[ \\t>]|$)|<!--|<\\?|<![a-z]|<!\\[CDATA\\['
+  + '|</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt'
+  + '|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu'
+  + '|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr'
+  + '|track|ul)(?:[ \\t>]|/>|$))', 'i');
 // Columns taken by `prefix`, with tabs stopping every 4 columns.
 function columnWidth(prefix) {
   let width = 0;
@@ -312,6 +320,21 @@ function itemContentColumn(line) {
   const content = columnWidth(marker + spaces);
   return rest === '' || content - markerEnd > 4 ? markerEnd + 1 : content;
 }
+// Whether `text`, the content of a list item or block quote, starts a
+// paragraph that a later lazy line could continue. A quote or a list marker
+// is looked through to the content it holds.
+function startsParagraph(text) {
+  if (/^[ \t]*$/.test(text) || /^(?: {0,3}\t| {4})/.test(text)) return false;
+  if (ATX_HEADING_RE.test(text) || THEMATIC_BREAK_RE.test(text) || FENCE_START_RE.test(text)
+    || HTML_INTERRUPT_RE.test(text)) return false;
+  const quote = /^ {0,3}> ?/.exec(text);
+  if (quote) return startsParagraph(text.slice(quote[0].length));
+  if (CONTAINER_START_RE.test(text)) {
+    const [, marker, spaces, rest] = LIST_MARKER_RE.exec(text);
+    return rest !== '' && columnWidth(marker + spaces) - columnWidth(marker) <= 4 && startsParagraph(rest);
+  }
+  return true;
+}
 const boundaryCache = new WeakMap();
 // For each line, the index where the level-one or level-two heading that
 // ends on it starts (the text line of a Setext heading), or -1.
@@ -325,8 +348,11 @@ function levelTwoBoundaries(lines) {
   // previous line was paragraph text (an item's first line counts).
   const items = [];
   let prose = false;
-  const openers = blockOpeners.get(lines.join('\n'));
+  const { openers, hidden } = blockOpeners.get(lines.join('\n')) || {};
   lines.forEach((line, i) => {
+    // A line inside a comment that opened on an earlier line is not a blank
+    // line: the paragraph around the comment goes on, as in the count script.
+    if (hidden && hidden[i]) { para = 0; setextOk = true; table = false; return; }
     if (/^[ \t]*$/.test(line)) {
       // A fence or comment that blankFencedLines() hid still starts a block,
       // so it closes the items whose content it starts left of.
@@ -337,7 +363,7 @@ function levelTwoBoundaries(lines) {
     // A line indented less than an item's content closes it, unless it is
     // a lazy line continuing that item's paragraph.
     const lazy = prose && !ATX_HEADING_RE.test(line) && !SETEXT_UNDERLINE_RE.test(line)
-      && !THEMATIC_BREAK_RE.test(line) && !CONTAINER_START_RE.test(line);
+      && !THEMATIC_BREAK_RE.test(line) && !CONTAINER_START_RE.test(line) && !HTML_INTERRUPT_RE.test(line);
     const indent = columnWidth(/^[ \t]*/.exec(line)[0]);
     while (items.length > 0 && indent < items[items.length - 1] && !lazy) items.pop();
     const inItem = items.length > 0;
@@ -354,7 +380,9 @@ function levelTwoBoundaries(lines) {
     if (CONTAINER_START_RE.test(line)) {
       if (LIST_MARKER_RE.test(line) && !/^ {0,3}>/.test(line)) {
         items.push(itemContentColumn(line));
-        prose = LIST_MARKER_RE.exec(line)[3] !== '';
+        prose = startsParagraph(line.trimStart());
+      } else {
+        prose = startsParagraph(line);
       }
       para = 0; setextOk = false; return;
     }
@@ -475,9 +503,11 @@ const repeats = (list) => list.filter((t, i) => list.indexOf(t) !== i);
 // so a heading, table or card quoted in a fence or hidden in a comment is not
 // read as part of the mapping. scripts/check-pattern-count.sh skips the same
 // two constructs when it counts catalog headings.
-// For each text blankFencedLines() returns: the indent of every line it blanked
-// that opened a fence or an HTML comment, by line number. levelTwoBoundaries()
-// reads it, since such a line still ends the list items it starts left of.
+// For each text blankFencedLines() returns, by line number: `openers`, the
+// indent of every line it blanked that opened a fence or an HTML comment, and
+// `hidden`, the lines inside a comment that opened on an earlier line.
+// levelTwoBoundaries() reads both: an opener still ends the list items it
+// starts left of, and a hidden line does not end a paragraph.
 const blockOpeners = new Map();
 
 function blankFencedLines(text) {
@@ -491,6 +521,7 @@ function blankFencedLines(text) {
   let fence = null;
   let inComment = false;
   const openers = [];
+  const hidden = [];
   const out = text.split('\n').map((line, i) => {
     if (fence) {
       const m = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
@@ -499,6 +530,7 @@ function blankFencedLines(text) {
     }
     if (inComment) {
       if (line.includes('-->')) inComment = false;
+      hidden[i] = true;
       return '';
     }
     const f = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
@@ -522,7 +554,7 @@ function blankFencedLines(text) {
     if (/^[ \t]*$/.test(out) && !/^[ \t]*$/.test(line)) openers[i] = columnWidth(/^[ \t]*/.exec(line)[0]);
     return out;
   }).join('\n');
-  blockOpeners.set(out, openers);
+  blockOpeners.set(out, { openers, hidden });
   return out;
 }
 
@@ -1071,11 +1103,25 @@ const SHELL_CONTROLS = [
   ['an H1 inside a nested list item', '- Parent\n  - Child\n\n    Text\n\n   # Sample title\n\n', 'same'],
   ['a Setext H2 inside a list item', '- Example\n\n  Sample title\n  ---\n\n', 'same'],
   ['an H1 after a list item closes', '- Example\n\n# Appendix\n\n', 'less'],
-  ['an H1 under a list item opened with indented code', '-     code\n\n # Appendix\n\n', 'less'],
+  ['an H1 after a list item that opens with indented code closes', '-     code\noutside\n\n  # Appendix\n\n', 'less'],
+  ['an H1 inside a list item that opens with indented code', '-     code\n  # Appendix\n\n', 'same'],
   ['an H1 after a top-level fence closes a list item', '- Example\n\n```\ncode\n```\n\n  # Appendix\n\n', 'less'],
   ['an H1 after a top-level comment closes a list item', '- Example\n\n<!-- note -->\n\n  # Appendix\n\n', 'less'],
   ['an H1 after a top-level comment over two lines', '- Example\n\n<!-- note\nmore -->\n\n  # Appendix\n\n', 'less'],
   ['an H1 inside a list item after a fence in the item', '- Example\n\n  ```\n  code\n  ```\n\n  # Sample title\n\n', 'same'],
+  // A list item's first line is paragraph text only when its content starts a
+  // paragraph; a line that opens an HTML block is never lazy (#579 review).
+  ['an H1 after a list item that opens with a heading closes', '- # Heading\noutside\n\n  # Appendix\n\n', 'less'],
+  ['an H1 after a list item that opens with a thematic break closes', '- ***\noutside\n\n  # Appendix\n\n', 'less'],
+  ['an H1 after a list item that opens with a fence closes', '- ```\n  x\n  ```\noutside\n\n  # Appendix\n\n', 'less'],
+  ['an H1 after a <div> closes a list item', '- item\n<div>\n\n  # Appendix\n\n', 'less'],
+  ['an H1 inside a list item after a lazy <span> line', '- item\n<span>x</span>\n\n  # Appendix\n\n', 'same'],
+  ['an H1 inside a list item that opens with a quote, after a lazy line', '- > Quote\noutside\n\n  # Appendix\n\n', 'same'],
+  ['an H1 inside a list item after a lazy line in a nested quote', '- a\n\n  > q\nlazy\n\n  # Appendix\n\n', 'same'],
+  ['an H1 inside a nested list item after a lazy line', '- - x\nlazy\n\n    # Appendix\n\n', 'same'],
+  ['an H1 inside a list item after a comment over two lines in its text', '- Example\n  text <!-- open\n  more -->\nlazy\n  # Title\n\n', 'same'],
+  ['an H1 after a comment block in a list item and a line outside it', '- a\n  <!-- x\n  y -->\nlazy\n\n  # Appendix\n\n', 'less'],
+  ['an H1 inside a list item whose text has a U+2028', '- a\u2028b\n\n  # Title\n\n', 'same'],
 ];
 const SHELL_HEADING_CONTROLS = [
   ['"###<!-- note -->Formatting"', '###<!-- note -->Formatting\n', 'one fewer'],
