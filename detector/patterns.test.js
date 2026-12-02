@@ -6468,6 +6468,15 @@ test('#574: wraps before proper nouns, "I", digits, and closing brackets fire', 
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(unicodeWordEndingWrap, HW_OPTION)).length, 1,
     'Unicode word ending (café) before capitalized continuation must fire');
+
+  const commaPeriodCapitalizedWrap = [
+    'We rebuilt the cache layer for the release branch and its deploy targets,',
+    'GitHub Actions now reuse compiled artifacts across every pull request run.',
+    'The total CI wall time dropped nearly in half for the core engine changes,',
+    'CI dashboards confirm it across the bundled distribution packages as well.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(commaPeriodCapitalizedWrap, HW_OPTION)).length, 1,
+    'comma/period-ended run with capitalized continuations must still fire');
 });
 
 test('#574: all-capitalized unpunctuated verse and address blocks stay clean', () => {
@@ -6542,6 +6551,17 @@ test('#574: all-capitalized unpunctuated verse and address blocks stay clean', (
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(bareLinkRefs, HW_OPTION)).length, 0,
     'bare-URL Markdown link reference definitions in 60-90 col band must not fire');
+
+  // Documented known limit (#574): unpunctuated mixed-case enjambed verse with a
+  // lowercase-start line in the 60-90 column band fires.
+  const mixedCaseEnjambedVerse = [
+    'I walked along the grey shore at dawn and watched the cold tide roll',
+    'Over the stones where my father used to stand and cast his line out',
+    'and wondered if the gulls remembered him the way the water seemed to',
+    'Before the morning light came up across the harbour and the boats.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(mixedCaseEnjambedVerse, HW_OPTION)).length, 1,
+    'known limit: mixed-case enjambed verse with lowercase line start fires');
 });
 
 

@@ -169,8 +169,13 @@ to `'literal-newlines'` arms the `hard-wrap-artifact` scan (#122): a run of thre
 or more prose lines wrapped at 60–90 columns that ends mid-clause (no terminal
 punctuation, followed by a lowercase continuation, a clause-punctuation line
 ending, or an unpunctuated letter, digit, closing-bracket, or quote ending
-before another paragraph line) and includes at least one lowercase-start
-continuation (#574), reported once per run as a style-only finding. A run in which *every*
+before another paragraph line), reported once per run as a style-only finding.
+Runs that rely on unpunctuated endings (rather than qualifying through clause
+or period endings alone) must also include at least one lowercase-start
+continuation (#574); as known limits, an unpunctuated wrapped paragraph whose
+continuations all start with capitals or digits stays silent, and an
+unpunctuated mixed-case enjambed stanza in the 60–90 column band with at least
+one lowercase line start fires. A run in which *every*
 line ends in clause punctuation is not reported (#570): that is a block written
 one clause per line — long-line verse, a postal address — and unwrapping it
 would destroy the author's lineation, whereas an editor's column wrap leaves at
