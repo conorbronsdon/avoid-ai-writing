@@ -72,10 +72,9 @@ test('every type referenced in the tables is a real detector type', () => {
   );
 });
 
-// #242 establishes a ratchet without taking the newcomer fixtures from #213
-// or the phrase-level false-positive follow-ups. This is a name-presence guard,
-// not proof of assertions or runtime coverage. Remove an exception when its
-// fixture lands; new types must never be added to this historical list.
+// The list is empty and must stay empty. This is a name-presence guard that
+// every detector type appears in patterns.test.js — not proof that a fixture
+// asserts anything. New types must never be added to this historical list.
 const LEGACY_UNCOVERED_TYPES = [
 ];
 

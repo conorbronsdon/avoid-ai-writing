@@ -157,7 +157,10 @@ function extractMarkdownLinks(markdown) {
   // Reference-style link definitions: [id]: destination "optional title"
   const lines = cleaned.split('\n');
   for (let idx = 0; idx < lines.length; idx += 1) {
-    const m = /^ {0,3}\[(?:\\.|[^\]\n])+\]:[ \t]*(?:<((?:\\.|[^>\n])+)>|([^\s\n]+))/.exec(lines[idx]);
+    // A backslash matches only the escape alternative (`\\.`), never the
+    // negated class too: when both could take it, a long run of backslashes
+    // that fails to match backtracks exponentially (CodeQL js/redos).
+    const m = /^ {0,3}\[(?:\\.|[^\\\]\n])+\]:[ \t]*(?:<((?:\\.|[^\\>\n])+)>|([^\s\n]+))/.exec(lines[idx]);
     if (m) {
       links.push({ line: idx + 1, target: (m[1] || m[2]).trim() });
     }
@@ -399,6 +402,25 @@ check('link checker rejects a relative link that escapes its bundle root', () =>
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+check('reference-definition parsing stays linear on long backslash runs', () => {
+  // The label never closes, and the angle-bracket destination never closes
+  // (it falls back to the bare form). With a backslash allowed in both
+  // alternatives, 28 repetitions took seconds; a linear pattern takes
+  // milliseconds.
+  const bareTarget = `<${'\\='.repeat(28)}`;
+  const hostile = [`[${'\\'.repeat(28)}`, `[a]: ${bareTarget}`].join('\n');
+  const started = Date.now();
+  assert.deepStrictEqual(extractMarkdownLinks(hostile), [{ line: 2, target: bareTarget }]);
+  const elapsed = Date.now() - started;
+  assert.ok(elapsed < 1000, `extractMarkdownLinks took ${elapsed} ms on a backslash run`);
+  // Escapes still parse, and an escaped closing bracket does not end a label.
+  assert.deepStrictEqual(
+    extractMarkdownLinks('[a\\]b]: ./x.md\n[c\\\\]: ./y.md\n[d]: <./e\\>f.md>\n[g\\]: ./z.md\n')
+      .map((l) => l.target),
+    ['./x.md', './y.md', './e\\>f.md'],
+  );
 });
 
 if (failures) {

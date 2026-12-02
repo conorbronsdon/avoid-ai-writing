@@ -129,7 +129,7 @@ function measureSet(name, items, opts = {}) {
   );
   const surface = rows.filter((r) => bandParagraphs(r.text) >= 3).length;
   console.log(
-    `raw surface: ${surface}/${rows.length} rows have a paragraph of >=3 band lines (before line-class/mid-clause/CR gates)`
+    `raw surface: ${surface}/${rows.length} rows have a paragraph of >=3 band lines (before line-class/mid-clause gates)`
   );
 
   if (opts.detail) {
