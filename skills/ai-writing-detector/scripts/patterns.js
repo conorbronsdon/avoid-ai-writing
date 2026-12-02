@@ -1412,7 +1412,7 @@ const AIDetector = (() => {
   // "highlighting lines that contain the word error" name a concrete
   // consequence or action and never reach a listed noun. "ensuring" and
   // "fostering" are too often literal to list.
-  const TSP_VERB = "(?:highlighting|underscoring|underlining|emphasi[sz]ing|reflecting|showcasing|symboli[sz]ing|signall?ing|showing|demonstrating|illustrating|providing[ \\t]+evidence[ \\t]+of)";
+  const TSP_VERB = "(?:highlighting|underscoring|underlining|emphasi[sz]ing|reflecting|showcasing|symboli[sz]ing|signall?ing|showing|demonstrating|illustrating|providing" + TFP_GAP + "evidence" + TFP_GAP + "of)";
   const TSP_NOUN = "(?:commitment|importance|significance|influence|legacy|role|appeal|dedication)";
   // "reflecting on his role as captain", "showing no interest in the role",
   // "demonstrating how the role works" are literal, not significance glosses.
@@ -3681,6 +3681,7 @@ const AIDetector = (() => {
         if (l.startsWith('>')) return false;
         if (/^\|.*\|\s*$/.test(l) || l.includes(' | ')) return false;
         if (/^(?:-{3,}|\*{3,}|_{3,})[ \t]*$/.test(l)) return false;
+        if (/^\[[^\]]+\]:\s+\S/.test(l)) return false;
         if (isUriOnlyLine(l)) return false;
         return true;
       };
@@ -3777,24 +3778,42 @@ const AIDetector = (() => {
       }
 
       // Terminal punctuation closes a sentence, so the line is not a wrap;
-      // clause punctuation or a lowercase continuation marks a mid-clause break.
+      // clause punctuation, a lowercase continuation, or an unpunctuated
+      // letter/digit/closing-bracket/quote ending before another paragraph line
+      // marks a mid-clause break (#574).
       // Common abbreviations (e.g., i.e., etc.) before a lowercase continuation
       // do not terminate the sentence.
       // A period-ended line inside a continuing paragraph continues the run,
-      // provided the run contains mid-clause evidence (to exclude one-sentence-per-line prose).
+      // provided the run contains mid-clause evidence (to exclude one-sentence-per-line prose)
+      // and either would have fired under the legacy rules (comma/period/lowercase) or
+      // includes at least one lowercase-start continuation (to exclude all-capitalized verse and address blocks).
       const nonPeriodTerminal = /(?:[!?…]|\.{3,})[)"'”’\]]*$/;
       const periodEnd = /(?<!\.)\.[)"'”’\]]*$/;
       const abbreviationEnd = /\b(?:e\.g\.|i\.e\.|etc\.)[)"'”’\]]*$/i;
       const clauseEnd = /[,;:—–-]$/;
-      const startsLower = (s) => {
-        const first = s.trimStart()[0];
-        return first !== undefined && first >= 'a' && first <= 'z';
-      };
+      const startsLower = (s) => /^\p{Ll}/u.test(s.trimStart().replace(/^[*_`\[]+/, ''));
       let runLength = 0;
       let runStartLine = -1;
       let runHasMidClause = false;
+      let runAllClauseEnded = false;
+      let runHasLowerContinuation = false;
+      let legacyRunLength = 0;
+      let legacyHasMidClause = false;
+      let runHasMainEquivalent = false;
       const flushHardWrap = () => {
-        if (runLength >= 3 && runHasMidClause) {
+        // A run whose every line ends in clause punctuation is a block
+        // written one clause per line — long-line verse, a postal address —
+        // not an editor's column wrap, whose lines land mid-phrase and end
+        // on a bare word. Unwrapping it would destroy the author's lineation
+        // (#570). At least one bare-word line keeps ordinary wrapped prose
+        // firing, and a period-ended line (one-sentence-per-line prose) also
+        // counts against the exclusion.
+        if (
+          runLength >= 3 &&
+          runHasMidClause &&
+          !runAllClauseEnded &&
+          (runHasLowerContinuation || runHasMainEquivalent)
+        ) {
           const runIndex = runStartLine >= 0 && runStartLine < lineStarts.length ? lineStarts[runStartLine] : undefined;
           issues.push({
             type: 'hard-wrap-artifact',
@@ -3807,6 +3826,11 @@ const AIDetector = (() => {
         runLength = 0;
         runStartLine = -1;
         runHasMidClause = false;
+        runAllClauseEnded = false;
+        runHasLowerContinuation = false;
+        legacyRunLength = 0;
+        legacyHasMidClause = false;
+        runHasMainEquivalent = false;
       };
       for (let i = 0; i < scanCount; i += 1) {
         const line = scanLines[i];
@@ -3825,14 +3849,36 @@ const AIDetector = (() => {
         const isAbbrev = abbreviationEnd.test(trimmed) && hasNextLower;
         const isPeriod = periodEnd.test(trimmed) && !isAbbrev;
         const isTerminal = nonPeriodTerminal.test(trimmed) || (isPeriod && !hasNextParagraphLine);
-        const isMidClause = hasNextLower || clauseEnd.test(trimmed);
-        const qualifies =
+        const unpunctuatedWordOrBracketEnd = /[\p{L}\p{N})\]"'”’`]$/u.test(trimmed);
+        const isLegacyMidClause = hasNextLower || clauseEnd.test(trimmed);
+        const isMidClause =
+          isLegacyMidClause ||
+          (!isPeriod && !isTerminal && hasNextParagraphLine && unpunctuatedWordOrBracketEnd);
+        const qualifiesLegacy =
           prose &&
           !isTerminal &&
-          (isMidClause || (isPeriod && hasNextParagraphLine));
+          (isLegacyMidClause || (isPeriod && hasNextParagraphLine));
+        const qualifies =
+          qualifiesLegacy ||
+          (prose && !isTerminal && isMidClause);
         if (qualifies) {
-          if (runLength === 0) runStartLine = i;
+          if (runLength === 0) {
+            runStartLine = i;
+            runAllClauseEnded = true;
+          }
+          if ((hasNextLower && hasNextParagraphLine) || (runLength > 0 && startsLower(scanLines[i]))) {
+            runHasLowerContinuation = true;
+          }
+          if (qualifiesLegacy) {
+            legacyRunLength += 1;
+            if (isLegacyMidClause) legacyHasMidClause = true;
+            if (legacyRunLength >= 3 && legacyHasMidClause) runHasMainEquivalent = true;
+          } else {
+            legacyRunLength = 0;
+            legacyHasMidClause = false;
+          }
           if (isMidClause) runHasMidClause = true;
+          if (!clauseEnd.test(trimmed)) runAllClauseEnded = false;
           runLength += 1;
           if (blockquoteBreaks.has(i)) flushHardWrap();
         } else flushHardWrap();

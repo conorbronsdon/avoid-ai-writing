@@ -41,7 +41,8 @@ Output:
 
 Whitespace is compared exactly, including indentation, blank lines, hard
 breaks and frontmatter, except a soft line break inside a prose paragraph,
-which counts as one space: a rewrapped paragraph makes no hunk. Whitespace
+including the break after a list item's first line, which counts as one
+space: a rewrapped paragraph or list item makes no hunk. Whitespace
 after the last word is ignored. CRLF and LF compare equal, and a leading BOM
 is ignored.
 
@@ -125,12 +126,35 @@ function indentWidth(line) {
   return width;
 }
 
+/** Columns taken by `prefix`, with tabs stopping every 4 columns. */
+function columnWidth(prefix) {
+  let width = 0;
+  for (const ch of prefix) width += ch === '\t' ? 4 - (width % 4) : 1;
+  return width;
+}
+
+// The start of a list item's first line: indentation, marker, then the spaces
+// before its text.
+const LIST_OPENER = /^([ \t]*(?:[-*+]|\d{1,9}[.)]))([ \t]+)(?=\S)/;
+
 /**
- * True for the one kind of whitespace that does not matter: a soft line
- * break between two plain prose lines, with at most one trailing space, where
- * neither line starts a block, the next line is indented less than 4 columns,
- * and the break is outside frontmatter, fences and tables. Markdown
- * renders it as a space, so a rewrap compares equal.
+ * For a list item's first line, the column its text starts at, or -1 when
+ * that text is not a paragraph: it opens another block (a nested item, a
+ * heading, a quote, a fence), or 5 or more columns of space follow the marker,
+ * which starts an indented code block inside the item.
+ */
+function itemContentColumn(line) {
+  const m = LIST_OPENER.exec(line);
+  if (!m) return -1;
+  const markerEnd = columnWidth(m[1]);
+  const content = columnWidth(m[0]);
+  if (content - markerEnd > 4 || BLOCK_LINE.test(line.slice(m[0].length))) return -1;
+  return content;
+}
+
+/**
+ * True for soft line breaks in ordinary paragraphs, blockquotes and eligible
+ * list-item paragraphs. Structural boundaries remain exact.
  */
 function isSoftBreak(text, start, gap, blocks) {
   const nl = gap.indexOf('\n');
@@ -138,21 +162,28 @@ function isSoftBreak(text, start, gap, blocks) {
   if (!/^ ?$/.test(gap.slice(0, nl))) return false;
 
   const at = start + nl;
+  if (blocks[at] || blocks[at + 1]) return false;
+
   const prevLine = text.slice(text.lastIndexOf('\n', at - 1) + 1, at);
   const nextEnd = text.indexOf('\n', at + 1);
   const nextLine = text.slice(at + 1, nextEnd === -1 ? text.length : nextEnd);
 
-  if (blocks[at] || blocks[at + 1]) return false;
-  if (indentWidth(nextLine) >= 4 || indentWidth(prevLine) >= 4) return false;
+  if (indentWidth(prevLine) >= 4) return false;
 
   const quotePrefix = /^[ \t]*(?:>[ \t]?)+/;
   const prevQuoted = quotePrefix.test(prevLine);
   const nextQuoted = quotePrefix.test(nextLine);
-  if (prevQuoted && nextQuoted) return true;
-  if (prevQuoted && !nextQuoted && !BLOCK_LINE.test(nextLine)) return true;
 
+  if (indentWidth(nextLine) < 4 && prevQuoted && nextQuoted) return true;
+  if (indentWidth(nextLine) < 4 && prevQuoted &&
+      !nextQuoted && !BLOCK_LINE.test(nextLine)) return true;
 
-  return !BLOCK_LINE.test(prevLine) && !BLOCK_LINE.test(nextLine);
+  if (BLOCK_LINE.test(nextLine)) return false;
+
+  const itemColumn = itemContentColumn(prevLine);
+  if (itemColumn !== -1) return indentWidth(nextLine) < itemColumn + 4;
+
+  return indentWidth(nextLine) < 4 && !BLOCK_LINE.test(prevLine);
 }
 
 /**

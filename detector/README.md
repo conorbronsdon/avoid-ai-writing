@@ -167,18 +167,30 @@ reported.
 `options.destination` accepts `'literal-newlines'` or is left unset. Setting it
 to `'literal-newlines'` arms the `hard-wrap-artifact` scan (#122): a run of three
 or more prose lines wrapped at 60–90 columns that ends mid-clause (no terminal
-punctuation, followed by a lowercase continuation or a clause-punctuation line
-ending), reported once per run as a style-only finding. The destination alone
+punctuation, followed by a lowercase continuation, a clause-punctuation line
+ending, or an unpunctuated letter, digit, closing-bracket, or quote ending
+before another paragraph line), reported once per run as a style-only finding.
+Runs that rely on unpunctuated endings (rather than qualifying through clause
+or period endings alone) must also include at least one lowercase-start
+continuation (#574); as known limits, an unpunctuated wrapped paragraph whose
+continuations all start with capitals or digits stays silent, and an
+unpunctuated mixed-case enjambed stanza in the 60–90 column band with at least
+one lowercase line start fires. A run in which *every*
+line ends in clause punctuation is not reported (#570): that is a block written
+one clause per line — long-line verse, a postal address — and unwrapping it
+would destroy the author's lineation, whereas an editor's column wrap leaves at
+least one line ending on a bare word. The destination alone
 gates the scan: it runs in both source modes, and LF and CRLF input both count
 as one line break — the caller's source bytes are never rewritten, so reported
 offsets stay aligned with the original text. Only an unset or unknown
 destination keeps the finding silent. Fenced and inline code, indentation,
-headings, blockquotes, lists, tables, thematic breaks, and explicit hard breaks
-(trailing two spaces or backslash) are excluded; quoted and ignored regions
-were already masked before the scan. Four narrow shape exclusions apply on
-top, in both source modes: URI-only lines (a link list); sign-off blocks (a
-closed greeting opener at a paragraph start, ending at a blank line, the
-document end, or eight lines, and only when that window carries an email
+headings, blockquotes, lists, tables, thematic breaks, link reference
+definitions, and explicit hard breaks (trailing two spaces or backslash) are
+excluded; quoted and ignored regions were already masked before the scan. Four
+narrow shape exclusions apply on top, in both source modes: URI-only lines (a
+link list); sign-off blocks (a closed greeting opener at a paragraph start,
+ending at a blank line, the document end, or eight lines, and only when that
+window carries an email
 address); YAML front matter (line 0 opens with `---`, a closing `---` follows,
 and the first substantive line is a YAML mapping entry — the same three legs
 as the rendered pipeline's frontmatter mask, computed inside the scan so no

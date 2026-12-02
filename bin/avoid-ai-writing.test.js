@@ -40,7 +40,11 @@ assert.strictEqual(optionsJson.stats.destination, "literal-newlines");
 
 // --destination arms the hard-wrap scan; without it the same bytes stay silent
 const WRAPPED_LINE = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron,";
-const WRAPPED = [WRAPPED_LINE, WRAPPED_LINE, WRAPPED_LINE].join("\n");
+// The middle line ends mid-phrase, where a column wrap lands: a run whose
+// every line ends in clause punctuation is the excluded clause-per-line
+// shape (#570) and would not arm the finding on its own.
+const WRAPPED_MID_PHRASE = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron";
+const WRAPPED = [WRAPPED_LINE, WRAPPED_MID_PHRASE, WRAPPED_LINE].join("\n");
 const armed = run(["--destination", "literal-newlines"], WRAPPED);
 assert.strictEqual(armed.status, 0, armed.stderr);
 const armedJson = JSON.parse(armed.stdout);
