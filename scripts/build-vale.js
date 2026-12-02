@@ -311,7 +311,7 @@ function build() {
     vale_version: '>=3.24.0',
     license_files: ['LICENSE'],
   }, null, 2) + '\n';
-  files['LICENSE'] = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8');
+  files['LICENSE'] = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8').replace(/\r\n/g, '\n');
 
   // Manifest: one entry per detector type. The README counts come from here.
   const rulesOf = (type) => coverage.filter((c) => c.type === type).map((c) => c.rule);
@@ -440,7 +440,7 @@ function main() {
     let diff = 0;
     for (const [name, content] of Object.entries(files)) {
       const p = path.join(OUT, name);
-      if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== content) { console.error(`stale: vale/${STYLE}/${name}`); diff++; }
+      if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n') !== content.replace(/\r\n/g, '\n')) { console.error(`stale: vale/${STYLE}/${name}`); diff++; }
     }
     // A rule the generator no longer emits would still load in Vale, so leftovers fail too.
     (function walk(dir, rel) {
