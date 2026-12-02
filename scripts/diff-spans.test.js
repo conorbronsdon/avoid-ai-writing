@@ -59,6 +59,8 @@ const REWRAPS = [
   ['One two\n   three four.\n', 'One two three four.\n'],
   ['Trailing space \nthen more.\n', 'Trailing space then\nmore.\n'],
   ['# Title\n\nA long line of prose\nwrapped here.\n', '# Title\n\nA long line of\nprose wrapped here.\n'],
+  ['> This is a quoted paragraph with several words that continue here.\n', '> This is a quoted paragraph with\n> several words that continue here.\n'],
+  ['> This is the first part of a quoted paragraph\nand this continues the same paragraph.\n', '> This is the first part of a quoted paragraph\n> and this continues the same paragraph.\n'],
 ];
 
 /**
@@ -286,6 +288,29 @@ const CASES = {
     assert.strictEqual(impl('\uFEFFSame text.\n', 'Same text.\n').hunkCount, 0);
   },
 
+  'blockquote continuation structure changes are not whitespace'(impl) {
+    const cases = [
+      ['loses quote marker',
+        '> First quoted line.\n\n> Second quoted line.\n',
+        '> First quoted line.\n\nSecond quoted line.\n'],
+      ['gains quote marker',
+        '> First quoted line.\n\nSecond quoted line.\n',
+        '> First quoted line.\n\n> Second quoted line.\n'],
+      ['changes nested quote depth',
+        '> > First quoted line.\n\n> > Second quoted line.\n',
+        '> > First quoted line.\n\n> Second quoted line.\n'],
+    ];
+
+    for (const [label, source, final] of cases) {
+      const result = impl(source, final);
+      const hunks = result.sentences.flatMap((sentence) => sentence.hunks);
+      assert.ok(result.hunkCount > 0, `${label}: expected a structural hunk`);
+      assert.ok(hunks.length > 0 && hunks.every((h) => !h.whitespace),
+        `${label}: must not be whitespace-only`);
+      assert.ok(hunks.every((h) => h.protected),
+        `${label}: must remain protected`);
+    }
+  },
   'Japanese compares by character and sentences end at 。'(impl) {
     const ja = impl('今日は晴れです。明日は雨です。\n', '今日は曇りです。明日は雪です。\n');
     assert.deepStrictEqual(ja.sentences.map((s) => [s.sentence, s.hunks.length]), [[1, 1], [2, 1]]);
