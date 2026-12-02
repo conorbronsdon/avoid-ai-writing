@@ -6515,6 +6515,33 @@ test('#574: all-capitalized unpunctuated verse and address blocks stay clean', (
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(digitStartVerse, HW_OPTION)).length, 0,
     'unpunctuated verse whose lines start with digits must not fire');
+
+  const unpunctuatedAddressBlock = [
+    'Registrar Office Building Room Two Fourteen North Campus West Wing',
+    'Administration Records Department Graduate Admissions Student Office',
+    'Financial Aid Office Suite One Thousand Two Hundred Old College Road',
+    'Springfield Massachusetts Zero One One Zero Nine United States Dept',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(unpunctuatedAddressBlock, HW_OPTION)).length, 0,
+    'unpunctuated capitalized address block without lowercase continuations must not fire');
+
+  const titledLinkRefs = [
+    '[rfc7519]: https://datatracker.ietf.org/doc/html/rfc7519 "JWT Specification"',
+    '[git-v2]: https://git-scm.com/docs/gitprotocol-v2 "Git Wire Protocol v2 Doc"',
+    '[cmark]: https://spec.commonmark.org/0.31.2/#link-reference-definitions',
+    '[ecma262]: https://tc39.es/ecma262/#sec-pattern-semantics "RegExp Spec"',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(titledLinkRefs, HW_OPTION)).length, 0,
+    'titled Markdown link reference definitions in 60-90 col band must not fire');
+
+  const bareLinkRefs = [
+    '[rfc7519]: https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.1',
+    '[git-v2]: https://git-scm.com/docs/gitprotocol-v2#capabilities-advert',
+    '[cmark]: https://spec.commonmark.org/0.31.2/#link-reference-definitions',
+    '[ecma262]: https://tc39.es/ecma262/#sec-pattern-semantics-runtime',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(bareLinkRefs, HW_OPTION)).length, 0,
+    'bare-URL Markdown link reference definitions in 60-90 col band must not fire');
 });
 
 

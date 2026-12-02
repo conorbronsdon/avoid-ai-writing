@@ -3681,6 +3681,7 @@ const AIDetector = (() => {
         if (l.startsWith('>')) return false;
         if (/^\|.*\|\s*$/.test(l) || l.includes(' | ')) return false;
         if (/^(?:-{3,}|\*{3,}|_{3,})[ \t]*$/.test(l)) return false;
+        if (/^\[[^\]]+\]:\s+\S/.test(l)) return false;
         if (isUriOnlyLine(l)) return false;
         return true;
       };
