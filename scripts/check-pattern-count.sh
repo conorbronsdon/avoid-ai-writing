@@ -82,6 +82,16 @@ detection_count="$(awk '
     }
     return 1
   }
+  # Whether a list item or quote opened on line l may interrupt a paragraph:
+  # a list item only when it is a bullet or starts at 1, and is not empty.
+  function can_interrupt(l,   t) {
+    if (l ~ /^ ? ? ?>/) return 1
+    t = l; sub(/^ */, "", t)
+    if (t ~ /^[-*+]/) return (substr(t, 2) !~ /^[ \t]*$/)
+    if (t !~ /^0*1[.)]/) return 0
+    sub(/^[0-9]+[.)]/, "", t)
+    return (t !~ /^[ \t]*$/)
+  }
   # A fence or comment line ends any paragraph, as a blank line does.
   function reset_block() { para = 0; setext_ok = 1; table = 0 }
   fence != "" {
@@ -157,6 +167,9 @@ detection_count="$(awk '
       container = (line ~ /^ ? ? ?(>|[-*+]([ \t]|$)|[0-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[.)]([ \t]|$))/)
       lazy = prose && line !~ /^ ? ? ?##?#?#?#?#?([ \t]|$)/ && line !~ /^ ? ? ?(=+|-+)[ \t]*$/ && !thematic(line) && !container && !html_interrupt(line)
       match(line, /^[ \t]*/); indent = colw(substr(line, 1, RLENGTH))
+      # A marker that may not interrupt the paragraph it would otherwise
+      # continue is paragraph text.
+      continues = (para > 0 || prose) && (depth == 0 || indent >= item[depth]) && container && !can_interrupt(line)
       while (depth > 0 && indent < item[depth] && !lazy) depth--
       prose = 0
       if (line ~ /^ ? ? ?##?([ \t]|$)/) { if (depth == 0) boundary = 1; para = 0; setext_ok = 1; table = 0 }
@@ -165,7 +178,7 @@ detection_count="$(awk '
       else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ && para > 0 && setext_ok) { if (depth == 0) boundary = 1; para = 0 }
       else if (line ~ /^ ? ? ?(=+|-+)[ \t]*$/ || thematic(line)) { para = 0; setext_ok = 1 }
       else if (para > 0 && index(line, "|") && line ~ /^ ? ? ?\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/) table = 1
-      else if (container) {
+      else if (container && !continues) {
         if (line !~ /^ ? ? ?>/) item[++depth] = item_column(line)
         prose = starts_para(line)
         para = 0; setext_ok = 0

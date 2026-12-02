@@ -335,6 +335,14 @@ function startsParagraph(text) {
   }
   return true;
 }
+// Whether a list item or quote opened by `line` may interrupt a paragraph.
+// CommonMark lets a list item do that only when it is a bullet or starts at
+// 1, and is not empty.
+function canInterrupt(line) {
+  if (/^ {0,3}>/.test(line)) return true;
+  const [, marker, , rest] = LIST_MARKER_RE.exec(line);
+  return rest !== '' && (/[-*+]$/.test(marker) || Number(marker.trim().slice(0, -1)) === 1);
+}
 const boundaryCache = new WeakMap();
 // For each line, the index where the level-one or level-two heading that
 // ends on it starts (the text line of a Setext heading), or -1.
@@ -365,6 +373,10 @@ function levelTwoBoundaries(lines) {
     const lazy = prose && !ATX_HEADING_RE.test(line) && !SETEXT_UNDERLINE_RE.test(line)
       && !THEMATIC_BREAK_RE.test(line) && !CONTAINER_START_RE.test(line) && !HTML_INTERRUPT_RE.test(line);
     const indent = columnWidth(/^[ \t]*/.exec(line)[0]);
+    // A marker that may not interrupt the paragraph it would otherwise continue
+    // is paragraph text (#579 review).
+    const continues = (para > 0 || prose) && (items.length === 0 || indent >= items[items.length - 1])
+      && CONTAINER_START_RE.test(line) && !canInterrupt(line);
     while (items.length > 0 && indent < items[items.length - 1] && !lazy) items.pop();
     const inItem = items.length > 0;
     prose = false;
@@ -377,7 +389,7 @@ function levelTwoBoundaries(lines) {
       para = 0; setextOk = true; return;
     }
     if (para > 0 && line.includes('|') && TABLE_DELIMITER_RE.test(line)) { table = true; return; }
-    if (CONTAINER_START_RE.test(line)) {
+    if (CONTAINER_START_RE.test(line) && !continues) {
       if (LIST_MARKER_RE.test(line) && !/^ {0,3}>/.test(line)) {
         items.push(itemContentColumn(line));
         prose = startsParagraph(line.trimStart());
@@ -1122,6 +1134,15 @@ const SHELL_CONTROLS = [
   ['an H1 inside a list item after a comment over two lines in its text', '- Example\n  text <!-- open\n  more -->\nlazy\n  # Title\n\n', 'same'],
   ['an H1 after a comment block in a list item and a line outside it', '- a\n  <!-- x\n  y -->\nlazy\n\n  # Appendix\n\n', 'less'],
   ['an H1 inside a list item whose text has a U+2028', '- a\u2028b\n\n  # Title\n\n', 'same'],
+  // Only a bullet or an item starting at 1, and not empty, may interrupt a
+  // paragraph; any other marker continues it (#579 review).
+  ['an H1 after "2." continues a paragraph', 'Supported in versions 1 and\n2. Later ones differ.\n\n   # Appendix\n\n', 'less'],
+  ['an H1 after an empty "*" continues a paragraph', 'Text\n*\n\n  # Appendix\n\n', 'less'],
+  ['an H1 after an empty "1." continues a paragraph', 'Text\n1.\n\n   # Appendix\n\n', 'less'],
+  ['an H1 inside a "1." item that interrupts a paragraph', 'Text\n1. x\n\n   # Appendix\n\n', 'same'],
+  ['an H1 inside a "1)" item that interrupts a paragraph', 'Text\n1) x\n\n   # Appendix\n\n', 'same'],
+  ['an H1 inside a list item with "2." in its paragraph', '- a\n  2. b\n\n  # Appendix\n\n', 'same'],
+  ['an H1 after "2." at column 0 opens a new list', '- a\n2. b\n\n  # Appendix\n\n', 'less'],
 ];
 const SHELL_HEADING_CONTROLS = [
   ['"###<!-- note -->Formatting"', '###<!-- note -->Formatting\n', 'one fewer'],
