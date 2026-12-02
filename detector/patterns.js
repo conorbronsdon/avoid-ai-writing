@@ -1412,7 +1412,7 @@ const AIDetector = (() => {
   // "highlighting lines that contain the word error" name a concrete
   // consequence or action and never reach a listed noun. "ensuring" and
   // "fostering" are too often literal to list.
-  const TSP_VERB = "(?:highlighting|underscoring|underlining|emphasi[sz]ing|reflecting|showcasing|symboli[sz]ing|signall?ing|showing|demonstrating|illustrating|providing[ \\t]+evidence[ \\t]+of)";
+  const TSP_VERB = "(?:highlighting|underscoring|underlining|emphasi[sz]ing|reflecting|showcasing|symboli[sz]ing|signall?ing|showing|demonstrating|illustrating|providing" + TFP_GAP + "evidence" + TFP_GAP + "of)";
   const TSP_NOUN = "(?:commitment|importance|significance|influence|legacy|role|appeal|dedication)";
   // "reflecting on his role as captain", "showing no interest in the role",
   // "demonstrating how the role works" are literal, not significance glosses.
