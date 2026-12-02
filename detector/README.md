@@ -182,7 +182,11 @@ would destroy the author's lineation, whereas an editor's column wrap leaves at
 least one line ending on a bare word. The destination alone
 gates the scan: it runs in both source modes, and LF and CRLF input both count
 as one line break — the caller's source bytes are never rewritten, so reported
-offsets stay aligned with the original text. Only an unset or unknown
+offsets stay aligned with the original text. Line breaks are LF, CRLF,
+and lone CR: U+2028 and U+2029 are not treated as breaks, so text separated
+by them is scanned as one line. Whether the destinations this scan serves
+render those separators as line breaks is an open design question (#571);
+until it is settled, the scan does not split on them. Only an unset or unknown
 destination keeps the finding silent. Fenced and inline code, indentation,
 headings, blockquotes, lists, tables, thematic breaks, link reference
 definitions, and explicit hard breaks (trailing two spaces or backslash) are

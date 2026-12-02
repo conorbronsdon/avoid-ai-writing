@@ -5539,6 +5539,56 @@ test('#122: terminal punctuation and width band break the run', () => {
     'an unpunctuated prose line before a capitalized continuation is mid-clause when the run has lowercase continuation (#574)');
 });
 
+test('#571: non-ASCII lowercase continuations count as mid-clause breaks', () => {
+  // A continuation line is read by its first letter: any Unicode lowercase
+  // letter marks the same mid-clause break as a-z. Each run below has no
+  // clause punctuation at its line ends, so the first three lines qualify
+  // only through the next line's lowercase start.
+  const mkStart = (width, startWord) => {
+    let line = startWord;
+    while (line.length + 5 <= width - 8) line += ' word';
+    return line + ' ' + 'x'.repeat(width - line.length - 1);
+  };
+  const runOf = (contStarts) => ['Opening', ...contStarts].map((w) => mkStart(70, w)).join('\n');
+  const positives = [
+    ['Latin-1 lowercase starts', ['était', 'über', 'ökonomisch']],
+    ['Cyrillic lowercase starts', ['было', 'стало', 'около']],
+    ['Greek lowercase starts', ['είναι', 'όμως', 'αυτό']],
+  ];
+  for (const [name, starts] of positives) {
+    const text = runOf(starts);
+    assert.equal(hwHits(AIDetector.analyzeText(text, HW_OPTION)).length, 1,
+      `${name}: expected one hard-wrap-artifact hit`);
+    assert.equal(hwHits(AIDetector.analyzeText(text)).length, 0,
+      `${name}: same text with destination unset must stay silent`);
+  }
+  // An uppercase non-ASCII start is still a capital: not a continuation.
+  const upper = runOf(['Über', 'Öl', 'Ära']);
+  assert.equal(hwHits(AIDetector.analyzeText(upper, HW_OPTION)).length, 0,
+    'an uppercase non-ASCII continuation is not a mid-clause break');
+});
+
+test('#571: astral-plane lowercase continuations count as mid-clause breaks', () => {
+  // An astral letter is a UTF-16 surrogate pair: reading the continuation's
+  // first code unit would hand the lowercase test a lone surrogate, which
+  // never matches. Deseret small letters begin at U+10428, capitals at
+  // U+10400.
+  const mkStart = (width, startWord) => {
+    let line = startWord;
+    while (line.length + 5 <= width - 8) line += ' word';
+    return line + ' ' + 'x'.repeat(width - line.length - 1);
+  };
+  const runOf = (contStarts) => ['Opening', ...contStarts].map((w) => mkStart(70, w)).join('\n');
+  const lower = runOf(['𐐨𐐬𐐮', '𐐨𐐰𐐻', '𐐨𐐲𐐷']);
+  assert.equal(hwHits(AIDetector.analyzeText(lower, HW_OPTION)).length, 1,
+    'astral lowercase starts: expected one hard-wrap-artifact hit');
+  assert.equal(hwHits(AIDetector.analyzeText(lower)).length, 0,
+    'astral lowercase starts: destination unset must stay silent');
+  const upper = runOf(['𐐀𐐬𐐮', '𐐀𐐰𐐻', '𐐀𐐲𐐷']);
+  assert.equal(hwHits(AIDetector.analyzeText(upper, HW_OPTION)).length, 0,
+    'an astral uppercase continuation is not a mid-clause break');
+});
+
 test('#570: clause-per-line blocks stay silent while ordinary wrapped prose still fires', () => {
   // Long-line verse: every line ends at a clause boundary, and the run's
   // continuation lines start lowercase, so no casing guard can see it.
