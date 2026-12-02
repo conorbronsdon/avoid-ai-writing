@@ -4002,6 +4002,13 @@ test('trailing-significance-participle: one line break counts as a space, a blan
   assert.equal(tspHits('The city opened a second rail line in 2019,\r\nhighlighting its commitment to sustainable growth.' + NP_TAIL).length, 1);
   assert.equal(tspHits('The city opened a second rail line in 2019, highlighting\nits commitment to sustainable growth.' + NP_TAIL).length, 1);
   assert.equal(tspHits('The city opened a second rail line in 2019, highlighting\n\nits commitment to sustainable growth.' + NP_TAIL).length, 0);
+  // A hard wrap inside the multiword participle "providing evidence of" also matches; a blank line does not.
+  assert.equal(tspHits('Medieval poets mention ornaments often, providing\nevidence of the social significance of adornment.' + NP_TAIL).length, 1);
+  assert.equal(tspHits('Medieval poets mention ornaments often, providing\r\nevidence of the social significance of adornment.' + NP_TAIL).length, 1);
+  assert.equal(tspHits('Medieval poets mention ornaments often, providing evidence\nof the social significance of adornment.' + NP_TAIL).length, 1);
+  assert.equal(tspHits('Medieval poets mention ornaments often, providing evidence\r\nof the social significance of adornment.' + NP_TAIL).length, 1);
+  assert.equal(tspHits('Medieval poets mention ornaments often, providing\n\nevidence of the social significance of adornment.' + NP_TAIL).length, 0);
+  assert.equal(tspHits('Medieval poets mention ornaments often, providing evidence\n\nof the social significance of adornment.' + NP_TAIL).length, 0);
 });
 
 test('trailing-significance-participle: an edit, not authorship evidence', () => {
