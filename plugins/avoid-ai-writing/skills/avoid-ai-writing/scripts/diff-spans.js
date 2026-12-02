@@ -114,7 +114,7 @@ const PIECE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303
 // A line that starts a Markdown block: list item, quote, fence, ATX
 // heading, HTML, table row, setext underline or thematic break.
 const BLOCK_LINE = /^[ \t]*(?:[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>|```|~~~|#{1,6}(?:[ \t]|$)|<[A-Za-z!/?]|\||(?:=+|-+)[ \t]*$|([*_-])(?:[ \t]*\1){2,}[ \t]*$)/;
-const BLOCK_REGIONS = new Set(['frontmatter', 'fenced-code', 'blockquote', 'table']);
+const BLOCK_REGIONS = new Set(['frontmatter', 'fenced-code', 'table']);
 
 function indentWidth(line) {
   let width = 0;
@@ -153,27 +153,36 @@ function itemContentColumn(line) {
 }
 
 /**
- * True for the one kind of whitespace that does not matter: a soft line
- * break between two plain prose lines, with at most one trailing space, where
- * neither line starts a block, the next line is indented less than 4 columns,
- * and the break is outside frontmatter, fences, quotes and tables. Markdown
- * renders it as a space, so a rewrap compares equal. The break after a list
- * item's first line counts too, when the item's text is a paragraph and the
- * next line is indented less than 4 columns past where that text starts.
+ * True for soft line breaks in ordinary paragraphs, blockquotes and eligible
+ * list-item paragraphs. Structural boundaries remain exact.
  */
 function isSoftBreak(text, start, gap, blocks) {
   const nl = gap.indexOf('\n');
   if (nl === -1 || gap.indexOf('\n', nl + 1) !== -1) return false;
   if (!/^ ?$/.test(gap.slice(0, nl))) return false;
+
   const at = start + nl;
-  // A break that ends just before a block (a table header row, say) is part of it.
   if (blocks[at] || blocks[at + 1]) return false;
+
   const prevLine = text.slice(text.lastIndexOf('\n', at - 1) + 1, at);
   const nextEnd = text.indexOf('\n', at + 1);
   const nextLine = text.slice(at + 1, nextEnd === -1 ? text.length : nextEnd);
-  if (indentWidth(prevLine) >= 4 || BLOCK_LINE.test(nextLine)) return false;
+
+  if (indentWidth(prevLine) >= 4) return false;
+
+  const quotePrefix = /^[ \t]*(?:>[ \t]?)+/;
+  const prevQuoted = quotePrefix.test(prevLine);
+  const nextQuoted = quotePrefix.test(nextLine);
+
+  if (indentWidth(nextLine) < 4 && prevQuoted && nextQuoted) return true;
+  if (indentWidth(nextLine) < 4 && prevQuoted &&
+      !nextQuoted && !BLOCK_LINE.test(nextLine)) return true;
+
+  if (BLOCK_LINE.test(nextLine)) return false;
+
   const itemColumn = itemContentColumn(prevLine);
   if (itemColumn !== -1) return indentWidth(nextLine) < itemColumn + 4;
+
   return indentWidth(nextLine) < 4 && !BLOCK_LINE.test(prevLine);
 }
 
@@ -189,7 +198,7 @@ function isSoftBreak(text, start, gap, blocks) {
 function tokenize(text, regions) {
   const edges = [...new Set(regions.flatMap((r) => [r.start, r.end]))].sort((x, y) => x - y);
   let e = 0;
-  const words = [];
+  let words = [];
   const push = (start, end) => words.push({ key: `w${text.slice(start, end)}`, text: text.slice(start, end), start, end, word: true });
   for (const m of text.matchAll(/\S+/g)) {
     for (const piece of m[0].matchAll(PIECE)) {
@@ -203,7 +212,65 @@ function tokenize(text, regions) {
       push(start, end);
     }
   }
-  // blocks[i] is 1 when offset i is inside frontmatter, a fence, a quote or a table.
+  // Ignore repeated blockquote markers within a quoted paragraph.
+  // Compare continuation depth relative to the paragraph's opening depth.
+  words = words.flatMap((word) => {
+    const lineStart = text.lastIndexOf('\n', word.start - 1) + 1;
+    const lineEnd = text.indexOf('\n', lineStart);
+    const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd);
+    const quotePrefix = /^[ \t]*(?:>[ \t]?)+/;
+    const currentQuote = line.match(quotePrefix);
+
+    const previousLineEnd = lineStart - 1;
+    const previousLineStart = text.lastIndexOf('\n', previousLineEnd - 1) + 1;
+    const previousLine = text.slice(previousLineStart, previousLineEnd);
+    const previousQuote = previousLine.match(quotePrefix);
+
+    if (!currentQuote && !previousQuote) return [word];
+
+    // Find the first line in this contiguous quoted paragraph.
+    let baseStart = currentQuote ? lineStart : previousLineStart;
+    let baseLine = currentQuote ? line : previousLine;
+    let baseQuote = baseLine.match(quotePrefix);
+
+    while (baseStart > 0) {
+      const priorEnd = baseStart - 1;
+      const priorStart = text.lastIndexOf('\n', priorEnd - 1) + 1;
+      const priorLine = text.slice(priorStart, priorEnd);
+      const priorQuote = priorLine.match(quotePrefix);
+      if (!priorQuote || priorLine.slice(priorQuote[0].length).trim() === '') break;
+      baseStart = priorStart;
+      baseQuote = priorQuote;
+    }
+
+    const inBlockquote = regions.some((region) =>
+      region.kind === 'blockquote' && baseStart >= region.start && baseStart < region.end);
+    if (!inBlockquote) return [word];
+
+    const baseDepth = (baseQuote[0].match(/>/g) || []).length;
+    const currentDepth = currentQuote ? (currentQuote[0].match(/>/g) || []).length : baseDepth;
+
+    const markerPositions = currentQuote
+      ? [...currentQuote[0].matchAll(/>/g)].map((marker) => lineStart + marker.index)
+      : [];
+
+    const containsQuoteMarker = markerPositions.some(
+      (position) => position >= word.start && position < word.end);
+    if (containsQuoteMarker) {
+      const previousDepth = previousQuote ? (previousQuote[0].match(/>/g) || []).length : 0;
+      const containsFirstMarker = word.start <= markerPositions[0]
+        && markerPositions[0] < word.end;
+      return containsFirstMarker && currentDepth !== previousDepth
+        ? [word]
+        : [];
+    }
+
+    const relativeDepth = currentDepth - baseDepth;
+    return relativeDepth === 0
+      ? [word]
+      : [{ ...word, key: `q${relativeDepth}:${word.key}` }];
+  });
+  // blocks[i] is 1 when offset i is inside frontmatter, a fence or a table.
   const blocks = new Uint8Array(text.length);
   for (const r of regions) if (BLOCK_REGIONS.has(r.kind)) blocks.fill(1, r.start, r.end);
   const tokens = [];
@@ -491,7 +558,11 @@ function diffSpans(source, final, options = {}) {
       after: spanText(dst, fb, h.j0, h.j1),
       sourceLine: srcLine(srcStart),
       finalLine: dstLine(dstStart),
-      whitespace: changed.every((t) => !t.word),
+      whitespace: changed.every((t) => !t.word)
+        && !/[>]/.test([
+          spanText(src, sa, h.i0, h.i1),
+          spanText(dst, fb, h.j0, h.j1),
+        ].join('')),
       protected: regions.length > 0,
       regions,
     });
