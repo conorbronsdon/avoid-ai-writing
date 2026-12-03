@@ -1150,7 +1150,14 @@ const SHELL_HEADING_CONTROLS = [
 test('scripts/check-pattern-count.sh counts the catalog as the contract does', () => {
   const { spawnSync } = require('node:child_process');
   const os = require('node:os');
-  const gitBash = process.platform === 'win32' ? path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe') : 'bash';
+  let gitBash = 'bash';
+  if (process.platform === 'win32') {
+    const found = spawnSync('where.exe', ['bash.exe'], { encoding: 'utf8' });
+    const onPath = !found.error && found.status === 0
+      ? found.stdout.split(/\\r?\\n/).map(p => p.trim()).find(Boolean)
+      : null;
+    gitBash = onPath || path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe');
+  }
   const probe = spawnSync(gitBash, ['-c', 'exit 0']);
   if (probe.error) {
     console.log(`    SKIP count-script parity: bash is not available (${probe.error.code})`);
