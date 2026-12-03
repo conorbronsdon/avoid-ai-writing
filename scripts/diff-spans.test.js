@@ -312,7 +312,7 @@ const CASES = {
     }
   },
   'unspaced blockquote markers do not hide changed words'(impl) {
-    const result = impl('> Hello there\\n>world peace\\n', '> Hello there\\n>earth peace\\n');
+    const result = impl('> Hello there\n>world peace\n', '> Hello there\n>earth peace\n');
     assert.strictEqual(result.hunkCount, 1);
     assert.deepStrictEqual(hunksOf(result).map((h) =>
       [h.before, h.after, h.whitespace, h.protected, h.regions]), [
@@ -321,7 +321,7 @@ const CASES = {
   },
 
   'greater-than operators do not turn whitespace edits into content edits'(impl) {
-    const hunks = hunksOf(impl('a > b\\n', 'a  > b\\n'));
+    const hunks = hunksOf(impl('a > b\n', 'a  > b\n'));
     assert.strictEqual(hunks.length, 1);
     assert.strictEqual(hunks[0].whitespace, true);
   },
