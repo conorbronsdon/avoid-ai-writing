@@ -36,6 +36,17 @@ assert.equal(
 
 // Sentinel control: editing only the SKILL.md description in a scratch copy
 // and regenerating must move the rule's description with it.
+function runSync(cwd) {
+  if (process.platform !== 'win32') {
+    return execFileSync('bash', ['scripts/sync-cursor-rules.sh'], { cwd, stdio: 'pipe' });
+  }
+  const pythonPath = execFileSync('where.exe', ['python.exe'], { encoding: 'utf8' }).split(/\r?\n/).find(p => p && !p.includes('WindowsApps'));
+  assert.ok(pythonPath, 'A real Python executable must be available');
+  const childEnv = { ...process.env, PYTHON_WIN_PATH: pythonPath };
+  const gitBash = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe');
+  return execFileSync(gitBash, ['-c', 'PYTHON_UNIX_PATH="$(cygpath -u "$PYTHON_WIN_PATH")"; export PYTHON_UNIX_PATH; python3() { "$PYTHON_UNIX_PATH" "$@"; }; python() { "$PYTHON_UNIX_PATH" "$@"; }; export -f python3 python; bash scripts/sync-cursor-rules.sh'], { cwd, env: childEnv, stdio: 'pipe' });
+}
+
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'cursor-desc-'));
 try {
   for (const rel of ['SKILL.md', 'references', 'scripts', 'cursor-rules', 'dist']) {
@@ -46,7 +57,7 @@ try {
   const mutated = original.replace(/^description: /m, 'description: SENTINEL-DESC-XYZ ');
   assert.notEqual(mutated, original, 'Sentinel edit applies to the SKILL.md description');
   fs.writeFileSync(skillPath, mutated);
-  execFileSync('bash', [path.join(fixture, 'scripts/sync-cursor-rules.sh')], { stdio: 'pipe' });
+  runSync(fixture);
   assert.equal(
     frontmatterDescription(path.join(fixture, 'cursor-rules/avoid-ai-writing.mdc')),
     expectedCursorDescription(skillPath),
@@ -54,7 +65,7 @@ try {
   );
   // The generator derives the description from exactly one frontmatter line;
   // a missing or duplicated line must fail generation, not ship a wrong rule.
-  const regenerate = () => execFileSync('bash', [path.join(fixture, 'scripts/sync-cursor-rules.sh')], { stdio: 'pipe' });
+  const regenerate = () => runSync(fixture);
   // Match the generator's own diagnostic, so an unrelated crash cannot pass.
   const failsWith = re => err => re.test(String(err.stderr));
   fs.writeFileSync(skillPath, mutated.replace(/^description: .*$/m, 'description: one\ndescription: two'));
