@@ -120,6 +120,7 @@ mistake their absence for a coverage gap:
 - Consequence-free "This matters because" / "here's why that matters" restatements (concrete consequences pass)
 - Repeated empty concession pairs under Manufactured punchlines (P2; meaningful concessions and isolated intentional pairs pass)
 - Synonym cycling
+- Significance inflation's hedge-then-puff, wider history, and influence-on-discussions forms *(keep factual follow-through and claims of importance or influence supported by the source)*
 - Superficial -ing analyses *(`tier1` flags listed words such as "showcasing" inside a participle string, and `trailing-significance-participle` flags a single trailing participle whose object is a listed abstract noun; any other participle tail, the string itself and the "this represents a broader shift" gloss need reading; `emotional-flatline` matches stock reaction openers only)*
 - Copula avoidance *(`tier1-clarity` replaces some listed inflated verbs, such as "serves as"; telling a copula substitute from its literal sense needs reading, see §D)*
 - Promotional language *(`tier1` flags listed brochure words such as "nestled"; whether the rest of a sentence is promotion needs reading)*
