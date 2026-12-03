@@ -45,7 +45,7 @@ function runSync(cwd) {
   const childEnv = { ...process.env, PYTHON_WIN_PATH: pythonPath };
   const found = spawnSync('where.exe', ['bash.exe'], { encoding: 'utf8' });
   const onPath = !found.error && found.status === 0
-    ? found.stdout.split(/\\r?\\n/).map(p => p.trim()).find(Boolean)
+    ? found.stdout.split(/\r?\n/).map(p => p.trim()).find(Boolean)
     : null;
   const gitBash = onPath || path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe');
   return execFileSync(gitBash, ['-c', 'PYTHON_UNIX_PATH="$(cygpath -u "$PYTHON_WIN_PATH")"; export PYTHON_UNIX_PATH; python3() { "$PYTHON_UNIX_PATH" "$@"; }; python() { "$PYTHON_UNIX_PATH" "$@"; }; export -f python3 python; bash scripts/sync-cursor-rules.sh'], { cwd, env: childEnv, stdio: 'pipe' });
