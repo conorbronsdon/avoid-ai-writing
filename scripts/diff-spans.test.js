@@ -311,6 +311,21 @@ const CASES = {
         `${label}: must remain protected`);
     }
   },
+  'unspaced blockquote markers do not hide changed words'(impl) {
+    const result = impl('> Hello there\\n>world peace\\n', '> Hello there\\n>earth peace\\n');
+    assert.strictEqual(result.hunkCount, 1);
+    assert.deepStrictEqual(hunksOf(result).map((h) =>
+      [h.before, h.after, h.whitespace, h.protected, h.regions]), [
+      ['world', 'earth', false, true, ['blockquote']],
+    ]);
+  },
+
+  'greater-than operators do not turn whitespace edits into content edits'(impl) {
+    const hunks = hunksOf(impl('a > b\\n', 'a  > b\\n'));
+    assert.strictEqual(hunks.length, 1);
+    assert.strictEqual(hunks[0].whitespace, true);
+  },
+
   'rewrapping a list item after its first line is not a change'(impl) {
     for (const [source, final] of [
       ['- One two three four.\n', '- One two\n  three four.\n'],
