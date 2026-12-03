@@ -282,22 +282,25 @@ function tokenize(text, regions) {
       (position) => position >= word.start && position < word.end);
     if (containsQuoteMarker) {
       const previousDepth = previousQuote ? (previousQuote[0].match(/>/g) || []).length : 0;
-      const containsFirstMarker = word.start <= markerPositions[0]
-        && markerPositions[0] < word.end;
-      const keepMarker = containsFirstMarker && currentDepth !== previousDepth;
-      // CommonMark permits >word with no separating space. The marker and
-      // the first word can therefore share one non-space token. Drop an
-      // unchanged marker without dropping the text that follows it.
-      const content = [...word.text].filter((_, offset) =>
-        !markerPositions.includes(word.start + offset)).join('');
+      const keepMarkers = currentDepth !== previousDepth;
+      // CommonMark permits >word with no separating space. A marker and its
+      // first word can share one token, so split every marker from the text.
+      // Preserve every marker when quote depth changes; otherwise ignore the
+      // repeated marker used to continue the same quoted paragraph.
+      const markerOffsets = new Set(markerPositions
+        .filter((position) => position >= word.start && position < word.end)
+        .map((position) => position - word.start));
       const out = [];
-      if (keepMarker) {
-        const marker = text.slice(markerPositions[0], markerPositions[0] + 1);
-        out.push({ key: 'w' + marker, text: marker, start: markerPositions[0], end: markerPositions[0] + 1, word: true });
+      if (keepMarkers) {
+        for (const position of markerPositions) {
+          if (position < word.start || position >= word.end) continue;
+          const marker = text.slice(position, position + 1);
+          out.push({ key: 'w' + marker, text: marker, start: position, end: position + 1, word: true });
+        }
       }
+      const content = word.text.split('').filter((_, offset) => !markerOffsets.has(offset)).join('');
       if (content) {
-        const firstContentOffset = [...word.text].findIndex((_, offset) =>
-          !markerPositions.includes(word.start + offset));
+        const firstContentOffset = word.text.split('').findIndex((_, offset) => !markerOffsets.has(offset));
         const contentStart = word.start + firstContentOffset;
         out.push({ key: 'w' + content, text: content, start: contentStart, end: word.end, word: true });
       }
