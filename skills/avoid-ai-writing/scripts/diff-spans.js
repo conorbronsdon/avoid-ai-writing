@@ -214,6 +214,7 @@ function tokenize(text, regions) {
   }
   // Ignore repeated blockquote markers within a quoted paragraph.
   // Compare continuation depth relative to the paragraph's opening depth.
+  const quoteBases = new Map();
   words = words.flatMap((word) => {
     const lineStart = text.lastIndexOf('\n', word.start - 1) + 1;
     const lineEnd = text.indexOf('\n', lineStart);
@@ -233,20 +234,43 @@ function tokenize(text, regions) {
     let baseLine = currentQuote ? line : previousLine;
     let baseQuote = baseLine.match(quotePrefix);
 
-    while (baseStart > 0) {
-      const priorEnd = baseStart - 1;
-      const priorStart = text.lastIndexOf('\n', priorEnd - 1) + 1;
-      const priorLine = text.slice(priorStart, priorEnd);
-      const priorQuote = priorLine.match(quotePrefix);
-      if (!priorQuote || priorLine.slice(priorQuote[0].length).trim() === '') break;
-      baseStart = priorStart;
-      baseQuote = priorQuote;
+    // Cache the opening line for each continuation line. Words are visited
+    // in document order, so the preceding line's cached base makes this pass
+    // linear for long blockquotes instead of rescanning the whole paragraph
+    // for every word.
+    const cachedBase = quoteBases.get(baseStart);
+    if (cachedBase) {
+      baseStart = cachedBase.baseStart;
+      baseQuote = cachedBase.baseQuote;
+    } else {
+      while (baseStart > 0) {
+        const priorEnd = baseStart - 1;
+        const priorStart = text.lastIndexOf('\n', priorEnd - 1) + 1;
+        const priorLine = text.slice(priorStart, priorEnd);
+        const priorQuote = priorLine.match(quotePrefix);
+        if (!priorQuote || priorLine.slice(priorQuote[0].length).trim() === '') break;
+        const priorBase = quoteBases.get(priorStart);
+        if (priorBase) {
+          baseStart = priorBase.baseStart;
+          baseQuote = priorBase.baseQuote;
+          break;
+        }
+        baseStart = priorStart;
+        baseQuote = priorQuote;
+      }
     }
 
-    const inBlockquote = regions.some((region) =>
-      region.kind === 'blockquote' && baseStart >= region.start && baseStart < region.end);
-    if (!inBlockquote) return [word];
+    let baseInfo = quoteBases.get(lineStart);
+    if (!baseInfo) {
+      const inBlockquote = regions.some((region) =>
+        region.kind === 'blockquote' && baseStart >= region.start && baseStart < region.end);
+      baseInfo = { baseStart, baseQuote, inBlockquote };
+      quoteBases.set(lineStart, baseInfo);
+    }
+    if (!baseInfo.inBlockquote) return [word];
 
+    baseStart = baseInfo.baseStart;
+    baseQuote = baseInfo.baseQuote;
     const baseDepth = (baseQuote[0].match(/>/g) || []).length;
     const currentDepth = currentQuote ? (currentQuote[0].match(/>/g) || []).length : baseDepth;
 
@@ -260,9 +284,24 @@ function tokenize(text, regions) {
       const previousDepth = previousQuote ? (previousQuote[0].match(/>/g) || []).length : 0;
       const containsFirstMarker = word.start <= markerPositions[0]
         && markerPositions[0] < word.end;
-      return containsFirstMarker && currentDepth !== previousDepth
-        ? [word]
-        : [];
+      const keepMarker = containsFirstMarker && currentDepth !== previousDepth;
+      // CommonMark permits >word with no separating space. The marker and
+      // the first word can therefore share one non-space token. Drop an
+      // unchanged marker without dropping the text that follows it.
+      const content = [...word.text].filter((_, offset) =>
+        !markerPositions.includes(word.start + offset)).join('');
+      const out = [];
+      if (keepMarker) {
+        const marker = text.slice(markerPositions[0], markerPositions[0] + 1);
+        out.push({ key: 'w' + marker, text: marker, start: markerPositions[0], end: markerPositions[0] + 1, word: true });
+      }
+      if (content) {
+        const firstContentOffset = [...word.text].findIndex((_, offset) =>
+          !markerPositions.includes(word.start + offset));
+        const contentStart = word.start + firstContentOffset;
+        out.push({ key: 'w' + content, text: content, start: contentStart, end: word.end, word: true });
+      }
+      return out;
     }
 
     const relativeDepth = currentDepth - baseDepth;
@@ -558,11 +597,7 @@ function diffSpans(source, final, options = {}) {
       after: spanText(dst, fb, h.j0, h.j1),
       sourceLine: srcLine(srcStart),
       finalLine: dstLine(dstStart),
-      whitespace: changed.every((t) => !t.word)
-        && !/[>]/.test([
-          spanText(src, sa, h.i0, h.i1),
-          spanText(dst, fb, h.j0, h.j1),
-        ].join('')),
+      whitespace: changed.every((t) => !t.word),
       protected: regions.length > 0,
       regions,
     });
