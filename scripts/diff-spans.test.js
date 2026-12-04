@@ -368,6 +368,8 @@ const CASES = {
       ['frontmatter', '---\nx: 1\n> a b\n---\nBody.\n', '---\nx: 1\n> a\n> b\n---\nBody.\n'],
       ['an HTML block', '<pre>\n> a b\n> c\n</pre>\n', '<pre>\n> a b c\n</pre>\n'],
       ['an HTML comment', '<!--\n> a b\n> c\n-->\n', '<!--\n> a b c\n-->\n'],
+      ['an HTML block holding a fence', '<pre>\n```\nfoo\n```\n> a\n> b\n</pre>\n', '<pre>\n```\nfoo\n```\n> a b\n</pre>\n'],
+      ['an HTML block holding a table', '<pre>\na | b\n--- | ---\n> a\n> b\n</pre>\n', '<pre>\na | b\n--- | ---\n> a b\n</pre>\n'],
     ]) {
       const hunks = hunksOf(impl(source, final));
       assert.ok(hunks.length > 0, `${label}: expected a hunk`);

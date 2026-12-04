@@ -287,9 +287,11 @@ function quoteStructure(text, regions) {
     const canContinue = prev.para && !prev.hard && prev.depth > 0 && isContinuationText(content, limit);
     let cur;
     let continues = false;
-    if (excluded) {
+    if (excluded && !prev.raw) {
       cur = closed;
-    } else if (inTopRaw) {
+    } else if (excluded || inTopRaw) {
+      // A fence or table the validator finds inside an HTML block is HTML
+      // content, so the block stays open until its own end condition.
       const ends = prev.raw.ends ? prev.raw.ends(line) : line.trim() === '';
       cur = { ...closed, raw: ends ? null : prev.raw };
     } else if (prefix && prev.raw && depth >= prev.raw.depth) {
