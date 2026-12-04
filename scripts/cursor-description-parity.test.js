@@ -46,10 +46,10 @@ function runSync(cwd) {
   assert.ok(pythonPath, 'A real Python executable (not the Microsoft Store alias) must be on PATH');
   const childEnv = { ...process.env, PYTHON_WIN_PATH: pythonPath };
   const found = spawnSync('where.exe', ['bash.exe'], { encoding: 'utf8' });
-  // Only Git for Windows' bash: System32\bash.exe is the WSL launcher.
-  const onPath = (found.stdout || '').split(/\r?\n/).map(p => p.trim()).find(p => /\\Git\\/i.test(p));
+  // Skip the WSL launcher (System32) and the Store alias (WindowsApps).
+  const onPath = (found.stdout || '').split(/\r?\n/).map(p => p.trim()).find(p => p && !/\\(?:System32|WindowsApps)\\/i.test(p));
   const gitBash = onPath || path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe');
-  return execFileSync(gitBash, ['-c', 'PYTHON_UNIX_PATH="$(cygpath -u "$PYTHON_WIN_PATH")"; export PYTHON_UNIX_PATH; python3() { "$PYTHON_UNIX_PATH" "$@"; }; python() { "$PYTHON_UNIX_PATH" "$@"; }; export -f python3 python; bash scripts/sync-cursor-rules.sh'], { cwd, env: childEnv, stdio: 'pipe' });
+  return execFileSync(gitBash, ['-c', 'PYTHON_UNIX_PATH="$(cygpath -u "$PYTHON_WIN_PATH")"; export PYTHON_UNIX_PATH; python3() { "$PYTHON_UNIX_PATH" "$@"; }; python() { "$PYTHON_UNIX_PATH" "$@"; }; export -f python3 python; "$BASH" scripts/sync-cursor-rules.sh'], { cwd, env: childEnv, stdio: 'pipe' });
 }
 
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'cursor-desc-'));

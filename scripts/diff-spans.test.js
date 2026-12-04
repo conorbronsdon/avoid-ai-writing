@@ -66,6 +66,7 @@ const REWRAPS = [
   ['> > Nested lazy line that\n> wraps here.\n', '> > Nested lazy line that wraps here.\n'],
   ['> - A quoted list item that wraps.\n', '> - A quoted list item\n>   that wraps.\n'],
   ['> - A quoted list item that wraps.\n', '> - A quoted list item\n> that wraps.\n'],
+  ['> <!-- note -->\n> Prose after a comment.\n', '> <!-- note -->\n> Prose after\n> a comment.\n'],
   ['> ```\n> code\n> ```\n> Prose after the fence.\n', '> ```\n> code\n> ```\n> Prose after\n> the fence.\n'],
 ];
 
@@ -338,9 +339,12 @@ const CASES = {
       ['a lazy line turned into a list item', '> para\n- item\n', '> para - item\n'],
       ['a nested quote started mid-paragraph', '> a b\n> c d\n', '> a b\n> > c d\n'],
       ['quoted fence lines joined', '> ```\n> alpha beta\n> gamma\n> ```\n', '> ```\n> alpha beta gamma\n> ```\n'],
-      ['quoted fence lines joined after a blank line', '> ```\n> a\n>\n> b\n> c\n> ```\n', '> ```\n> a\n>\n> b c\n> ```\n'],
+      ['quoted fence lines joined after a blank line inside the fence', '> ```\n> a\n>\n> b\n> c\n> ```\n', '> ```\n> a\n>\n> b c\n> ```\n'],
       ['quoted HTML block lines joined', '> <div>\n> one\n> two\n> </div>\n', '> <div>\n> one two\n> </div>\n'],
       ['quoted backslash hard break removed', '> one\\\n> two\n', '> one\\ two\n'],
+      ['quoted two-space hard break removed', '> one  \n> two\n', '> one two\n'],
+      ['fence inside a quoted list item rewrapped', '> - ```\n>   alpha\n>   beta\n>   ```\n', '> - ```\n>   alpha beta\n>   ```\n'],
+      ['HTML block inside a quoted list item rewrapped', '> - <div>\n>   alpha\n>   beta\n', '> - <div>\n>   alpha beta\n'],
     ]) {
       const hunks = hunksOf(impl(source, final));
       assert.ok(hunks.length > 0, `${label}: expected a hunk`);

@@ -184,9 +184,23 @@ const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
 // HTML and table blocks run until a blank line.
 const RAW_OPEN = /^ {0,3}(?:<[A-Za-z!/?]|\|)/;
 
-/** True when a line ends in a backslash hard break (an odd run of backslashes). */
+/** True when a line ends in a hard break: an odd run of backslashes, or two or more spaces. */
 function endsWithHardBreak(line) {
-  return /(?:^|[^\\])(?:\\\\)*\\$/.test(line);
+  return /(?:^|[^\\])(?:\\\\)*\\$| {2,}$/.test(line);
+}
+
+/**
+ * The fence, HTML block or table that a quoted line opens, looking past a
+ * list marker, or null. An HTML comment that closes on its own line opens
+ * nothing.
+ */
+function rawBlockOpened(content, depth) {
+  const opener = LIST_OPENER.exec(content);
+  const text = opener ? content.slice(opener[0].length) : content;
+  const fence = FENCE_OPEN.exec(text);
+  if (fence) return { depth, fence: fence[1] };
+  if (/^ {0,3}<!--/.test(text) && text.includes('-->')) return null;
+  return RAW_OPEN.test(text) ? { depth } : null;
 }
 
 /**
@@ -247,14 +261,13 @@ function quoteStructure(text, regions) {
       cur = { ...prev, hard: endsWithHardBreak(content) };
       continues = true;
     } else if (prefix) {
-      const fence = FENCE_OPEN.exec(content);
       const itemCol = itemContentColumn(content);
       cur = {
         depth,
         para: itemCol !== -1 || isContinuationText(content, 4),
         itemCol,
         hard: endsWithHardBreak(content),
-        raw: fence ? { depth, fence: fence[1] } : RAW_OPEN.test(content) ? { depth } : null,
+        raw: rawBlockOpened(content, depth),
       };
     } else if (canContinue) {
       // A lazy continuation line with no markers at all.

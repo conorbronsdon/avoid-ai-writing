@@ -1153,9 +1153,9 @@ test('scripts/check-pattern-count.sh counts the catalog as the contract does', (
   let gitBash = 'bash';
   if (process.platform === 'win32') {
     const found = spawnSync('where.exe', ['bash.exe'], { encoding: 'utf8' });
-    // Only Git for Windows' bash: System32\bash.exe is the WSL launcher, which
-    // cannot run a script from a Windows temp path.
-    const onPath = (found.stdout || '').split(/\r?\n/).map(p => p.trim()).find(p => /\\Git\\/i.test(p));
+    // Skip the WSL launcher (System32), which cannot run a script from a
+    // Windows temp path, and the Store alias (WindowsApps).
+    const onPath = (found.stdout || '').split(/\r?\n/).map(p => p.trim()).find(p => p && !/\\(?:System32|WindowsApps)\\/i.test(p));
     gitBash = onPath || path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe');
   }
   const probe = spawnSync(gitBash, ['-c', 'exit 0']);
