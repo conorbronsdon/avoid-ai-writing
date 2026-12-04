@@ -268,7 +268,9 @@ function quoteStructure(text, regions) {
     while (o < others.length && others[o].end <= lineStart) o += 1;
     // Inside frontmatter, code or a table, a `>` is content, as on main.
     const excluded = o < others.length && others[o].start <= lineStart;
-    const prefix = !excluded && q < quotes.length && quotes[q].start <= lineStart ? QUOTE_PREFIX.exec(line) : null;
+    // Inside an HTML block outside any quote, a `>` is HTML content, as on main.
+    const inTopRaw = Boolean(prev.raw) && prev.raw.depth === 0;
+    const prefix = !excluded && !inTopRaw && q < quotes.length && quotes[q].start <= lineStart ? QUOTE_PREFIX.exec(line) : null;
     const content = prefix ? line.slice(prefix[0].length) : line;
     const depth = prefix ? (prefix[0].match(/>/g) || []).length : 0;
     // A quoted line with a pipe, followed by a delimiter row at the same depth, heads a table.
@@ -287,6 +289,9 @@ function quoteStructure(text, regions) {
     let continues = false;
     if (excluded) {
       cur = closed;
+    } else if (inTopRaw) {
+      const ends = prev.raw.ends ? prev.raw.ends(line) : line.trim() === '';
+      cur = { ...closed, raw: ends ? null : prev.raw };
     } else if (prefix && prev.raw && depth >= prev.raw.depth) {
       // Inside a quoted fence, HTML block or table: nothing here is prose,
       // and a `>` past the block's own markers is its content.
@@ -317,7 +322,8 @@ function quoteStructure(text, regions) {
       cur = { ...prev, hard: endsWithHardBreak(content) };
       continues = true;
     } else {
-      cur = closed;
+      // An HTML block outside a quote runs to its end marker or a blank line.
+      cur = /^ {0,3}</.test(line) ? { ...closed, raw: rawBlockOpened(line, 0) } : closed;
     }
     if (prefix) {
       const markers = continues ? dropped : kept;

@@ -366,6 +366,8 @@ const CASES = {
     for (const [label, source, final] of [
       ['indented code', 'Intro.\n\n    > a b\n', 'Intro.\n\n    > a\n    > b\n'],
       ['frontmatter', '---\nx: 1\n> a b\n---\nBody.\n', '---\nx: 1\n> a\n> b\n---\nBody.\n'],
+      ['an HTML block', '<pre>\n> a b\n> c\n</pre>\n', '<pre>\n> a b c\n</pre>\n'],
+      ['an HTML comment', '<!--\n> a b\n> c\n-->\n', '<!--\n> a b c\n-->\n'],
     ]) {
       const hunks = hunksOf(impl(source, final));
       assert.ok(hunks.length > 0, `${label}: expected a hunk`);
