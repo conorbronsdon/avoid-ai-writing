@@ -345,6 +345,9 @@ const CASES = {
       ['quoted HTML block lines joined', '> <div>\n> one\n> two\n> </div>\n', '> <div>\n> one two\n> </div>\n'],
       ['quoted backslash hard break removed', '> one\\\n> two\n', '> one\\ two\n'],
       ['quoted fence lines joined after a code line that starts with >', '> ```\n> > x\n> a\n> b\n> ```\n', '> ```\n> > x\n> a b\n> ```\n'],
+      ['quoted HTML block lines joined after a line of only >', '> <div><pre>\n> >\n> a\n> b\n> </pre></div>\n', '> <div><pre>\n> >\n> a b\n> </pre></div>\n'],
+      ['quoted pipeless table rows joined', '> a | b\n> --- | ---\n> c | d\n> e | f\n', '> a | b\n> --- | ---\n> c | d e | f\n'],
+      ['quoted pipeless table header joined onto its delimiter row', '> a | b\n> --- | ---\n> c | d\n', '> a | b --- | ---\n> c | d\n'],
       ['quoted two-space hard break removed', '> one  \n> two\n', '> one two\n'],
       ['fence inside a quoted list item rewrapped', '> - ```\n>   alpha\n>   beta\n>   ```\n', '> - ```\n>   alpha beta\n>   ```\n'],
       ['HTML block inside a quoted list item rewrapped', '> - <div>\n>   alpha\n>   beta\n', '> - <div>\n>   alpha beta\n'],
@@ -357,6 +360,17 @@ const CASES = {
 
   'removing a backslash hard break is a change'(impl) {
     assert.strictEqual(impl('one\\\ntwo\n', 'one\\ two\n').hunkCount, 1);
+  },
+
+  'a > inside code or frontmatter is not a quote marker'(impl) {
+    for (const [label, source, final] of [
+      ['indented code', 'Intro.\n\n    > a b\n', 'Intro.\n\n    > a\n    > b\n'],
+      ['frontmatter', '---\nx: 1\n> a b\n---\nBody.\n', '---\nx: 1\n> a\n> b\n---\nBody.\n'],
+    ]) {
+      const hunks = hunksOf(impl(source, final));
+      assert.ok(hunks.length > 0, `${label}: expected a hunk`);
+      assert.ok(hunks.every((h) => !h.whitespace && h.protected), `${label}: must be a protected content change`);
+    }
   },
 
   'greater-than operators do not turn whitespace edits into content edits'(impl) {

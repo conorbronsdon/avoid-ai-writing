@@ -184,6 +184,15 @@ const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
 // HTML and table blocks run until a blank line.
 const RAW_OPEN = /^ {0,3}(?:<[A-Za-z!/?]|\|)/;
 
+// A GFM table delimiter row, such as `--- | :---:`; a row without a pipe is a setext underline.
+function isDelimiterRow(content) {
+  const row = content.trim();
+  return row.includes('|') && /^\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?$/.test(row);
+}
+
+// Regions whose `>` characters are code or data, never quote markers.
+const NOT_QUOTE_REGIONS = new Set(['frontmatter', 'fenced-code', 'indented-code', 'table']);
+
 /** True when a line ends in a hard break: an odd run of backslashes, or two or more spaces. */
 function endsWithHardBreak(line) {
   return /(?:^|[^\\])(?:\\\\)*\\$| {2,}$/.test(line);
@@ -239,7 +248,9 @@ function isContinuationText(content, limit) {
  * quote depth for its words (`depthAt`).
  */
 function quoteStructure(text, regions) {
-  const quotes = regions.filter((r) => r.kind === 'blockquote').sort((a, b) => a.start - b.start);
+  const byStart = (a, b) => a.start - b.start;
+  const quotes = regions.filter((r) => r.kind === 'blockquote').sort(byStart);
+  const others = regions.filter((r) => NOT_QUOTE_REGIONS.has(r.kind)).sort(byStart);
   const kept = new Set();
   const dropped = new Set();
   const softBreaks = new Set();
@@ -248,28 +259,46 @@ function quoteStructure(text, regions) {
   const closed = { depth: 0, para: false, itemCol: -1, hard: false, raw: null };
   let prev = closed;
   let q = 0;
+  let o = 0;
   for (let lineStart = 0; lineStart <= text.length;) {
     const nl = text.indexOf('\n', lineStart);
     const lineEnd = nl === -1 ? text.length : nl;
     const line = text.slice(lineStart, lineEnd);
     while (q < quotes.length && quotes[q].end <= lineStart) q += 1;
-    const prefix = q < quotes.length && quotes[q].start <= lineStart ? QUOTE_PREFIX.exec(line) : null;
+    while (o < others.length && others[o].end <= lineStart) o += 1;
+    // Inside frontmatter, code or a table, a `>` is content, as on main.
+    const excluded = o < others.length && others[o].start <= lineStart;
+    const prefix = !excluded && q < quotes.length && quotes[q].start <= lineStart ? QUOTE_PREFIX.exec(line) : null;
     const content = prefix ? line.slice(prefix[0].length) : line;
     const depth = prefix ? (prefix[0].match(/>/g) || []).length : 0;
+    // A quoted line with a pipe, followed by a delimiter row at the same depth, heads a table.
+    let tableHeader = false;
+    if (prefix && nl !== -1 && content.includes('|')) {
+      const nextEnd = text.indexOf('\n', nl + 1);
+      const next = text.slice(nl + 1, nextEnd === -1 ? text.length : nextEnd);
+      const nextPrefix = QUOTE_PREFIX.exec(next);
+      tableHeader = Boolean(nextPrefix) && (nextPrefix[0].match(/>/g) || []).length === depth &&
+        isDelimiterRow(next.slice(nextPrefix[0].length));
+    }
     // Where a paragraph above could continue onto this line.
     const limit = prev.itemCol !== -1 ? prev.itemCol + 4 : 4;
     const canContinue = prev.para && !prev.hard && prev.depth > 0 && isContinuationText(content, limit);
     let cur;
     let continues = false;
-    if (prefix && prev.raw && depth >= prev.raw.depth) {
+    if (excluded) {
+      cur = closed;
+    } else if (prefix && prev.raw && depth >= prev.raw.depth) {
       // Inside a quoted fence, HTML block or table: nothing here is prose,
       // and a `>` past the block's own markers is its content.
       const raw = prev.raw;
       const fence = depth === raw.depth && FENCE_OPEN.exec(content);
       const ends = raw.fence
         ? Boolean(fence) && fence[1][0] === raw.fence[0] && fence[1].length >= raw.fence.length && content.slice(fence[0].length).trim() === ''
-        : raw.ends ? raw.ends(content) : content.trim() === '';
+        // A deeper `>` is content, so that line is never blank.
+        : raw.ends ? raw.ends(content) : depth === raw.depth && content.trim() === '';
       cur = { ...closed, depth: raw.depth, raw: ends ? null : raw };
+    } else if (tableHeader) {
+      cur = { ...closed, depth, raw: { depth } };
     } else if (prefix && canContinue && depth <= prev.depth) {
       // Same depth, or a lazy line that drops some inner markers.
       cur = { ...prev, hard: endsWithHardBreak(content) };
