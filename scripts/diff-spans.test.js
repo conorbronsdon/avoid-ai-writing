@@ -59,6 +59,17 @@ const REWRAPS = [
   ['One two\n   three four.\n', 'One two three four.\n'],
   ['Trailing space \nthen more.\n', 'Trailing space then\nmore.\n'],
   ['# Title\n\nA long line of prose\nwrapped here.\n', '# Title\n\nA long line of\nprose wrapped here.\n'],
+  ['> This is a quoted paragraph with several words that continue here.\n', '> This is a quoted paragraph with\n> several words that continue here.\n'],
+  ['> This is the first part of a quoted paragraph\nand this continues the same paragraph.\n', '> This is the first part of a quoted paragraph\n> and this continues the same paragraph.\n'],
+  ['> > Nested quote that\n> > wraps here.\n', '> > Nested quote\n> > that wraps here.\n'],
+  ['>No space after\n>the markers.\n', '>No space after the markers.\n'],
+  ['> > Nested lazy line that\n> wraps here.\n', '> > Nested lazy line that wraps here.\n'],
+  ['> - A quoted list item that wraps.\n', '> - A quoted list item\n>   that wraps.\n'],
+  ['> - A quoted list item that wraps.\n', '> - A quoted list item\n> that wraps.\n'],
+  ['> <!-- note -->\n> Prose after a comment.\n', '> <!-- note -->\n> Prose after\n> a comment.\n'],
+  ['> <!-- a\n> b -->\n> Prose after a comment.\n', '> <!-- a\n> b -->\n> Prose after\n> a comment.\n'],
+  ['> <script>\n> x()\n> </script>\n> Prose after a script.\n', '> <script>\n> x()\n> </script>\n> Prose after\n> a script.\n'],
+  ['> ```\n> code\n> ```\n> Prose after the fence.\n', '> ```\n> code\n> ```\n> Prose after\n> the fence.\n'],
 ];
 
 /**
@@ -263,7 +274,9 @@ const CASES = {
 
   'joining a quote line onto prose is a protected hunk'(impl) {
     const [source, final] = CODEX_FIXTURES.quoteJoin;
-    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.regions]), [['\n', '', ['blockquote']]]);
+    // The quoted words leave the quote, so they are part of the hunk too.
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.regions]),
+      [['\n> Quoted words.', '> Quoted words.', ['blockquote']]]);
   },
 
   'joining prose onto a table header is a protected hunk'(impl) {
@@ -284,6 +297,90 @@ const CASES = {
     assert.deepStrictEqual(impl(crlf(QUOTE_SOURCE), QUOTE_FINAL), impl(QUOTE_SOURCE, QUOTE_FINAL));
     assert.strictEqual(impl(crlf(QUOTE_SOURCE), QUOTE_SOURCE).hunkCount, 0);
     assert.strictEqual(impl('\uFEFFSame text.\n', 'Same text.\n').hunkCount, 0);
+  },
+
+  'blockquote continuation structure changes are not whitespace'(impl) {
+    const cases = [
+      ['loses quote marker',
+        '> First quoted line.\n\n> Second quoted line.\n',
+        '> First quoted line.\n\nSecond quoted line.\n'],
+      ['gains quote marker',
+        '> First quoted line.\n\nSecond quoted line.\n',
+        '> First quoted line.\n\n> Second quoted line.\n'],
+      ['changes nested quote depth',
+        '> > First quoted line.\n\n> > Second quoted line.\n',
+        '> > First quoted line.\n\n> Second quoted line.\n'],
+    ];
+
+    for (const [label, source, final] of cases) {
+      const result = impl(source, final);
+      const hunks = result.sentences.flatMap((sentence) => sentence.hunks);
+      assert.ok(result.hunkCount > 0, `${label}: expected a structural hunk`);
+      assert.ok(hunks.length > 0 && hunks.every((h) => !h.whitespace),
+        `${label}: must not be whitespace-only`);
+      assert.ok(hunks.every((h) => h.protected),
+        `${label}: must remain protected`);
+    }
+  },
+  'unspaced blockquote markers do not hide changed words'(impl) {
+    const result = impl('> Hello there\n>world peace\n', '> Hello there\n>earth peace\n');
+    assert.strictEqual(result.hunkCount, 1);
+    assert.deepStrictEqual(hunksOf(result).map((h) =>
+      [h.before, h.after, h.whitespace, h.protected, h.regions]), [
+      ['world', 'earth', false, true, ['blockquote']],
+    ]);
+  },
+
+  'structural edits inside a quote are not whitespace'(impl) {
+    for (const [label, source, final] of [
+      ['quoted list item joined onto the paragraph', '> para\n> - item\n', '> para - item\n'],
+      ['quoted heading joined onto the paragraph', '> intro\n> # Head\n', '> intro # Head\n'],
+      ['quoted code block joined onto the paragraph', '> text\n>     code here\n', '> text code here\n'],
+      ['two quoted paragraphs merged', '> One.\n>\n> Two.\n', '> One.\n> Two.\n'],
+      ['a following paragraph pulled into the quote', '> Quoted.\n\nPlain.\n', '> Quoted.\n> Plain.\n'],
+      ['a lazy line turned into a list item', '> para\n- item\n', '> para - item\n'],
+      ['a nested quote started mid-paragraph', '> a b\n> c d\n', '> a b\n> > c d\n'],
+      ['quoted fence lines joined', '> ```\n> alpha beta\n> gamma\n> ```\n', '> ```\n> alpha beta gamma\n> ```\n'],
+      ['quoted fence lines joined after a blank line inside the fence', '> ```\n> a\n>\n> b\n> c\n> ```\n', '> ```\n> a\n>\n> b c\n> ```\n'],
+      ['quoted HTML block lines joined', '> <div>\n> one\n> two\n> </div>\n', '> <div>\n> one two\n> </div>\n'],
+      ['quoted backslash hard break removed', '> one\\\n> two\n', '> one\\ two\n'],
+      ['quoted fence lines joined after a code line that starts with >', '> ```\n> > x\n> a\n> b\n> ```\n', '> ```\n> > x\n> a b\n> ```\n'],
+      ['quoted HTML block lines joined after a line of only >', '> <div><pre>\n> >\n> a\n> b\n> </pre></div>\n', '> <div><pre>\n> >\n> a b\n> </pre></div>\n'],
+      ['quoted pipeless table rows joined', '> a | b\n> --- | ---\n> c | d\n> e | f\n', '> a | b\n> --- | ---\n> c | d e | f\n'],
+      ['quoted pipeless table header joined onto its delimiter row', '> a | b\n> --- | ---\n> c | d\n', '> a | b --- | ---\n> c | d\n'],
+      ['quoted two-space hard break removed', '> one  \n> two\n', '> one two\n'],
+      ['fence inside a quoted list item rewrapped', '> - ```\n>   alpha\n>   beta\n>   ```\n', '> - ```\n>   alpha beta\n>   ```\n'],
+      ['HTML block inside a quoted list item rewrapped', '> - <div>\n>   alpha\n>   beta\n', '> - <div>\n>   alpha beta\n'],
+    ]) {
+      const hunks = hunksOf(impl(source, final));
+      assert.ok(hunks.length > 0, `${label}: expected a hunk`);
+      assert.ok(hunks.every((h) => !h.whitespace && h.protected), `${label}: must be a protected content change`);
+    }
+  },
+
+  'removing a backslash hard break is a change'(impl) {
+    assert.strictEqual(impl('one\\\ntwo\n', 'one\\ two\n').hunkCount, 1);
+  },
+
+  'a > inside code or frontmatter is not a quote marker'(impl) {
+    for (const [label, source, final] of [
+      ['indented code', 'Intro.\n\n    > a b\n', 'Intro.\n\n    > a\n    > b\n'],
+      ['frontmatter', '---\nx: 1\n> a b\n---\nBody.\n', '---\nx: 1\n> a\n> b\n---\nBody.\n'],
+      ['an HTML block', '<pre>\n> a b\n> c\n</pre>\n', '<pre>\n> a b c\n</pre>\n'],
+      ['an HTML comment', '<!--\n> a b\n> c\n-->\n', '<!--\n> a b c\n-->\n'],
+      ['an HTML block holding a fence', '<pre>\n```\nfoo\n```\n> a\n> b\n</pre>\n', '<pre>\n```\nfoo\n```\n> a b\n</pre>\n'],
+      ['an HTML block holding a table', '<pre>\na | b\n--- | ---\n> a\n> b\n</pre>\n', '<pre>\na | b\n--- | ---\n> a b\n</pre>\n'],
+    ]) {
+      const hunks = hunksOf(impl(source, final));
+      assert.ok(hunks.length > 0, `${label}: expected a hunk`);
+      assert.ok(hunks.every((h) => !h.whitespace && h.protected), `${label}: must be a protected content change`);
+    }
+  },
+
+  'greater-than operators do not turn whitespace edits into content edits'(impl) {
+    const hunks = hunksOf(impl('a > b\n', 'a  > b\n'));
+    assert.strictEqual(hunks.length, 1);
+    assert.strictEqual(hunks[0].whitespace, true);
   },
 
   'rewrapping a list item after its first line is not a change'(impl) {

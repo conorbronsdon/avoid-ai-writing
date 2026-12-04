@@ -17,7 +17,7 @@ t('committed style matches the generator output (run `npm run vale:build`)', () 
   for (const [name, content] of Object.entries(files)) {
     const p = path.join(OUT, name);
     assert.ok(fs.existsSync(p), `missing vale/AvoidAIWriting/${name}`);
-    assert.strictEqual(fs.readFileSync(p, 'utf8'), content, `stale vale/AvoidAIWriting/${name}`);
+    assert.strictEqual(fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'), content.replace(/\r\n/g, '\n'), `stale vale/AvoidAIWriting/${name}`);
   }
   const onDisk = [];
   (function walk(d, rel) {

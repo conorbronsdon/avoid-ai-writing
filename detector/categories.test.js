@@ -1150,9 +1150,17 @@ const SHELL_HEADING_CONTROLS = [
 test('scripts/check-pattern-count.sh counts the catalog as the contract does', () => {
   const { spawnSync } = require('node:child_process');
   const os = require('node:os');
-  const probe = spawnSync('bash', ['-c', 'exit 0']);
-  if (probe.error) {
-    console.log(`    SKIP count-script parity: bash is not available (${probe.error.code})`);
+  let gitBash = 'bash';
+  if (process.platform === 'win32') {
+    const found = spawnSync('where.exe', ['bash.exe'], { encoding: 'utf8' });
+    // Skip the WSL launcher (System32), which cannot run a script from a
+    // Windows temp path, and the Store alias (WindowsApps).
+    const onPath = (found.stdout || '').split(/\r?\n/).map(p => p.trim()).find(p => p && !/\\(?:System32|WindowsApps)\\/i.test(p));
+    gitBash = onPath || path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe');
+  }
+  const probe = spawnSync(gitBash, ['-c', 'exit 0']);
+  if (probe.error || probe.status !== 0) {
+    console.log(`    SKIP count-script parity: bash is not available (${probe.error ? probe.error.code : `exit ${probe.status}`})`);
     return;
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pattern-count-'));
@@ -1163,7 +1171,7 @@ test('scripts/check-pattern-count.sh counts the catalog as the contract does', (
     for (const f of ['README.md', 'AGENTS.md']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(dir, f));
     const scriptCount = (patterns) => {
       fs.writeFileSync(path.join(dir, 'references', 'patterns.md'), patterns);
-      const r = spawnSync('bash', [path.join(dir, 'scripts', 'check-pattern-count.sh')], { encoding: 'utf8' });
+      const r = spawnSync(gitBash, ['scripts/check-pattern-count.sh'], { cwd: dir, encoding: 'utf8' });
       const m = /has (\d+) detection categories|pattern count in sync: (\d+)/.exec(r.stdout + r.stderr);
       assert.ok(m, `no count in the script output:\n${r.stdout}${r.stderr}`);
       return Number(m[1] || m[2]);
