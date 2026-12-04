@@ -1153,14 +1153,14 @@ test('scripts/check-pattern-count.sh counts the catalog as the contract does', (
   let gitBash = 'bash';
   if (process.platform === 'win32') {
     const found = spawnSync('where.exe', ['bash.exe'], { encoding: 'utf8' });
-    const onPath = !found.error && found.status === 0
-      ? found.stdout.split(/\r?\n/).map(p => p.trim()).find(Boolean)
-      : null;
+    // Only Git for Windows' bash: System32\bash.exe is the WSL launcher, which
+    // cannot run a script from a Windows temp path.
+    const onPath = (found.stdout || '').split(/\r?\n/).map(p => p.trim()).find(p => /\\Git\\/i.test(p));
     gitBash = onPath || path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe');
   }
   const probe = spawnSync(gitBash, ['-c', 'exit 0']);
-  if (probe.error) {
-    console.log(`    SKIP count-script parity: bash is not available (${probe.error.code})`);
+  if (probe.error || probe.status !== 0) {
+    console.log(`    SKIP count-script parity: bash is not available (${probe.error ? probe.error.code : `exit ${probe.status}`})`);
     return;
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pattern-count-'));

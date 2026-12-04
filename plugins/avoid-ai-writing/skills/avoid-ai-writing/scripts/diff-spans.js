@@ -169,6 +169,8 @@ function isSoftBreak(text, start, gap, blocks) {
   // A break that ends just before a block (a table header row, say) is part of it.
   if (blocks[at] || blocks[at + 1]) return false;
   const prevLine = text.slice(text.lastIndexOf('\n', at - 1) + 1, at);
+  // A backslash before the newline is a hard break, which renders.
+  if (endsWithHardBreak(prevLine)) return false;
   const nextEnd = text.indexOf('\n', at + 1);
   const nextLine = text.slice(at + 1, nextEnd === -1 ? text.length : nextEnd);
   if (indentWidth(prevLine) >= 4 || BLOCK_LINE.test(nextLine)) return false;
@@ -178,53 +180,94 @@ function isSoftBreak(text, start, gap, blocks) {
 }
 
 const QUOTE_PREFIX = /^[ \t]*(?:>[ \t]?)+/;
+const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
+// HTML and table blocks run until a blank line.
+const RAW_OPEN = /^ {0,3}(?:<[A-Za-z!/?]|\|)/;
 
-/** Paragraph text: not blank, not indented code and not the start of a block. */
-function isParagraphText(content) {
-  return content.trim() !== '' && indentWidth(content) < 4 && !BLOCK_LINE.test(content);
+/** True when a line ends in a backslash hard break (an odd run of backslashes). */
+function endsWithHardBreak(line) {
+  return /(?:^|[^\\])(?:\\\\)*\\$/.test(line);
+}
+
+/**
+ * Text that continues a paragraph: not blank, not the start of a block, and
+ * indented less than `limit` columns (4 for a plain paragraph; for a list
+ * item, 4 past where the item's text starts).
+ */
+function isContinuationText(content, limit) {
+  return content.trim() !== '' && indentWidth(content) < limit && !BLOCK_LINE.test(content);
 }
 
 /**
  * Blockquote structure, line by line. A quoted line that continues the
- * paragraph on the line above, at the same depth, renders its `>` markers as
- * nothing, so they are dropped and the break before it compares as a space.
- * So is a lazy continuation: an unmarked prose line that CommonMark folds
- * into the quoted paragraph above. Every other quoted line keeps its markers
- * as tokens, so adding or removing a quote, changing its depth, or starting a
- * list, heading, code block or new paragraph inside one is a content change.
- * Returns the marker offsets (`kept` and `dropped`), the newline offsets of
- * the soft breaks, and each line's quote depth for its words (`depthAt`).
+ * paragraph above (plain or in a list item, after a soft break) renders its
+ * `>` markers as nothing, so they are dropped and the break before it
+ * compares as a space. So is a lazy continuation: a line that CommonMark
+ * folds into the quoted paragraph above with fewer markers or none. Every
+ * other quoted line keeps its markers as tokens, so adding or removing a
+ * quote, changing its depth, or starting a list, heading, code block or new
+ * paragraph inside one is a content change. Lines inside a quoted fence, HTML
+ * block or table never continue anything. Returns the marker offsets (`kept`
+ * and `dropped`), the newline offsets of the soft breaks, and each line's
+ * quote depth for its words (`depthAt`).
  */
 function quoteStructure(text, regions) {
-  const quotes = regions.filter((r) => r.kind === 'blockquote');
+  const quotes = regions.filter((r) => r.kind === 'blockquote').sort((a, b) => a.start - b.start);
   const kept = new Set();
   const dropped = new Set();
   const softBreaks = new Set();
   const lineDepths = [];
   const lineStarts = [];
-  let prev = null;
+  const closed = { depth: 0, para: false, itemCol: -1, hard: false, raw: null };
+  let prev = closed;
+  let q = 0;
   for (let lineStart = 0; lineStart <= text.length;) {
     const nl = text.indexOf('\n', lineStart);
     const lineEnd = nl === -1 ? text.length : nl;
     const line = text.slice(lineStart, lineEnd);
-    const prefix = quotes.some((r) => lineStart >= r.start && lineStart < r.end)
-      ? QUOTE_PREFIX.exec(line) : null;
+    while (q < quotes.length && quotes[q].end <= lineStart) q += 1;
+    const prefix = q < quotes.length && quotes[q].start <= lineStart ? QUOTE_PREFIX.exec(line) : null;
+    const content = prefix ? line.slice(prefix[0].length) : line;
+    const depth = prefix ? (prefix[0].match(/>/g) || []).length : 0;
+    // Where a paragraph above could continue onto this line.
+    const limit = prev.itemCol !== -1 ? prev.itemCol + 4 : 4;
+    const canContinue = prev.para && !prev.hard && prev.depth > 0 && isContinuationText(content, limit);
     let cur;
+    let continues = false;
+    if (prefix && prev.raw && prev.raw.depth === depth) {
+      // Inside a quoted fence, HTML block or table: nothing here is prose.
+      const raw = prev.raw;
+      const fence = FENCE_OPEN.exec(content);
+      const ends = raw.fence
+        ? fence && fence[1][0] === raw.fence[0] && fence[1].length >= raw.fence.length && content.slice(fence[0].length).trim() === ''
+        : content.trim() === '';
+      cur = { ...closed, depth, raw: ends ? null : raw };
+    } else if (prefix && canContinue && depth <= prev.depth) {
+      // Same depth, or a lazy line that drops some inner markers.
+      cur = { ...prev, hard: endsWithHardBreak(content) };
+      continues = true;
+    } else if (prefix) {
+      const fence = FENCE_OPEN.exec(content);
+      const itemCol = itemContentColumn(content);
+      cur = {
+        depth,
+        para: itemCol !== -1 || isContinuationText(content, 4),
+        itemCol,
+        hard: endsWithHardBreak(content),
+        raw: fence ? { depth, fence: fence[1] } : RAW_OPEN.test(content) ? { depth } : null,
+      };
+    } else if (canContinue) {
+      // A lazy continuation line with no markers at all.
+      cur = { ...prev, hard: endsWithHardBreak(content) };
+      continues = true;
+    } else {
+      cur = closed;
+    }
     if (prefix) {
-      const depth = (prefix[0].match(/>/g) || []).length;
-      const content = line.slice(prefix[0].length);
-      const open = isParagraphText(content);
-      const continues = open && prev && prev.open && prev.depth === depth;
       const markers = continues ? dropped : kept;
       for (let i = 0; i < prefix[0].length; i += 1) if (line[i] === '>') markers.add(lineStart + i);
-      if (continues) softBreaks.add(lineStart - 1);
-      cur = { depth, open };
-    } else if (prev && prev.open && prev.depth > 0 && isParagraphText(line)) {
-      softBreaks.add(lineStart - 1);
-      cur = { depth: prev.depth, open: true };
-    } else {
-      cur = { depth: 0, open: false };
     }
+    if (continues) softBreaks.add(lineStart - 1);
     lineStarts.push(lineStart);
     lineDepths.push(cur.depth);
     prev = cur;

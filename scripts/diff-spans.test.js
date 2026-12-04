@@ -63,6 +63,10 @@ const REWRAPS = [
   ['> This is the first part of a quoted paragraph\nand this continues the same paragraph.\n', '> This is the first part of a quoted paragraph\n> and this continues the same paragraph.\n'],
   ['> > Nested quote that\n> > wraps here.\n', '> > Nested quote\n> > that wraps here.\n'],
   ['>No space after\n>the markers.\n', '>No space after the markers.\n'],
+  ['> > Nested lazy line that\n> wraps here.\n', '> > Nested lazy line that wraps here.\n'],
+  ['> - A quoted list item that wraps.\n', '> - A quoted list item\n>   that wraps.\n'],
+  ['> - A quoted list item that wraps.\n', '> - A quoted list item\n> that wraps.\n'],
+  ['> ```\n> code\n> ```\n> Prose after the fence.\n', '> ```\n> code\n> ```\n> Prose after\n> the fence.\n'],
 ];
 
 /**
@@ -332,12 +336,20 @@ const CASES = {
       ['two quoted paragraphs merged', '> One.\n>\n> Two.\n', '> One.\n> Two.\n'],
       ['a following paragraph pulled into the quote', '> Quoted.\n\nPlain.\n', '> Quoted.\n> Plain.\n'],
       ['a lazy line turned into a list item', '> para\n- item\n', '> para - item\n'],
-      ['nested depth changed mid-paragraph', '> > a b\n> > c d\n', '> > a b\n> c d\n'],
+      ['a nested quote started mid-paragraph', '> a b\n> c d\n', '> a b\n> > c d\n'],
+      ['quoted fence lines joined', '> ```\n> alpha beta\n> gamma\n> ```\n', '> ```\n> alpha beta gamma\n> ```\n'],
+      ['quoted fence lines joined after a blank line', '> ```\n> a\n>\n> b\n> c\n> ```\n', '> ```\n> a\n>\n> b c\n> ```\n'],
+      ['quoted HTML block lines joined', '> <div>\n> one\n> two\n> </div>\n', '> <div>\n> one two\n> </div>\n'],
+      ['quoted backslash hard break removed', '> one\\\n> two\n', '> one\\ two\n'],
     ]) {
       const hunks = hunksOf(impl(source, final));
       assert.ok(hunks.length > 0, `${label}: expected a hunk`);
       assert.ok(hunks.every((h) => !h.whitespace && h.protected), `${label}: must be a protected content change`);
     }
+  },
+
+  'removing a backslash hard break is a change'(impl) {
+    assert.strictEqual(impl('one\\\ntwo\n', 'one\\ two\n').hunkCount, 1);
   },
 
   'greater-than operators do not turn whitespace edits into content edits'(impl) {
