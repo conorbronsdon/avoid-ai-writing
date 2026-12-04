@@ -189,17 +189,30 @@ function endsWithHardBreak(line) {
   return /(?:^|[^\\])(?:\\\\)*\\$| {2,}$/.test(line);
 }
 
+// CommonMark HTML blocks that end at a marker rather than a blank line.
+const HTML_ENDS = [
+  [/^ {0,3}<(?:script|pre|style|textarea)(?:[\s>]|$)/i, (t) => /<\/(?:script|pre|style|textarea)>/i.test(t)],
+  [/^ {0,3}<!--/, (t) => t.includes('-->')],
+  [/^ {0,3}<\?/, (t) => t.includes('?>')],
+  [/^ {0,3}<!\[CDATA\[/, (t) => t.includes(']]>')],
+  [/^ {0,3}<![A-Za-z]/, (t) => t.includes('>')],
+];
+
 /**
  * The fence, HTML block or table that a quoted line opens, looking past a
- * list marker, or null. An HTML comment that closes on its own line opens
- * nothing.
+ * list marker, or null. An HTML block that ends at a marker (a comment,
+ * `<script>` and the like) and closes on its opening line opens nothing.
  */
 function rawBlockOpened(content, depth) {
   const opener = LIST_OPENER.exec(content);
   const text = opener ? content.slice(opener[0].length) : content;
   const fence = FENCE_OPEN.exec(text);
   if (fence) return { depth, fence: fence[1] };
-  if (/^ {0,3}<!--/.test(text) && text.includes('-->')) return null;
+  const html = HTML_ENDS.find(([start]) => start.test(text));
+  if (html) {
+    const rest = text.slice(text.indexOf('<') + 1);
+    return html[1](rest) ? null : { depth, ends: html[1] };
+  }
   return RAW_OPEN.test(text) ? { depth } : null;
 }
 
@@ -248,14 +261,15 @@ function quoteStructure(text, regions) {
     const canContinue = prev.para && !prev.hard && prev.depth > 0 && isContinuationText(content, limit);
     let cur;
     let continues = false;
-    if (prefix && prev.raw && prev.raw.depth === depth) {
-      // Inside a quoted fence, HTML block or table: nothing here is prose.
+    if (prefix && prev.raw && depth >= prev.raw.depth) {
+      // Inside a quoted fence, HTML block or table: nothing here is prose,
+      // and a `>` past the block's own markers is its content.
       const raw = prev.raw;
-      const fence = FENCE_OPEN.exec(content);
+      const fence = depth === raw.depth && FENCE_OPEN.exec(content);
       const ends = raw.fence
-        ? fence && fence[1][0] === raw.fence[0] && fence[1].length >= raw.fence.length && content.slice(fence[0].length).trim() === ''
-        : content.trim() === '';
-      cur = { ...closed, depth, raw: ends ? null : raw };
+        ? Boolean(fence) && fence[1][0] === raw.fence[0] && fence[1].length >= raw.fence.length && content.slice(fence[0].length).trim() === ''
+        : raw.ends ? raw.ends(content) : content.trim() === '';
+      cur = { ...closed, depth: raw.depth, raw: ends ? null : raw };
     } else if (prefix && canContinue && depth <= prev.depth) {
       // Same depth, or a lazy line that drops some inner markers.
       cur = { ...prev, hard: endsWithHardBreak(content) };

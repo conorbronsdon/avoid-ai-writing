@@ -67,6 +67,8 @@ const REWRAPS = [
   ['> - A quoted list item that wraps.\n', '> - A quoted list item\n>   that wraps.\n'],
   ['> - A quoted list item that wraps.\n', '> - A quoted list item\n> that wraps.\n'],
   ['> <!-- note -->\n> Prose after a comment.\n', '> <!-- note -->\n> Prose after\n> a comment.\n'],
+  ['> <!-- a\n> b -->\n> Prose after a comment.\n', '> <!-- a\n> b -->\n> Prose after\n> a comment.\n'],
+  ['> <script>\n> x()\n> </script>\n> Prose after a script.\n', '> <script>\n> x()\n> </script>\n> Prose after\n> a script.\n'],
   ['> ```\n> code\n> ```\n> Prose after the fence.\n', '> ```\n> code\n> ```\n> Prose after\n> the fence.\n'],
 ];
 
@@ -342,6 +344,7 @@ const CASES = {
       ['quoted fence lines joined after a blank line inside the fence', '> ```\n> a\n>\n> b\n> c\n> ```\n', '> ```\n> a\n>\n> b c\n> ```\n'],
       ['quoted HTML block lines joined', '> <div>\n> one\n> two\n> </div>\n', '> <div>\n> one two\n> </div>\n'],
       ['quoted backslash hard break removed', '> one\\\n> two\n', '> one\\ two\n'],
+      ['quoted fence lines joined after a code line that starts with >', '> ```\n> > x\n> a\n> b\n> ```\n', '> ```\n> > x\n> a b\n> ```\n'],
       ['quoted two-space hard break removed', '> one  \n> two\n', '> one two\n'],
       ['fence inside a quoted list item rewrapped', '> - ```\n>   alpha\n>   beta\n>   ```\n', '> - ```\n>   alpha beta\n>   ```\n'],
       ['HTML block inside a quoted list item rewrapped', '> - <div>\n>   alpha\n>   beta\n', '> - <div>\n>   alpha beta\n'],
