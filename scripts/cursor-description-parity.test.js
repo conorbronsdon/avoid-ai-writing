@@ -40,8 +40,10 @@ function runSync(cwd) {
   if (process.platform !== 'win32') {
     return execFileSync('bash', ['scripts/sync-cursor-rules.sh'], { cwd, stdio: 'pipe' });
   }
-  const pythonPath = execFileSync('where.exe', ['python.exe'], { encoding: 'utf8' }).split(/\r?\n/).find(p => p && !p.includes('WindowsApps'));
-  assert.ok(pythonPath, 'A real Python executable must be available');
+  // where.exe exits non-zero when nothing matches; fail with the message below, not its error.
+  const pythons = spawnSync('where.exe', ['python.exe'], { encoding: 'utf8' });
+  const pythonPath = (pythons.stdout || '').split(/\r?\n/).map(p => p.trim()).find(p => p && !p.includes('WindowsApps'));
+  assert.ok(pythonPath, 'A real Python executable (not the Microsoft Store alias) must be on PATH');
   const childEnv = { ...process.env, PYTHON_WIN_PATH: pythonPath };
   const found = spawnSync('where.exe', ['bash.exe'], { encoding: 'utf8' });
   const onPath = !found.error && found.status === 0

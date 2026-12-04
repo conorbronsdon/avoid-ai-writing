@@ -114,7 +114,7 @@ const PIECE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303
 // A line that starts a Markdown block: list item, quote, fence, ATX
 // heading, HTML, table row, setext underline or thematic break.
 const BLOCK_LINE = /^[ \t]*(?:[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>|```|~~~|#{1,6}(?:[ \t]|$)|<[A-Za-z!/?]|\||(?:=+|-+)[ \t]*$|([*_-])(?:[ \t]*\1){2,}[ \t]*$)/;
-const BLOCK_REGIONS = new Set(['frontmatter', 'fenced-code', 'table']);
+const BLOCK_REGIONS = new Set(['frontmatter', 'fenced-code', 'blockquote', 'table']);
 
 function indentWidth(line) {
   let width = 0;
@@ -153,37 +153,102 @@ function itemContentColumn(line) {
 }
 
 /**
- * True for soft line breaks in ordinary paragraphs, blockquotes and eligible
- * list-item paragraphs. Structural boundaries remain exact.
+ * True for the one kind of whitespace that does not matter: a soft line
+ * break between two plain prose lines, with at most one trailing space, where
+ * neither line starts a block, the next line is indented less than 4 columns,
+ * and the break is outside frontmatter, fences, quotes and tables. Markdown
+ * renders it as a space, so a rewrap compares equal. The break after a list
+ * item's first line counts too, when the item's text is a paragraph and the
+ * next line is indented less than 4 columns past where that text starts.
  */
 function isSoftBreak(text, start, gap, blocks) {
   const nl = gap.indexOf('\n');
   if (nl === -1 || gap.indexOf('\n', nl + 1) !== -1) return false;
   if (!/^ ?$/.test(gap.slice(0, nl))) return false;
-
   const at = start + nl;
+  // A break that ends just before a block (a table header row, say) is part of it.
   if (blocks[at] || blocks[at + 1]) return false;
-
   const prevLine = text.slice(text.lastIndexOf('\n', at - 1) + 1, at);
   const nextEnd = text.indexOf('\n', at + 1);
   const nextLine = text.slice(at + 1, nextEnd === -1 ? text.length : nextEnd);
-
-  if (indentWidth(prevLine) >= 4) return false;
-
-  const quotePrefix = /^[ \t]*(?:>[ \t]?)+/;
-  const prevQuoted = quotePrefix.test(prevLine);
-  const nextQuoted = quotePrefix.test(nextLine);
-
-  if (indentWidth(nextLine) < 4 && prevQuoted && nextQuoted) return true;
-  if (indentWidth(nextLine) < 4 && prevQuoted &&
-      !nextQuoted && !BLOCK_LINE.test(nextLine)) return true;
-
-  if (BLOCK_LINE.test(nextLine)) return false;
-
+  if (indentWidth(prevLine) >= 4 || BLOCK_LINE.test(nextLine)) return false;
   const itemColumn = itemContentColumn(prevLine);
   if (itemColumn !== -1) return indentWidth(nextLine) < itemColumn + 4;
-
   return indentWidth(nextLine) < 4 && !BLOCK_LINE.test(prevLine);
+}
+
+const QUOTE_PREFIX = /^[ \t]*(?:>[ \t]?)+/;
+
+/** Paragraph text: not blank, not indented code and not the start of a block. */
+function isParagraphText(content) {
+  return content.trim() !== '' && indentWidth(content) < 4 && !BLOCK_LINE.test(content);
+}
+
+/**
+ * Blockquote structure, line by line. A quoted line that continues the
+ * paragraph on the line above, at the same depth, renders its `>` markers as
+ * nothing, so they are dropped and the break before it compares as a space.
+ * So is a lazy continuation: an unmarked prose line that CommonMark folds
+ * into the quoted paragraph above. Every other quoted line keeps its markers
+ * as tokens, so adding or removing a quote, changing its depth, or starting a
+ * list, heading, code block or new paragraph inside one is a content change.
+ * Returns the marker offsets (`kept` and `dropped`), the newline offsets of
+ * the soft breaks, and each line's quote depth for its words (`depthAt`).
+ */
+function quoteStructure(text, regions) {
+  const quotes = regions.filter((r) => r.kind === 'blockquote');
+  const kept = new Set();
+  const dropped = new Set();
+  const softBreaks = new Set();
+  const lineDepths = [];
+  const lineStarts = [];
+  let prev = null;
+  for (let lineStart = 0; lineStart <= text.length;) {
+    const nl = text.indexOf('\n', lineStart);
+    const lineEnd = nl === -1 ? text.length : nl;
+    const line = text.slice(lineStart, lineEnd);
+    const prefix = quotes.some((r) => lineStart >= r.start && lineStart < r.end)
+      ? QUOTE_PREFIX.exec(line) : null;
+    let cur;
+    if (prefix) {
+      const depth = (prefix[0].match(/>/g) || []).length;
+      const content = line.slice(prefix[0].length);
+      const open = isParagraphText(content);
+      const continues = open && prev && prev.open && prev.depth === depth;
+      const markers = continues ? dropped : kept;
+      for (let i = 0; i < prefix[0].length; i += 1) if (line[i] === '>') markers.add(lineStart + i);
+      if (continues) softBreaks.add(lineStart - 1);
+      cur = { depth, open };
+    } else if (prev && prev.open && prev.depth > 0 && isParagraphText(line)) {
+      softBreaks.add(lineStart - 1);
+      cur = { depth: prev.depth, open: true };
+    } else {
+      cur = { depth: 0, open: false };
+    }
+    lineStarts.push(lineStart);
+    lineDepths.push(cur.depth);
+    prev = cur;
+    if (nl === -1) break;
+    lineStart = nl + 1;
+  }
+  const depthAt = (offset) => {
+    let lo = 0;
+    let hi = lineStarts.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (lineStarts[mid] <= offset) lo = mid + 1;
+      else hi = mid;
+    }
+    return lineDepths[lo - 1];
+  };
+  return { kept, dropped, softBreaks, depthAt };
+}
+
+/** A single line break, after at most one trailing space, that quoteStructure marked soft. */
+function isQuoteSoftBreak(start, gap, softBreaks) {
+  const nl = gap.indexOf('\n');
+  if (nl === -1 || gap.indexOf('\n', nl + 1) !== -1) return false;
+  return /^ ?$/.test(gap.slice(0, nl)) && softBreaks.has(start + nl);
 }
 
 /**
@@ -198,8 +263,27 @@ function isSoftBreak(text, start, gap, blocks) {
 function tokenize(text, regions) {
   const edges = [...new Set(regions.flatMap((r) => [r.start, r.end]))].sort((x, y) => x - y);
   let e = 0;
-  let words = [];
-  const push = (start, end) => words.push({ key: `w${text.slice(start, end)}`, text: text.slice(start, end), start, end, word: true });
+  const words = [];
+  const quote = quoteStructure(text, regions);
+  // A quote marker is its own token, or nothing when it only continues a
+  // quoted paragraph; CommonMark allows `>word`, so split it off the word.
+  // Words carry their quote depth, so text moving into or out of a quote
+  // changes even when no marker token does.
+  const pushWord = (start, end) => {
+    const depth = quote.depthAt(start);
+    const body = text.slice(start, end);
+    words.push({ key: depth ? `q${depth}:${body}` : `w${body}`, text: body, start, end, word: true });
+  };
+  const push = (start, end) => {
+    let from = start;
+    for (let i = start; i < end; i += 1) {
+      if (!quote.kept.has(i) && !quote.dropped.has(i)) continue;
+      if (i > from) pushWord(from, i);
+      if (quote.kept.has(i)) words.push({ key: 'm>', text: '>', start: i, end: i + 1, word: true });
+      from = i + 1;
+    }
+    if (end > from) pushWord(from, end);
+  };
   for (const m of text.matchAll(/\S+/g)) {
     for (const piece of m[0].matchAll(PIECE)) {
       let start = m.index + piece.index;
@@ -212,107 +296,7 @@ function tokenize(text, regions) {
       push(start, end);
     }
   }
-  // Ignore repeated blockquote markers within a quoted paragraph.
-  // Compare continuation depth relative to the paragraph's opening depth.
-  const quoteBases = new Map();
-  words = words.flatMap((word) => {
-    const lineStart = text.lastIndexOf('\n', word.start - 1) + 1;
-    const lineEnd = text.indexOf('\n', lineStart);
-    const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd);
-    const quotePrefix = /^[ \t]*(?:>[ \t]?)+/;
-    const currentQuote = line.match(quotePrefix);
-
-    const previousLineEnd = lineStart - 1;
-    const previousLineStart = text.lastIndexOf('\n', previousLineEnd - 1) + 1;
-    const previousLine = text.slice(previousLineStart, previousLineEnd);
-    const previousQuote = previousLine.match(quotePrefix);
-
-    if (!currentQuote && !previousQuote) return [word];
-
-    // Find the first line in this contiguous quoted paragraph.
-    let baseStart = currentQuote ? lineStart : previousLineStart;
-    let baseLine = currentQuote ? line : previousLine;
-    let baseQuote = baseLine.match(quotePrefix);
-
-    // Cache the opening line for each continuation line. Words are visited
-    // in document order, so the preceding line's cached base makes this pass
-    // linear for long blockquotes instead of rescanning the whole paragraph
-    // for every word.
-    const cachedBase = quoteBases.get(baseStart);
-    if (cachedBase) {
-      baseStart = cachedBase.baseStart;
-      baseQuote = cachedBase.baseQuote;
-    } else {
-      while (baseStart > 0) {
-        const priorEnd = baseStart - 1;
-        const priorStart = text.lastIndexOf('\n', priorEnd - 1) + 1;
-        const priorLine = text.slice(priorStart, priorEnd);
-        const priorQuote = priorLine.match(quotePrefix);
-        if (!priorQuote || priorLine.slice(priorQuote[0].length).trim() === '') break;
-        const priorBase = quoteBases.get(priorStart);
-        if (priorBase) {
-          baseStart = priorBase.baseStart;
-          baseQuote = priorBase.baseQuote;
-          break;
-        }
-        baseStart = priorStart;
-        baseQuote = priorQuote;
-      }
-    }
-
-    let baseInfo = quoteBases.get(lineStart);
-    if (!baseInfo) {
-      const inBlockquote = regions.some((region) =>
-        region.kind === 'blockquote' && baseStart >= region.start && baseStart < region.end);
-      baseInfo = { baseStart, baseQuote, inBlockquote };
-      quoteBases.set(lineStart, baseInfo);
-    }
-    if (!baseInfo.inBlockquote) return [word];
-
-    baseStart = baseInfo.baseStart;
-    baseQuote = baseInfo.baseQuote;
-    const baseDepth = (baseQuote[0].match(/>/g) || []).length;
-    const currentDepth = currentQuote ? (currentQuote[0].match(/>/g) || []).length : baseDepth;
-
-    const markerPositions = currentQuote
-      ? [...currentQuote[0].matchAll(/>/g)].map((marker) => lineStart + marker.index)
-      : [];
-
-    const containsQuoteMarker = markerPositions.some(
-      (position) => position >= word.start && position < word.end);
-    if (containsQuoteMarker) {
-      const previousDepth = previousQuote ? (previousQuote[0].match(/>/g) || []).length : 0;
-      const keepMarkers = currentDepth !== previousDepth;
-      // CommonMark permits >word with no separating space. A marker and its
-      // first word can share one token, so split every marker from the text.
-      // Preserve every marker when quote depth changes; otherwise ignore the
-      // repeated marker used to continue the same quoted paragraph.
-      const markerOffsets = new Set(markerPositions
-        .filter((position) => position >= word.start && position < word.end)
-        .map((position) => position - word.start));
-      const out = [];
-      if (keepMarkers) {
-        for (const position of markerPositions) {
-          if (position < word.start || position >= word.end) continue;
-          const marker = text.slice(position, position + 1);
-          out.push({ key: 'w' + marker, text: marker, start: position, end: position + 1, word: true });
-        }
-      }
-      const content = word.text.split('').filter((_, offset) => !markerOffsets.has(offset)).join('');
-      if (content) {
-        const firstContentOffset = word.text.split('').findIndex((_, offset) => !markerOffsets.has(offset));
-        const contentStart = word.start + firstContentOffset;
-        out.push({ key: 'w' + content, text: content, start: contentStart, end: word.end, word: true });
-      }
-      return out;
-    }
-
-    const relativeDepth = currentDepth - baseDepth;
-    return relativeDepth === 0
-      ? [word]
-      : [{ ...word, key: `q${relativeDepth}:${word.key}` }];
-  });
-  // blocks[i] is 1 when offset i is inside frontmatter, a fence or a table.
+  // blocks[i] is 1 when offset i is inside frontmatter, a fence, a quote or a table.
   const blocks = new Uint8Array(text.length);
   for (const r of regions) if (BLOCK_REGIONS.has(r.kind)) blocks.fill(1, r.start, r.end);
   const tokens = [];
@@ -320,7 +304,9 @@ function tokenize(text, regions) {
     const start = w > 0 ? words[w - 1].end : 0;
     const end = words[w].start;
     const gap = text.slice(start, end);
-    if (gap && gap !== ' ' && !(w > 0 && isSoftBreak(text, start, gap, blocks))) {
+    const soft = w > 0 &&
+      (isQuoteSoftBreak(start, gap, quote.softBreaks) || isSoftBreak(text, start, gap, blocks));
+    if (gap && gap !== ' ' && !soft) {
       tokens.push({ key: `s${gap}`, text: gap, start, end, word: false });
     }
     tokens.push(words[w]);

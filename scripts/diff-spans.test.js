@@ -61,6 +61,8 @@ const REWRAPS = [
   ['# Title\n\nA long line of prose\nwrapped here.\n', '# Title\n\nA long line of\nprose wrapped here.\n'],
   ['> This is a quoted paragraph with several words that continue here.\n', '> This is a quoted paragraph with\n> several words that continue here.\n'],
   ['> This is the first part of a quoted paragraph\nand this continues the same paragraph.\n', '> This is the first part of a quoted paragraph\n> and this continues the same paragraph.\n'],
+  ['> > Nested quote that\n> > wraps here.\n', '> > Nested quote\n> > that wraps here.\n'],
+  ['>No space after\n>the markers.\n', '>No space after the markers.\n'],
 ];
 
 /**
@@ -265,7 +267,9 @@ const CASES = {
 
   'joining a quote line onto prose is a protected hunk'(impl) {
     const [source, final] = CODEX_FIXTURES.quoteJoin;
-    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.regions]), [['\n', '', ['blockquote']]]);
+    // The quoted words leave the quote, so they are part of the hunk too.
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.regions]),
+      [['\n> Quoted words.', '> Quoted words.', ['blockquote']]]);
   },
 
   'joining prose onto a table header is a protected hunk'(impl) {
@@ -318,6 +322,22 @@ const CASES = {
       [h.before, h.after, h.whitespace, h.protected, h.regions]), [
       ['world', 'earth', false, true, ['blockquote']],
     ]);
+  },
+
+  'structural edits inside a quote are not whitespace'(impl) {
+    for (const [label, source, final] of [
+      ['quoted list item joined onto the paragraph', '> para\n> - item\n', '> para - item\n'],
+      ['quoted heading joined onto the paragraph', '> intro\n> # Head\n', '> intro # Head\n'],
+      ['quoted code block joined onto the paragraph', '> text\n>     code here\n', '> text code here\n'],
+      ['two quoted paragraphs merged', '> One.\n>\n> Two.\n', '> One.\n> Two.\n'],
+      ['a following paragraph pulled into the quote', '> Quoted.\n\nPlain.\n', '> Quoted.\n> Plain.\n'],
+      ['a lazy line turned into a list item', '> para\n- item\n', '> para - item\n'],
+      ['nested depth changed mid-paragraph', '> > a b\n> > c d\n', '> > a b\n> c d\n'],
+    ]) {
+      const hunks = hunksOf(impl(source, final));
+      assert.ok(hunks.length > 0, `${label}: expected a hunk`);
+      assert.ok(hunks.every((h) => !h.whitespace && h.protected), `${label}: must be a protected content change`);
+    }
   },
 
   'greater-than operators do not turn whitespace edits into content edits'(impl) {
