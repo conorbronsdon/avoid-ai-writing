@@ -19,6 +19,7 @@ const path = require("path");
 
 const ROOT_CLI = path.join(__dirname, "..", "bin", "avoid-ai-writing.js");
 const REPO = path.join(__dirname, "..");
+const ROOT_DETECT = path.join(REPO, "scripts", "detect.js");
 const DETECT_SOURCE = path.join(REPO, "skills", "ai-writing-detector", "scripts", "detect.js");
 const DETECT_COPIES = [
   path.join(REPO, "skills", "avoid-ai-writing", "scripts", "detect.js"),
@@ -38,7 +39,8 @@ const extracted = fs.mkdtempSync(path.join(os.tmpdir(), "aaw-skill-extract-"));
 fs.cpSync(path.join(REPO, "skills", "avoid-ai-writing"), extracted, { recursive: true });
 const EXTRACTED_DETECT = path.join(extracted, "scripts", "detect.js");
 
-const DETECTS = [DETECT_SOURCE, ...DETECT_COPIES, EXTRACTED_DETECT];
+// The README's git clone installs the repository root as the skill directory.
+const DETECTS = [ROOT_DETECT, DETECT_SOURCE, ...DETECT_COPIES, EXTRACTED_DETECT];
 
 function run(cli, args) {
   // Run from the script's own skill directory, as an installed skill would.
@@ -193,4 +195,4 @@ assert.ok(missing.stderr.includes("detector engine not found"), missing.stderr);
 assert.ok(!/\n\s+at /.test(missing.stderr), "expected no stack trace");
 
 for (const dir of [tmp, extracted, broken]) fs.rmSync(dir, { recursive: true, force: true });
-console.log(`detect.js parity: ok (${DETECTS.length} copies)`);
+console.log(`detect.js parity: ok (${DETECTS.length} layouts)`);
