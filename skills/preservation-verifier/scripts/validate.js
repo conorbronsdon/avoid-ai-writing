@@ -1197,13 +1197,67 @@ const AIDetectorValidate = (() => {
     };
   }
 
+  // CommonMark HTML blocks that end at a marker line rather than a blank line.
+  const HTML_MARK_ENDS = [
+    [/^ {0,3}<(?:script|pre|style|textarea)(?:[\s>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
+    [/^ {0,3}<!--/, /-->/],
+    [/^ {0,3}<\?/, /\?>/],
+    [/^ {0,3}<!\[CDATA\[/, /\]\]>/],
+    [/^ {0,3}<![A-Za-z]/, />/],
+  ];
+  // CommonMark's seventh type: a complete tag alone on its line. A tag that is
+  // not complete on its own line stays inline prose, which keeps an autolink
+  // such as `<https://example.com>` from swallowing the paragraph under it.
+  const HTML_TAG_ALONE = /^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*\/?>|<\/[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*$/;
+
+  /**
+   * HTML blocks as [start, end] ranges, so a re-indent inside one is protected
+   * the way a re-indent inside a fence already is. Fenced and indented code win
+   * over a block: a `<` line inside them is code, not HTML.
+   */
+  function htmlBlocks(text, fences, blocks) {
+    const lines = text.split('\n');
+    const starts = [];
+    let at = 0;
+    for (const line of lines) { starts.push(at); at += line.length + 1; }
+    const out = [];
+    // Fences and indented blocks arrive sorted, and lines are visited in order,
+    // so one cursor per list keeps this linear on documents full of both.
+    let fi = 0;
+    let bi = 0;
+    for (let i = 0; i < lines.length; i += 1) {
+      const start = starts[i];
+      while (fi < fences.length && fences[fi][1] <= start) fi += 1;
+      while (bi < blocks.length && blocks[bi].end <= start) bi += 1;
+      const inFence = fi < fences.length && fences[fi][0] <= start;
+      const inCode = bi < blocks.length && blocks[bi].start <= start;
+      if (inFence || inCode) continue;
+      const mark = HTML_MARK_ENDS.find(([open]) => open.test(lines[i]));
+      if (!mark && !HTML_TAG_ALONE.test(lines[i])) continue;
+      let end = lines.length - 1;
+      if (mark) {
+        let j = i;
+        while (j < lines.length && !mark[1].test(lines[j])) j += 1;
+        end = Math.min(j, lines.length - 1);
+      } else {
+        let j = i + 1;
+        while (j < lines.length && lines[j].trim() !== '') j += 1;
+        end = j - 1;
+      }
+      out.push([start, starts[end] + lines[end].length]);
+      i = end;
+    }
+    return out;
+  }
+
   /**
    * Character ranges of the regions a rewrite must leave alone, found with the
    * extractors validate() compares: YAML frontmatter, fenced code, indented
-   * code blocks, inline code, blockquotes, tables, URLs and Markdown link
-   * destinations (the targets validate() reports as url-missing). Returns [{ kind, start, end }] sorted by
-   * start; `end` is exclusive and ranges may overlap. Offsets index the text as
-   * given, so normalize CRLF and a leading BOM first, as validate() does.
+   * code blocks, HTML blocks, inline code, blockquotes, tables, URLs and
+   * Markdown link destinations (the targets validate() reports as url-missing).
+   * Returns [{ kind, start, end }] sorted by start; `end` is exclusive and
+   * ranges may overlap. Offsets index the text as given, so normalize CRLF and
+   * a leading BOM first, as validate() does.
    */
   function protectedRegions(text) {
     const regions = [];
@@ -1212,7 +1266,9 @@ const AIDetectorValidate = (() => {
     if (frontmatter) add('frontmatter', 0, frontmatter[0].length);
     const fences = fenceSpans(text);
     for (const [start, end] of fences) add('fenced-code', start, end);
-    for (const { start, end } of indentedBlocks(text)) add('indented-code', start, end);
+    const blocks = indentedBlocks(text);
+    for (const { start, end } of blocks) add('indented-code', start, end);
+    for (const [start, end] of htmlBlocks(text, fences, blocks)) add('html-block', start, end);
     // Fences are sorted and inline matches arrive in order, so one cursor
     // keeps this linear on documents with many of both.
     let f = 0;

@@ -204,6 +204,31 @@ const CASES = {
     ]);
   },
 
+  'an HTML block re-indent is protected like a fence; outside one it is not'(impl) {
+    const source = 'Intro paragraph.\n\n<div>\n  <span>one</span>\n  <span>two</span>\n</div>\n\nOutro text.\n';
+    const final = 'Intro paragraph.\n\n<div>\n    <span>one</span>\n    <span>two</span>\n</div>\n\nOutro text.\n';
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.whitespace, h.protected, h.regions]), [
+      [true, true, ['html-block']],
+      [true, true, ['html-block']],
+    ]);
+    // Must-fail control: the same re-indent in a plain paragraph is an edit.
+    const bare = hunksOf(impl('Intro paragraph.\n  one\n  two\n\nOutro text.\n', 'Intro paragraph.\n    one\n    two\n\nOutro text.\n'));
+    assert.deepStrictEqual(bare.map((h) => [h.whitespace, h.protected, h.regions]), [
+      [true, false, []],
+      [true, false, []],
+    ]);
+  },
+
+  'a marker-ended HTML block is protected up to its closer, not past it'(impl) {
+    const source = 'Intro.\n\n<!--\n  one note\n-->\n\nOutro robust text.\n';
+    const final = 'Intro.\n\n<!--\n    one note\n-->\n\nOutro plain text.\n';
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.protected]), [
+      ['\n  ', true],
+      ['', true],
+      ['robust', false],
+    ]);
+  },
+
   'a four-space paragraph under a list item is prose, not indented code'(impl) {
     const source = '- item\n\n  paragraph\n\n    robust prose under the item\n';
     const final = '- item\n\n  paragraph\n\n    plain prose under the item\n';
