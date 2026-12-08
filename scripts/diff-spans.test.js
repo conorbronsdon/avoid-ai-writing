@@ -219,6 +219,30 @@ const CASES = {
     ]);
   },
 
+  'a tag alone inside a paragraph does not protect the rest of it'(impl) {
+    // A type-7 block cannot interrupt a paragraph (review on #588): `<br>` on
+    // its own line is inline HTML, so the prose around it stays editable.
+    const source = [
+      'First paragraph line one.',
+      '<br>',
+      'This prose line follows the br inside the same paragraph.',
+      '',
+      '<div>',
+      '  <span>block</span>',
+      '</div>',
+      '',
+    ].join('\n');
+    const edited = source.replace('This prose line follows', 'This copy line follows');
+    assert.deepStrictEqual(hunksOf(impl(source, edited)).map((h) => [h.before, h.after, h.protected, h.regions]), [
+      ['prose', 'copy', false, []],
+    ]);
+    // Must-still-fire control: a real block after the blank line is protected.
+    const reindented = source.replace('  <span>block</span>', '    <span>block</span>');
+    assert.deepStrictEqual(hunksOf(impl(source, reindented)).map((h) => [h.whitespace, h.protected, h.regions]), [
+      [true, true, ['html-block']],
+    ]);
+  },
+
   'a marker-ended HTML block is protected up to its closer, not past it'(impl) {
     const source = 'Intro.\n\n<!--\n  one note\n-->\n\nOutro robust text.\n';
     const final = 'Intro.\n\n<!--\n    one note\n-->\n\nOutro plain text.\n';

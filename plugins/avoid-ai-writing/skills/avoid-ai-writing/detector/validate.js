@@ -541,17 +541,34 @@ const AIDetectorValidate = (() => {
   const isContent = (word) => !STOPWORDS.has(word) && !NEGATIONS.has(word)
     && !STRONG_HEDGES.has(word) && !APPROXIMATORS.has(word) && (word.length > 1 || /\d/.test(word));
 
+  // Markup inside an HTML block is not prose: mask only the tags, so a `>`
+  // before a digit cannot read as a "greater than" bound and tag names cannot
+  // join a sentence's content words.
+  const HTML_TAG_TEXT = /<!--[\s\S]*?-->|<[!?/]?[A-Za-z][^>]*>/g;
+
   /**
    * Mask protected regions, headings (ATX up to three spaces in, and Setext),
    * keeping offsets and newlines.
    */
   function claimProse(text) {
     const chars = text.split('');
+    const blank = (from, to) => {
+      for (let i = from; i < to; i += 1) if (chars[i] !== '\n') chars[i] = ' ';
+    };
     for (const { kind, start, end } of protectedRegions(text)) {
-      // validate() has no check of its own for indented code, unlike fences,
-      // so its claims stay visible here.
+      // Masking hides a region from the claim checks. Fences and frontmatter
+      // have a preservation check of their own, so their claims stay hidden
+      // here. Indented code and HTML blocks have none: diff-spans protects a
+      // block's bytes, not its meaning, so a dropped "not" inside one would go
+      // unreported if the text were masked.
       if (kind === 'indented-code') continue;
-      for (let i = start; i < end; i += 1) if (chars[i] !== '\n') chars[i] = ' ';
+      if (kind === 'html-block') {
+        for (const m of text.slice(start, end).matchAll(HTML_TAG_TEXT)) {
+          blank(start + m.index, start + m.index + m[0].length);
+        }
+        continue;
+      }
+      blank(start, end);
     }
     // Line by line: a regex spanning two lines backtracks quadratically on
     // one long line.
@@ -1210,10 +1227,20 @@ const AIDetectorValidate = (() => {
   // such as `<https://example.com>` from swallowing the paragraph under it.
   const HTML_TAG_ALONE = /^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*\/?>|<\/[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*$/;
 
+  // A line that ends its block: an ATX heading, a setext underline, a thematic
+  // break, or a table row. A list item does not end one — its paragraph can
+  // continue on the next line.
+  const ENDS_BLOCK = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|(?:=+|-+)[ \t]*$|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$|\|)/;
+
   /**
    * HTML blocks as [start, end] ranges, so a re-indent inside one is protected
    * the way a re-indent inside a fence already is. Fenced and indented code win
    * over a block: a `<` line inside them is code, not HTML.
+   *
+   * A type-7 block (a complete tag alone on its line) cannot interrupt a
+   * paragraph in CommonMark: `<br>` on its own line inside a paragraph is
+   * inline HTML, and reading it as a block start would protect the rest of the
+   * paragraph. Types 1-6 (markers such as `<div>` or `<!--`) still interrupt.
    */
   function htmlBlocks(text, fences, blocks) {
     const lines = text.split('\n');
@@ -1225,15 +1252,22 @@ const AIDetectorValidate = (() => {
     // so one cursor per list keeps this linear on documents full of both.
     let fi = 0;
     let bi = 0;
+    // Whether an unfinished paragraph precedes the current line.
+    let paragraphOpen = false;
     for (let i = 0; i < lines.length; i += 1) {
       const start = starts[i];
       while (fi < fences.length && fences[fi][1] <= start) fi += 1;
       while (bi < blocks.length && blocks[bi].end <= start) bi += 1;
       const inFence = fi < fences.length && fences[fi][0] <= start;
       const inCode = bi < blocks.length && blocks[bi].start <= start;
-      if (inFence || inCode) continue;
-      const mark = HTML_MARK_ENDS.find(([open]) => open.test(lines[i]));
-      if (!mark && !HTML_TAG_ALONE.test(lines[i])) continue;
+      if (inFence || inCode) { paragraphOpen = false; continue; }
+      const line = lines[i];
+      if (line.trim() === '') { paragraphOpen = false; continue; }
+      const mark = HTML_MARK_ENDS.find(([open]) => open.test(line));
+      if (!mark && !(HTML_TAG_ALONE.test(line) && !paragraphOpen)) {
+        paragraphOpen = !ENDS_BLOCK.test(line);
+        continue;
+      }
       let end = lines.length - 1;
       if (mark) {
         let j = i;
@@ -1246,6 +1280,7 @@ const AIDetectorValidate = (() => {
       }
       out.push([start, starts[end] + lines[end].length]);
       i = end;
+      paragraphOpen = false;
     }
     return out;
   }
