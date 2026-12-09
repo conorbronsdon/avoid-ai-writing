@@ -799,6 +799,27 @@ test('an approximate figure stated as exact → approximation-dropped warning', 
   assert.deepEqual(claimCodes(claim('The post is about caching.', 'The post covers caching.')), []);
 });
 
+test('claims inside an HTML block are still checked', () => {
+  // A block's bytes are protected by diff-spans, not its meaning: a dropped
+  // "not" inside one would otherwise go unreported (review on #588).
+  const block = (inner) => `<div>\n${inner}\n</div>\n`;
+  const cases = [
+    ['The product does not collect data.', 'The product collects data.', 'negation-flipped'],
+    ['The import may take a minute.', 'The import takes a minute.', 'hedge-dropped'],
+    ['About 40 people joined the beta.', '40 people joined the beta.', 'approximation-dropped'],
+  ];
+  for (const [before, after, code] of cases) {
+    assert.deepEqual(claimCodes(claim(block(before), block(after))), [code], before);
+  }
+});
+
+test('a claim inside an HTML comment is still checked', () => {
+  // A comment's words are a claim even though the comment does not render, and
+  // masking only `<!--`/`-->` keeps them visible to the checks.
+  const before = ['Intro.', '', '<!--', 'The export does not include drafts.', '-->', '', 'Outro.'].join('\n');
+  assert.deepEqual(claimCodes(claim(before, before.replace('does not include', 'includes'))), ['negation-flipped']);
+});
+
 test('a meaning-preserving rewrite stays clean; flipping its negation fires', () => {
   const before = 'The export does not include archived records, so the audit team runs a second query.';
   assert.deepEqual(claimCodes(claim(before, 'The audit team runs a second query because the export excludes archived records.')), []);

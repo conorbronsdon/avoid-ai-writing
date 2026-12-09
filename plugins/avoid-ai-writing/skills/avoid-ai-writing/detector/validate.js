@@ -541,17 +541,35 @@ const AIDetectorValidate = (() => {
   const isContent = (word) => !STOPWORDS.has(word) && !NEGATIONS.has(word)
     && !STRONG_HEDGES.has(word) && !APPROXIMATORS.has(word) && (word.length > 1 || /\d/.test(word));
 
+  // Markup inside an HTML block is not prose: mask the tags and the comment
+  // delimiters, so a `>` before a digit cannot read as a "greater than" bound
+  // and tag names cannot join a sentence's content words — while the text of a
+  // comment stays visible, because a comment's words are still claims.
+  const HTML_BLOCK_MARKUP = /<[!?/]?[A-Za-z][^>]*>|<!--|-->/g;
+
   /**
    * Mask protected regions, headings (ATX up to three spaces in, and Setext),
    * keeping offsets and newlines.
    */
   function claimProse(text) {
     const chars = text.split('');
+    const blank = (from, to) => {
+      for (let i = from; i < to; i += 1) if (chars[i] !== '\n') chars[i] = ' ';
+    };
     for (const { kind, start, end } of protectedRegions(text)) {
-      // validate() has no check of its own for indented code, unlike fences,
-      // so its claims stay visible here.
+      // Masking hides a region from the claim checks. Fences and frontmatter
+      // have a preservation check of their own, so their claims stay hidden
+      // here. Indented code and HTML blocks have none: diff-spans protects a
+      // block's bytes, not its meaning, so a dropped "not" inside one would go
+      // unreported if the text were masked.
       if (kind === 'indented-code') continue;
-      for (let i = start; i < end; i += 1) if (chars[i] !== '\n') chars[i] = ' ';
+      if (kind === 'html-block') {
+        for (const m of text.slice(start, end).matchAll(HTML_BLOCK_MARKUP)) {
+          blank(start + m.index, start + m.index + m[0].length);
+        }
+        continue;
+      }
+      blank(start, end);
     }
     // Line by line: a regex spanning two lines backtracks quadratically on
     // one long line.
@@ -1197,13 +1215,118 @@ const AIDetectorValidate = (() => {
     };
   }
 
+  // CommonMark HTML blocks that end at a marker line rather than a blank line.
+  const HTML_MARK_ENDS = [
+    [/^ {0,3}<(?:script|pre|style|textarea)(?:[\s>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
+    [/^ {0,3}<!--/, /-->/],
+    [/^ {0,3}<\?/, /\?>/],
+    [/^ {0,3}<!\[CDATA\[/, /\]\]>/],
+    [/^ {0,3}<![A-Za-z]/, />/],
+  ];
+  // CommonMark's seventh type: a complete tag alone on its line. A tag that is
+  // not complete on its own line stays inline prose, which keeps an autolink
+  // such as `<https://example.com>` from swallowing the paragraph under it.
+  const HTML_TAG_ALONE = /^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*\/?>|<\/[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*$/;
+
+  // CommonMark's sixth type: block-level tag names. A line that is one of these,
+  // alone, opens a block even inside a paragraph; every other tag alone on its
+  // line is type 7, which cannot interrupt one.
+  const TYPE6_TAGS = new Set(['address', 'article', 'aside', 'base', 'basefont', 'blockquote', 'body',
+    'caption', 'center', 'col', 'colgroup', 'dd', 'details', 'dialog', 'dir', 'div', 'dl', 'dt',
+    'fieldset', 'figcaption', 'figure', 'footer', 'form', 'frame', 'frameset', 'h1', 'h2', 'h3', 'h4',
+    'h5', 'h6', 'head', 'header', 'hr', 'html', 'iframe', 'legend', 'li', 'link', 'main', 'menu',
+    'menuitem', 'nav', 'noframes', 'ol', 'optgroup', 'option', 'p', 'param', 'search', 'section', 'source',
+    'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'title', 'tr', 'track', 'ul']);
+
+  /** Lowercased name of the first tag on a line, or '' when the line has none. */
+  const tagName = (line) => {
+    const match = line.match(/^ {0,3}<\/?([A-Za-z][A-Za-z0-9-]*)/);
+    return match ? match[1].toLowerCase() : '';
+  };
+
+  // A line that ends its block: an ATX heading, a setext underline, a thematic
+  // break, or a table row. A list item does not end one — its paragraph can
+  // continue on the next line.
+  const ENDS_BLOCK = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|(?:=+|-+)[ \t]*$|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$|\|)/;
+
+  /**
+   * HTML blocks as [start, end] ranges, so a re-indent inside one is protected
+   * the way a re-indent inside a fence already is. Fenced and indented code win
+   * over a block: a `<` line inside them is code, not HTML.
+   *
+   * A type-7 block (a complete tag alone on its line) cannot interrupt a
+   * paragraph in CommonMark: `<br>` on its own line inside a paragraph is
+   * inline HTML, and reading it as a block start would protect the rest of the
+   * paragraph. Types 1-6 still interrupt: the marker types, and the block-level
+   * tag names of type 6 (`<div>`, `<table>` and the rest).
+   */
+  function htmlBlocks(text, fences, blocks) {
+    const lines = text.split('\n');
+    const starts = [];
+    let at = 0;
+    for (const line of lines) { starts.push(at); at += line.length + 1; }
+    const out = [];
+    // Fences and indented blocks arrive sorted, and lines are visited in order,
+    // so one cursor per list keeps this linear on documents full of both.
+    let fi = 0;
+    let bi = 0;
+    // Whether an unfinished paragraph precedes the current line.
+    let paragraphOpen = false;
+    for (let i = 0; i < lines.length; i += 1) {
+      const start = starts[i];
+      while (fi < fences.length && fences[fi][1] <= start) fi += 1;
+      while (bi < blocks.length && blocks[bi].end <= start) bi += 1;
+      const inFence = fi < fences.length && fences[fi][0] <= start;
+      const inCode = bi < blocks.length && blocks[bi].start <= start;
+      if (inFence || inCode) { paragraphOpen = false; continue; }
+      const line = lines[i];
+      if (line.trim() === '') { paragraphOpen = false; continue; }
+      const mark = HTML_MARK_ENDS.find(([open]) => open.test(line));
+      const alone = HTML_TAG_ALONE.test(line);
+      // `<div>`, `<table>` and the rest of type 6 open a block wherever they
+      // stand, paragraph or not; any other tag alone on its line needs a
+      // paragraph boundary first (type 7).
+      const type6 = alone && TYPE6_TAGS.has(tagName(line));
+      if (!mark && !type6 && !(alone && !paragraphOpen)) {
+        paragraphOpen = !ENDS_BLOCK.test(line);
+        continue;
+      }
+      // A block opened inside a list item ends with the item: a non-blank line
+      // indented less than the opener is outside it, so it is not protected.
+      const openIndent = line.length - line.trimStart().length;
+      const outdented = (l) => openIndent > 0 && l.trim() !== ''
+        && l.length - l.trimStart().length < openIndent;
+      let end = lines.length - 1;
+      if (mark) {
+        let j = i;
+        // Outdent is checked before the closer: a closer on a line outside the
+        // item belongs to that line, not to this block.
+        while (j < lines.length) {
+          if (j > i && outdented(lines[j])) { j -= 1; break; }
+          if (mark[1].test(lines[j])) break;
+          j += 1;
+        }
+        end = Math.min(j, lines.length - 1);
+      } else {
+        let j = i + 1;
+        while (j < lines.length && lines[j].trim() !== '' && !outdented(lines[j])) j += 1;
+        end = j - 1;
+      }
+      out.push([start, starts[end] + lines[end].length]);
+      i = end;
+      paragraphOpen = false;
+    }
+    return out;
+  }
+
   /**
    * Character ranges of the regions a rewrite must leave alone, found with the
    * extractors validate() compares: YAML frontmatter, fenced code, indented
-   * code blocks, inline code, blockquotes, tables, URLs and Markdown link
-   * destinations (the targets validate() reports as url-missing). Returns [{ kind, start, end }] sorted by
-   * start; `end` is exclusive and ranges may overlap. Offsets index the text as
-   * given, so normalize CRLF and a leading BOM first, as validate() does.
+   * code blocks, HTML blocks, inline code, blockquotes, tables, URLs and
+   * Markdown link destinations (the targets validate() reports as url-missing).
+   * Returns [{ kind, start, end }] sorted by start; `end` is exclusive and
+   * ranges may overlap. Offsets index the text as given, so normalize CRLF and
+   * a leading BOM first, as validate() does.
    */
   function protectedRegions(text) {
     const regions = [];
@@ -1212,7 +1335,9 @@ const AIDetectorValidate = (() => {
     if (frontmatter) add('frontmatter', 0, frontmatter[0].length);
     const fences = fenceSpans(text);
     for (const [start, end] of fences) add('fenced-code', start, end);
-    for (const { start, end } of indentedBlocks(text)) add('indented-code', start, end);
+    const blocks = indentedBlocks(text);
+    for (const { start, end } of blocks) add('indented-code', start, end);
+    for (const [start, end] of htmlBlocks(text, fences, blocks)) add('html-block', start, end);
     // Fences are sorted and inline matches arrive in order, so one cursor
     // keeps this linear on documents with many of both.
     let f = 0;

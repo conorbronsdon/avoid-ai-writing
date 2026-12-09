@@ -204,6 +204,117 @@ const CASES = {
     ]);
   },
 
+  'an HTML block re-indent is protected like a fence; outside one it is not'(impl) {
+    const source = 'Intro paragraph.\n\n<div>\n  <span>one</span>\n  <span>two</span>\n</div>\n\nOutro text.\n';
+    const final = 'Intro paragraph.\n\n<div>\n    <span>one</span>\n    <span>two</span>\n</div>\n\nOutro text.\n';
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.whitespace, h.protected, h.regions]), [
+      [true, true, ['html-block']],
+      [true, true, ['html-block']],
+    ]);
+    // Must-fail control: the same re-indent in a plain paragraph is an edit.
+    const bare = hunksOf(impl('Intro paragraph.\n  one\n  two\n\nOutro text.\n', 'Intro paragraph.\n    one\n    two\n\nOutro text.\n'));
+    assert.deepStrictEqual(bare.map((h) => [h.whitespace, h.protected, h.regions]), [
+      [true, false, []],
+      [true, false, []],
+    ]);
+  },
+
+  'a tag alone inside a paragraph does not protect the rest of it'(impl) {
+    // A type-7 block cannot interrupt a paragraph (review on #588): `<br>` on
+    // its own line is inline HTML, so the prose around it stays editable.
+    const source = [
+      'First paragraph line one.',
+      '<br>',
+      'This prose line follows the br inside the same paragraph.',
+      '',
+      '<div>',
+      '  <span>block</span>',
+      '</div>',
+      '',
+    ].join('\n');
+    const edited = source.replace('This prose line follows', 'This copy line follows');
+    assert.deepStrictEqual(hunksOf(impl(source, edited)).map((h) => [h.before, h.after, h.protected, h.regions]), [
+      ['prose', 'copy', false, []],
+    ]);
+    // Must-still-fire control: a real block after the blank line is protected.
+    const reindented = source.replace('  <span>block</span>', '    <span>block</span>');
+    assert.deepStrictEqual(hunksOf(impl(source, reindented)).map((h) => [h.whitespace, h.protected, h.regions]), [
+      [true, true, ['html-block']],
+    ]);
+  },
+
+  'a type-6 tag opens a block even under a paragraph'(impl) {
+    // `<div>` is CommonMark type 6, which can interrupt a paragraph; only the
+    // other tags alone on a line (type 7) need a paragraph boundary first.
+    const source = ['Intro paragraph.', '<div>', '<span>one</span>', '</div>', ''].join('\n');
+    const reindented = source.replace('<span>one</span>', '  <span>one</span>');
+    assert.deepStrictEqual(
+      hunksOf(impl(source, reindented)).map((h) => [h.whitespace, h.protected, h.regions]),
+      [[true, true, ['html-block']]],
+    );
+  },
+
+  'an autolink is not an HTML block, and code wins over one'(impl) {
+    const shape = (source, final) => hunksOf(impl(source, final)).map((h) => [h.protected, h.regions]);
+    // An autolink alone on a line is not a tag, so the line under it stays prose.
+    const autolink = 'Intro.\n\n<https://example.com>\n  next line here\nlast line.\n\nOutro.\n';
+    assert.deepStrictEqual(
+      shape(autolink, autolink.replace('  next', '    next')),
+      [[false, []], [false, []]],
+    );
+    // Must-fail control: a `<div>` in the same place does open a block.
+    const div = autolink.replace('<https://example.com>', '<div>');
+    assert.deepStrictEqual(shape(div, div.replace('  next', '    next')), [[true, ['html-block']]]);
+    // A tag inside fenced or indented code stays code, not `html-block`.
+    const fence = 'Intro.\n\n```\n<div>\n  one\n</div>\n```\n\nOutro.\n';
+    assert.deepStrictEqual(shape(fence, fence.replace('  one', '    one')), [[true, ['fenced-code']]]);
+    const indented = 'Intro.\n\n    <div>\n      one\n    </div>\n\nOutro.\n';
+    assert.deepStrictEqual(shape(indented, indented.replace('      one', '        one')), [[true, ['indented-code']]]);
+  },
+
+  'an HTML block inside a list item ends with the item'(impl) {
+    const shape = (source, final) => hunksOf(impl(source, final)).map((h) => [h.before, h.protected, h.regions]);
+    for (const block of [['<div>', '  hello', '</div>'], ['<!--', '  hello']]) {
+      const source = ['- item', '', ...block.map((l) => `  ${l}`), '- next item', '  normal prose', ''].join('\n');
+      // The next item's prose is outside the block, so an edit there is not protected.
+      assert.deepStrictEqual(shape(source, source.replace('normal', 'plain')), [['normal', false, []]], block[0]);
+      // Must-fail control: a re-indent inside the block is still protected.
+      assert.deepStrictEqual(
+        shape(source, source.replace('    hello', '      hello')),
+        [['\n    ', true, ['html-block']]],
+        block[0],
+      );
+    }
+    // A closer on a line in the next item does not close an unclosed comment
+    // from this one: that line is outside the block.
+    const closer = ['- item', '', '  <!--', '  hello', '', '- Normal prose <!-- tracking -->', ''].join('\n');
+    assert.deepStrictEqual(shape(closer, closer.replace('Normal', 'Revised')), [['Normal', false, []]]);
+  },
+
+  'joining two lines inside an HTML block is a hunk'(impl) {
+    // The line break inside a block is not a soft break: joining the lines
+    // changes what renders, `<pre>` most of all.
+    for (const tag of ['div', 'pre']) {
+      const source = [`<${tag}>`, 'alpha', 'beta', `</${tag}>`, ''].join('\n');
+      const joined = [`<${tag}>`, 'alpha beta', `</${tag}>`, ''].join('\n');
+      const result = impl(source, joined);
+      assert.strictEqual(result.hunkCount, 1, tag);
+      assert.strictEqual(hunksOf(result)[0].protected, true, tag);
+      assert.deepStrictEqual(hunksOf(result)[0].regions, ['html-block'], tag);
+    }
+  },
+
+  'a marker-ended HTML block is protected up to its closer, not past it'(impl) {
+    const source = 'Intro.\n\n<!--\n  one note\n-->\n\nOutro robust text.\n';
+    const final = 'Intro.\n\n<!--\n    one note\n-->\n\nOutro plain text.\n';
+    // `html-block` is a hard-break region now, so the re-indent is one hunk
+    // rather than a whitespace hunk plus an empty one, and it stops at `-->`.
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.protected]), [
+      ['\n  ', '\n    ', true],
+      ['robust', 'plain', false],
+    ]);
+  },
+
   'a four-space paragraph under a list item is prose, not indented code'(impl) {
     const source = '- item\n\n  paragraph\n\n    robust prose under the item\n';
     const final = '- item\n\n  paragraph\n\n    plain prose under the item\n';
