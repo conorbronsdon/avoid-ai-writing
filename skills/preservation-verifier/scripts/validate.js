@@ -1299,8 +1299,11 @@ const AIDetectorValidate = (() => {
       let end = lines.length - 1;
       if (mark) {
         let j = i;
-        while (j < lines.length && !mark[1].test(lines[j])) {
+        // Outdent is checked before the closer: a closer on a line outside the
+        // item belongs to that line, not to this block.
+        while (j < lines.length) {
           if (j > i && outdented(lines[j])) { j -= 1; break; }
+          if (mark[1].test(lines[j])) break;
           j += 1;
         }
         end = Math.min(j, lines.length - 1);

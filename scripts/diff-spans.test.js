@@ -285,6 +285,10 @@ const CASES = {
         block[0],
       );
     }
+    // A closer on a line in the next item does not close an unclosed comment
+    // from this one: that line is outside the block.
+    const closer = ['- item', '', '  <!--', '  hello', '', '- Normal prose <!-- tracking -->', ''].join('\n');
+    assert.deepStrictEqual(shape(closer, closer.replace('Normal', 'Revised')), [['Normal', false, []]]);
   },
 
   'joining two lines inside an HTML block is a hunk'(impl) {
