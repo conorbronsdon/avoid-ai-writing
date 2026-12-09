@@ -243,13 +243,38 @@ const CASES = {
     ]);
   },
 
+  'a type-6 tag opens a block even under a paragraph'(impl) {
+    // `<div>` is CommonMark type 6, which can interrupt a paragraph; only the
+    // other tags alone on a line (type 7) need a paragraph boundary first.
+    const source = ['Intro paragraph.', '<div>', '<span>one</span>', '</div>', ''].join('\n');
+    const reindented = source.replace('<span>one</span>', '  <span>one</span>');
+    assert.deepStrictEqual(
+      hunksOf(impl(source, reindented)).map((h) => [h.whitespace, h.protected, h.regions]),
+      [[true, true, ['html-block']]],
+    );
+  },
+
+  'joining two lines inside an HTML block is a hunk'(impl) {
+    // The line break inside a block is not a soft break: joining the lines
+    // changes what renders, `<pre>` most of all.
+    for (const tag of ['div', 'pre']) {
+      const source = [`<${tag}>`, 'alpha', 'beta', `</${tag}>`, ''].join('\n');
+      const joined = [`<${tag}>`, 'alpha beta', `</${tag}>`, ''].join('\n');
+      const result = impl(source, joined);
+      assert.strictEqual(result.hunkCount, 1, tag);
+      assert.strictEqual(hunksOf(result)[0].protected, true, tag);
+      assert.deepStrictEqual(hunksOf(result)[0].regions, ['html-block'], tag);
+    }
+  },
+
   'a marker-ended HTML block is protected up to its closer, not past it'(impl) {
     const source = 'Intro.\n\n<!--\n  one note\n-->\n\nOutro robust text.\n';
     const final = 'Intro.\n\n<!--\n    one note\n-->\n\nOutro plain text.\n';
-    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.protected]), [
-      ['\n  ', true],
-      ['', true],
-      ['robust', false],
+    // `html-block` is a hard-break region now, so the re-indent is one hunk
+    // rather than a whitespace hunk plus an empty one, and it stops at `-->`.
+    assert.deepStrictEqual(hunksOf(impl(source, final)).map((h) => [h.before, h.after, h.protected]), [
+      ['\n  ', '\n    ', true],
+      ['robust', 'plain', false],
     ]);
   },
 

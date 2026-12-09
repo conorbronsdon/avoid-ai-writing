@@ -114,7 +114,10 @@ const PIECE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303
 // A line that starts a Markdown block: list item, quote, fence, ATX
 // heading, HTML, table row, setext underline or thematic break.
 const BLOCK_LINE = /^[ \t]*(?:[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>|```|~~~|#{1,6}(?:[ \t]|$)|<[A-Za-z!/?]|\||(?:=+|-+)[ \t]*$|([*_-])(?:[ \t]*\1){2,}[ \t]*$)/;
-const BLOCK_REGIONS = new Set(['frontmatter', 'fenced-code', 'blockquote', 'table']);
+// Regions whose internal line breaks are hard breaks for the text around them.
+// `html-block` belongs here: joining two lines inside a block changes what
+// renders (`<pre>` most of all), so it must produce a hunk like any other edit.
+const BLOCK_REGIONS = new Set(['frontmatter', 'fenced-code', 'blockquote', 'table', 'html-block']);
 
 function indentWidth(line) {
   let width = 0;

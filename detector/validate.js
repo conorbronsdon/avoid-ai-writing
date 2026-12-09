@@ -541,10 +541,11 @@ const AIDetectorValidate = (() => {
   const isContent = (word) => !STOPWORDS.has(word) && !NEGATIONS.has(word)
     && !STRONG_HEDGES.has(word) && !APPROXIMATORS.has(word) && (word.length > 1 || /\d/.test(word));
 
-  // Markup inside an HTML block is not prose: mask only the tags, so a `>`
-  // before a digit cannot read as a "greater than" bound and tag names cannot
-  // join a sentence's content words.
-  const HTML_TAG_TEXT = /<!--[\s\S]*?-->|<[!?/]?[A-Za-z][^>]*>/g;
+  // Markup inside an HTML block is not prose: mask the tags and the comment
+  // delimiters, so a `>` before a digit cannot read as a "greater than" bound
+  // and tag names cannot join a sentence's content words — while the text of a
+  // comment stays visible, because a comment's words are still claims.
+  const HTML_BLOCK_MARKUP = /<[!?/]?[A-Za-z][^>]*>|<!--|-->/g;
 
   /**
    * Mask protected regions, headings (ATX up to three spaces in, and Setext),
@@ -563,7 +564,7 @@ const AIDetectorValidate = (() => {
       // unreported if the text were masked.
       if (kind === 'indented-code') continue;
       if (kind === 'html-block') {
-        for (const m of text.slice(start, end).matchAll(HTML_TAG_TEXT)) {
+        for (const m of text.slice(start, end).matchAll(HTML_BLOCK_MARKUP)) {
           blank(start + m.index, start + m.index + m[0].length);
         }
         continue;
@@ -1227,6 +1228,22 @@ const AIDetectorValidate = (() => {
   // such as `<https://example.com>` from swallowing the paragraph under it.
   const HTML_TAG_ALONE = /^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*\/?>|<\/[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*$/;
 
+  // CommonMark's sixth type: block-level tag names. A line that is one of these,
+  // alone, opens a block even inside a paragraph; every other tag alone on its
+  // line is type 7, which cannot interrupt one.
+  const TYPE6_TAGS = new Set(['address', 'article', 'aside', 'base', 'basefont', 'blockquote', 'body',
+    'caption', 'center', 'col', 'colgroup', 'dd', 'details', 'dialog', 'dir', 'div', 'dl', 'dt',
+    'fieldset', 'figcaption', 'figure', 'footer', 'form', 'frame', 'frameset', 'h1', 'h2', 'h3', 'h4',
+    'h5', 'h6', 'head', 'header', 'hr', 'html', 'iframe', 'legend', 'li', 'link', 'main', 'menu',
+    'menuitem', 'nav', 'noframes', 'ol', 'optgroup', 'option', 'p', 'param', 'section', 'source',
+    'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'title', 'tr', 'track', 'ul']);
+
+  /** Lowercased name of the first tag on a line, or '' when the line has none. */
+  const tagName = (line) => {
+    const match = line.match(/^ {0,3}<\/?([A-Za-z][A-Za-z0-9-]*)/);
+    return match ? match[1].toLowerCase() : '';
+  };
+
   // A line that ends its block: an ATX heading, a setext underline, a thematic
   // break, or a table row. A list item does not end one — its paragraph can
   // continue on the next line.
@@ -1240,7 +1257,8 @@ const AIDetectorValidate = (() => {
    * A type-7 block (a complete tag alone on its line) cannot interrupt a
    * paragraph in CommonMark: `<br>` on its own line inside a paragraph is
    * inline HTML, and reading it as a block start would protect the rest of the
-   * paragraph. Types 1-6 (markers such as `<div>` or `<!--`) still interrupt.
+   * paragraph. Types 1-6 still interrupt: the marker types, and the block-level
+   * tag names of type 6 (`<div>`, `<table>` and the rest).
    */
   function htmlBlocks(text, fences, blocks) {
     const lines = text.split('\n');
@@ -1264,7 +1282,12 @@ const AIDetectorValidate = (() => {
       const line = lines[i];
       if (line.trim() === '') { paragraphOpen = false; continue; }
       const mark = HTML_MARK_ENDS.find(([open]) => open.test(line));
-      if (!mark && !(HTML_TAG_ALONE.test(line) && !paragraphOpen)) {
+      const alone = HTML_TAG_ALONE.test(line);
+      // `<div>`, `<table>` and the rest of type 6 open a block wherever they
+      // stand, paragraph or not; any other tag alone on its line needs a
+      // paragraph boundary first (type 7).
+      const type6 = alone && TYPE6_TAGS.has(tagName(line));
+      if (!mark && !type6 && !(alone && !paragraphOpen)) {
         paragraphOpen = !ENDS_BLOCK.test(line);
         continue;
       }
