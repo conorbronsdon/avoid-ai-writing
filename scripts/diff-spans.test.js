@@ -254,6 +254,24 @@ const CASES = {
     );
   },
 
+  'an autolink is not an HTML block, and code wins over one'(impl) {
+    const shape = (source, final) => hunksOf(impl(source, final)).map((h) => [h.protected, h.regions]);
+    // An autolink alone on a line is not a tag, so the line under it stays prose.
+    const autolink = 'Intro.\n\n<https://example.com>\n  next line here\nlast line.\n\nOutro.\n';
+    assert.deepStrictEqual(
+      shape(autolink, autolink.replace('  next', '    next')),
+      [[false, []], [false, []]],
+    );
+    // Must-fail control: a `<div>` in the same place does open a block.
+    const div = autolink.replace('<https://example.com>', '<div>');
+    assert.deepStrictEqual(shape(div, div.replace('  next', '    next')), [[true, ['html-block']]]);
+    // A tag inside fenced or indented code stays code, not `html-block`.
+    const fence = 'Intro.\n\n```\n<div>\n  one\n</div>\n```\n\nOutro.\n';
+    assert.deepStrictEqual(shape(fence, fence.replace('  one', '    one')), [[true, ['fenced-code']]]);
+    const indented = 'Intro.\n\n    <div>\n      one\n    </div>\n\nOutro.\n';
+    assert.deepStrictEqual(shape(indented, indented.replace('      one', '        one')), [[true, ['indented-code']]]);
+  },
+
   'joining two lines inside an HTML block is a hunk'(impl) {
     // The line break inside a block is not a soft break: joining the lines
     // changes what renders, `<pre>` most of all.
