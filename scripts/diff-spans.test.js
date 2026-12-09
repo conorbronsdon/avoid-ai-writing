@@ -272,6 +272,21 @@ const CASES = {
     assert.deepStrictEqual(shape(indented, indented.replace('      one', '        one')), [[true, ['indented-code']]]);
   },
 
+  'an HTML block inside a list item ends with the item'(impl) {
+    const shape = (source, final) => hunksOf(impl(source, final)).map((h) => [h.before, h.protected, h.regions]);
+    for (const block of [['<div>', '  hello', '</div>'], ['<!--', '  hello']]) {
+      const source = ['- item', '', ...block.map((l) => `  ${l}`), '- next item', '  normal prose', ''].join('\n');
+      // The next item's prose is outside the block, so an edit there is not protected.
+      assert.deepStrictEqual(shape(source, source.replace('normal', 'plain')), [['normal', false, []]], block[0]);
+      // Must-fail control: a re-indent inside the block is still protected.
+      assert.deepStrictEqual(
+        shape(source, source.replace('    hello', '      hello')),
+        [['\n    ', true, ['html-block']]],
+        block[0],
+      );
+    }
+  },
+
   'joining two lines inside an HTML block is a hunk'(impl) {
     // The line break inside a block is not a soft break: joining the lines
     // changes what renders, `<pre>` most of all.

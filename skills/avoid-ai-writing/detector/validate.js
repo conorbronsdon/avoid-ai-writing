@@ -1235,7 +1235,7 @@ const AIDetectorValidate = (() => {
     'caption', 'center', 'col', 'colgroup', 'dd', 'details', 'dialog', 'dir', 'div', 'dl', 'dt',
     'fieldset', 'figcaption', 'figure', 'footer', 'form', 'frame', 'frameset', 'h1', 'h2', 'h3', 'h4',
     'h5', 'h6', 'head', 'header', 'hr', 'html', 'iframe', 'legend', 'li', 'link', 'main', 'menu',
-    'menuitem', 'nav', 'noframes', 'ol', 'optgroup', 'option', 'p', 'param', 'section', 'source',
+    'menuitem', 'nav', 'noframes', 'ol', 'optgroup', 'option', 'p', 'param', 'search', 'section', 'source',
     'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'title', 'tr', 'track', 'ul']);
 
   /** Lowercased name of the first tag on a line, or '' when the line has none. */
@@ -1291,14 +1291,22 @@ const AIDetectorValidate = (() => {
         paragraphOpen = !ENDS_BLOCK.test(line);
         continue;
       }
+      // A block opened inside a list item ends with the item: a non-blank line
+      // indented less than the opener is outside it, so it is not protected.
+      const openIndent = line.length - line.trimStart().length;
+      const outdented = (l) => openIndent > 0 && l.trim() !== ''
+        && l.length - l.trimStart().length < openIndent;
       let end = lines.length - 1;
       if (mark) {
         let j = i;
-        while (j < lines.length && !mark[1].test(lines[j])) j += 1;
+        while (j < lines.length && !mark[1].test(lines[j])) {
+          if (j > i && outdented(lines[j])) { j -= 1; break; }
+          j += 1;
+        }
         end = Math.min(j, lines.length - 1);
       } else {
         let j = i + 1;
-        while (j < lines.length && lines[j].trim() !== '') j += 1;
+        while (j < lines.length && lines[j].trim() !== '' && !outdented(lines[j])) j += 1;
         end = j - 1;
       }
       out.push([start, starts[end] + lines[end].length]);
