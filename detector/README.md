@@ -396,8 +396,9 @@ stems, `negation-dropped` otherwise), every hedge (`hedge-dropped`), or the qual
 sentence with its best rewritten match; see
 [preservation validator](../docs/preservation-validator.md) for what stays
 silent. Number comparisons are literal:
-`2` to `two` may warn without being wrong. Added or removed prose claims can
-escape every mechanical check. Separately review meaning, facts, units,
+`2` to `two` may warn without being wrong. Only the digits are compared, so
+`200ms` equals `200 ms` and a changed unit alone does not warn. Added or
+removed prose claims can escape every mechanical check. Separately review meaning, facts, units,
 negation, causality, and uncertainty. A mechanical pass is not semantic proof.
 
 Two edits this skill documents as correct are carved out so the validator never

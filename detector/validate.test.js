@@ -543,6 +543,41 @@ test('dropped figure → warning', () => {
   assert.ok(warnCodes(r).includes('number-missing'));
 });
 
+// number-missing / number-added with the figures each one names.
+const numberWarnings = (before, after) => validate(before, after, { skipResidual: true }).warnings
+  .filter((w) => /^number-/.test(w.code))
+  .map((w) => `${w.code} ${w.message.match(/: (.+?)\. (?:Legitimate|Check)/)[1]}`);
+
+test('a figure with letters attached is compared like a spaced one', () => {
+  for (const [before, after, want] of [
+    ['Latency fell to 200 ms.', 'Latency fell to 20 ms.', ['number-missing 200', 'number-added 20']],
+    ['Latency fell to 200ms.', 'Latency fell to 20ms.', ['number-missing 200', 'number-added 20']],
+    ['Latency fell to 200ms.', 'Latency fell sharply.', ['number-missing 200']],
+    ['Latency fell sharply.', 'Latency fell to 200ms.', ['number-added 200']],
+    ['The company raised $5M.', 'The company raised $50M.', ['number-missing 5', 'number-added 50']],
+    ['The image needs 16GB of memory.', 'The image needs 64GB of memory.', ['number-missing 16', 'number-added 64']],
+    ['The new build is 3.5x faster.', 'The new build is 3.9x faster.', ['number-missing 3.5', 'number-added 3.9']],
+    ['The job took 1,200ms.', 'The job took 1,500ms.', ['number-missing 1,200', 'number-added 1,500']],
+    // An exponent is part of the figure, not a unit.
+    ['The grid has 1e6 cells.', 'The grid has 1 cell.', ['number-missing 1e6', 'number-added 1']],
+    ['The grid has 1e6 cells.', 'The grid has 1e9 cells.', ['number-missing 1e6', 'number-added 1e9']],
+    ['The rate is 1.5e-3 per hour.', 'The rate is 1.5e-5 per hour.', ['number-missing 1.5e-3', 'number-added 1.5e-5']],
+  ]) assert.deepEqual(numberWarnings(before, after), want, `${before} → ${after}`);
+});
+
+test('respelling a unit or moving a figure is not a number change', () => {
+  for (const [before, after] of [
+    ['Latency fell to 200ms.', 'Latency fell to 200 ms.'],
+    ['Latency fell to 200 ms.', 'Latency fell to 200ms.'],
+    ['The company raised $40M.', 'The company raised $40 million.'],
+    ['The office opens May 3rd at 5pm.', 'The office opens May 3 at 5 p.m.'],
+    ['Churn rose 40% in March.', 'Churn rose 40 percent in March.'],
+    // A comma after the figure belongs to the sentence.
+    ['In 2019, the p95 was 200ms, down from 1,200ms.', 'The p95 was 200ms in 2019 (down from 1,200ms).'],
+    ['GPT-4o and v2.1 read UTF-8, 0x1F, H2O, 3D and 4K labels from the 1990s.', 'Labels from the 1990s (4K, 3D, H2O, 0x1F, UTF-8) are read by v2.1 and GPT-4o.'],
+  ]) assert.deepEqual(numberWarnings(before, after), [], `${before} → ${after}`);
+});
+
 test('halved text → shrink warning', () => {
   const before = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ') + '.';
   const after = Array.from({ length: 20 }, (_, i) => `word${i}`).join(' ') + '.';

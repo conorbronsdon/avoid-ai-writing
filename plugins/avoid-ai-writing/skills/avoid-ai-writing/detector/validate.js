@@ -96,7 +96,10 @@ const AIDetectorValidate = (() => {
   const URL = /https?:\/\/[^\s)>\]"'`]+/g;
   const MD_LINK_TARGET = /\[[^\]\n]*\]\(([^)\s]+)[^)]*\)/g;
   const PATH = /(?:^|[\s(])((?:\.{0,2}\/)[A-Za-z0-9._~\-]+(?:\/[A-Za-z0-9._~\-]+)*|[A-Za-z]:\\[A-Za-z0-9._\\~\-]+)/g;
-  const NUMBER = /\b\d[\d,]*(?:\.\d+)?%?\b/g;
+  // The digits and any exponent ("1e6"), without the unit, so "200ms" and
+  // "200 ms" give the same figure. A trailing \b would skip every figure with
+  // letters attached ("200ms", "$5M").
+  const NUMBER = /\b\d+(?:,\d+)*(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
 
   // Tracking parameters this skill is documented to strip (SKILL.md,
   // "AI-tool URL parameters"). Kept in sync with the `ai-utm-source`
