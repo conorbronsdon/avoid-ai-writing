@@ -558,6 +558,10 @@ test('a figure with letters attached is compared like a spaced one', () => {
     ['The image needs 16GB of memory.', 'The image needs 64GB of memory.', ['number-missing 16', 'number-added 64']],
     ['The new build is 3.5x faster.', 'The new build is 3.9x faster.', ['number-missing 3.5', 'number-added 3.9']],
     ['The job took 1,200ms.', 'The job took 1,500ms.', ['number-missing 1,200', 'number-added 1,500']],
+    // An exponent is part of the figure, not a unit.
+    ['The grid has 1e6 cells.', 'The grid has 1 cell.', ['number-missing 1e6', 'number-added 1']],
+    ['The grid has 1e6 cells.', 'The grid has 1e9 cells.', ['number-missing 1e6', 'number-added 1e9']],
+    ['The rate is 1.5e-3 per hour.', 'The rate is 1.5e-5 per hour.', ['number-missing 1.5e-3', 'number-added 1.5e-5']],
   ]) assert.deepEqual(numberWarnings(before, after), want, `${before} → ${after}`);
 });
 
