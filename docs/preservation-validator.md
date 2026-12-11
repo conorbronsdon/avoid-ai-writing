@@ -19,7 +19,7 @@ node node_modules/avoid-ai-writing-detector/detector/validate.js --residual-poli
 Mechanical errors still fail. Warnings and residual findings remain visible
 for review.
 
-The validator also checks two claim invariants per sentence. It aligns each
+The validator also checks for changes in polarity and certainty. It aligns each
 original sentence with the rewritten sentence that shares most of its content
 words, plus that sentence's neighbours, and stays silent when the claim was
 deleted rather than reworded. A sentence that reappears word for word, even
@@ -27,6 +27,8 @@ elsewhere, kept its claim; each rewritten copy vouches for one source copy.
 
 | Code | Fires when |
 |---|---|
+| `roles-reversed` | Two single-token capitalized names switch places around a supported verb such as “paid” or “hired”. The rest of the sentence must match exactly. |
+| `figures-swapped` | Two distinct sentences trade digit figures. Each must have one figure and unique surrounding wording among unmatched sentences on each side. |
 | `negation-flipped` | The matched sentence has the same set of content-word stems, and no negation covers the negated words: "The patch does not fix the leak" → "The patch fixes the leak". |
 | `negation-dropped` | The same loss in a reworded sentence. Antonyms ("not free" → "costs money", "don't forget" → "remember") can be correct. |
 | `hedge-dropped` | A sentence lost every hedge: "may reduce latency" → "reduces latency". |

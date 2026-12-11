@@ -726,6 +726,28 @@ const claim = (before, after) => validate(before, after, { skipResidual: true })
 const claimCodes = (r) => [...codes(r), ...warnCodes(r)].filter((c) => /^(?:negation|hedge|approximation)-/.test(c));
 const finding = (r, code) => [...r.errors, ...r.warnings].find((x) => x.code === code);
 
+test('role reversal warns on a direct swap, including the original evidence', () => {
+  const source = 'Acme paid Orbit $5 million.';
+  const reversed = 'Orbit paid Acme $5 million.';
+  const r = claim(source, reversed);
+  assert.ok(r.ok);
+  assert.ok(finding(r, 'roles-reversed').message.includes(source));
+  assert.ok(!finding(claim(source, 'Orbit was paid $5 million by Acme.'), 'roles-reversed'));
+  assert.ok(!finding(claim(source + ' ' + reversed, reversed + ' ' + source), 'roles-reversed'));
+  assert.ok(!finding(claim('> ' + source, '> ' + reversed), 'roles-reversed'));
+});
+
+test('reciprocal figure changes warn only for distinct, unambiguous frames', () => {
+  const source = 'Exports take 5 minutes. Imports take 30 minutes.';
+  const r = claim(source, 'Imports take 5 minutes. Exports take 30 minutes.');
+  assert.ok(r.ok);
+  assert.ok(finding(r, 'figures-swapped').message.includes('Exports take 5 minutes.'));
+  assert.ok(!finding(claim(source, 'Imports take 30 minutes. Exports take 5 minutes.'), 'figures-swapped'));
+  assert.ok(!finding(claim(source, 'Exports take 6 minutes. Imports take 30 minutes.'), 'figures-swapped'));
+  assert.ok(!finding(claim(source + ' Exports take 10 minutes.',
+    'Imports take 5 minutes. Exports take 30 minutes. Exports take 11 minutes.'), 'figures-swapped'));
+});
+
 test('a dropped "not" that keeps every content word → negation-flipped warning naming the sentence', () => {
   const r = claim('The patch does not fix the leak.', 'The patch fixes the leak.');
   assert.deepEqual(claimCodes(r), ['negation-flipped']);

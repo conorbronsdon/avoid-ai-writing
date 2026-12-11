@@ -35,6 +35,15 @@ An optional **voice profile** (casual / professional / technical / warm / blunt)
 
 The [glossary](GLOSSARY.md) defines the terms these docs use: word tiers, severity tiers, modes, profiles, and detector options.
 
+For your own voice, give the agent a [Write Like Me](https://github.com/conorbronsdon/write-like-me) profile or one piece you wrote for the same audience.
+
+```text
+/avoid-ai-writing --mode rewrite --voice-profile voice.newsletter.md --file draft.md
+/avoid-ai-writing --mode edit --sample previous-post.md --file draft.md
+```
+
+These options belong to the agent skill. The detector CLI does not read your writing samples. [How personal voice works](SKILL.md#personal-voice-in-rewrite-and-edit)
+
 ## Table of contents
 - [Quick demo](#quick-demo)
 - [Why a skill, not just a prompt](#why-a-skill-not-just-a-prompt)

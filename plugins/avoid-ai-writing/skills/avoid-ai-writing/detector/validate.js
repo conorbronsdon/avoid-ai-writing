@@ -923,9 +923,46 @@ const AIDetectorValidate = (() => {
 
   const halfOf = (scope, stems) => scope.filter((s) => stems.has(s)).length * 2 >= scope.length;
 
+  // Compare unmatched sentences only. Index exact frames so reordered prose
+  // and repeated boilerplate do not require a quadratic alignment pass.
+  function claimSwaps(before, after, kept, used) {
+    function index(sentences, skip, collectRoles = false) {
+      const roles = new Set();
+      const figures = new Map();
+      for (const { index, body } of sentences) {
+        if (skip.has(index)) continue;
+        const role = collectRoles && /^([A-Z][\w'-]*) (paid|hired|sued|acquired|owes|owns|bought|sold|lent|sent) ([A-Z][\w'-]*)(?=[ .!?]|$)(.*)$/.exec(body);
+        if (role && role[1] !== role[3]) {
+          const [, subject, verb, object, rest] = role;
+          roles.add(`${object} ${verb} ${subject}${rest}`);
+        }
+        const numbers = extractAll(NUMBER, body);
+        if (numbers.length !== 1 || !/[a-z]/i.test(body)) continue;
+        const frame = body.toLowerCase().replace(NUMBER, '#');
+        // Two different statements with the same wording are ambiguous.
+        figures.set(frame, figures.has(frame) ? null : { number: numbers[0], body });
+      }
+      return { roles, figures };
+    }
+    const source = index(before, kept);
+    const target = index(after, used, true);
+    const reversed = before.filter(s => !kept.has(s.index) && target.roles.has(s.body)).map(s => s.body);
+    const moves = new Set();
+    const swapped = [];
+    for (const [frame, old] of source.figures) {
+      const next = target.figures.get(frame);
+      if (old && next && old.number !== next.number) moves.add(`${old.number}:${next.number}`);
+    }
+    for (const [frame, old] of source.figures) {
+      const next = target.figures.get(frame);
+      if (old && next && moves.has(`${next.number}:${old.number}`)) swapped.push(old.body);
+    }
+    return { reversed, swapped };
+  }
+
   /**
-   * @returns {{flipped: string[], dropped: string[], hedges: string[], approximations: string[]}}
-   *   original sentences whose negation, hedge or approximation was lost
+   * @returns {{reversed: string[], swapped: string[], flipped: string[], dropped: string[], hedges: string[], approximations: string[]}}
+   *   original sentences with possible changes to roles, figures or qualifications
    */
   function claimInvariants(original, rewritten) {
     const before = claimSentences(original);
@@ -958,7 +995,7 @@ const AIDetectorValidate = (() => {
         kept.add(sentence.index);
       }
     }
-    const out = { flipped: [], dropped: [], hedges: [], approximations: [] };
+    const out = { ...claimSwaps(before, after, kept, used), flipped: [], dropped: [], hedges: [], approximations: [] };
     for (const sentence of before) {
       if (sentence.stems.size === 0 || kept.has(sentence.index)) continue;
       const negations = claimNegations(sentence);
@@ -1155,6 +1192,12 @@ const AIDetectorValidate = (() => {
 
     // ── Claim polarity and certainty, per aligned sentence. ──
     const claims = claimInvariants(original, rewritten);
+    if (claims.reversed.length) {
+      warn('roles-reversed', `Possible subject and object reversal. Check who did what in the source: ${quoteSample(claims.reversed)}.`);
+    }
+    if (claims.swapped.length) {
+      warn('figures-swapped', `Two figures appear to have traded places. Check the source: ${quoteSample(claims.swapped)}.`);
+    }
     if (claims.flipped.length) {
       warn('negation-flipped', `Possible reversed claim: the matching rewritten sentence uses the same content words with no negation over them: ${quoteSample(claims.flipped)}. Verify against the source; a bound such as "at most" or an antonym can be correct.`);
     }
