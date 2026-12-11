@@ -57,3 +57,27 @@ npx --package avoid-ai-writing-detector avoid-ai-writing draft.md
 A typical loop: draft in family A, audit or rewrite in family B, then run the
 detector on the result. If family B rewrote the text, family A can review that
 rewrite for changed meaning, since each side is now checking the other's work.
+
+## Blind voice comparison
+
+Use the [Write Like Me benchmark](https://github.com/conorbronsdon/write-like-me/blob/improvements/voice-review/BENCHMARK.md)
+to test whether readers prefer your personalized rewrite. Keep a few original
+pieces out of the voice profile. For each piece and each model, run these
+requests in separate sessions with the same editing brief.
+
+```text
+/avoid-ai-writing --mode rewrite --file original.md
+/avoid-ai-writing --mode rewrite --file original.md --voice-profile voice.md
+```
+
+Save only the final prose as `generic.md` and `personalized.md`. Check both
+versions for changed claims before interpreting any reader preferences.
+
+```bash
+node detector/validate.js --residual-policy warn original.md generic.md
+node detector/validate.js --residual-policy warn original.md personalized.md
+```
+
+Record warnings alongside the blind study results. Keep them out of the
+reader packets. Readers who see the original in a recognition test should
+not also compare edits of that piece. Report uncertain responses separately.
