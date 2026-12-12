@@ -46,9 +46,13 @@ space: a rewrapped paragraph or list item makes no hunk. Whitespace
 after the last word is ignored. CRLF and LF compare equal, and a leading BOM
 is ignored.
 
-Words split at spaces and protected-region edges; Chinese and Japanese
-characters compare one at a time. Sentences end at . ! ? 。！？, a blank line
-or a new block; other scripts' sentence marks are not recognized.
+Words split at spaces and protected-region edges; Chinese, Japanese, Thai,
+Lao, Khmer and Myanmar characters compare one at a time, each with its
+combining marks. Sentences end at . ! ? 。！？, the Devanagari । ॥ (also used
+for Bengali), Arabic ؟, Urdu ۔, Armenian ։, Ethiopic ። ፧, Khmer ។ ៕ and
+Myanmar ။, at a blank line or at a new block. The space that ends a Thai or
+Lao sentence is not recognized, and the Tibetan shad is not read as a
+boundary.
 
 Example:
   node scripts/diff-spans.js original.md final.md
@@ -107,9 +111,20 @@ function lineIndex(text) {
   };
 }
 
-// Chinese and Japanese are written without spaces, so each of these
-// characters (and each CJK punctuation mark) is its own token.
-const PIECE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff01-\uff60]|[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff01-\uff60]+/gu;
+// Chinese, Japanese, Thai, Lao, Khmer and Myanmar are written without spaces
+// between words, so each of their characters is its own token. A CJK token is
+// one code point (or CJK punctuation mark). A Thai, Lao, Khmer or Myanmar
+// token is a character with its combining vowel and tone marks, the Thai and
+// Lao sara am (U+0E33, U+0EB3, letters that follow a consonant like a vowel
+// sign), and any consonant stacked under it by a Khmer coeng or Myanmar virama
+// (U+17D2, U+1039). A zero-width joiner or non-joiner (U+200D, U+200C) before
+// any of these stays in the token too, so a hunk never starts on a bare mark.
+const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\uff01-\\uff60';
+const SOUTHEAST_ASIAN = '\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}';
+const PIECE = new RegExp(
+  `[${CJK}]|[${SOUTHEAST_ASIAN}](?:[\\u200c\\u200d]?(?:[\\u1039\\u17d2]\\p{L}|\\p{M}|[\\u0e33\\u0eb3]))*|[^${CJK}${SOUTHEAST_ASIAN}]+`,
+  'gu',
+);
 
 // A line that starts a Markdown block: list item, quote, fence, ATX
 // heading, HTML, table row, setext underline or thematic break.
@@ -529,7 +544,14 @@ function middleSnake(a, aLo, aHi, b, bLo, bHi, budget) {
   return null;
 }
 
-const TERMINAL = /[.!?。！？]["'”’)\]」』]*$/;
+// Sentence-final marks beyond . ! ? and the CJK ones: the Devanagari danda
+// and double danda (also used for Bengali and other Indic scripts), the Arabic
+// question mark, the Urdu full stop, the Armenian full stop, the Ethiopic full
+// stop and question mark, the Khmer ។ and ៕ and the Myanmar ။. Thai and Lao
+// mark sentences with a space, which is not read as a boundary. The Tibetan
+// shad ། and double shad ༎ mark clauses as well as sentences, so they are not
+// read as a boundary either.
+const TERMINAL = /[.!?。！？\u0964\u0965\u061f\u06d4\u0589\u1362\u1367។៕။]["'”’)\]」』]*$/;
 const ABBREVIATION = /^(?:e\.g|i\.e|etc|vs|cf|Mr|Mrs|Ms|Dr|St|No)\.$/i;
 const BLOCK_START = /^(?:#{1,6}|>|[-*+]|\d+[.)]|\||```|~~~)/;
 
