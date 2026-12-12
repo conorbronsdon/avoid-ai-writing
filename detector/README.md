@@ -349,6 +349,10 @@ node detector/validate.js before.md after.md   # exits 1 on a preservation error
 **Mechanical preservation errors:** fenced code modified or dropped, YAML
 frontmatter changed, blockquote reworded, table cell changed, inline code
 removed, URL or file path lost, or heading count/nesting changed.
+The validator compares destinations in single-line Markdown links, images,
+and reference definitions, including balanced parentheses and angle-bracketed
+paths with spaces. Review multiline links and the association of reference
+labels with their destinations separately.
 
 The default `residualPolicy: "error"` also blocks `residual-grew`, preserving
 existing API and CLI gates. This is a quality-policy failure, not evidence of
