@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Writing audit · avoid-ai-writing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5941ae"/><path d="M7 8h18v3H7zm0 6h10v3H7zm0 6h7v3H7zm17-7 3 3-8 8-4 1 1-4z" fill="white"/></svg>
+      avoid-ai-writing
+    </div>
+    <span class="privacy"><i data-icon="lock"></i> Runs on your device</span>
+    <button id="save" class="primary" title="Download a local text report containing excerpts"><i data-icon="export"></i> Export report</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <h1>Writing audit</h1>
+    <div class="selectors">
+      <label><i data-icon="text"></i><select id="mode" aria-label="Writing context"><option value="general">General prose</option><option value="technical">Technical prose</option></select><i data-icon="down"></i></label>
+      <label><i data-icon="file"></i><select id="source" aria-label="Source format"><option value="plain">Plain text</option><option value="rendered-markdown">Markdown</option></select><i data-icon="down"></i></label>
+    </div>
+  </div>
+  <div id="workspace">
+    <section class="card document" aria-label="Editor">
+      <div class="bar tools">
+        <div class="switch">
+          <button id="single" aria-pressed="true"><i data-icon="pen"></i> Draft</button>
+          <button id="compare" aria-pressed="false"><i data-icon="columns"></i> Compare</button>
+        </div>
+        <div class="buttons">
+          <button id="sample" title="Load the example draft and revision" aria-label="Load example"><i data-icon="book"></i><span>Example</span></button>
+          <button id="copy" title="Copy active text" aria-label="Copy active text"><i data-icon="copy"></i></button>
+          <button id="clear" title="Clear active text" aria-label="Clear active text"><i data-icon="trash"></i></button>
+        </div>
+      </div>
+      <div class="paperview">
+        <div class="pane">
+          <div class="caption"><label for="draft">Original</label><span id="baseCount"></span></div>
+          <div class="paper"><div aria-hidden="true" class="ink" id="draftInk"></div><textarea aria-label="Original draft" id="draft" placeholder="Paste or write your draft here…" spellcheck="false" autocomplete="off" autocorrect="off"></textarea></div>
+        </div>
+        <div class="pane second">
+          <div class="caption"><label for="revision">Revision</label><button id="duplicate" title="Copy original into revision"><i data-icon="copy"></i> Use original</button><span id="newCount"></span></div>
+          <div class="paper"><div aria-hidden="true" class="ink" id="revisionInk"></div><textarea aria-label="Revised draft" id="revision" placeholder="Paste your revision here…" spellcheck="false" autocomplete="off" autocorrect="off"></textarea></div>
+        </div>
+      </div>
+      <div class="bar status"><span id="stats"></span><label><input type="checkbox" id="lights" checked> Highlights</label></div>
+    </section>
+    <section class="card review" aria-label="Writing feedback">
+      <div class="bar summary"><h2 id="title">Findings</h2><span id="count"></span>
+        <button id="prev" aria-label="Previous finding" title="Previous finding"><i data-icon="up"></i></button>
+        <button id="next" aria-label="Next finding" title="Next finding"><i data-icon="down"></i></button>
+      </div>
+      <div class="scroll">
+        <div id="preserve"></div>
+        <div id="filters"></div>
+        <div id="results"></div>
+      </div>
+    </section>
+  </div>
+  <footer><span>Review each suggestion in context. Patterns cannot establish authorship.</span><button id="help"><i data-icon="info"></i> How it works</button></footer>
+</main>
+<dialog id="about">
+  <h2>How it works</h2>
+  <p>The English detector looks for recurring phrases, punctuation and sentence patterns in 10 to 10,000 words. Technical prose allows some specialist wording. Markdown skips frontmatter and HTML comments.</p>
+  <p>Choose a finding to locate it. Some findings cover the whole document or have ambiguous locations. A highlight is a cue to read the surrounding passage. Keep deliberate choices.</p>
+  <p>In Compare, choose Use original to start editing a copy. Copy and Clear act on the last pane you focused. Compare checks for changes to protected content and some claims. Check facts, context and voice yourself.</p>
+  <p>The page stores nothing and makes no network requests. Reloading loses your edits. Exported text reports include excerpts and any preservation warnings. Keep them private.</p>
+  <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+<div id="notice" role="status"></div>
+<div class="sr" id="state" aria-live="polite"></div>
+<noscript>Enable JavaScript to use the local detector.</noscript>
+<script src="../detector/patterns.js"></script>
+<script src="../detector/validate.js"></script>
+<script src="audit.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

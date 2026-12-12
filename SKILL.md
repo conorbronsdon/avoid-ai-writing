@@ -25,7 +25,7 @@ This is a **writing-quality tool**, not a verdict. The patterns flagged here are
 
 The patterns are useful as a signal — both for cleaning up your own writing and for assessing whether a piece reads as AI-generated. Just don't make them the sole basis for a consequential decision (academic integrity, hiring, publication, attribution). Several rules here also fire on second-language writing, deadline-pressed humans, and technical genres that compress vocabulary by design. Pair the signal with context: who wrote it, what genre, what the writer's normal voice looks like, what other evidence you have.
 
-In short: signals, not proof. Worth acting on; not worth ruining someone's day over.
+Check vocabulary repetition in context. In a [matched school essay sample](https://github.com/conorbronsdon/avoid-ai-writing/tree/main/evals/l2-persuade/2026-11-29), the low-diversity rule fired more often for English learners. Never use it alone to infer authorship or pressure a writer to swap accurate terms for synonyms.
 
 <!-- reference-loading:start -->
 Before auditing or rewriting any text, read [references/patterns.md](references/patterns.md) in full. It contains the word tiers, pattern catalog, and context/voice profiles. These rules and their exceptions are required for quick passes as well as full audits. Resolve bundled command and example paths from this skill directory.
@@ -122,7 +122,7 @@ This skill operates in one of four modes:
 
 Trigger detect mode when the user says "detect," "flag only," "audit only," "just flag," "scan," "what AI patterns are in this," or similar. Trigger edit mode when the user names a file and asks you to fix or clean it in place. Trigger structure mode only when the request names the skeleton, outline, beat order, or structure ("audit the structure," "check the outline"); a bare "audit" or "scan" stays detect mode. An explicit `--mode` always wins. Default to rewrite mode if not specified.
 
-**Invocation.** Natural language is enough ("rewrite this in a blunt voice for LinkedIn," "edit `post.md` in place," "scan this, don't rewrite"). Power users can also pass explicit options, which map to the sections below: `[--mode rewrite|detect|edit|structure]`, `[--voice casual|professional|technical|warm|blunt]`, [`--context linkedin|blog|technical-blog|investor-email|docs|casual`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping), `[--file PATH]`, `[--iterate 1|2]`, `[--style CONFIG|GUIDE]`, `[--voice-profile PATH | --sample PATH]`.
+**Invocation.** Natural language is enough ("rewrite this in a blunt voice for LinkedIn," "edit `post.md` in place," "scan this, don't rewrite"). Power users can also pass explicit options, which map to the sections below: `[--mode rewrite|detect|edit|structure]`, `[--voice casual|professional|technical|warm|blunt]`, [`--context linkedin|blog|technical-blog|investor-email|docs|casual`](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping), `[--file PATH]`, `[--iterate 1|2]`, `[--style CONFIG|GUIDE]`, `[--voice-profile PATH | --sample PATH]`, `[--receipt [json]]`.
 
 **Iterate to convergence (optional).** A normal rewrite may use up to two editing passes: the initial rewrite and, only when review finds another justified in-scope edit, one corrective pass. `--iterate 1` limits the workflow to the initial editing pass; `--iterate 2`, "iterate," and "keep going until it's clean" use the same two-pass ceiling as the default and stop early when no justified edit remains. `--iterate` never adds passes on top of that ceiling.
 
@@ -239,6 +239,12 @@ Use one optional reference. `--voice-profile PATH` reads the writer's [Write Lik
 ## Output format
 
 Before delivering prose to a specific surface, check how that surface renders single newlines. For GitHub issue/PR bodies, chat, web copy, and other destinations, unwrap hard-wrapped paragraphs only when single newlines remain visible in the rendered result, so sentences do not break at an arbitrary editor column. Keep intentional line breaks in poetry, lists, code, addresses, and other structured text. If the destination is unknown, preserve the source layout and say that the rendered view was not checked; do not treat a fixed-width Markdown source file as a defect merely because its lines wrap.
+
+### Optional edit receipt
+
+Only in rewrite or edit mode, `--receipt` requests a Markdown table and `--receipt json` requests a JSON block in place of the change summary. Keep the normal final text and verification rules. Use one row per actual diff hunk in source order. Include the line, original and replacement spans, the catalog heading or detector type, severity (P0, P1 or P2) and the reason. For an explicit transformation name the request and use severity `requested`. Count edits by rule and record actual editing passes. List retained findings separately with the reason for each, including voice choices, protected content, context exceptions and source gaps. Keep private references out of the report.
+
+Use `node scripts/edit-receipt.js ORIGINAL FINAL --json` to draft the receipt. In a private scratch copy set `passes`, each change's `rule`, `severity` and `reason`, and `retained` entries with `item` and `reason`. Rerun with `--notes COPY` and add `--json` for JSON output. Report mechanical failures and protected changes. If the tool cannot run, label the receipt model-only. Never invent reasons to complete a row. Report unexplained edits as verification failures.
 
 ### Rewrite mode (default)
 

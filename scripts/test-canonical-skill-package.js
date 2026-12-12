@@ -54,6 +54,9 @@ try {
   assert.strictEqual(detected.stats.sourceMode, 'rendered-markdown');
   const finalFixture = path.join(fixtureRoot, 'final.md');
   fs.writeFileSync(finalFixture, '# Release note\n\nThe parser leaves `config.json` unchanged.\n');
+  const receipt = JSON.parse(run(['scripts/edit-receipt.js', beforeFixture, finalFixture, '--json']));
+  assert.strictEqual(receipt.changed, 1);
+  assert.strictEqual(receipt.changes[0].after, 'leaves');
   const diff = JSON.parse(run(['scripts/diff-spans.js', beforeFixture, finalFixture]));
   assert.deepStrictEqual(diff.sentences.flatMap((s) => s.hunks).map((h) => [h.before, h.after]), [['keeps', 'leaves']]);
   console.log(JSON.stringify({

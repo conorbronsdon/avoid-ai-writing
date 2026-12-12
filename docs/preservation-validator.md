@@ -19,22 +19,47 @@ node node_modules/avoid-ai-writing-detector/detector/validate.js --residual-poli
 Mechanical errors still fail. Warnings and residual findings remain visible
 for review.
 
-The validator also checks for changes in polarity and certainty. It aligns each
-original sentence with the rewritten sentence that shares most of its content
-words, plus that sentence's neighbours, and stays silent when the claim was
-deleted rather than reworded. A sentence that reappears word for word, even
-elsewhere, kept its claim; each rewritten copy vouches for one source copy.
+## Changes to claims
+
+A sentence that reappears word for word, even elsewhere, keeps its claim.
+Each rewritten copy accounts for one source copy. The checks below compare
+the remaining prose and skip ambiguous matches, such as two different
+speakers making exactly the same claim. All findings in this section are
+advisory. Inspect the source before accepting or undoing an edit.
+
+| Code | Example that warrants review |
+|---|---|
+| `roles-reversed` | “Acme paid Orbit” becomes “Orbit paid Acme”. Both names must be single capitalized words around a supported verb. |
+| `figures-swapped` | Exports took 5 minutes and imports took 30 minutes, each in its own sentence. The rewrite exchanges those figures. |
+| `unit-changed` | “50 ms” becomes “50 seconds”, or “$2 million” becomes “$2 billion”. Equivalent spellings such as “50 milliseconds” stay quiet. |
+| `limit-changed` | “At most 10” becomes “10”, “less than 10” or “at least 10”. “Up to 10” keeps the same bound. |
+| `condition-dropped` | “If you renew, access continues” becomes “Access continues”. Moving the condition to the end is fine. |
+| `condition-reversed` | “Access expires if the grant ends” becomes “Unless the grant ends, access expires”. |
+| `attribution-changed` | “According to Acme, demand fell” becomes “Orbit reported that demand fell”. |
+| `endorsement-added` | The rewrite keeps every original sentence and adds a new statement such as “Customers loved it.” |
+
+These checks require matching wording around the change. The numeric checks
+expect one digit figure per sentence and recognize a limited set of units
+and bounds. They cannot verify conversions. The condition checks recognize
+“if”, “only if”, “unless”, “provided that” and “as long as”. Reversal requires
+a switch to or from “unless”. Attribution covers a single capitalized name
+and a few reporting verbs. Endorsements require a familiar group and verb
+such as “users praised”. Other new claims or omissions can pass silently.
+
+## Polarity and certainty
+
+The following four checks align each original sentence with the rewritten
+sentence that shares most of its content words, plus that sentence's
+neighbours. They stay silent when a claim was deleted entirely.
 
 | Code | Fires when |
 |---|---|
-| `roles-reversed` | Two single-token capitalized names switch places around a supported verb such as “paid” or “hired”. The rest of the sentence must match exactly. |
-| `figures-swapped` | Two distinct sentences trade digit figures. Each must have one figure and unique surrounding wording among unmatched sentences on each side. |
 | `negation-flipped` | The matched sentence has the same set of content-word stems, and no negation covers the negated words: "The patch does not fix the leak" → "The patch fixes the leak". |
 | `negation-dropped` | The same loss in a reworded sentence. Antonyms ("not free" → "costs money", "don't forget" → "remember") can be correct. |
 | `hedge-dropped` | A sentence lost every hedge: "may reduce latency" → "reduces latency". |
 | `approximation-dropped` | A figure lost its qualifier: "about 40" became "40". A changed digit figure is left to `number-missing`; a changed spelled-out one ("about forty" → "fifty") is not reported. |
 
-All four are warnings. Word sets can't tell a flip from an equivalent bound
+These are also warnings. Word sets can't tell a flip from an equivalent bound
 or instruction reliably enough to block: "Do not run the installer before
 closing all applications" → "Run the installer after closing all
 applications" keeps the meaning and still warns. Review each one against the

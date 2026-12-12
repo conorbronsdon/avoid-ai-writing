@@ -60,7 +60,7 @@ rewrite for changed meaning, since each side is now checking the other's work.
 
 ## Blind voice comparison
 
-Use the [Write Like Me benchmark](https://github.com/conorbronsdon/write-like-me/blob/improvements/voice-review/BENCHMARK.md)
+Use the [Write Like Me benchmark](https://github.com/conorbronsdon/write-like-me/blob/9b09b2b3260057f16546adad5ae51c3c9c0455f0/BENCHMARK.md)
 to test whether readers prefer your personalized rewrite. Keep a few original
 pieces out of the voice profile. For each piece and each model, run these
 requests in separate sessions with the same editing brief.
