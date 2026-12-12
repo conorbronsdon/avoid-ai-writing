@@ -979,7 +979,7 @@ const AIDetectorValidate = (() => {
       const role = /^([A-Z][\w'-]*) (paid|hired|sued|acquired|owes|owns|bought|sold|lent|sent) ([A-Z][\w'-]*)(?=[ .!?]|$)(.*)$/.exec(body);
       if (role && role[1] !== role[3]) {
         const [, subject, verb, object, rest] = role;
-        frames.roles.add(`${object} ${verb} ${subject}${rest}`);
+        frames.roles.add(`${object} ${verb} ${subject}${rest}`.replace(/[.!]$/, ''));
       }
       const numbers = [...text.matchAll(NUMBER)];
       if (numbers.length !== 1 || !/[a-z]/.test(text)) continue;
@@ -1015,7 +1015,7 @@ const AIDetectorValidate = (() => {
   function claimChanges(before, after, kept, used) {
     const source = indexClaims(before, kept);
     const target = indexClaims(after, used);
-    const reversed = before.filter(s => !kept.has(s.index) && target.roles.has(s.body)).map(s => s.body);
+    const reversed = before.filter(s => !kept.has(s.index) && target.roles.has(s.body.replace(/[.!]$/, ''))).map(s => s.body);
     const moves = new Set();
     const swapped = [];
     for (const [frame, old] of source.figures) {

@@ -39,8 +39,8 @@ function splitSections(text) {
   }
   if (current.tokens.length) sections.push(current);
   if (sections.length > 1) return { split: 'headings', sections };
-  if (!sections.length || SUMMARY.test(current.title)) return { split: 'none', sections };
-  const words = current.tokens;
+  if (!sections.length || SUMMARY.test(sections[0].title)) return { split: 'none', sections };
+  const words = sections[0].tokens;
   return { split: 'thirds', sections: [0, 1, 2].map((i) => ({
     title: ['First third', 'Middle third', 'Last third'][i],
     tokens: words.slice(Math.floor(i * words.length / 3), Math.floor((i + 1) * words.length / 3)),

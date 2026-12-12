@@ -101,7 +101,6 @@
     paint();
     const chosen = filtered[selected];
     const input = $(target());
-    activate(target());
     const mark = $(target() + 'Ink').querySelector('mark.active');
     if (chosen?.range) {
       const { start, end } = chosen.range;
@@ -226,7 +225,7 @@
 
   function switchView(compare) {
     dual = compare;
-    activate(target());
+    if (!dual) activate('draft');
     filter = '';
     $('workspace').classList.toggle('dual', dual);
     pressed($('compare'), dual);
@@ -247,7 +246,7 @@
     input.onscroll = () => sync(name);
     input.oninput = () => {
       // Never compare a writer's new draft to the seeded revision.
-      if (name === 'draft' && seededRevision && !dual) {
+      if (name === 'draft' && seededRevision) {
         $('revision').value = '';
         seededRevision = false;
       } else if (name === 'revision') {

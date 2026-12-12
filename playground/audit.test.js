@@ -1,6 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
 const build = require('./build');
 const audit = require('./audit');
 const detector = require('../detector/patterns');
@@ -39,9 +41,14 @@ assert.doesNotMatch(audit.report(solo, options), /REVISION/);
 // Parse every script as Chromium would and run the bundled core without Node globals.
 const html = build();
 assert.match(html, /MIT License/);
-assert.doesNotMatch(html, /<script src=|<link rel="stylesheet"/);
-const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => new vm.Script(m[1]));
-assert.equal(scripts.length, 4);
+assert.ok(!html.toLowerCase().includes('<script src='));
+assert.ok(!html.includes('<link rel="stylesheet"'));
+const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
+assert.throws(() => build(name => name === 'index.html'
+  ? read(name).replace('src="ui.js"', 'src="other.js"') : read(name)), /Expected one template marker/);
+const sources = ['../detector/patterns.js', '../detector/validate.js', 'audit.js', 'ui.js'].map(read);
+assert.ok(html.includes(sources.map(text => '<script>' + text + '</script>').join('\n')));
+const scripts = sources.map(text => new vm.Script(text));
 const browser = vm.createContext({ options });
 scripts.slice(0, -1).forEach(script => script.runInContext(browser));
 const packed = vm.runInContext(

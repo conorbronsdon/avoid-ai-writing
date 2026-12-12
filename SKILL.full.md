@@ -1033,6 +1033,7 @@ This is the first of four stylometric signals on the roadmap. Sentence-length bu
 ### Treadmill effect / low information density (content test)
 - Another writer-side test: read each paragraph and ask "what's actually new here?" The failure is prose that restates the premise in fresh words instead of advancing it: lots of motion, no distance covered. The tell is that a large cut loses no information. This is a density test, not a measured authorship signal.
 - Compare the conclusion with the opening and each section with the previous one. If a repeated claim adds no result, example or qualification, point to both passages. Keep useful recaps and summaries required by the genre. Repeated terms alone do not show that an argument stalled.
+- [Oh et al., SciSlopBench](https://arxiv.org/abs/2610.00531) (2026 preprint, §§3.1 and 5.3) measured phrase overlap across sections of whole scientific papers. Revisions targeting the study's metrics could overshoot human averages. Do not generalize those results to short prose or remove useful repetition to hit a target.
 - For each paragraph, identify the fact, claim, or turn it contributes. A targeted cleanup may remove local throat-clearing. Substantial condensation or rebuilding requires user scope broad enough for structural editing. Adapted from `Aboudjem/humanizer-skill` P43.
 
 ### When to rewrite from scratch vs. patch

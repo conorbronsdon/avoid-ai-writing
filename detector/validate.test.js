@@ -730,6 +730,9 @@ const finding = (r, code) => [...r.errors, ...r.warnings].find((x) => x.code ===
 test('role reversal warns on a direct swap, including the original evidence', () => {
   const source = 'Acme paid Orbit $5 million.';
   const reversed = 'Orbit paid Acme $5 million.';
+  assert.ok(finding(claim(source, reversed.slice(0, -1)), 'roles-reversed'));
+  assert.ok(finding(claim(source.slice(0, -1), reversed), 'roles-reversed'));
+  assert.ok(!finding(claim(source, 'Orbit paid Acme $5 million?'), 'roles-reversed'));
   const r = claim(source, reversed);
   assert.ok(r.ok);
   assert.ok(finding(r, 'roles-reversed').message.includes(source));

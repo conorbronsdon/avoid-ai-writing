@@ -26,6 +26,10 @@ for (const body of ['> ' + passage, '"' + passage + '"', '“' + passage + '”'
   '`' + passage + '`', '~~~\n' + passage + '\n~~~', '| ' + passage + ' |']) {
   assert.equal(analyze(report(body)).pairs.some((p) => p.review), false);
 }
+const trailing = analyze(prose('item', 400) + '\n\n## Next steps');
+assert.equal(trailing.split, 'thirds');
+assert.equal(trailing.words, 400);
+assert.equal(analyze('# Summary\n' + prose('item', 400) + '\n## Next').skipped, 'no-comparable-sections');
 assert.equal(analyze(prose('item', 399)).skipped, 'under-400-words');
 assert.equal(analyze(prose('item', 400)).split, 'thirds');
 assert.equal(analyze(prose('item', 400)).pairs.some((p) => p.review), false);
