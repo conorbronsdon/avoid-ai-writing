@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [Unreleased]
+## [3.42.0] — 2026-12-13
 
 ### Added
 
@@ -31,6 +31,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The edit diff preserves spacing inside multiline backtick spans and reference definitions in lists. It allows ordinary paragraphs after a definition to wrap and keeps indented code after HTML comments exact.
+
+- The playground build no longer fails on Windows checkouts that convert `playground/index.html` to CRLF line endings.
 - The preservation validator now checks the complete destination of single-line Markdown links and images with nested parentheses, escaped punctuation or angle-bracketed spaces. It also checks single-line reference definitions. Previously a rewrite could change the suffix after a closing parenthesis or space without triggering `url-missing`.
 - The preservation validator now reads a figure with letters attached. `number-missing` and `number-added` skipped `200ms`, `$5M` and `16GB`, so `200ms` → `20ms` passed without a warning while `200 ms` → `20 ms` warned, and `3.5x` counted as `3`. The same gap made `$40M` → `$40 million` warn although the figure is the same; that is now silent. Only the digits are compared, so a changed unit alone does not warn, including `$5 million` → `$5B`, which used to. Spelling out an attached figure (`2nd` → `second`) now warns, as `2` → `two` already did.
 - `protectedRegions()` now includes HTML blocks, so re-indenting a line inside one is protected the way a fenced or indented code block already is, and `diff-spans` stops reporting it as a whitespace change. Blocks follow CommonMark's marker-ended types (`<script>`, `<pre>`, `<style>`, `<textarea>`, `<!-- -->`, `<? ?>`, `<![CDATA[]]>`, `<!DOCTYPE>`) and the tag-alone type; a tag that is not alone on its line stays inline prose, so an autolink such as `<https://example.com>` does not swallow the paragraph under it, and fenced or indented code wins over a block. A type-6 tag such as `<div>` alone on its line opens a block even under a paragraph; any other tag alone on its line (type 7) needs a paragraph boundary first, so `<br>` inside a paragraph stays prose. A block opened inside a list item ends with the item. Line breaks inside a block are hard breaks, so joining two lines is an edit. Claim checks still read the text inside a block, comment text included; only the markup is masked. Cases in `scripts/diff-spans.test.js` and `detector/validate.test.js` pin each behavior with a must-fail control. Part of #522.
