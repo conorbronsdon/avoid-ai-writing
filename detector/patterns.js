@@ -3978,7 +3978,7 @@ const AIDetector = (() => {
           type: 'low-ttr',
           text: `Vocabulary diversity ${(diversity * 100).toFixed(1)}% (distinct words per 200-token window, ${tokens.length} tokens)`,
           severity: 'low',
-          suggestion: 'Text reuses a narrow word set. Vary nouns and verbs deliberately, or check if the topic genuinely warrants the repetition.',
+          suggestion: 'Check whether a passage repeats an idea without adding detail. Keep precise terms. Limited vocabulary alone cannot establish authorship, especially in second-language writing.',
         });
       }
     }

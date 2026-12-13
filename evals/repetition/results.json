@@ -1,0 +1,700 @@
+{
+  "manifest": "bb64c7c73d2c7c7fabc7910d96b6bb928baba6157f4d3a74c77317fb507d4d7e",
+  "verified": {
+    "emerson-essays-1841": "bf096596d40be111aadc5e125f660fea4f6e6d631469655977a7a56e9565518b",
+    "thoreau-walden-1854": "f07283e1911eebf008b757d5212f53c90bc9920be3ce901a342340ad6a1b5c70",
+    "dubois-souls-1903": "35733684fc41282fdeb331528ac1afded4be9498a84e58bf44a7d0babc3f15d7",
+    "twain-how-to-tell-a-story-1897": "901fb19a14501999557be22f6554aa32c00c3511822aa9d4735aec88e54685d1",
+    "james-pragmatism-1907": "9b4cdb5a0748d21905be1f875cd4444b27740aeefe0a213de02a905280f52289",
+    "darwin-origin-1859": "743625896ff84f4cdec9b9cac9692b706543c376492f5eeb02906343a9b57d6f",
+    "federalist-papers-1788": "20b24f2fe39cbd2358962b14862981e9122a141ede27d502b8674cb69f989b3b",
+    "faraday-candle-1861": "d29179787eb4daecb862c3286f396c7caa01d4c0f6f1e985663d955f5d489ebd",
+    "franklin-autobiography-1791": "7ba5c04870fb9e2a7cb46b07fe3bdf72d96ae51650a49ae2aae9a0897c65aa2d",
+    "raid-en": "63715c2dec41f5592e6cc030cfe62ea0bec04bf831a48d1c411e087c0cf0a871",
+    "hc3-en": "a40b80621fa880c70774d561bc89862f41e2b164f9b8049c1d30990c3fcfc304",
+    "rfc-8259-json-2017": "b593bd1763d8f3e506356b1d4c83ec0faf57a133e1a31684a4c693ec27694573",
+    "rfc-4180-csv-2005": "a738804360c0de38b0965d69534604547d7162d01164b9faaad148e70b0f41f7",
+    "rfc-2119-keywords-1997": "5c87b8049e7e0316f27285db35d86cc237d0c8f05ce69a2f9855b3abfad7f25b",
+    "rfc-3986-uri-2005": "7bc251dd8bf6f5fe78c4aa88628dcad4eb97048e657d53949150ee3643b6f935",
+    "rfc-1958-architecture-1996": "5082395ca38fa968ba9370be4d44184badc7f01d741e1f8ffebc30817d2de5d8",
+    "rfc-1855-netiquette-1995": "22f772a52e92ae4ddacb5b4bd5a803a44ce2f80180f443e35ffefa2377715f6e",
+    "w3c-www-talk-session-tracking-1995": "f1cad402e01e77b3e570dd9b6a44828e339d9808f59b20182ca12842e4b53286",
+    "w3c-www-talk-cgi-spec-1995": "b53acf9f7834d4d8c32edeec00498c39c109acf8b3b05c7e7a95e9b53f04587b",
+    "persuade2-ell-en": "bef51603122a2729ebbcd4701d7ef2ff949c0d2c0669865ecda320a7b3c4e61b",
+    "persuade2-nonell-en": "334ea2713723089bf0f53f86c6a031e02f2e82cad947b72e2650fc3f8b0871f6"
+  },
+  "unavailable": [
+    "cb-portland-got-it-right-seattle-needs-e-scooters-too",
+    "cb-senate-bill-5638-what-does-the-new-blockchain-bill-mean-for-washington-state",
+    "cb-seattle-should-lead-on-mass-timberand-solve-our-housing-crisis",
+    "cb-washington-state-senate-unanimously-passes-blockchain-bill",
+    "cb-twilight-imperium-how-playing-a-board-game-is-the-best-exercise-for-your-brain",
+    "cb-how-political-campaigns-can-effectively-use-chatbots-and-ai",
+    "cb-how-to-pitch-a-story-to-media-5-tips-and-best-practices",
+    "cb-october-2020-update-mass-timber-psbj-podcast-and-patreon",
+    "cb-a-green-new-deal-for-washington-state",
+    "cb-divest-washington-state-pension-funds",
+    "cb-how-to-redefine-us-agriculture-for-working-families",
+    "cb-what-is-st-2040-expanding-washingtons-public-transit-with-bidens-clean-energy-plan",
+    "cb-what-is-weatherization-building-the-green-economy-with-the-biden-climate-plan",
+    "cb-democrats-must-run-a-progressive-message",
+    "cb-how-to-save-modern-media",
+    "cb-mass-timber-helps-stop-wildfires-and-builds-the-green-economy",
+    "cb-how-to-fix-the-democratic-party",
+    "cb-will-voting-on-blockchain-keep-elections-fair-and-transparent",
+    "cb-the-energy-side-of-blockchain-bitcoin-amp-cryptocurrency",
+    "cb-how-to-subscribe-to-a-twitch-streamer-using-amazon-prime",
+    "cb-two-years-of-writing-and-whats-next",
+    "cb-challenger-marketing-contenthow-to-make-an-effective-digital-marketing-funnel",
+    "cb-what-do-different-twitter-emojis-mean",
+    "cb-why-electric-cars-wont-solve-climate-change",
+    "cb-four-lessons-from-crashing-a-1700-person-stream"
+  ],
+  "raidBreakdown": {
+    "gpt2": {
+      "eligible": 14,
+      "reviewed": 6
+    },
+    "mpt": {
+      "eligible": 3,
+      "reviewed": 1
+    },
+    "chatgpt": {
+      "eligible": 2,
+      "reviewed": 0
+    },
+    "mistral-chat": {
+      "eligible": 0,
+      "reviewed": 0
+    },
+    "mistral": {
+      "eligible": 0,
+      "reviewed": 0
+    },
+    "llama-chat": {
+      "eligible": 0,
+      "reviewed": 0
+    },
+    "mpt-chat": {
+      "eligible": 0,
+      "reviewed": 0
+    },
+    "cohere": {
+      "eligible": 2,
+      "reviewed": 0
+    },
+    "gpt4": {
+      "eligible": 1,
+      "reviewed": 0
+    }
+  },
+  "pooled": {
+    "human": {
+      "thirds": 241,
+      "under-400-words": 717,
+      "headings": 1
+    },
+    "machine": {
+      "thirds": 22,
+      "under-400-words": 508
+    },
+    "comparisons": [
+      {
+        "n": 3,
+        "relation": "bookends",
+        "human": {
+          "n": 242,
+          "k": 23,
+          "rate": 0.09504132231404959,
+          "ci": [
+            0.06416665153557698,
+            0.13857202247240213
+          ],
+          "median": 0.02666666666666667,
+          "p90": 0.09454545454545454,
+          "max": 0.3178294573643411
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.023809523809523808,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "discriminating",
+        "lift": 3.3478260869565215,
+        "ci": [
+          1.6217604407769852,
+          6.910971082225247
+        ],
+        "thin": true
+      },
+      {
+        "n": 3,
+        "relation": "adjacent",
+        "human": {
+          "n": 242,
+          "k": 20,
+          "rate": 0.08264462809917356,
+          "ci": [
+            0.054134448608413634,
+            0.12419826644062608
+          ],
+          "median": 0.03592814371257485,
+          "p90": 0.09032258064516129,
+          "max": 0.2765957446808511
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.02962962962962963,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "discriminating",
+        "lift": 3.8499999999999996,
+        "ci": [
+          1.8334366103792477,
+          8.084544573883008
+        ],
+        "thin": true
+      },
+      {
+        "n": 4,
+        "relation": "bookends",
+        "human": {
+          "n": 242,
+          "k": 16,
+          "rate": 0.06611570247933884,
+          "ci": [
+            0.04110253114029002,
+            0.10468890529683048
+          ],
+          "median": 0.007326007326007326,
+          "p90": 0.06,
+          "max": 0.28346456692913385
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.008130081300813009,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "discriminating",
+        "lift": 4.8125,
+        "ci": [
+          2.2203141786000224,
+          10.431026596696867
+        ],
+        "thin": true
+      },
+      {
+        "n": 4,
+        "relation": "adjacent",
+        "human": {
+          "n": 242,
+          "k": 6,
+          "rate": 0.024793388429752067,
+          "ci": [
+            0.011411302429498855,
+            0.05302693747782358
+          ],
+          "median": 0.012345679012345678,
+          "p90": 0.05194805194805195,
+          "max": 0.2543352601156069
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.015748031496062992,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "discriminating",
+        "lift": 12.833333333333332,
+        "ci": [
+          4.7244878078388615,
+          34.859745890588115
+        ],
+        "thin": true
+      },
+      {
+        "n": 5,
+        "relation": "bookends",
+        "human": {
+          "n": 242,
+          "k": 12,
+          "rate": 0.049586776859504134,
+          "ci": [
+            0.02858985321384872,
+            0.08466030461135256
+          ],
+          "median": 0,
+          "p90": 0.043074884029158385,
+          "max": 0.25396825396825395
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "discriminating",
+        "lift": 6.416666666666666,
+        "ci": [
+          2.8157357940578467,
+          14.622682709791635
+        ],
+        "thin": true
+      },
+      {
+        "n": 5,
+        "relation": "adjacent",
+        "human": {
+          "n": 242,
+          "k": 4,
+          "rate": 0.01652892561983471,
+          "ci": [
+            0.006445964547740048,
+            0.04172163605362278
+          ],
+          "median": 0.0041841004184100415,
+          "p90": 0.032448377581120944,
+          "max": 0.2342857142857143
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.007936507936507936,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "insufficient-n",
+        "lift": 19.25,
+        "ci": null,
+        "thin": true
+      }
+    ]
+  },
+  "hc3": {
+    "human": {
+      "under-400-words": 278,
+      "thirds": 22
+    },
+    "machine": {
+      "under-400-words": 300
+    },
+    "comparisons": [
+      {
+        "n": 3,
+        "relation": "bookends",
+        "human": {
+          "n": 22,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            1.1814722454179233e-17,
+            0.14865952572596122
+          ],
+          "median": 0.011976047904191617,
+          "p90": 0.031818181818181815,
+          "max": 0.042682926829268296
+        },
+        "machine": {
+          "n": 0,
+          "k": 0,
+          "rate": null,
+          "ci": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        },
+        "status": "no-comparison",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 3,
+        "relation": "adjacent",
+        "human": {
+          "n": 22,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            1.1814722454179233e-17,
+            0.14865952572596122
+          ],
+          "median": 0.023809523809523808,
+          "p90": 0.0728476821192053,
+          "max": 0.09345794392523364
+        },
+        "machine": {
+          "n": 0,
+          "k": 0,
+          "rate": null,
+          "ci": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        },
+        "status": "no-comparison",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 4,
+        "relation": "bookends",
+        "human": {
+          "n": 22,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            1.1814722454179233e-17,
+            0.14865952572596122
+          ],
+          "median": 0,
+          "p90": 0.016042780748663103,
+          "max": 0.01935483870967742
+        },
+        "machine": {
+          "n": 0,
+          "k": 0,
+          "rate": null,
+          "ci": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        },
+        "status": "no-comparison",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 4,
+        "relation": "adjacent",
+        "human": {
+          "n": 22,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            1.1814722454179233e-17,
+            0.14865952572596122
+          ],
+          "median": 0.005988023952095809,
+          "p90": 0.0375,
+          "max": 0.05806451612903226
+        },
+        "machine": {
+          "n": 0,
+          "k": 0,
+          "rate": null,
+          "ci": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        },
+        "status": "no-comparison",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 5,
+        "relation": "bookends",
+        "human": {
+          "n": 22,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            1.1814722454179233e-17,
+            0.14865952572596122
+          ],
+          "median": 0,
+          "p90": 0.006493506493506494,
+          "max": 0.012658227848101266
+        },
+        "machine": {
+          "n": 0,
+          "k": 0,
+          "rate": null,
+          "ci": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        },
+        "status": "no-comparison",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 5,
+        "relation": "adjacent",
+        "human": {
+          "n": 22,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            1.1814722454179233e-17,
+            0.14865952572596122
+          ],
+          "median": 0,
+          "p90": 0.025,
+          "max": 0.04430379746835443
+        },
+        "machine": {
+          "n": 0,
+          "k": 0,
+          "rate": null,
+          "ci": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        },
+        "status": "no-comparison",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      }
+    ]
+  },
+  "raid": {
+    "human": {
+      "thirds": 3,
+      "under-400-words": 37
+    },
+    "machine": {
+      "thirds": 22,
+      "under-400-words": 208
+    },
+    "comparisons": [
+      {
+        "n": 3,
+        "relation": "bookends",
+        "human": {
+          "n": 3,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            0,
+            0.5615060804490177
+          ],
+          "median": 0.006622516556291391,
+          "p90": 0.010582010582010581,
+          "max": 0.010582010582010581
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.023809523809523808,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "machine-only",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 3,
+        "relation": "adjacent",
+        "human": {
+          "n": 3,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            0,
+            0.5615060804490177
+          ],
+          "median": 0.010526315789473684,
+          "p90": 0.02040816326530612,
+          "max": 0.02040816326530612
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.02962962962962963,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "machine-only",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 4,
+        "relation": "bookends",
+        "human": {
+          "n": 3,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            0,
+            0.5615060804490177
+          ],
+          "median": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.008130081300813009,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "machine-only",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 4,
+        "relation": "adjacent",
+        "human": {
+          "n": 3,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            0,
+            0.5615060804490177
+          ],
+          "median": 0,
+          "p90": 0.01015228426395939,
+          "max": 0.01015228426395939
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.015748031496062992,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "machine-only",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 5,
+        "relation": "bookends",
+        "human": {
+          "n": 3,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            0,
+            0.5615060804490177
+          ],
+          "median": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "machine-only",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      },
+      {
+        "n": 5,
+        "relation": "adjacent",
+        "human": {
+          "n": 3,
+          "k": 0,
+          "rate": 0,
+          "ci": [
+            0,
+            0.5615060804490177
+          ],
+          "median": 0,
+          "p90": 0.005128205128205128,
+          "max": 0.005128205128205128
+        },
+        "machine": {
+          "n": 22,
+          "k": 7,
+          "rate": 0.3181818181818182,
+          "ci": [
+            0.16360387354692477,
+            0.5268177721716065
+          ],
+          "median": 0.007936507936507936,
+          "p90": 1,
+          "max": 1
+        },
+        "status": "machine-only",
+        "lift": null,
+        "ci": null,
+        "thin": true
+      }
+    ]
+  }
+}
