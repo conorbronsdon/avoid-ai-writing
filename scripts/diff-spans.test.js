@@ -544,14 +544,20 @@ const CASES = {
       assert.strictEqual(impl(crlf(source), final).hunkCount, 0, JSON.stringify(source));
     }
     // Must-fail controls, still compared exactly: indented code after a blank
-    // line (top level and inside a list item), and a line indented 4 or more
-    // columns past a list item's text (#573).
+    // line (top level, inside a list item, and after a code line shaped like a
+    // list item), a line indented 4 or more columns past a list item's text
+    // (#573), and a line after a link reference definition, where the join
+    // breaks the definition.
+    const brokenDefinition = ['See [Docs][ref].\n\n[ref]: guide.md\n    Notes\n', 'See [Docs][ref].\n\n[ref]: guide.md Notes\n'];
+    assert.strictEqual(validate(...brokenDefinition, { skipResidual: true }).preservation.ok, false);
     for (const [source, final] of [
       ['Intro.\n\n    code one\n    code two\n', 'Intro.\n\n    code one code two\n'],
       ['A paragraph that\n\n        wraps here.\n', 'A paragraph that wraps here.\n'],
       ['- Item\n\n      code one\n      code two\n', '- Item\n\n      code one code two\n'],
       ['- One\n      two\n', '- One two\n'],
       ['- One\n      two\n      three\n', '- One\n      two three\n'],
+      ['Intro.\n\n    - alpha\n    beta\n    gamma\n', 'Intro.\n\n    - alpha\n    beta gamma\n'],
+      brokenDefinition,
     ]) {
       assert.strictEqual(impl(source, final).hunkCount, 1, JSON.stringify(source));
     }

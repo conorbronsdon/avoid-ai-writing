@@ -186,12 +186,17 @@ function itemContentColumn(line) {
   return content;
 }
 
+// The start of a link reference definition, such as `[ref]: guide.md`.
+const REF_DEFINITION = /^ {0,3}\[(?:\\.|[^\[\]\\])+\]:/;
+
 /**
  * True when the line at `lineStart` is paragraph text: not blank, not the
  * start of a block, and outside frontmatter, fences, quotes, tables and HTML
- * blocks. A line indented 4 or more columns is paragraph text only when it
- * continues one, since indented code cannot interrupt a paragraph: the line
- * above must be paragraph text, or a list item's first line whose text starts
+ * blocks. A link reference definition is not paragraph text either, since
+ * joining the next line onto it can break the definition. A line indented 4 or
+ * more columns is paragraph text only when it continues one, since indented
+ * code cannot interrupt a paragraph: the line above must be paragraph text, or
+ * a list item's first line, indented less than 4 columns, whose text starts
  * less than 4 columns to its left. A line of an indented code block never
  * qualifies, because a blank line or another block comes before the block.
  * `memo` caches answers by line start.
@@ -209,11 +214,12 @@ function isParagraphLine(text, lineStart, blocks, memo) {
     const end = text.indexOf('\n', at);
     const line = text.slice(at, end === -1 ? text.length : end);
     if (line.trim() === '' || blocks[at] || BLOCK_LINE.test(line)) prose = false;
-    else if (indentWidth(line) < 4) prose = true;
+    else if (indentWidth(line) < 4) prose = !REF_DEFINITION.test(line);
     else if (at === 0) prose = false;
     else {
       const prevStart = at === 1 ? 0 : text.lastIndexOf('\n', at - 2) + 1;
-      const itemColumn = itemContentColumn(text.slice(prevStart, at - 1));
+      const prevLine = text.slice(prevStart, at - 1);
+      const itemColumn = indentWidth(prevLine) < 4 ? itemContentColumn(prevLine) : -1;
       if (itemColumn !== -1) prose = indentWidth(line) < itemColumn + 4;
       else {
         pending.push(at);
