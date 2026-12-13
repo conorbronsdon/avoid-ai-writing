@@ -1,5 +1,9 @@
 # Writing audit playground
 
+[Try the hosted playground](https://avoid-ai-writing.cmbronsdon.chatgpt.site) to audit a draft or compare two versions. The audit runs in your browser.
+
+## Run offline
+
 Open `playground/index.html` from a checkout in a modern browser. It loads the detector and validator from the adjacent `detector/` directory. For a single file you can send to someone, run this from the repository root with Node 18 or later.
 
 ```sh
