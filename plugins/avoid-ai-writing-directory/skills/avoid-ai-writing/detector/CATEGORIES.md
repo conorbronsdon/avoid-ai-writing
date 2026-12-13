@@ -133,7 +133,7 @@ mistake their absence for a coverage gap:
 - Hyphenated modifier stacking
 - Unnecessary hyphenation outside the detector's curated subclasses
 - False ranges
-- Notability name-dropping
+- Notability name-dropping *(including online-presence padding and coverage described by outlet type; keep checkable facts, measured presence, and press kits)*
 - Vague third-party validation
 - Self-labeling significance
 - Wall-of-text replies (missing line breaks) *(tried as a detector — "reply-length, >=4 sentences, zero newlines" — and reverted; it fires on any ordinary short paragraph, not just conversational-reply register, so it stayed judgment-only. See the NOTE in `patterns.js` near the bullet-NP-list block)*

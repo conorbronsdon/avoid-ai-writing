@@ -94,7 +94,6 @@ const AIDetectorValidate = (() => {
   const BLOCKQUOTE_BLOCK = /(?:^[ \t]*>[^\n]*(?:\n[ \t]*>[^\n]*)*)/gm;
   const MD_HEADING = /^(#{1,6})[ \t]+(.+?)[ \t]*$/gm;
   const URL = /https?:\/\/[^\s)>\]"'`]+/g;
-  const MD_LINK_TARGET = /\[[^\]\n]*\]\(([^)\s]+)[^)]*\)/g;
   const PATH = /(?:^|[\s(])((?:\.{0,2}\/)[A-Za-z0-9._~\-]+(?:\/[A-Za-z0-9._~\-]+)*|[A-Za-z]:\\[A-Za-z0-9._\\~\-]+)/g;
   // The digits and any exponent ("1e6"), without the unit, so "200ms" and
   // "200 ms" give the same figure. A trailing \b would skip every figure with
@@ -134,6 +133,73 @@ const AIDetectorValidate = (() => {
       }
     }
     return out.join('').replace(INLINE_CODE, (span) => ' '.repeat(span.length));
+  }
+
+  // Return UTF-16 offsets for both preservation and protectedRegions. A
+  // destination can include balanced parentheses or, inside <...>, spaces.
+  // Keep titles editable. Limit nesting to bound rescans of malformed input.
+  function markdownTargets(prose) {
+    const targets = [];
+    let offset = 0;
+    for (const line of prose.split('\n')) {
+      const destination = (from, definition) => {
+        let i = from;
+        while (line[i] === ' ' || line[i] === '\t') i++;
+        const angled = line[i] === '<';
+        if (angled) i++;
+        const start = i;
+        let depth = 0;
+        for (; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '\\' && /[!-/:-@[-`{-~]/.test(line[i + 1] || '')) {
+            i++;
+            continue;
+          }
+          if (angled) {
+            if (ch === '<') return;
+            if (ch === '>') break;
+          } else {
+            if (/\s/.test(ch)) break;
+            if (ch === '(' && ++depth > 32) return;
+            if (ch === ')' && --depth < 0) break;
+          }
+        }
+        if (start === i || depth > 0 || (angled && line[i] !== '>')) return;
+        const end = i;
+        if (angled) i++;
+        const sep = i;
+        while (line[i] === ' ' || line[i] === '\t') i++;
+        if (i > sep && (line[i] === '"' || line[i] === "'" || line[i] === '(')) {
+          const close = line[i] === '(' ? ')' : line[i];
+          for (i++; i < line.length && line[i] !== close; i++) {
+            if (line[i] === '\\') i++;
+          }
+          if (line[i] !== close) return;
+          i++;
+          while (line[i] === ' ' || line[i] === '\t') i++;
+        }
+        if (definition ? i < line.length && line[i] !== '\r' : line[i] !== ')') return;
+        targets.push([offset + start, offset + end]);
+        return i;
+      };
+
+      const ref = /^ {0,3}\[(?:\\.|[^\[\]\\])+\]:/.exec(line);
+      if (!ref || destination(ref[0].length, true) === undefined) {
+        let labels = 0;
+        for (let i = 0; i < line.length; i++) {
+          if (line[i] === '\\') {
+            i++;
+          } else if (line[i] === '[') {
+            labels++;
+          } else if (line[i] === ']' && labels) {
+            labels--;
+            if (line[i + 1] === '(') i = destination(i + 2, false) ?? i;
+          }
+        }
+      }
+      offset += line.length + 1;
+    }
+    return targets;
   }
 
   function normalizeUrl(u) {
@@ -1221,11 +1287,11 @@ const AIDetectorValidate = (() => {
     // ── URLs, compared with AI tracking parameters stripped from both sides. ──
     const origUrls = [
       ...extractAll(URL, origProse),
-      ...extractAll(MD_LINK_TARGET, origProse),
+      ...markdownTargets(origProse).map(([start, end]) => origProse.slice(start, end)),
     ].map(normalizeUrl);
     const newUrls = [
       ...extractAll(URL, newProse),
-      ...extractAll(MD_LINK_TARGET, newProse),
+      ...markdownTargets(newProse).map(([start, end]) => newProse.slice(start, end)),
     ].map(normalizeUrl);
     const lostUrls = missingFrom(origUrls, newUrls);
     if (lostUrls.length) {
@@ -1508,9 +1574,7 @@ const AIDetectorValidate = (() => {
       add('table', lineStarts[first], lineStarts[last] + lines[last].length);
     }
     for (const m of prose.matchAll(URL)) add('url', m.index, m.index + m[0].length);
-    for (const m of prose.matchAll(new RegExp(MD_LINK_TARGET.source, 'gd'))) {
-      add('link-target', m.indices[1][0], m.indices[1][1]);
-    }
+    for (const [start, end] of markdownTargets(prose)) add('link-target', start, end);
     return regions.sort((a, b) => a.start - b.start || a.end - b.end);
   }
 

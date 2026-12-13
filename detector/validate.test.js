@@ -150,6 +150,43 @@ test('inline code dropped → error', () => {
   assert.ok(codes(r).includes('inline-code-missing'));
 });
 
+test('Markdown destinations keep nested parentheses, escaped punctuation and spaces', () => {
+  const { protectedRegions } = require('./validate.js');
+  const targets = [
+    ['[Plan](docs/plan(v1)a.md)', 'docs/plan(v1)a.md'],
+    ['[See [details]](https://example.org/(foo(bar))/page "Title")', 'https://example.org/(foo(bar))/page'],
+    ['![Image](<docs/project plan.png>)', 'docs/project plan.png'],
+    ['[File](docs/plan\\)old.md)', 'docs/plan\\)old.md'],
+    ['[Notes](  path.md  "More details")', 'path.md'],
+    ['[Notes][guide]\n\n[guide]: <local guide.md> "Title"', 'local guide.md'],
+    ['[guide]: docs/v(1)/guide.md', 'docs/v(1)/guide.md'],
+  ];
+  for (const [markup, target] of targets) {
+    const before = '📋 Report\r\n' + markup + '\r\n';
+    const spans = protectedRegions(before).filter((span) => span.kind === 'link-target');
+    assert.deepEqual(spans.map(({ start, end }) => before.slice(start, end)), [target], markup);
+    const result = validate(before, before.replace(target, target + '.changed'));
+    assert.ok(codes(result).includes('url-missing'), markup);
+    assert.ok(validate(before, before).ok, markup);
+  }
+});
+
+test('Markdown target preservation allows title changes and documented tracking cleanup', () => {
+  const before = '[Plan](https://example.org/page(v1)?utm_source=chatgpt.com "Old title")';
+  const after = '[New plan](https://example.org/page(v1) "New title")';
+  assert.ok(validate(before, after).ok);
+  assert.ok(codes(validate(before, after.replace('v1', 'v2'))).includes('url-missing'));
+  assert.ok(codes(validate('[A](a.md) [B](a.md)', '[A](a.md)')).includes('url-missing'));
+});
+
+test('incomplete Markdown and examples do not hide subsequent destinations', () => {
+  const { protectedRegions } = require('./validate.js');
+  const text = '\\[x](ignored) `[x](fake)` [no](<missing [yes](real.md)\n' +
+    '[note]: ordinary text here\n' + '[bad]('.repeat(5000) + '[last](end.md)';
+  const spans = protectedRegions(text).filter((span) => span.kind === 'link-target');
+  assert.deepEqual(spans.map(({ start, end }) => text.slice(start, end)), ['real.md', 'end.md']);
+});
+
 test('URL dropped → error', () => {
   const before = 'See https://example.com/report for the numbers.';
   const after = 'See the linked report for the numbers.';
