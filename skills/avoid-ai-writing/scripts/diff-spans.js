@@ -492,6 +492,21 @@ function tokenize(text, regions, pieces, keepSpaces) {
   const blocks = new Uint8Array(text.length);
   for (const r of regions) if (BLOCK_REGIONS.has(r.kind)) blocks.fill(1, r.start, r.end);
   const paragraphLines = new Map();
+  // A destination or a quoted title can span several lines. Conservatively
+  // keep the entire definition through the next blank line out of lazy
+  // continuation folding. Only inspect each line once, even for long titles.
+  if (text.includes(']:')) {
+    let definition = false;
+    for (let start = 0; start < text.length;) {
+      const nl = text.indexOf('\n', start);
+      const end = nl === -1 ? text.length : nl;
+      const line = text.slice(start, end);
+      if (blocks[start] || !line.trim()) definition = false;
+      else if (REF_DEFINITION.test(line)) definition = true;
+      if (definition) paragraphLines.set(start, false);
+      start = end + 1;
+    }
+  }
   const tokens = [];
   for (let w = 0; w < words.length; w += 1) {
     const start = w > 0 ? words[w - 1].end : 0;

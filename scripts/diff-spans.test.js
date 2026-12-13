@@ -558,6 +558,9 @@ const CASES = {
       ['- One\n      two\n      three\n', '- One\n      two three\n'],
       ['Intro.\n\n    - alpha\n    beta\n    gamma\n', 'Intro.\n\n    - alpha\n    beta gamma\n'],
       brokenDefinition,
+      ['[ref]:\n  guide.md\n        Notes\n', '[ref]:\n  guide.md Notes\n'],
+      ['[ref]: guide.md\n  "Title"\n        x\n', '[ref]: guide.md\n  "Title" x\n'],
+      ['[ref]:\n  guide.md\n  "Two\n  lines"\n    x\n', '[ref]:\n  guide.md\n  "Two\n  lines" x\n'],
     ]) {
       assert.strictEqual(impl(source, final).hunkCount, 1, JSON.stringify(source));
     }
