@@ -94,7 +94,17 @@ function main(argv) {
     if (expanded.error) { process.stderr.write(`avoid-ai-writing-gate: ${expanded.error}\n`); return 2; }
     files.push(...expanded.files);
   }
-  files = [...new Set(files.map((file) => path.normalize(file)))];
+  const seenPaths = new Set();
+  files = files.map((file) => path.normalize(file)).filter((file) => {
+    const absolute = path.resolve(file);
+    // Windows drive letters are case-insensitive. A trailing slash requires a directory on POSIX.
+    const key = process.platform === "win32"
+      ? absolute.replace(/^[a-z]:/, (drive) => drive.toUpperCase())
+      : absolute + (file.endsWith(path.sep) ? path.sep : "");
+    if (seenPaths.has(key)) return false;
+    seenPaths.add(key);
+    return true;
+  });
   if (files.length === 0) {
     if (parsed.json) {
       const emptyPayload = {

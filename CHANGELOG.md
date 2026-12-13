@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- The gate now compares explicit file paths and `--glob` matches as absolute paths before counting them.
+
+---
+
 ## [3.42.0] — 2026-12-13
 
 ### Added
