@@ -46,9 +46,9 @@ space: a rewrapped paragraph or list item makes no hunk. Whitespace
 after the last word is ignored. CRLF and LF compare equal, and a leading BOM
 is ignored.
 
-Words split at spaces and protected-region edges; Chinese, Japanese, Thai,
-Lao, Khmer and Myanmar characters compare one at a time, each with its
-combining marks. Sentences end at . ! ? 。！？, the Devanagari । ॥ (also used
+Words split at spaces and protected-region edges. Chinese, Japanese, Thai,
+Lao, Khmer and Myanmar characters compare one at a time. The last four
+keep their combining marks. Sentences end at . ! ? 。！？, the Devanagari । ॥ (also used
 for Bengali), Arabic ؟, Urdu ۔, Armenian ։, Ethiopic ። ፧, Khmer ។ ៕ and
 Myanmar ။, at a blank line or at a new block. The space that ends a Thai or
 Lao sentence is not recognized, and the Tibetan shad is not read as a
@@ -125,15 +125,22 @@ const SOUTHEAST_ASIAN = '\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Scr
 // Split these stops even when there is no space before the next word.
 // Consume consecutive marks and closing quotes with the sentence they end.
 const STOPS = '।॥؟۔։።፧។៕။。！？';
-const STOP_RUN = '[' + STOPS + ']+["\\x27”’)\\]」』]*';
-const CHARACTER = '[' + SOUTHEAST_ASIAN + '](?:[\\u200c\\u200d]?(?:'
-  + '\\u1039(?=\\p{Script=Myanmar})\\p{L}|\\u17d2(?=\\p{Script=Khmer})\\p{L}'
-  + '|\\p{M}|[\\u0e33\\u0eb3]))*';
+const CLOSERS = '["\\x27”’»›)\\]」』】）]*';
+const STOP_RUN = '[' + STOPS + '][.!?' + STOPS + ']*' + CLOSERS;
+const MARK = '\\p{M}|[\\u0e33\\u0eb3]';
+function cluster(script, stack) {
+  const letter = '\\p{Script=' + script + '}';
+  const subscript = stack ? stack + '(?=' + letter + ')\\p{L}|' : '';
+  return letter + '(?:[\\u200c\\u200d]?(?:' + subscript + MARK + '))*';
+}
+const CHARACTER = [cluster('Myanmar', '\u1039'), cluster('Khmer', '\u17d2'),
+  cluster('Thai'), cluster('Lao')].join('|');
 const SPLIT = CJK + SOUTHEAST_ASIAN + STOPS;
 const PIECE = new RegExp(STOP_RUN + '|[' + CJK + ']|' + CHARACTER + '|[^' + SPLIT + ']+', 'gu');
-const COARSE = new RegExp(STOP_RUN + '|[' + CJK + ']|[^' + CJK + STOPS + ']+', 'gu');
+const RUN = '(?:(?![' + STOPS + '])[' + SOUTHEAST_ASIAN + '])+';
+const COARSE = new RegExp(STOP_RUN + '|[' + CJK + ']|' + RUN + '|[^' + SPLIT + ']+', 'gu');
 const SEA_TEXT = new RegExp('[' + SOUTHEAST_ASIAN + ']', 'u');
-const SPLIT_TOKEN = new RegExp('^[' + SPLIT + ']', 'u');
+const HAS_SPLITS = new RegExp('[' + SPLIT + ']', 'u');
 
 // A line that starts a Markdown block: list item, quote, fence, ATX
 // heading, HTML, table row, setext underline or thematic break.
@@ -386,15 +393,15 @@ function isQuoteSoftBreak(start, gap, softBreaks) {
 }
 
 /**
- * Words are runs of non-space characters, split into single CJK characters
- * and at protected-region edges, so `docs](target)` compares the link text
+ * Split runs of non-space text at character and protected-region edges,
+ * so `docs](target)` compares the link text
  * and its destination separately. Whitespace is compared exactly: every gap
  * other than one space becomes a token, including indentation and blank
- * lines. The exception is a soft line break inside a prose paragraph (see
- * isSoftBreak), which counts as one space. Whitespace after the last word is
- * ignored.
+ * lines. Character-level diffs also tokenize single spaces on both sides.
+ * Soft line breaks inside prose count as one space (see isSoftBreak).
+ * Whitespace after the last word is ignored.
  */
-function tokenize(text, regions, pieces) {
+function tokenize(text, regions, pieces, keepSpaces) {
   const edges = [...new Set(regions.flatMap((r) => [r.start, r.end]))].sort((x, y) => x - y);
   let e = 0;
   const words = [];
@@ -442,8 +449,7 @@ function tokenize(text, regions, pieces) {
       (isQuoteSoftBreak(start, gap, quote.softBreaks) || isSoftBreak(text, start, gap, blocks));
     // At a character boundary, adjacency and a single space would
     // otherwise have identical tokens. Keep a prose wrap equal to a space.
-    if ((gap === ' ' || soft) && (SPLIT_TOKEN.test(words[w].text)
-        || (w > 0 && SPLIT_TOKEN.test(words[w - 1].text)))) {
+    if (keepSpaces && (gap === ' ' || soft)) {
       tokens.push({ key: 's ', text: gap, start, end, word: false });
     } else if (gap && gap !== ' ' && !soft) {
       tokens.push({ key: `s${gap}`, text: gap, start, end, word: false });
@@ -565,7 +571,8 @@ function middleSnake(a, aLo, aHi, b, bLo, bHi, budget) {
 // mark sentences with a space, which is not read as a boundary. The Tibetan
 // shad ། and double shad ༎ mark clauses as well as sentences, so they are not
 // read as a boundary either.
-const TERMINAL = /[.!?。！？\u0964\u0965\u061f\u06d4\u0589\u1362\u1367។៕။]["'”’)\]」』]*$/;
+const TERMINAL = new RegExp('[.!?' + STOPS + ']' + CLOSERS + '$', 'u');
+const MORE_STOPS = new RegExp('^[.!?' + STOPS + ']', 'u');
 const ABBREVIATION = /^(?:e\.g|i\.e|etc|vs|cf|Mr|Mrs|Ms|Dr|St|No)\.$/i;
 const BLOCK_START = /^(?:#{1,6}|>|[-*+]|\d+[.)]|\||```|~~~)/;
 
@@ -581,7 +588,8 @@ function sentenceIndexes(text, tokens) {
     if (token.word) {
       if (prev) {
         const gap = text.slice(prev.end, token.start);
-        const ends = TERMINAL.test(prev.text) && !ABBREVIATION.test(prev.text);
+        const ends = TERMINAL.test(prev.text) && !ABBREVIATION.test(prev.text)
+          && (gap.length > 0 || !MORE_STOPS.test(token.text));
         const paragraph = /\n[ \t]*\n/.test(gap);
         const block = gap.includes('\n') && BLOCK_START.test(token.text);
         if (ends || paragraph || block) sentence += 1;
@@ -627,8 +635,11 @@ function diffSpans(source, final, options = {}) {
 }
 
 function compareTokens(src, dst, srcRegions, dstRegions, options, pieces) {
-  const sa = tokenize(src, srcRegions, pieces);
-  const fb = tokenize(dst, dstRegions, pieces);
+  // Use one whitespace policy on both sides. A language change must not
+  // turn an unchanged space beside a protected span into a protected edit.
+  const keepSpaces = HAS_SPLITS.test(src) || HAS_SPLITS.test(dst);
+  const sa = tokenize(src, srcRegions, pieces, keepSpaces);
+  const fb = tokenize(dst, dstRegions, pieces, keepSpaces);
   const ids = new Map();
   const id = (token) => {
     if (!ids.has(token.key)) ids.set(token.key, ids.size);

@@ -623,8 +623,19 @@ const CASES = {
     assert.strictEqual(impl('    กข', '    ก ข').protectedHunkCount, 1);
   },
 
+  'switching scripts leaves neighboring inline code alone'(impl) {
+    for (const [a, b] of [['good', 'ดี'], ['ดี', 'good']]) {
+      const result = impl('`ok` ' + a + ' `ok`', '`ok` ' + b + ' `ok`');
+      assert.deepStrictEqual(pairs(result), [[a, b]]);
+      assert.strictEqual(result.protectedHunkCount, 0);
+    }
+  },
+
   'adjacent sentence stops and closing quotes stay with their sentence'(impl) {
     for (const [first, second, edited] of [
+      ['«حقا؟» ', 'ثم', 'نعم'],
+      ['حقا؟! ', 'ثم', 'نعم'],
+      ['حقا!؟ ', 'ثم', 'نعم'],
       ['هل أنت بخير؟', 'أنا متعب.', 'أنا سعيد.'],
       ['यह पहला है।', 'दूसरा है।', 'तीसरा है।'],
       ['“ខ្ញុំ។”', 'គាត់។', 'ថ្មី។'],
@@ -637,13 +648,17 @@ const CASES = {
   },
 
   'stacking signs do not absorb letters from other scripts'(impl) {
+    assert.deepStrictEqual(pairs(impl('ก្ក', 'ก្ខ')), [['ក', 'ខ']]);
+    assert.deepStrictEqual(pairs(impl('ก္က', 'ก္ခ')), [['က', 'ခ']]);
     assert.deepStrictEqual(pairs(impl('ក្A', 'ក្B')), [['A', 'B']]);
     assert.deepStrictEqual(pairs(impl('က္日', 'က္月')), [['日', '月']]);
   },
 
   'a long Thai replacement retains protected edits at run granularity'(impl) {
     const code = c => '    ' + c.repeat(3600) + 'ค' + c.repeat(3600);
-    const result = impl(code('ก'), code('ข'));
+    const result = impl('ก.ข\n\n' + code('ก'), 'ก.ค\n\n' + code('ข'));
+    assert.strictEqual(result.sentences[0].sentence, 2);
+    assert.strictEqual(result.sentences[0].source, 'ข');
     assert.strictEqual(result.status, 'ok');
     assert.strictEqual(result.protectedHunkCount, 1);
     assert.strictEqual(impl(code('ก'), code('ข'), { maxWork: 10 }).status, 'too-large');
