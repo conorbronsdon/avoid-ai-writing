@@ -7,7 +7,8 @@ const scripts = ['../detector/patterns.js', '../detector/validate.js', 'audit.js
 const readFile = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 
 function build(read = readFile) {
-  let page = read('index.html');
+  // core.autocrlf checkouts give the template CRLF line endings; match on LF.
+  let page = read('index.html').replace(/\r\n?/g, '\n');
   function inline(marker, content) {
     const parts = page.split(marker);
     if (parts.length !== 2) throw new Error('Expected one template marker: ' + marker);
