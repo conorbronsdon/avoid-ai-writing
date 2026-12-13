@@ -547,9 +547,12 @@ const CASES = {
     // line (top level, inside a list item, and after a code line shaped like a
     // list item), a line indented 4 or more columns past a list item's text
     // (#573), and a line after a link reference definition, where the join
-    // breaks the definition.
+    // breaks the definition, including one whose destination or title sits on
+    // its own line (the validator passes those two, so the hunk is the signal).
     const brokenDefinition = ['See [Docs][ref].\n\n[ref]: guide.md\n    Notes\n', 'See [Docs][ref].\n\n[ref]: guide.md Notes\n'];
     assert.strictEqual(validate(...brokenDefinition, { skipResidual: true }).preservation.ok, false);
+    const splitDestination = ['See [Docs][ref].\n\n[ref]:\n  guide.md\n        Notes\n', 'See [Docs][ref].\n\n[ref]:\n  guide.md Notes\n'];
+    const splitTitle = ['See [Docs][ref].\n\n[ref]: guide.md\n  "Title"\n        x\n', 'See [Docs][ref].\n\n[ref]: guide.md\n  "Title" x\n'];
     for (const [source, final] of [
       ['Intro.\n\n    code one\n    code two\n', 'Intro.\n\n    code one code two\n'],
       ['A paragraph that\n\n        wraps here.\n', 'A paragraph that wraps here.\n'],
@@ -558,6 +561,8 @@ const CASES = {
       ['- One\n      two\n      three\n', '- One\n      two three\n'],
       ['Intro.\n\n    - alpha\n    beta\n    gamma\n', 'Intro.\n\n    - alpha\n    beta gamma\n'],
       brokenDefinition,
+      splitDestination,
+      splitTitle,
     ]) {
       assert.strictEqual(impl(source, final).hunkCount, 1, JSON.stringify(source));
     }

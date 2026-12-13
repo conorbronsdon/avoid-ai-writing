@@ -190,10 +190,47 @@ function itemContentColumn(line) {
 const REF_DEFINITION = /^ {0,3}\[(?:\\.|[^\[\]\\])+\]:/;
 
 /**
+ * True when the line at `lineStart` belongs to a run of lines that opens with
+ * a link reference definition. The run goes up through lines that are not
+ * blank, not inside a block region and do not start a block. A definition's
+ * destination and title may sit on later lines, so every line of the run
+ * counts. `memo` caches answers under `d` plus the line start.
+ */
+function inDefinitionRun(text, lineStart, blocks, memo) {
+  const pending = [];
+  let at = lineStart;
+  let found;
+  for (;;) {
+    const key = 'd' + at;
+    if (memo.has(key)) {
+      found = memo.get(key);
+      break;
+    }
+    pending.push(key);
+    const end = text.indexOf('\n', at);
+    const line = text.slice(at, end === -1 ? text.length : end);
+    if (at === 0) {
+      found = REF_DEFINITION.test(line);
+      break;
+    }
+    const prevStart = at === 1 ? 0 : text.lastIndexOf('\n', at - 2) + 1;
+    const prevLine = text.slice(prevStart, at - 1);
+    if (prevLine.trim() === '' || blocks[prevStart] || BLOCK_LINE.test(prevLine) || BLOCK_LINE.test(line)) {
+      found = REF_DEFINITION.test(line);
+      break;
+    }
+    at = prevStart;
+  }
+  for (const key of pending) memo.set(key, found);
+  return found;
+}
+
+/**
  * True when the line at `lineStart` is paragraph text: not blank, not the
  * start of a block, and outside frontmatter, fences, quotes, tables and HTML
- * blocks. A link reference definition is not paragraph text either, since
- * joining the next line onto it can break the definition. A line indented 4 or
+ * blocks. A link reference definition is not paragraph text either, nor any
+ * line of a run that opens with one (see inDefinitionRun), since joining the
+ * next line onto it can break the definition. A line indented 4 or
  * more columns is paragraph text only when it continues one, since indented
  * code cannot interrupt a paragraph: the line above must be paragraph text, or
  * a list item's first line, indented less than 4 columns, whose text starts
@@ -214,7 +251,7 @@ function isParagraphLine(text, lineStart, blocks, memo) {
     const end = text.indexOf('\n', at);
     const line = text.slice(at, end === -1 ? text.length : end);
     if (line.trim() === '' || blocks[at] || BLOCK_LINE.test(line)) prose = false;
-    else if (indentWidth(line) < 4) prose = !REF_DEFINITION.test(line);
+    else if (indentWidth(line) < 4) prose = !inDefinitionRun(text, at, blocks, memo);
     else if (at === 0) prose = false;
     else {
       const prevStart = at === 1 ? 0 : text.lastIndexOf('\n', at - 2) + 1;
