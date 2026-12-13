@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [Unreleased]
+## [3.42.0] — 2026-12-13
 
 ### Added
 
@@ -30,6 +30,8 @@ All notable changes to this project are documented here.
 - Tier 1A ("delve", "tapestry" and the rest) now rests on reader perception instead of a frequency claim. The words stay flagged at full strength, and the word list and the `tier1` detector weight are unchanged. The new rationale cites Russell, Karpinska and Iyyer (ACL 2025, peer reviewed; GPT-4o, Claude 3.5 Sonnet and o1-pro), whose expert annotators named AI vocabulary as their most common giveaway and cited it when they mislabeled human-written articles as AI. It also cites Geng and Trotta (Findings of ACL 2025), who suggest that "delve" fell in arXiv abstracts because LLMs may have given such words a bad reputation, and labels the step to readers in general and the whole list as the maintainer's judgment. The old frequency claim moves to a dated historical note with the later measurements that weaken it, each described on its own terms: Yakura et al. (arXiv 2409.01754 v3, preprint), Geng and Trotta, SlopBench (2026, preprint), Graphite's "AI Tells" (2026, not peer reviewed) and this repo's per-rule audit (#528, pooled paragraph lift 0.97 on older HC3 and RAID machine text). Part of #513.
 
 ### Fixed
+
+- The edit diff preserves spacing inside multiline backtick spans and reference definitions in lists. It allows ordinary paragraphs after a definition to wrap and keeps indented code after HTML comments exact.
 
 - The playground build no longer fails on Windows checkouts that convert `playground/index.html` to CRLF line endings.
 - The preservation validator now checks the complete destination of single-line Markdown links and images with nested parentheses, escaped punctuation or angle-bracketed spaces. It also checks single-line reference definitions. Previously a rewrite could change the suffix after a closing parenthesis or space without triggering `url-missing`.
