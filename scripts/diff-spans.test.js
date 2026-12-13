@@ -614,6 +614,41 @@ const CASES = {
     }
   },
 
+  'character gaps distinguish spaces from adjacency and preserve soft wraps'(impl) {
+    for (const [a, b] of [['กข', 'ก ข'], ['-ไทย', '- ไทย'], ['中文', '中 文'], ['ກຂ', 'ກ ຂ']]) {
+      assert.deepStrictEqual(pairs(impl(a, b)), [['', ' ']]);
+      assert.deepStrictEqual(pairs(impl(b, a)), [[' ', '']]);
+    }
+    assert.strictEqual(impl('ก ข', 'ก\nข').hunkCount, 0);
+    assert.strictEqual(impl('    กข', '    ก ข').protectedHunkCount, 1);
+  },
+
+  'adjacent sentence stops and closing quotes stay with their sentence'(impl) {
+    for (const [first, second, edited] of [
+      ['هل أنت بخير؟', 'أنا متعب.', 'أنا سعيد.'],
+      ['यह पहला है।', 'दूसरा है।', 'तीसरा है।'],
+      ['“ខ្ញុំ។”', 'គាត់។', 'ថ្មី។'],
+      ['“သူ။”', 'သူလည်းစားတယ်။', 'သူလည်းသွားတယ်။'],
+      ['እሺ፧፧', 'አዎ።', 'አይ።'],
+    ]) {
+      const result = impl(first + second, first + edited);
+      assert.deepStrictEqual(result.sentences.map(s => [s.sentence, s.source]), [[2, second]]);
+    }
+  },
+
+  'stacking signs do not absorb letters from other scripts'(impl) {
+    assert.deepStrictEqual(pairs(impl('ក្A', 'ក្B')), [['A', 'B']]);
+    assert.deepStrictEqual(pairs(impl('က္日', 'က္月')), [['日', '月']]);
+  },
+
+  'a long Thai replacement retains protected edits at run granularity'(impl) {
+    const code = c => '    ' + c.repeat(3600) + 'ค' + c.repeat(3600);
+    const result = impl(code('ก'), code('ข'));
+    assert.strictEqual(result.status, 'ok');
+    assert.strictEqual(result.protectedHunkCount, 1);
+    assert.strictEqual(impl(code('ก'), code('ข'), { maxWork: 10 }).status, 'too-large');
+  },
+
   'the work limit falls back to model-only'(impl) {
     const a = Array.from({ length: 400 }, (_, i) => `w${i % 37}`).join(' ');
     const b = Array.from({ length: 400 }, (_, i) => `w${(i * 7) % 37}`).join(' ');

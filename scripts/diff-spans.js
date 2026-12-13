@@ -52,7 +52,8 @@ combining marks. Sentences end at . ! ? 。！？, the Devanagari । ॥ (also 
 for Bengali), Arabic ؟, Urdu ۔, Armenian ։, Ethiopic ። ፧, Khmer ។ ៕ and
 Myanmar ။, at a blank line or at a new block. The space that ends a Thai or
 Lao sentence is not recognized, and the Tibetan shad is not read as a
-boundary.
+boundary. If a long Southeast Asian replacement exceeds the default search
+budget, the diff retries once with whole runs and a smaller work limit.
 
 Example:
   node scripts/diff-spans.js original.md final.md
@@ -121,10 +122,18 @@ function lineIndex(text) {
 // any of these stays in the token too, so a hunk never starts on a bare mark.
 const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\uff01-\\uff60';
 const SOUTHEAST_ASIAN = '\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}';
-const PIECE = new RegExp(
-  `[${CJK}]|[${SOUTHEAST_ASIAN}](?:[\\u200c\\u200d]?(?:[\\u1039\\u17d2]\\p{L}|\\p{M}|[\\u0e33\\u0eb3]))*|[^${CJK}${SOUTHEAST_ASIAN}]+`,
-  'gu',
-);
+// Split these stops even when there is no space before the next word.
+// Consume consecutive marks and closing quotes with the sentence they end.
+const STOPS = '।॥؟۔։።፧។៕။。！？';
+const STOP_RUN = '[' + STOPS + ']+["\\x27”’)\\]」』]*';
+const CHARACTER = '[' + SOUTHEAST_ASIAN + '](?:[\\u200c\\u200d]?(?:'
+  + '\\u1039(?=\\p{Script=Myanmar})\\p{L}|\\u17d2(?=\\p{Script=Khmer})\\p{L}'
+  + '|\\p{M}|[\\u0e33\\u0eb3]))*';
+const SPLIT = CJK + SOUTHEAST_ASIAN + STOPS;
+const PIECE = new RegExp(STOP_RUN + '|[' + CJK + ']|' + CHARACTER + '|[^' + SPLIT + ']+', 'gu');
+const COARSE = new RegExp(STOP_RUN + '|[' + CJK + ']|[^' + CJK + STOPS + ']+', 'gu');
+const SEA_TEXT = new RegExp('[' + SOUTHEAST_ASIAN + ']', 'u');
+const SPLIT_TOKEN = new RegExp('^[' + SPLIT + ']', 'u');
 
 // A line that starts a Markdown block: list item, quote, fence, ATX
 // heading, HTML, table row, setext underline or thematic break.
@@ -385,7 +394,7 @@ function isQuoteSoftBreak(start, gap, softBreaks) {
  * isSoftBreak), which counts as one space. Whitespace after the last word is
  * ignored.
  */
-function tokenize(text, regions) {
+function tokenize(text, regions, pieces) {
   const edges = [...new Set(regions.flatMap((r) => [r.start, r.end]))].sort((x, y) => x - y);
   let e = 0;
   const words = [];
@@ -410,7 +419,7 @@ function tokenize(text, regions) {
     if (end > from) pushWord(from, end);
   };
   for (const m of text.matchAll(/\S+/g)) {
-    for (const piece of m[0].matchAll(PIECE)) {
+    for (const piece of m[0].matchAll(pieces)) {
       let start = m.index + piece.index;
       const end = start + piece[0].length;
       while (e < edges.length && edges[e] <= start) e += 1;
@@ -431,7 +440,12 @@ function tokenize(text, regions) {
     const gap = text.slice(start, end);
     const soft = w > 0 &&
       (isQuoteSoftBreak(start, gap, quote.softBreaks) || isSoftBreak(text, start, gap, blocks));
-    if (gap && gap !== ' ' && !soft) {
+    // At a character boundary, adjacency and a single space would
+    // otherwise have identical tokens. Keep a prose wrap equal to a space.
+    if ((gap === ' ' || soft) && (SPLIT_TOKEN.test(words[w].text)
+        || (w > 0 && SPLIT_TOKEN.test(words[w - 1].text)))) {
+      tokens.push({ key: 's ', text: gap, start, end, word: false });
+    } else if (gap && gap !== ' ' && !soft) {
       tokens.push({ key: `s${gap}`, text: gap, start, end, word: false });
     }
     tokens.push(words[w]);
@@ -609,8 +623,12 @@ function diffSpans(source, final, options = {}) {
   const dst = normalize(final);
   const srcRegions = protectedRegions(src);
   const dstRegions = protectedRegions(dst);
-  const sa = tokenize(src, srcRegions);
-  const fb = tokenize(dst, dstRegions);
+  return compareTokens(src, dst, srcRegions, dstRegions, options, PIECE);
+}
+
+function compareTokens(src, dst, srcRegions, dstRegions, options, pieces) {
+  const sa = tokenize(src, srcRegions, pieces);
+  const fb = tokenize(dst, dstRegions, pieces);
   const ids = new Map();
   const id = (token) => {
     if (!ids.has(token.key)) ids.set(token.key, ids.size);
@@ -624,6 +642,11 @@ function diffSpans(source, final, options = {}) {
     diffRange(a, 0, a.length, b, 0, b.length, ops, budget);
   } catch (error) {
     if (!(error instanceof TooLarge)) throw error;
+    // One bounded retry at run granularity retains protected-region edges
+    // for long replacements. Honor explicit caller budgets without retry.
+    if (pieces === PIECE && options.maxWork === undefined && (SEA_TEXT.test(src) || SEA_TEXT.test(dst))) {
+      return compareTokens(src, dst, srcRegions, dstRegions, { maxWork: 1000000 }, COARSE);
+    }
     return { status: 'too-large', message: TOO_LARGE, hunkCount: null, protectedHunkCount: null, sentences: [] };
   }
 
