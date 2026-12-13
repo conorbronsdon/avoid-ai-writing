@@ -46,14 +46,13 @@ assert.ok(!html.includes('<link rel="stylesheet"'));
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 assert.throws(() => build(name => name === 'index.html'
   ? read(name).replace('src="ui.js"', 'src="other.js"') : read(name)), /Expected one template marker/);
-// A Windows checkout with core.autocrlf gives index.html CRLF endings; the build must not depend on them.
-const lfTemplate = read('index.html').replace(/\r\n?/g, '\n');
-const withTemplate = text => name => name === 'index.html' ? text : read(name);
-const fromLf = build(withTemplate(lfTemplate));
-assert.equal(build(withTemplate(lfTemplate.replace(/\n/g, '\r\n'))), fromLf);
-assert.equal(build(withTemplate(lfTemplate.replace(/\n/g, '\r'))), fromLf);
+// A Windows checkout with core.autocrlf gives every file CRLF endings; the build must not depend on them.
+const lf = name => read(name).replace(/\r\n?/g, '\n');
+const fromLf = build(lf);
+assert.equal(build(name => lf(name).replace(/\n/g, '\r\n')), fromLf);
+assert.equal(build(name => lf(name).replace(/\n/g, '\r')), fromLf);
 assert.equal(html, fromLf);
-const sources = ['../detector/patterns.js', '../detector/validate.js', 'audit.js', 'ui.js'].map(read);
+const sources = ['../detector/patterns.js', '../detector/validate.js', 'audit.js', 'ui.js'].map(lf);
 assert.ok(html.includes(sources.map(text => '<script>' + text + '</script>').join('\n')));
 const scripts = sources.map(text => new vm.Script(text));
 const browser = vm.createContext({ options });
