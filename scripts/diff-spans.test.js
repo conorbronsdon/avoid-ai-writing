@@ -211,8 +211,10 @@ const CASES = {
       [true, true, ['html-block']],
       [true, true, ['html-block']],
     ]);
-    // Must-fail control: the same re-indent in a plain paragraph is an edit.
-    const bare = hunksOf(impl('Intro paragraph.\n  one\n  two\n\nOutro text.\n', 'Intro paragraph.\n    one\n    two\n\nOutro text.\n'));
+    // Must-fail control: re-indenting plain paragraphs is an unprotected edit.
+    // Re-indenting only a paragraph's continuation lines renders the same, so
+    // it makes no hunk (#522).
+    const bare = hunksOf(impl('Intro paragraph.\n\n  one\n\n  two\n\nOutro text.\n', 'Intro paragraph.\n\n   one\n\n   two\n\nOutro text.\n'));
     assert.deepStrictEqual(bare.map((h) => [h.whitespace, h.protected, h.regions]), [
       [true, false, []],
       [true, false, []],
@@ -523,6 +525,44 @@ const CASES = {
       // An item whose text is a thematic break, which only the thematic-break
       // pattern catches.
       ['- _ _ _\ntext\n', '- _ _ _ text\n'],
+    ]) {
+      assert.strictEqual(impl(source, final).hunkCount, 1, JSON.stringify(source));
+    }
+  },
+
+  'a paragraph line indented 4 or more columns continues the paragraph'(impl) {
+    // Indented code cannot interrupt a paragraph, so CommonMark folds these
+    // lines into the paragraph above and a rewrap renders the same (#522).
+    for (const [source, final] of [
+      ['A paragraph that\n        wraps here.\n', 'A paragraph that wraps here.\n'],
+      ['A paragraph that\n\twraps here.\n', 'A paragraph that wraps here.\n'],
+      ['A paragraph that\n        wraps here\n        and here.\n', 'A paragraph that wraps here and here.\n'],
+      ['- Item\n\n  A paragraph that\n          wraps here.\n', '- Item\n\n  A paragraph that wraps here.\n'],
+      ['Intro paragraph.\n  one\n  two\n', 'Intro paragraph.\n    one\n    two\n'],
+    ]) {
+      assert.strictEqual(impl(source, final).hunkCount, 0, JSON.stringify(source));
+      assert.strictEqual(impl(crlf(source), final).hunkCount, 0, JSON.stringify(source));
+    }
+    // Must-fail controls, still compared exactly: indented code after a blank
+    // line (top level, inside a list item, and after a code line shaped like a
+    // list item), a line indented 4 or more columns past a list item's text
+    // (#573), and a line after a link reference definition, where the join
+    // breaks the definition, including one whose destination or title sits on
+    // its own line (the validator passes those two, so the hunk is the signal).
+    const brokenDefinition = ['See [Docs][ref].\n\n[ref]: guide.md\n    Notes\n', 'See [Docs][ref].\n\n[ref]: guide.md Notes\n'];
+    assert.strictEqual(validate(...brokenDefinition, { skipResidual: true }).preservation.ok, false);
+    const splitDestination = ['See [Docs][ref].\n\n[ref]:\n  guide.md\n        Notes\n', 'See [Docs][ref].\n\n[ref]:\n  guide.md Notes\n'];
+    const splitTitle = ['See [Docs][ref].\n\n[ref]: guide.md\n  "Title"\n        x\n', 'See [Docs][ref].\n\n[ref]: guide.md\n  "Title" x\n'];
+    for (const [source, final] of [
+      ['Intro.\n\n    code one\n    code two\n', 'Intro.\n\n    code one code two\n'],
+      ['A paragraph that\n\n        wraps here.\n', 'A paragraph that wraps here.\n'],
+      ['- Item\n\n      code one\n      code two\n', '- Item\n\n      code one code two\n'],
+      ['- One\n      two\n', '- One two\n'],
+      ['- One\n      two\n      three\n', '- One\n      two three\n'],
+      ['Intro.\n\n    - alpha\n    beta\n    gamma\n', 'Intro.\n\n    - alpha\n    beta gamma\n'],
+      brokenDefinition,
+      splitDestination,
+      splitTitle,
     ]) {
       assert.strictEqual(impl(source, final).hunkCount, 1, JSON.stringify(source));
     }
