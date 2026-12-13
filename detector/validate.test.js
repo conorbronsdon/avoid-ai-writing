@@ -760,8 +760,132 @@ test('invalid residual policies cannot silently disable the legacy gate', () => 
 // a check that went silent everywhere would fail here.
 
 const claim = (before, after) => validate(before, after, { skipResidual: true });
+const exactCodes = (r) => warnCodes(r).filter((c) => /^(?:condition|endorsement|attribution|unit|limit|figures|roles)-/.test(c));
 const claimCodes = (r) => [...codes(r), ...warnCodes(r)].filter((c) => /^(?:negation|hedge|approximation)-/.test(c));
 const finding = (r, code) => [...r.errors, ...r.warnings].find((x) => x.code === code);
+
+test('role reversal warns on a direct swap, including the original evidence', () => {
+  const source = 'Acme paid Orbit $5 million.';
+  const reversed = 'Orbit paid Acme $5 million.';
+  assert.ok(finding(claim(source, reversed.slice(0, -1)), 'roles-reversed'));
+  assert.ok(finding(claim(source.slice(0, -1), reversed), 'roles-reversed'));
+  assert.ok(!finding(claim(source, 'Orbit paid Acme $5 million?'), 'roles-reversed'));
+  const r = claim(source, reversed);
+  assert.ok(r.ok);
+  assert.ok(finding(r, 'roles-reversed').message.includes(source));
+  assert.ok(!finding(claim(source, 'Orbit was paid $5 million by Acme.'), 'roles-reversed'));
+  assert.ok(!finding(claim(source + ' ' + reversed, reversed + ' ' + source), 'roles-reversed'));
+  assert.ok(!finding(claim('> ' + source, '> ' + reversed), 'roles-reversed'));
+});
+
+test('reciprocal figure changes warn only for distinct, unambiguous frames', () => {
+  const source = 'Exports take 5 minutes. Imports take 30 minutes.';
+  const r = claim(source, 'Imports take 5 minutes. Exports take 30 minutes.');
+  assert.ok(r.ok);
+  assert.ok(finding(r, 'figures-swapped').message.includes('Exports take 5 minutes.'));
+  assert.ok(!finding(claim(source, 'Imports take 30 minutes. Exports take 5 minutes.'), 'figures-swapped'));
+  assert.ok(!finding(claim(source, 'Exports take 6 minutes. Imports take 30 minutes.'), 'figures-swapped'));
+  assert.ok(!finding(claim(source + ' Exports take 10 minutes.',
+    'Imports take 5 minutes. Exports take 30 minutes. Exports take 11 minutes.'), 'figures-swapped'));
+});
+
+test('a condition vanished but the complete outcome remains', () => {
+  const outcome = 'The library waives the fee.';
+  for (const source of [
+    'If you return the book, the library waives the fee.',
+    'The library waives the fee only if you return the book.',
+    'The library waives the fee, unless your card expired.',
+    'The library waives the fee provided that you renew.',
+    'As long as you renew, the library waives the fee.',
+  ]) {
+    const r = claim(source, outcome);
+    assert.ok(r.ok && r.preservation.ok);
+    assert.ok(finding(r, 'condition-dropped').message.includes(source));
+    assert.ok(!finding(claim(source, 'The library waives the fee if you qualify.'), 'condition-dropped'));
+    assert.ok(!finding(claim(source, 'The card expired.'), 'condition-dropped'));
+  }
+  const source = 'If you qualify, the library waives the fee.';
+  assert.ok(!finding(claim(source + ' ' + outcome, outcome), 'condition-dropped'));
+  assert.ok(!finding(claim('> ' + source, outcome), 'condition-dropped'));
+});
+
+test('moving a condition preserves it but changing if to unless reverses it', () => {
+  const source = 'Access expires if the grant ends.';
+  const reversed = 'Unless the grant ends, access expires.';
+  const r = claim(source, reversed);
+  assert.ok(r.ok && r.preservation.ok);
+  assert.ok(finding(r, 'condition-reversed').message.includes(reversed));
+  assert.ok(finding(claim(reversed, source), 'condition-reversed'));
+  for (const edit of ['If the grant ends, access expires.', 'Access expires unless the grant continues.']) {
+    assert.deepEqual(exactCodes(claim(source, edit)), []);
+  }
+});
+
+test('an added customer endorsement needs evidence, even without a number', () => {
+  const source = 'The team ran the pilot.';
+  const endorsement = 'Customers loved it.';
+  const r = claim(source, source + ' ' + endorsement);
+  assert.ok(r.ok && r.preservation.ok);
+  assert.ok(finding(r, 'endorsement-added').message.includes(endorsement));
+  for (const extra of ['Customers tested it.', 'Customers loved it?', 'We appreciate feedback.',
+    '\n\n> Customers loved it.', '\n\n`Customers loved it.`']) {
+    assert.ok(!finding(claim(source, source + ' ' + extra), 'endorsement-added'));
+  }
+  assert.ok(!finding(claim(endorsement, endorsement + ' ' + endorsement), 'endorsement-added'));
+  assert.ok(!finding(claim('The team ran the pilot and customers loved it.',
+    source + ' ' + endorsement), 'endorsement-added'));
+});
+
+test('a different named speaker makes the same claim', () => {
+  const source = 'According to Acme, demand fell.';
+  const target = 'Orbit reported that demand fell.';
+  const r = claim(source, target);
+  assert.ok(r.ok && r.preservation.ok);
+  const message = finding(r, 'attribution-changed').message;
+  assert.ok(message.includes(source) && message.includes(target));
+  for (const edit of ['Acme said demand fell.', 'It reported demand fell.', 'Orbit said revenue fell.']) {
+    assert.ok(!finding(claim(source, edit), 'attribution-changed'));
+  }
+  assert.ok(!finding(claim(source + ' Mina said demand fell.', target), 'attribution-changed'));
+  assert.ok(!finding(claim(source + ' ' + target, target + ' ' + source), 'attribution-changed'));
+});
+
+test('an unchanged figure can change its unit or multiplier', () => {
+  for (const [source, target] of [
+    ['Latency is 50ms.', 'Latency is 50 seconds.'],
+    ['Revenue rose by $2 million.', 'Revenue rose by $2 billion.'],
+    ['Retention rose by 3 percent.', 'Retention rose by 3 percentage points.'],
+    ['The cache holds 1.5 GB.', 'The cache holds 1.5 MB.'],
+    ['Model X2 runs for 2 hours.', 'Model X2 runs for 2 days.'],
+  ]) {
+    const r = claim(source, target);
+    assert.ok(r.ok && r.preservation.ok);
+    const message = finding(r, 'unit-changed').message;
+    assert.ok(message.includes(source) && message.includes(target));
+  }
+  for (const [source, target] of [
+    ['Latency is 50ms.', 'Latency is 50 milliseconds.'],
+    ['Wait 10 minutes.', 'Wait 10 min.'],
+    ['Wait 1 minute.', 'Wait 60 seconds.'],
+    ['Tax rose by 10 percent.', 'Tax rose by 10%.'],
+    ['Exports take 30 seconds.', 'Imports take 30 minutes.'],
+    ['Wait 10 minutes. Wait 10 days.', 'Wait 10 seconds.'],
+  ]) assert.ok(!finding(claim(source, target), 'unit-changed'));
+});
+
+test('limits can change without changing the figure', () => {
+  const source = 'The job costs at most $50.';
+  for (const target of ['The job costs $50.', 'The job costs at least $50.', 'The job costs less than $50.']) {
+    const r = claim(source, target);
+    assert.ok(r.ok && r.preservation.ok);
+    assert.ok(finding(r, 'limit-changed').message.includes(target));
+  }
+  for (const target of ['The job costs up to $50.', 'The job costs no more than $50.',
+    'The job costs $50 or less.', 'The job costs at most $60.']) {
+    assert.ok(!finding(claim(source, target), 'limit-changed'));
+  }
+  assert.ok(finding(claim('Wait 3 minutes.', 'Wait at least 3 minutes.'), 'limit-changed'));
+});
 
 test('a dropped "not" that keeps every content word → negation-flipped warning naming the sentence', () => {
   const r = claim('The patch does not fix the leak.', 'The patch fixes the leak.');
@@ -1181,7 +1305,8 @@ test('reviewer-labeled good rewrites in the editorial-cards evaluation stay clea
         if (review[side].preservation_failure) continue;
         const output = outputs[key[side]][key.id];
         good += 1;
-        assert.deepEqual(claimCodes(claim(sources[key.id], output)), [], `${key[side]} ${key.id}`);
+        const result = claim(sources[key.id], output);
+        assert.deepEqual([...claimCodes(result), ...exactCodes(result)], [], `${key[side]} ${key.id}`);
         // Must-fail control: the same output with its negations removed.
         if (/\bnot\b/.test(sources[key.id]) && /\bnot\b/.test(output)) {
           mutated += 1;
@@ -1198,7 +1323,8 @@ test('reviewer-labeled good rewrites in the editorial-cards evaluation stay clea
   for (const arm of ['A', 'B']) {
     for (const r of require(followup + `${arm}-responses.json`)) {
       count += 1;
-      assert.deepEqual(claimCodes(claim(inputs[r.id], r.final_text)), [], `follow-up ${arm} ${r.id}`);
+      const result = claim(inputs[r.id], r.final_text);
+      assert.deepEqual([...claimCodes(result), ...exactCodes(result)], [], `follow-up ${arm} ${r.id}`);
     }
   }
   assert.equal(count, 32);
