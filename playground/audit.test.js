@@ -46,6 +46,8 @@ assert.ok(!html.includes('<link rel="stylesheet"'));
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 assert.throws(() => build(name => name === 'index.html'
   ? read(name).replace('src="ui.js"', 'src="other.js"') : read(name)), /Expected one template marker/);
+assert.doesNotThrow(() => build(name => name === 'index.html'
+  ? read(name).replace(/\r?\n/g, '\r\n') : read(name)));
 const sources = ['../detector/patterns.js', '../detector/validate.js', 'audit.js', 'ui.js'].map(read);
 assert.ok(html.includes(sources.map(text => '<script>' + text + '</script>').join('\n')));
 const scripts = sources.map(text => new vm.Script(text));
