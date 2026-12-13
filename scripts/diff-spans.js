@@ -186,50 +186,79 @@ function itemContentColumn(line) {
   return content;
 }
 
-// The start of a link reference definition, such as `[ref]: guide.md`.
-const REF_DEFINITION = /^ {0,3}\[(?:\\.|[^\[\]\\])+\]:/;
-
-/**
- * True when the line at `lineStart` belongs to a run of lines that opens with
- * a link reference definition. The run goes up through lines that are not
- * blank, not inside a block region and do not start a block. A definition's
- * destination and title may sit on later lines, so every line of the run
- * counts. `memo` caches answers under `d` plus the line start.
- */
-function inDefinitionRun(text, lineStart, blocks, memo) {
-  const pending = [];
-  let at = lineStart;
-  let found;
-  for (;;) {
-    const key = 'd' + at;
-    if (memo.has(key)) {
-      found = memo.get(key);
-      break;
-    }
-    pending.push(key);
-    const end = text.indexOf('\n', at);
-    const line = text.slice(at, end === -1 ? text.length : end);
-    if (at === 0) {
-      found = REF_DEFINITION.test(line);
-      break;
-    }
-    const prevStart = at === 1 ? 0 : text.lastIndexOf('\n', at - 2) + 1;
-    const prevLine = text.slice(prevStart, at - 1);
-    if (prevLine.trim() === '' || blocks[prevStart] || BLOCK_LINE.test(prevLine) || BLOCK_LINE.test(line)) {
-      found = REF_DEFINITION.test(line);
-      break;
-    }
-    at = prevStart;
+// Reference labels can wrap and can start inside list items. Mark the actual
+// definition, leaving any following paragraph free to wrap without a blank.
+function markDefinitions(text, blocks) {
+  if (!text.includes(']:')) return;
+  const label = /^ {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?\[(?:\\.|[^\[\]\\]){1,999}\]:[ \t]*/gm;
+  function lineEnd(at) {
+    const nl = text.indexOf('\n', at);
+    return nl < 0 ? text.length : nl;
   }
-  for (const key of pending) memo.set(key, found);
-  return found;
+  for (const m of text.matchAll(label)) {
+    if (blocks[m.index] || /\n[ \t]*\n/.test(m[0])) continue;
+    let at = m.index + m[0].length;
+    if (text[at] === '\n') at++;
+    let end = lineEnd(at);
+    const dest = text.slice(at, end).trim();
+    const title = /^(?:<[^>]*>|\S+)[ \t]+(["'(].*)$/.exec(dest);
+    let rest = title ? title[1] : '';
+    if (!rest && dest && end < text.length) {
+      const next = lineEnd(end + 1);
+      const line = text.slice(end + 1, next).trim();
+      if (/^["'(]/.test(line)) {
+        rest = line;
+        end = next;
+      }
+    }
+    if (rest) {
+      const closer = rest[0] === '(' ? ')' : rest[0];
+      while (end < text.length && !(rest.length > 1 && rest.endsWith(closer))) {
+        const next = lineEnd(end + 1);
+        const line = text.slice(end + 1, next).trim();
+        if (!line) break;
+        rest = ' ' + line;
+        end = next;
+      }
+    }
+    blocks.fill(1, m.index, end + 1);
+  }
+}
+
+// Preserve literal spacing across newlines inside equal-width backtick runs.
+// Index the next matching delimiter so unmatched openers never rescan a file.
+function markCodeBreaks(text, blocks) {
+  if (!text.includes('`')) return;
+  const runs = [...text.matchAll(/`+|\n[ \t]*\n/g)];
+  const next = new Map();
+  const pairs = new Map();
+  for (let i = runs.length - 1; i >= 0; i--) {
+    const { index, 0: run } = runs[i];
+    if (blocks[index] || run[0] === '\n') {
+      next.clear();
+      continue;
+    }
+    if (next.has(run.length)) pairs.set(i, next.get(run.length));
+    next.set(run.length, i);
+  }
+  for (let i = 0; i < runs.length; i++) {
+    if (!pairs.has(i)) continue;
+    let slashes = 0;
+    for (let j = runs[i].index - 1; j >= 0 && text[j] === '\\'; j--) slashes++;
+    if (slashes % 2) continue;
+    const end = pairs.get(i);
+    for (let j = runs[i].index; j < runs[end].index; j++) {
+      if (text[j] === '\n') blocks[j] = 1;
+    }
+    i = end;
+  }
 }
 
 /**
  * True when the line at `lineStart` is paragraph text: not blank, not the
  * start of a block, and outside frontmatter, fences, quotes, tables and HTML
  * blocks. A link reference definition is not paragraph text either, nor any
- * line of a run that opens with one (see inDefinitionRun), since joining the
+ * line of its title or destination (see markDefinitions), since joining the
  * next line onto it can break the definition. A line indented 4 or
  * more columns is paragraph text only when it continues one, since indented
  * code cannot interrupt a paragraph: the line above must be paragraph text, or
@@ -251,12 +280,12 @@ function isParagraphLine(text, lineStart, blocks, memo) {
     const end = text.indexOf('\n', at);
     const line = text.slice(at, end === -1 ? text.length : end);
     if (line.trim() === '' || blocks[at] || BLOCK_LINE.test(line)) prose = false;
-    else if (indentWidth(line) < 4) prose = !inDefinitionRun(text, at, blocks, memo);
+    else if (indentWidth(line) < 4) prose = true;
     else if (at === 0) prose = false;
     else {
       const prevStart = at === 1 ? 0 : text.lastIndexOf('\n', at - 2) + 1;
       const prevLine = text.slice(prevStart, at - 1);
-      const itemColumn = indentWidth(prevLine) < 4 ? itemContentColumn(prevLine) : -1;
+      const itemColumn = !blocks[prevStart] && indentWidth(prevLine) < 4 ? itemContentColumn(prevLine) : -1;
       if (itemColumn !== -1) prose = indentWidth(line) < itemColumn + 4;
       else {
         pending.push(at);
@@ -528,6 +557,8 @@ function tokenize(text, regions, pieces, keepSpaces) {
   // blocks[i] is 1 when offset i is inside frontmatter, a fence, a quote or a table.
   const blocks = new Uint8Array(text.length);
   for (const r of regions) if (BLOCK_REGIONS.has(r.kind)) blocks.fill(1, r.start, r.end);
+  markDefinitions(text, blocks);
+  markCodeBreaks(text, blocks);
   const paragraphLines = new Map();
   const tokens = [];
   for (let w = 0; w < words.length; w += 1) {
