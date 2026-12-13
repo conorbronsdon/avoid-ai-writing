@@ -46,9 +46,14 @@ space: a rewrapped paragraph or list item makes no hunk. Whitespace
 after the last word is ignored. CRLF and LF compare equal, and a leading BOM
 is ignored.
 
-Words split at spaces and protected-region edges; Chinese and Japanese
-characters compare one at a time. Sentences end at . ! ? 。！？, a blank line
-or a new block; other scripts' sentence marks are not recognized.
+Words split at spaces and protected-region edges. Chinese, Japanese, Thai,
+Lao, Khmer and Myanmar characters compare one at a time. The last four
+keep their combining marks. Sentences end at . ! ? 。！？, the Devanagari । ॥ (also used
+for Bengali), Arabic ؟, Urdu ۔, Armenian ։, Ethiopic ። ፧, Khmer ។ ៕ and
+Myanmar ။, at a blank line or at a new block. The space that ends a Thai or
+Lao sentence is not recognized, and the Tibetan shad is not read as a
+boundary. If a long Southeast Asian replacement exceeds the default search
+budget, the diff retries once with whole runs and a smaller work limit.
 
 Example:
   node scripts/diff-spans.js original.md final.md
@@ -107,9 +112,35 @@ function lineIndex(text) {
   };
 }
 
-// Chinese and Japanese are written without spaces, so each of these
-// characters (and each CJK punctuation mark) is its own token.
-const PIECE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff01-\uff60]|[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff01-\uff60]+/gu;
+// Chinese, Japanese, Thai, Lao, Khmer and Myanmar are written without spaces
+// between words, so each of their characters is its own token. A CJK token is
+// one code point (or CJK punctuation mark). A Thai, Lao, Khmer or Myanmar
+// token is a character with its combining vowel and tone marks, the Thai and
+// Lao sara am (U+0E33, U+0EB3, letters that follow a consonant like a vowel
+// sign), and any consonant stacked under it by a Khmer coeng or Myanmar virama
+// (U+17D2, U+1039). A zero-width joiner or non-joiner (U+200D, U+200C) before
+// any of these stays in the token too, so a hunk never starts on a bare mark.
+const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\uff01-\\uff60';
+const SOUTHEAST_ASIAN = '\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}';
+// Split these stops even when there is no space before the next word.
+// Consume consecutive marks and closing quotes with the sentence they end.
+const STOPS = '।॥؟۔։።፧។៕။。！？';
+const CLOSERS = '["\\x27”’»›)\\]」』】）]*';
+const STOP_RUN = '[' + STOPS + '][.!?' + STOPS + ']*' + CLOSERS;
+const MARK = '\\p{M}|[\\u0e33\\u0eb3]';
+function cluster(script, stack) {
+  const letter = '\\p{Script=' + script + '}';
+  const subscript = stack ? stack + '(?=' + letter + ')\\p{L}|' : '';
+  return letter + '(?:[\\u200c\\u200d]?(?:' + subscript + MARK + '))*';
+}
+const CHARACTER = [cluster('Myanmar', '\u1039'), cluster('Khmer', '\u17d2'),
+  cluster('Thai'), cluster('Lao')].join('|');
+const SPLIT = CJK + SOUTHEAST_ASIAN + STOPS;
+const PIECE = new RegExp(STOP_RUN + '|[' + CJK + ']|' + CHARACTER + '|[^' + SPLIT + ']+', 'gu');
+const RUN = '(?:(?![' + STOPS + '])[' + SOUTHEAST_ASIAN + '])+';
+const COARSE = new RegExp(STOP_RUN + '|[' + CJK + ']|' + RUN + '|[^' + SPLIT + ']+', 'gu');
+const SEA_TEXT = new RegExp('[' + SOUTHEAST_ASIAN + ']', 'u');
+const HAS_SPLITS = new RegExp('[' + SPLIT + ']', 'u');
 
 // A line that starts a Markdown block: list item, quote, fence, ATX
 // heading, HTML, table row, setext underline or thematic break.
@@ -362,15 +393,15 @@ function isQuoteSoftBreak(start, gap, softBreaks) {
 }
 
 /**
- * Words are runs of non-space characters, split into single CJK characters
- * and at protected-region edges, so `docs](target)` compares the link text
+ * Split runs of non-space text at character and protected-region edges,
+ * so `docs](target)` compares the link text
  * and its destination separately. Whitespace is compared exactly: every gap
  * other than one space becomes a token, including indentation and blank
- * lines. The exception is a soft line break inside a prose paragraph (see
- * isSoftBreak), which counts as one space. Whitespace after the last word is
- * ignored.
+ * lines. Character-level diffs also tokenize single spaces on both sides.
+ * Soft line breaks inside prose count as one space (see isSoftBreak).
+ * Whitespace after the last word is ignored.
  */
-function tokenize(text, regions) {
+function tokenize(text, regions, pieces, keepSpaces) {
   const edges = [...new Set(regions.flatMap((r) => [r.start, r.end]))].sort((x, y) => x - y);
   let e = 0;
   const words = [];
@@ -395,7 +426,7 @@ function tokenize(text, regions) {
     if (end > from) pushWord(from, end);
   };
   for (const m of text.matchAll(/\S+/g)) {
-    for (const piece of m[0].matchAll(PIECE)) {
+    for (const piece of m[0].matchAll(pieces)) {
       let start = m.index + piece.index;
       const end = start + piece[0].length;
       while (e < edges.length && edges[e] <= start) e += 1;
@@ -416,7 +447,11 @@ function tokenize(text, regions) {
     const gap = text.slice(start, end);
     const soft = w > 0 &&
       (isQuoteSoftBreak(start, gap, quote.softBreaks) || isSoftBreak(text, start, gap, blocks));
-    if (gap && gap !== ' ' && !soft) {
+    // At a character boundary, adjacency and a single space would
+    // otherwise have identical tokens. Keep a prose wrap equal to a space.
+    if (keepSpaces && (gap === ' ' || soft)) {
+      tokens.push({ key: 's ', text: gap, start, end, word: false });
+    } else if (gap && gap !== ' ' && !soft) {
       tokens.push({ key: `s${gap}`, text: gap, start, end, word: false });
     }
     tokens.push(words[w]);
@@ -529,7 +564,15 @@ function middleSnake(a, aLo, aHi, b, bLo, bHi, budget) {
   return null;
 }
 
-const TERMINAL = /[.!?。！？]["'”’)\]」』]*$/;
+// Sentence-final marks beyond . ! ? and the CJK ones: the Devanagari danda
+// and double danda (also used for Bengali and other Indic scripts), the Arabic
+// question mark, the Urdu full stop, the Armenian full stop, the Ethiopic full
+// stop and question mark, the Khmer ។ and ៕ and the Myanmar ။. Thai and Lao
+// mark sentences with a space, which is not read as a boundary. The Tibetan
+// shad ། and double shad ༎ mark clauses as well as sentences, so they are not
+// read as a boundary either.
+const TERMINAL = new RegExp('[.!?' + STOPS + ']' + CLOSERS + '$', 'u');
+const MORE_STOPS = new RegExp('^[.!?' + STOPS + ']', 'u');
 const ABBREVIATION = /^(?:e\.g|i\.e|etc|vs|cf|Mr|Mrs|Ms|Dr|St|No)\.$/i;
 const BLOCK_START = /^(?:#{1,6}|>|[-*+]|\d+[.)]|\||```|~~~)/;
 
@@ -545,7 +588,8 @@ function sentenceIndexes(text, tokens) {
     if (token.word) {
       if (prev) {
         const gap = text.slice(prev.end, token.start);
-        const ends = TERMINAL.test(prev.text) && !ABBREVIATION.test(prev.text);
+        const ends = TERMINAL.test(prev.text) && !ABBREVIATION.test(prev.text)
+          && (gap.length > 0 || !MORE_STOPS.test(token.text));
         const paragraph = /\n[ \t]*\n/.test(gap);
         const block = gap.includes('\n') && BLOCK_START.test(token.text);
         if (ends || paragraph || block) sentence += 1;
@@ -587,8 +631,15 @@ function diffSpans(source, final, options = {}) {
   const dst = normalize(final);
   const srcRegions = protectedRegions(src);
   const dstRegions = protectedRegions(dst);
-  const sa = tokenize(src, srcRegions);
-  const fb = tokenize(dst, dstRegions);
+  return compareTokens(src, dst, srcRegions, dstRegions, options, PIECE);
+}
+
+function compareTokens(src, dst, srcRegions, dstRegions, options, pieces) {
+  // Use one whitespace policy on both sides. A language change must not
+  // turn an unchanged space beside a protected span into a protected edit.
+  const keepSpaces = HAS_SPLITS.test(src) || HAS_SPLITS.test(dst);
+  const sa = tokenize(src, srcRegions, pieces, keepSpaces);
+  const fb = tokenize(dst, dstRegions, pieces, keepSpaces);
   const ids = new Map();
   const id = (token) => {
     if (!ids.has(token.key)) ids.set(token.key, ids.size);
@@ -602,6 +653,11 @@ function diffSpans(source, final, options = {}) {
     diffRange(a, 0, a.length, b, 0, b.length, ops, budget);
   } catch (error) {
     if (!(error instanceof TooLarge)) throw error;
+    // One bounded retry at run granularity retains protected-region edges
+    // for long replacements. Honor explicit caller budgets without retry.
+    if (pieces === PIECE && options.maxWork === undefined && (SEA_TEXT.test(src) || SEA_TEXT.test(dst))) {
+      return compareTokens(src, dst, srcRegions, dstRegions, { maxWork: 1000000 }, COARSE);
+    }
     return { status: 'too-large', message: TOO_LARGE, hunkCount: null, protectedHunkCount: null, sentences: [] };
   }
 
