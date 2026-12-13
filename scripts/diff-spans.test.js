@@ -534,6 +534,8 @@ const CASES = {
     // Indented code cannot interrupt a paragraph, so CommonMark folds these
     // lines into the paragraph above and a rewrap renders the same (#522).
     for (const [source, final] of [
+      ['[ref]: guide.md\nSome prose\n    wraps', '[ref]: guide.md\nSome prose wraps'],
+      ['[ref]:\n  guide.md\nSome prose\n    wraps', '[ref]:\n  guide.md\nSome prose wraps'],
       ['A paragraph that\n        wraps here.\n', 'A paragraph that wraps here.\n'],
       ['A paragraph that\n\twraps here.\n', 'A paragraph that wraps here.\n'],
       ['A paragraph that\n        wraps here\n        and here.\n', 'A paragraph that wraps here and here.\n'],
@@ -563,6 +565,10 @@ const CASES = {
       brokenDefinition,
       splitDestination,
       splitTitle,
+      ['- [ref]:\n  guide.md\n    Notes', '- [ref]:\n  guide.md Notes'],
+      ['[two\nlines]: guide.md\n    Notes', '[two\nlines]: guide.md Notes'],
+      ['<!--\n- text -->\n    code\n    more', '<!--\n- text -->\n    code more'],
+      ['``alpha `x` \n    beta``', '``alpha `x` beta``'],
       ['[ref]:\n  guide.md\n  "Two\n  lines"\n    x\n', '[ref]:\n  guide.md\n  "Two\n  lines" x\n'],
     ]) {
       assert.strictEqual(impl(source, final).hunkCount, 1, JSON.stringify(source));

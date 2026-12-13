@@ -31,6 +31,8 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The edit diff preserves spacing inside multiline backtick spans and reference definitions in lists. It allows ordinary paragraphs after a definition to wrap and keeps indented code after HTML comments exact.
+
 - The playground build no longer fails on Windows checkouts that convert `playground/index.html` to CRLF line endings.
 - The preservation validator now checks the complete destination of single-line Markdown links and images with nested parentheses, escaped punctuation or angle-bracketed spaces. It also checks single-line reference definitions. Previously a rewrite could change the suffix after a closing parenthesis or space without triggering `url-missing`.
 - The preservation validator now reads a figure with letters attached. `number-missing` and `number-added` skipped `200ms`, `$5M` and `16GB`, so `200ms` → `20ms` passed without a warning while `200 ms` → `20 ms` warned, and `3.5x` counted as `3`. The same gap made `$40M` → `$40 million` warn although the figure is the same; that is now silent. Only the digits are compared, so a changed unit alone does not warn, including `$5 million` → `$5B`, which used to. Spelling out an attached figure (`2nd` → `second`) now warns, as `2` → `two` already did.
