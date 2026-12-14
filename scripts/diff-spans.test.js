@@ -404,6 +404,37 @@ const CASES = {
     assert.deepStrictEqual(missed, [], `${missed.length} of ${flagged.length} flagged fixtures had no hunk`);
   },
 
+  'whitespace after the last word stays ignored'(impl) {
+    // Trailing whitespace does not change what renders (#522). An editor adding
+    // a final newline or trailing spaces makes no hunk.
+    for (const [source, final] of [
+      ['word', 'word\n'],
+      ['-', '- '],
+      ['word\n', 'word\n\n'],
+      ['word\n\n', 'word\n'],
+      ['word\n', 'word\n   \n'],
+    ]) {
+      assert.strictEqual(impl(source, final).hunkCount, 0, JSON.stringify([source, final]));
+    }
+    // Must-fail control: the same whitespace change before the last word is
+    // reported.
+    assert.deepStrictEqual(hunksOf(impl('one two', 'one  two')).map((h) => [h.before, h.after, h.whitespace]), [
+      ['', '  ', true],
+    ]);
+  },
+
+  'a boundary hunk can carry more than one region'(impl) {
+    // Removing the blank line between a fence and a following quote touches
+    // both block edges, so one hunk reports both regions (#522).
+    const source = '```\ncode\n```\n\n> quote\n';
+    const final = '```\ncode\n```\n> quote\n';
+    const hunks = hunksOf(impl(source, final));
+    assert.strictEqual(hunks.length, 1);
+    assert.deepStrictEqual(hunks.map((h) => [h.whitespace, h.protected, h.regions]), [
+      [true, true, ['blockquote', 'fenced-code']],
+    ]);
+  },
+
   'a rewrapped paragraph and line endings are not changes'(impl) {
     for (const [source, final] of REWRAPS) assert.strictEqual(impl(source, final).hunkCount, 0, JSON.stringify(final));
     assert.deepStrictEqual(impl(crlf(QUOTE_SOURCE), crlf(QUOTE_FINAL)), impl(QUOTE_SOURCE, QUOTE_FINAL));
