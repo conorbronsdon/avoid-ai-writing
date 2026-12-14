@@ -1487,8 +1487,8 @@ const AIDetector = (() => {
   // the same character, at least as long, indented at most three columns
   // past it, with only spaces and tabs after.
   //
-  // Refusal (no list-item fences anywhere): any CR (plain mode's
-  // preprocessing does not keep CRLF text's length), NEL, U+2028 or U+2029;
+  // Refusal (no list-item fences anywhere): any bare CR ("\r" not followed by
+  // "\n"; CRLF is accepted), NEL, U+2028 or U+2029;
   // any tab character; and, outside accepted list-item
   // fence bodies and top-level fences, any "<" (HTML, including inline
   // tags that the ignore scan skips across lines), a line of only "-",
@@ -1509,11 +1509,14 @@ const AIDetector = (() => {
   //
   // analyzeText() runs the scan once, on the input as given, and also
   // refuses any input that a preprocessing pass would change other than by
-  // same-length masking: a line that starts with ">" after any whitespace
-  // (blockquote masking), or anything normalizeText() rewrites, such as a
-  // zero-width character. (Frontmatter opens with a "---" line, which the
-  // scan already refuses.) Every pass then uses those same ranges, so
-  // the passes cannot disagree about where a list-item fence is.
+  // same-length masking or plain mode's CRLF-to-LF line-ending conversion: a
+  // line that starts with ">" after any whitespace (blockquote masking), or
+  // anything normalizeText() rewrites, such as a zero-width character.
+  // (Frontmatter opens with a "---" line, which the scan already refuses.)
+  // Every pass then uses those same ranges (in input coordinates before
+  // stripBlockquotes and throughout rendered-markdown, and in LF coordinates
+  // after stripBlockquotes in plain mode), so the passes cannot disagree
+  // about where a list-item fence is.
   const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})(.*)$/;
   const SIMPLE_ITEM_RE = /^( {0,3})([-*+]|\d{1,9}[.)])(?: |$)/;
   const TOP_FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
@@ -1521,14 +1524,15 @@ const AIDetector = (() => {
   // before a fence run, at any indent.
   const FENCE_LIKE_LINE_RE = /^ *(?:(?:[-*+]|\d{1,9}[.)]) +)*(?:`{3,}|~{3,})/;
   const COLUMN_ZERO_FENCE_RE = /^(?:`{3,}|~{3,})/;
-  const LIST_FENCE_REFUSE_TEXT_RE = /[\r\t\u0085\u2028\u2029]/;
+  const LIST_FENCE_REFUSE_TEXT_RE = /\r(?!\n)|[\t\u0085\u2028\u2029]/;
   const LIST_FENCE_REFUSE_LINE_RE = /<|^ {0,3}[-=*_](?:[ \t]*[-=*_])*[ \t]*$/;
   const listFamily = (marker) => (/\d/.test(marker) ? marker[marker.length - 1] : marker);
   let simpleListCache = { text: null, result: null };
 
-  // The list-item fences of `text` as [{ start, end, closerStart }] (end is
-  // the end of the closer line, before its line break), [] when there are
-  // none, or null when the text is refused.
+  // The list-item fences of `text` as { raw, lf, lfLength }, where `raw` and
+  // `lf` hold [{ start, end, closerStart }] in input and LF-normalized
+  // coordinates (end is the end of the closer line, before its line break),
+  // empty arrays when there are none, or null when the text is refused.
   function simpleListFences(text) {
     if (simpleListCache.text === text) return simpleListCache.result;
     const result = scanSimpleListFences(text);
@@ -1540,9 +1544,19 @@ const AIDetector = (() => {
     if (LIST_FENCE_REFUSE_TEXT_RE.test(text)) return null;
     const raw = text.split('\n');
     const starts = [];
-    for (let i = 0, at = 0; i < raw.length; i += 1) { starts.push(at); at += raw[i].length + 1; }
-    const line = (i) => raw[i].replace(/\r$/, '');
+    const lfStarts = [];
+    let at = 0;
+    let lfAt = 0;
+    for (let i = 0; i < raw.length; i += 1) {
+      starts.push(at);
+      lfStarts.push(lfAt);
+      const len = raw[i].length;
+      at += len + 1;
+      lfAt += (len > 0 && raw[i][len - 1] === '\r' ? len - 1 : len) + 1;
+    }
+    const line = (i) => (raw[i].endsWith('\r') ? raw[i].slice(0, -1) : raw[i]);
     const out = [];
+    const lfOut = [];
     let top = null;
     let prevBlank = true;
     // The simple list the previous line belongs to, while it is a run of
@@ -1574,7 +1588,9 @@ const AIDetector = (() => {
           }
           if (close === -1) return null;
           if (close + 1 < raw.length && !/^ *$/.test(line(close + 1)) && !SIMPLE_ITEM_RE.test(line(close + 1))) return null;
-          out.push({ start: starts[i], end: starts[close] + line(close).length, closerStart: starts[close] });
+          const closeLen = line(close).length;
+          out.push({ start: starts[i], end: starts[close] + closeLen, closerStart: starts[close] });
+          lfOut.push({ start: lfStarts[i], end: lfStarts[close] + closeLen, closerStart: lfStarts[close] });
           run = { indent: indent.length, family };
           prevBlank = false;
           i = close;
@@ -1602,23 +1618,45 @@ const AIDetector = (() => {
       }
       prevBlank = blank;
     }
-    return out;
+    return { raw: out, lf: lfOut, lfLength: lfAt - 1 };
   }
 
   // Set by analyzeText() from the caller's input: the list-item fences every
-  // pass uses, and the length they are valid for. Each pass text keeps that
-  // length (only same-length masking runs on an accepted input); a pass on
-  // text of another length reads no list-item fences.
+  // pass uses, and the length they are valid for. Passes before
+  // stripBlockquotes (and every pass in rendered-markdown) keep input.length;
+  // in plain mode stripBlockquotes turns CRLF into LF without stripping lines
+  // on an accepted input, so analyzeText() switches to the precomputed LF
+  // ranges there. A pass on text of another length reads no list-item fences.
   let inputListFences = [];
   let inputListLength = -1;
+  let inputLfListFences = [];
+  let inputLfListLength = -1;
   const listFencesIn = (text) => (text.length === inputListLength ? inputListFences : []);
   function decideListFences(input) {
     const lists = simpleListFences(input);
     const refused = lists === null
       || /(?:^|\n)[^\S\n]*>/.test(input)
       || normalizeText(input).text !== input;
-    inputListFences = refused ? [] : lists;
-    inputListLength = input.length;
+    inputListFences = refused ? [] : lists.raw;
+    inputListLength = refused ? -1 : input.length;
+    inputLfListFences = refused ? [] : lists.lf;
+    inputLfListLength = refused ? -1 : lists.lfLength;
+  }
+  function syncListFences(text, sourceMode, unchanged) {
+    if (!unchanged) {
+      inputListFences = [];
+      inputListLength = -1;
+      return;
+    }
+    if (sourceMode !== 'rendered-markdown') {
+      if (text.length === inputLfListLength) {
+        inputListFences = inputLfListFences;
+        inputListLength = inputLfListLength;
+      } else {
+        inputListFences = [];
+        inputListLength = -1;
+      }
+    }
   }
 
   // Main's fence ranges plus the list-item fences: main's pass reads the
@@ -2929,6 +2967,11 @@ const AIDetector = (() => {
     if (blockquotes.sourceMap) sourceMap = blockquotes.sourceMap;
     const { quotedLines } = blockquotes;
     const blockquoteBreaks = blockquotes.blockquoteBreaks || new Set();
+    syncListFences(
+      text,
+      sourceMode,
+      ignoredRegions === 0 && maskedFrontmatter === 0 && maskedHtmlComments === 0 && quotedLines === 0,
+    );
 
     // Pre-pass: the inline half of the blockquote escape hatch. Words inside
     // a double-quoted span belong to whoever is quoted (#238). Masking runs
