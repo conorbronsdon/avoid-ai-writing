@@ -14,7 +14,7 @@
  */
 
 const assert = require('node:assert/strict');
-const { validate, formatResult, maskCode, extractIndentedBlocks } = require('./validate.js');
+const { validate, formatResult, maskCode, extractIndentedBlocks, protectedRegions } = require('./validate.js');
 
 let failed = 0;
 function test(name, fn) {
@@ -1007,6 +1007,28 @@ test('claims inside an HTML block are still checked', () => {
   for (const [before, after, code] of cases) {
     assert.deepEqual(claimCodes(claim(block(before), block(after))), [code], before);
   }
+});
+
+test('a `--!>` comment end inside an HTML block is masked like `-->`', () => {
+  // HTML parsers close a comment at `--!>` too. Left unmasked, its `>` sits
+  // before the figure and reads as a "greater than" bound, which hid a dropped
+  // approximation.
+  for (const end of ['-->', '--!>']) {
+    const block = (figure) => `Intro.\n\n<div>\n<!-- note ${end}${figure} people joined the beta.\n</div>\n\nOutro.`;
+    assert.deepEqual(claimCodes(claim(block('About 40'), block('40'))), ['approximation-dropped'], end);
+    assert.deepEqual(claimCodes(claim(block('About 40'), block('Roughly 40'))), [], end);
+  }
+});
+
+test('an HTML comment block ends where CommonMark ends it, at `-->` only', () => {
+  // CommonMark's type-2 end condition is a line containing `-->`; a renderer
+  // keeps the block open past `--!>`, so the protected region does too.
+  const regions = (end) => {
+    const text = `Intro.\n\n<!-- note ${end}\nStill raw HTML.\n-->\n\nOutro.`;
+    return protectedRegions(text).filter((r) => r.kind === 'html-block').map((r) => text.slice(r.start, r.end));
+  };
+  assert.deepEqual(regions('-->'), ['<!-- note -->']);
+  assert.deepEqual(regions('--!>'), ['<!-- note --!>\nStill raw HTML.\n-->']);
 });
 
 test('a claim inside an HTML comment is still checked', () => {

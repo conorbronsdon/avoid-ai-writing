@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- The preservation validator's claim checks now mask a `--!>` comment end inside an HTML block, as they already masked `-->`. Its `>` had stayed visible, read as a "greater than" bound on the next figure, and could hide an `approximation-dropped` warning. HTML block extents are unchanged: they still follow CommonMark, which ends a comment block only at `-->`.
+
 ## [3.42.0] — 2026-12-13
 
 ### Added
