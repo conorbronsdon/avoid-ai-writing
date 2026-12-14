@@ -831,6 +831,10 @@ const AIDetector = (() => {
     /\bstudies\s+(?:show|suggest|indicate)\b/gi,
     /\bresearch\s+(?:shows|suggests|indicates)\b/gi,
     /\bindustry\s+leaders\s+(?:agree|believe|say)\b/gi,
+    // An unnamed industry source in subject position (#529). The verb list
+    // keeps a named report ("the industry reports we filed") and an industry
+    // that reports something ("the industry reports earnings") clean.
+    /\bindustry\s+(?:reports|analysts|observers|insiders)\s+(?:suggest|say|show|indicate|believe|agree)\b/gi,
   ];
 
   // ─── Hollow intensifiers ──────────────────────────────────────────

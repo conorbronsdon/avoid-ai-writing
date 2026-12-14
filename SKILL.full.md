@@ -650,7 +650,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - **Flag a gap:** If equivalence is unclear, leave the labels and flag the ambiguity; do not merge components or manufacture variety.
 
 ### Vague attributions
-- "Experts believe," "Studies show," "Research suggests," "Industry leaders agree" — without naming the expert, study, or leader. Cite the specific source when the user or source supplies it. Otherwise flag the gap or cut the unsupported claim; do not turn an attributed claim into the writer's own assertion by simply dropping the attribution.
+- "Experts believe," "Studies show," "Research suggests," "Industry leaders agree," "Industry analysts say" — without naming the expert, study, or leader. Cite the specific source when the user or source supplies it. Otherwise flag the gap or cut the unsupported claim; do not turn an attributed claim into the writer's own assertion by simply dropping the attribution.
 
 **Editorial decision card: `ec-attribution-gap`**
 

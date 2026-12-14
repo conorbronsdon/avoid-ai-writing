@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+- `vague-attribution` now also flags an unnamed industry source in subject position: "industry reports", "industry analysts", "industry observers" or "industry insiders" followed by suggest, say, show, indicate, believe or agree. A named or dated report ("the 2025 industry reports from the state energy office") and an industry that reports a figure ("the shipping industry reports its tonnage") stay clean. The form comes from Mintlify's docs style guide, which lists unnamed industry reports under vague attribution; `scripts/fp-measure.js` gives the same flags on every one of the 708 human and 410 machine paragraphs it could load (public-domain, RFC and HC3 sources) before and after the change, because the new form appears in none of them (#529).
+
 ## [3.42.0] — 2026-12-13
 
 ### Added
