@@ -433,6 +433,13 @@ const CASES = {
     assert.deepStrictEqual(hunks.map((h) => [h.whitespace, h.protected, h.regions]), [
       [true, true, ['blockquote', 'fenced-code']],
     ]);
+    // Must-fail controls: a change inside one region lists only that region.
+    assert.deepStrictEqual(hunksOf(impl(source, '```\ncode2\n```\n\n> quote\n')).map((h) => h.regions), [
+      ['fenced-code'],
+    ]);
+    assert.deepStrictEqual(hunksOf(impl(source, '```\ncode\n```\n\n> quote2\n')).map((h) => h.regions), [
+      ['blockquote'],
+    ]);
   },
 
   'a rewrapped paragraph and line endings are not changes'(impl) {
