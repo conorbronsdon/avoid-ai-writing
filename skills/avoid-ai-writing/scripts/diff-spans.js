@@ -37,14 +37,16 @@ Output:
               whitespace is true when only significant whitespace changed.
               protected is true when the hunk touches frontmatter, fenced,
               indented or inline code, a blockquote, a table, a URL or a
-              Markdown link destination (listed in regions).
+              Markdown link destination (listed in regions). A hunk on a
+              boundary between two regions lists every region it touches,
+              so callers should not assume one region per hunk.
 
 Whitespace is compared exactly, including indentation, blank lines, hard
 breaks and frontmatter, except a soft line break inside a prose paragraph,
 including the break after a list item's first line, which counts as one
 space: a rewrapped paragraph or list item makes no hunk. Whitespace
-after the last word is ignored. CRLF and LF compare equal, and a leading BOM
-is ignored.
+after the last word, including trailing spaces and blank lines, is ignored.
+CRLF and LF compare equal, and a leading BOM is ignored.
 
 Words split at spaces and protected-region edges. Chinese, Japanese, Thai,
 Lao, Khmer and Myanmar characters compare one at a time. The last four
@@ -516,7 +518,8 @@ function isQuoteSoftBreak(start, gap, softBreaks) {
  * other than one space becomes a token, including indentation and blank
  * lines. Character-level diffs also tokenize single spaces on both sides.
  * Soft line breaks inside prose count as one space (see isSoftBreak).
- * Whitespace after the last word is ignored.
+ * Whitespace after the last word, including trailing spaces and blank lines,
+ * is ignored.
  */
 function tokenize(text, regions, pieces, keepSpaces) {
   const edges = [...new Set(regions.flatMap((r) => [r.start, r.end]))].sort((x, y) => x - y);
