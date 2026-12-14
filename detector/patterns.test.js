@@ -6873,9 +6873,7 @@ test('#481: inputs outside the simple shape match their snapshot', () => {
 test('#481: the list-item fence scan is linear', () => {
   const runs = [
     ['simple fences', (n) => '- ~~~\n  x\n  ~~~\n'.repeat(n) + '\n' + DASH_PROSE],
-    ['simple fences (CRLF)', (n) => '- ~~~\r\n  x\r\n  ~~~\r\n'.repeat(n) + '\r\n' + DASH_PROSE],
     ['refused openers', (n) => 'Examples start here.\n' + '2. ~~~\n'.repeat(n) + DASH_PROSE],
-    ['refused openers (CRLF)', (n) => 'Examples start here.\r\n' + '2. ~~~\r\n'.repeat(n) + DASH_PROSE],
   ];
   for (const [name, build] of runs) {
     const { small, large } = timeScaling(build, 1000, { sourceMode: 'rendered-markdown' });
@@ -7112,6 +7110,52 @@ test('#501: differential CRLF twins of the #481 corpus match their LF verdicts w
   assert.deepEqual(dashCount(commentBefore, 'rendered-markdown'), [1], 'comment before refuses CRLF list fence');
   assert.equal(renderedAfter.stats.maskedHtmlComments, 0, 'refused closer still hides trailing comment like LF/main');
   assert.deepEqual(dashCount(commentAfter, 'rendered-markdown'), [1], 'comment after refuses CRLF list fence');
+});
+
+test('#501: CRLF list-item fence scan stays linear on cold runs under the word cap', () => {
+  const tail = '## Benefits And Strategic Considerations\r\n\r\n' + DASH_PROSE;
+  // Alternate two distinct strings per call so simpleListCache misses every time,
+  // and keep 4x under MAX_WORDS so both sizes reach downstream fence-aware scoring.
+  const runs = [
+    ['simple fences (CRLF)', (n, alt) => '- ~~~\r\n  x\r\n  ~~~\r\n'.repeat(n) + '\r\n' + tail + (alt ? ' ' : ''), 500],
+    ['refused openers (CRLF)', (n, alt) => 'Examples start here.\r\n' + '2. ~~~\r\n'.repeat(n) + tail + (alt ? ' ' : ''), 1000],
+  ];
+  const timeCold = (build, base, options, limit = 8) => {
+    const smallPair = [build(base, 0), build(base, 1)];
+    const largePair = [build(base * 4, 0), build(base * 4, 1)];
+    const runBatch = (pair, batch) => {
+      const started = performance.now();
+      for (let i = 0; i < batch; i += 1) AIDetector.analyzeText(pair[i & 1], options);
+      return performance.now() - started;
+    };
+    const single = Math.max(Math.min(runBatch(smallPair, 1), runBatch(smallPair, 1), runBatch(smallPair, 1)), 0.05);
+    const batch = Math.min(2000, Math.max(2, Math.ceil(20 / single)));
+    let best = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const totals = { small: Infinity, large: Infinity };
+      for (let run = 0; run < 3; run += 1) {
+        totals.small = Math.min(totals.small, runBatch(smallPair, batch * 4) / 4);
+        totals.large = Math.min(totals.large, runBatch(largePair, batch));
+      }
+      if (!best || totals.large / totals.small < best.large / best.small) best = totals;
+      if (best.large < best.small * limit) break;
+    }
+    return best;
+  };
+  for (const [name, build, base] of runs) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      for (const size of [base, base * 4]) {
+        const result = AIDetector.analyzeText(build(size, 0), { sourceMode });
+        assert.ok(!result.tooLong, `${name} (${sourceMode}) n=${size} must stay under the word cap`);
+        assert.ok(
+          result.issues.some((i) => i.type === 'title-case-header'),
+          `${name} (${sourceMode}) n=${size} must reach fence-aware scoring`,
+        );
+      }
+      const { small, large } = timeCold(build, base, { sourceMode });
+      assert.ok(large < small * 8, `${name} (${sourceMode}): 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+    }
+  }
 });
 
 test('normalization-flag: ordinary zero-width characters in human text do not fire (#528)', () => {
