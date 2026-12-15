@@ -155,7 +155,7 @@ In **structure** mode, your job is to:
 2. **Extract the skeleton**: number the beats in order
 3. **Report and assess**: run the five checks and mark each finding a clear problem or a judgment call
 
-**Detector and diff (rewrite, detect, edit).** This copy of the skill ships no scripts, so there is no detector or diff command to run. Say the detector did not run, count rate- and density-based metrics by hand, and label Changes (rewrite) or Edits made (edit) model-only. Before writing them, compare each claimed edit with the final text; a planned edit that the final text does not contain is not a change.
+**Detector and diff (rewrite, detect, edit).** This copy of the skill ships no scripts, so there is no detector or diff command to run. Say the detector did not run, and count by hand the rate- and density-based metrics the selected profile needs. In rewrite and edit modes, compare the kept original with the final text and write Changes (rewrite) or Edits made (edit) from the differences, naming the rule behind each, and label them model-only. A planned edit the final text does not contain, or a difference with no rule, is a verification failure, not a change.
 
 ---
 
@@ -228,7 +228,7 @@ Use one optional reference. `--voice-profile PATH` reads the writer's [Write Lik
 
 `--style` copyedits to a house style on top of the de-AI pass (which always runs). No bundled guides. This layer is not a guide registry: it applies **register/voice** directives and removes AI tells, on top of whatever **mechanics** you enforce.
 
-**Preferred: a config file.** `--style ./house.json` (or a bare name matching `examples/<name>.json`) applies a user-supplied JSON config. A config is JSON: **`register`** (voice directives you apply as written) plus **`mechanics`** (`quotes`, `latinAbbrev`, `colons`, `semicolons`, and `emDash: never` hard-checkable; `headings`, `emDash: sparing`, `spellNumbersUpTo` advisory; `serialComma` model-applied). Schema and rationale: `examples/README.md`. This copy of the skill ships no scripts, so apply the mechanics by hand and open the output by naming the resolved config (`Applying config examples/technical.json; mechanics applied manually, not verified.`), the way the fallback below names its guide, so which mode ran is never ambiguous.
+**Preferred: a config file.** `--style ./house.json` (or a bare name matching `examples/<name>.json`) applies a user-supplied JSON config. A config is JSON: **`register`** (voice directives you apply as written) plus **`mechanics`** (`quotes`, `latinAbbrev`, `colons`, `semicolons`, `headings`, `emDash`, `spellNumbersUpTo`, `serialComma`; apply every one by hand). Schema and rationale: `examples/README.md`. This copy of the skill ships no scripts, so apply the mechanics by hand and open the output by naming the resolved config (`Applying config <path>; mechanics applied manually, not verified.`), the way the fallback below names its guide, so which mode ran is never ambiguous.
 
 **How `--style` composes.** Follow the editing contract's applicability and protection gates. A config's `mechanics` governs its typographic features in editable prose. An explicit `--voice` governs register when it conflicts with a config's `register`; otherwise use the config register. `--context` decides whether an AI-writing pattern applies, and source fidelity governs every axis. For example, `--voice blunt` with a config asking for warmth stays blunt, while that config's `emDash: deliberate` governs dashes and a necessary technical hedge keeps its uncertainty.
 
@@ -244,7 +244,7 @@ Before delivering prose to a specific surface, check how that surface renders si
 
 Only in rewrite or edit mode, `--receipt` requests a Markdown table and `--receipt json` requests a JSON block in place of the change summary. Keep the normal final text and verification rules. Use one row per actual diff hunk in source order. Include the line, original and replacement spans, the catalog heading or detector type, severity (P0, P1 or P2) and the reason. For an explicit transformation name the request and use severity `requested`. Count edits by rule and record actual editing passes. List retained findings separately with the reason for each, including voice choices, protected content, context exceptions and source gaps. Keep private references out of the report.
 
-This copy of the skill ships no scripts, so draft the receipt by hand and label it model-only. Compare the delivered text against the original, and report protected changes. Never invent reasons to complete a row. Report unexplained edits as verification failures.
+This copy of the skill ships no scripts, so draft the receipt by hand and label it model-only. Compare the delivered text against the original. Record `passes`, each change's `rule`, `severity` and `reason`, and `retained` entries with `item` and `reason`. Report protected changes. Never invent reasons to complete a row. Report unexplained edits as verification failures.
 
 ### Rewrite mode (default)
 
@@ -296,7 +296,7 @@ Confirm you re-read the file and state whether any further justified in-scope ed
 
 **Preservation check (recommended for edit mode).** This copy of the skill ships no scripts, so there is no preservation validator to run. Compare protected content and structure against the source by hand, and check that no sentence lost its only negation, every hedge or an approximation. Report the assessment as model-only and do not claim mechanical checks ran. For each changed claim, compare actor, action, recipient, quantity, conditions and uncertainty against the source. Check both directions for omissions and unsupported additions, including reactions or endorsements. Review user-authorized changes separately. Rewording headings and stripping AI tracking parameters from URLs remain documented carve-outs.
 
-Review protected changes the user specifically requested against the user's scope. Report an authorized difference as requiring that scope review instead of automatically restoring the original. Other protected content must still be preserved; a general style or voice request does not authorize changing it.
+For protected content the user specifically asked to change, check each difference against that request, and report it as requiring that scope review instead of automatically restoring the original. Other protected content must still be preserved; a general style or voice request does not authorize changing it.
 
 ### Structure mode
 

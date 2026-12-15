@@ -97,11 +97,11 @@ if [ -d "$directory_root" ]; then
 fi
 mkdir -p "$directory_root/.claude-plugin" "$directory_skill/references" "$directory_skill/detector"
 cp "$repo_root/plugins/avoid-ai-writing/.claude-plugin/plugin.json" "$directory_root/.claude-plugin/plugin.json"
-node "$repo_root/scripts/directory-skill.js" skill "$src" > "$directory_skill/SKILL.md"
+node "$repo_root/scripts/directory-skill.js" skill "$src" "$directory_skill/SKILL.md"
 cp "$repo_root/references/patterns.md" "$directory_skill/references/patterns.md"
 cp "$categories_src" "$directory_skill/detector/CATEGORIES.md"
 cp -R "$examples_src" "$directory_skill/examples"
-node "$repo_root/scripts/directory-skill.js" examples "$examples_src/README.md" > "$directory_skill/examples/README.md"
+node "$repo_root/scripts/directory-skill.js" examples "$examples_src/README.md" "$directory_skill/examples/README.md"
 
 cp "$patterns_src" "$detector_patterns_dest"
 cp "$patterns_src" "$verifier_patterns_dest"

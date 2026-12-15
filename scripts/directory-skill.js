@@ -14,7 +14,8 @@
 // scripts/sync-plugin-skill.sh writes the files with this module, and
 // scripts/directory-plugin.test.js compares the shipped copies against it.
 //
-// Usage: node scripts/directory-skill.js skill|examples <source-file>
+// Usage: node scripts/directory-skill.js skill|examples <source-file> <dest-file>
+// The destination is written only after the build succeeds.
 
 const fs = require('node:fs');
 
@@ -45,19 +46,22 @@ const SKILL_REWRITES = [
     'normalize quotes and apostrophes in the editable prose you changed, against that original, before reviewing or delivering the result. '],
   ['detector and diff',
     '**Bundled detector and diff (rewrite, detect, edit).** When Node runs and the installed skill directory has its `scripts/` folder, run `node scripts/detect.js --file <input> --context <mode> --source-mode <plain|rendered-markdown>` from that directory before the audit, taking `--context` from the [detector mode mapping](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping) and `rendered-markdown` for Markdown input; save pasted text to a scratch file first. Treat its hits as candidate matches under the editing contract. Use its counts for rate- and density-based rules, but it reports some metrics only above its own thresholds, so count by hand whenever it omits one the selected profile needs. In rewrite and edit modes, once the final text is assembled, run `node scripts/diff-spans.js <original> <final>` on the kept original and a scratch copy of Final rewrite, or the edited file, and write Changes or Edits made from its hunks, naming the rule behind each. A planned edit with no hunk, or a hunk with no rule, is a verification failure, not a change. If a command is missing or exits nonzero, keep the model-only path: without `detect.js`, say the detector did not run; without `diff-spans.js`, label Changes (rewrite) or Edits made (edit) model-only.',
-    `**Detector and diff (rewrite, detect, edit).** ${NO_SCRIPTS}, so there is no detector or diff command to run. Say the detector did not run, count rate- and density-based metrics by hand, and label Changes (rewrite) or Edits made (edit) model-only. Before writing them, compare each claimed edit with the final text; a planned edit that the final text does not contain is not a change.`],
+    `**Detector and diff (rewrite, detect, edit).** ${NO_SCRIPTS}, so there is no detector or diff command to run. Say the detector did not run, and count by hand the rate- and density-based metrics the selected profile needs. In rewrite and edit modes, compare the kept original with the final text and write Changes (rewrite) or Edits made (edit) from the differences, naming the rule behind each, and label them model-only. A planned edit the final text does not contain, or a difference with no rule, is a verification failure, not a change.`],
   ['style config',
     'applies a user-supplied JSON config and verifies the checkable subset of its mechanics with `node scripts/check-style.js <file> --config <path>` (exit 0 clean / 1 hard violation / 2 tool error). A config is JSON:',
     'applies a user-supplied JSON config. A config is JSON:'],
+  ['style mechanics list',
+    '(`quotes`, `latinAbbrev`, `colons`, `semicolons`, and `emDash: never` hard-checkable; `headings`, `emDash: sparing`, `spellNumbersUpTo` advisory; `serialComma` model-applied)',
+    '(`quotes`, `latinAbbrev`, `colons`, `semicolons`, `headings`, `emDash`, `spellNumbersUpTo`, `serialComma`; apply every one by hand)'],
   ['style config status line',
     'Open the output by naming the resolved config (`Applying config examples/technical.json; checkable mechanics verified.`), the way the fallback below names its guide, so which mode ran is never ambiguous. If the bundled script is not installed or cannot run, apply the mechanics by hand and open with `Applying config <path>; mechanics applied manually, not verified.` instead.',
-    `${NO_SCRIPTS}, so apply the mechanics by hand and open the output by naming the resolved config (\`Applying config examples/technical.json; mechanics applied manually, not verified.\`), the way the fallback below names its guide, so which mode ran is never ambiguous.`],
+    `${NO_SCRIPTS}, so apply the mechanics by hand and open the output by naming the resolved config (\`Applying config <path>; mechanics applied manually, not verified.\`), the way the fallback below names its guide, so which mode ran is never ambiguous.`],
   ['style resolution',
     'loads that config (apply and verify);',
     'loads that config (apply it by hand);'],
   ['edit receipt',
     'Use `node scripts/edit-receipt.js ORIGINAL FINAL --json` to draft the receipt. In a private scratch copy set `passes`, each change\'s `rule`, `severity` and `reason`, and `retained` entries with `item` and `reason`. Rerun with `--notes COPY` and add `--json` for JSON output. Report mechanical failures and protected changes. If the tool cannot run, label the receipt model-only.',
-    `${NO_SCRIPTS}, so draft the receipt by hand and label it model-only. Compare the delivered text against the original, and report protected changes.`],
+    `${NO_SCRIPTS}, so draft the receipt by hand and label it model-only. Compare the delivered text against the original. Record \`passes\`, each change's \`rule\`, \`severity\` and \`reason\`, and \`retained\` entries with \`item\` and \`reason\`. Report protected changes.`],
   ['preservation validator',
     `**Mechanical check (optional, recommended for edit mode).** If the repo ships the detector engine, run the preservation validator against the before and after text:
 
@@ -69,7 +73,7 @@ This editorial policy keeps mechanical preservation errors blocking and reports 
     `**Preservation check (recommended for edit mode).** ${NO_SCRIPTS}, so there is no preservation validator to run. Compare protected content and structure against the source by hand, and check that no sentence lost its only negation, every hedge or an approximation. Report the assessment as model-only and do not claim mechanical checks ran.`],
   ['validator scope',
     'The validator does not know which protected changes the user specifically requested. Retain its actual result and review such differences against the user\'s scope in a separate model-only assessment. Report an authorized difference as requiring that scope review instead of automatically restoring the original or calling the deterministic check a pass.',
-    'Review protected changes the user specifically requested against the user\'s scope. Report an authorized difference as requiring that scope review instead of automatically restoring the original.'],
+    'For protected content the user specifically asked to change, check each difference against that request, and report it as requiring that scope review instead of automatically restoring the original.'],
 ];
 
 const EXAMPLES_REWRITES = [
@@ -98,8 +102,16 @@ Vale or write a config.`],
   \`node scripts/check-style.js <file> --config <config.json>\`:`,
     `- **\`mechanics\`** (object) — output rules. The last column says how the full repository's
   checker treats each one:`],
+  ['checker internals',
+    `Unrecognized keys or values are reported as **warnings** (a config the tool couldn't fully
+apply) rather than silently ignored; omitted keys do nothing.
+
+Before checking, the checker skips`,
+    `Omitted keys do nothing.
+
+In the full repository, the checker skips`],
   ['normalize section',
-    /\n## Normalize quote marks after a rewrite\n[\s\S]*$/,
+    /\n## Normalize quote marks after a rewrite\n(?![\s\S]*\n#{1,6} )[\s\S]*$/,
     ''],
 ];
 
@@ -109,7 +121,7 @@ function applyExamples(text) {
   for (const [label, from, to] of EXAMPLES_REWRITES) {
     if (from instanceof RegExp) {
       if (!from.test(out)) {
-        throw new Error(`directory-skill: anchor for ${label} not found. `
+        throw new Error(`directory-skill: anchor for ${label} not found, or a later heading follows it. `
           + 'The canonical passage changed; update scripts/directory-skill.js to match.');
       }
       out = out.replace(from, () => to);
@@ -123,29 +135,40 @@ function applyExamples(text) {
 const buildSkill = (text) => applyAll(text, SKILL_REWRITES);
 const buildExamplesReadme = applyExamples;
 
-// Command text that must not reach the directory copy: an instruction to run a
-// bundled script, or a package-manager name. Returns one message per hit.
-const COMMAND_RE = /\bnode\s+(?:scripts|detector)\/|\bnpm\b|\bnpx\b|\byarn\b|\bpnpm\b/g;
-function commandProblems(text, label) {
+// Command text that must not reach the directory copy: a runtime or shell
+// invoking a bundled script (flags, quotes, ./ and a line wrap allowed), a
+// relative script path, or a package-manager name. With paths set, any
+// mention of a bundled script file counts too; that is used for the files the
+// model follows (SKILL.md, examples/README.md), while maintainer notes such as
+// detector/CATEGORIES.md may still name a repository script.
+const COMMAND_RES = [
+  /\b(?:node|bash|sh|deno|bun)\s+(?:-{1,2}[\w-]+(?:=\S+)?\s+)*["'`]?(?:\.{1,2}\/)*(?:scripts|detector)\//g,
+  /(?<=^|[\s"'`(])\.{1,2}\/(?:scripts|detector)\//gm,
+  /\b(?:npm|npx|yarn|pnpm|corepack)\b/g,
+];
+const SCRIPT_PATH_RE = /\b(?:scripts|detector)\/[\w./-]+\.(?:m?js|cjs|sh|py|ps1)\b/g;
+function commandProblems(text, label, { paths = false } = {}) {
   const problems = [];
-  const lines = text.split(/\r?\n/);
-  lines.forEach((line, i) => {
-    for (const m of line.matchAll(COMMAND_RE)) problems.push(`${label}:${i + 1}: command text "${m[0]}"`);
-  });
+  const lineAt = (i) => text.slice(0, i).split('\n').length;
+  for (const re of paths ? [...COMMAND_RES, SCRIPT_PATH_RE] : COMMAND_RES) {
+    for (const m of text.matchAll(re)) {
+      problems.push(`${label}:${lineAt(m.index)}: command text "${m[0].trim().replace(/\s+/g, ' ')}"`);
+    }
+  }
   return problems;
 }
 
-module.exports = { buildSkill, buildExamplesReadme, commandProblems };
+module.exports = { buildSkill, buildExamplesReadme, commandProblems, replaceOnce };
 
 if (require.main === module) {
-  const [kind, file] = process.argv.slice(2);
+  const [kind, file, dest] = process.argv.slice(2);
   const build = { skill: buildSkill, examples: buildExamplesReadme }[kind];
-  if (!build || !file) {
-    console.error('usage: node scripts/directory-skill.js skill|examples <source-file>');
+  if (!build || !file || !dest) {
+    console.error('usage: node scripts/directory-skill.js skill|examples <source-file> <dest-file>');
     process.exit(2);
   }
   try {
-    process.stdout.write(build(fs.readFileSync(file, 'utf8')));
+    fs.writeFileSync(dest, build(fs.readFileSync(file, 'utf8')));
   } catch (err) {
     console.error(err.message);
     process.exit(1);

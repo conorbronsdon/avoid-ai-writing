@@ -74,10 +74,9 @@ A config is JSON with two parts:
 the rule from `SKILL.md`'s `--style` section: when a config's mechanics conflict with the
 catalog, the config wins the mechanic.
 
-Unrecognized keys or values are reported as **warnings** (a config the tool couldn't fully
-apply) rather than silently ignored; omitted keys do nothing.
+Omitted keys do nothing.
 
-Before checking, the checker skips closed YAML frontmatter, fenced/inline/indented code,
+In the full repository, the checker skips closed YAML frontmatter, fenced/inline/indented code,
 link destinations and titles, reference identifiers, HTML tags and comments, and escaped
 punctuation. Link titles use straight quotes as *syntax*. List paragraph continuations stay
 checked; extra indentation can start code inside an item. A leading thematic break followed
