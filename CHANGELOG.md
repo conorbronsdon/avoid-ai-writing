@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 ### Fixed
 
 - List-item fenced code blocks (`- ~~~md`, ```` 1. ```js ````) now work with CRLF (`\r\n`) and mixed LF/CRLF line endings in both `plain` and `rendered-markdown` source modes, keeping source offsets aligned after plain-mode blockquote preprocessing converts CRLF to LF. Bare CR (`\r`), tabs, blockquotes, HTML/comments, ignore markers, and all other fail-closed refusals stay unchanged (part of #501).
+- List-item fenced code blocks now stay recognized when a document also includes standalone complete single-line HTML comments (`<!-- note -->`) or well-formed standalone ignore-marker pairs (`<!-- avoid-ai-writing:ignore-start -->` / `<!-- avoid-ai-writing:ignore-end -->`) outside fences with blank-line boundaries, across LF, CRLF, and mixed line endings in both `plain` and `rendered-markdown` source modes. Inline, multiline, malformed, unclosed, nested, 4+-space indented, non-blank-bounded, and fence-containing comments or ignore markers, general HTML, and all other fail-closed refusals stay unchanged (part of #501).
 
 ## [3.42.0] — 2026-12-13
 
