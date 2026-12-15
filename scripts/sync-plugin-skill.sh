@@ -71,6 +71,8 @@ python_bin="$(command -v python3 || command -v python)"
 # Claude plugin directory copy: Markdown and JSON only. The directory accepts
 # Markdown, text, JSON, YAML and a few image types, so this copy ships the
 # skill, catalog, category map and examples without the bundled commands.
+# SKILL.md and examples/README.md go through scripts/directory-skill.js, which
+# swaps each instruction to run a bundled script for its manual fallback.
 # Everything in the folder except a .claude-plugin icon is deleted and rebuilt,
 # so a stray file cannot survive a sync; scripts/directory-plugin.test.js checks
 # the result. The manifest is a copy of the marketplace plugin's, so its
@@ -95,10 +97,11 @@ if [ -d "$directory_root" ]; then
 fi
 mkdir -p "$directory_root/.claude-plugin" "$directory_skill/references" "$directory_skill/detector"
 cp "$repo_root/plugins/avoid-ai-writing/.claude-plugin/plugin.json" "$directory_root/.claude-plugin/plugin.json"
-cp "$src" "$directory_skill/SKILL.md"
+node "$repo_root/scripts/directory-skill.js" skill "$src" > "$directory_skill/SKILL.md"
 cp "$repo_root/references/patterns.md" "$directory_skill/references/patterns.md"
 cp "$categories_src" "$directory_skill/detector/CATEGORIES.md"
 cp -R "$examples_src" "$directory_skill/examples"
+node "$repo_root/scripts/directory-skill.js" examples "$examples_src/README.md" > "$directory_skill/examples/README.md"
 
 cp "$patterns_src" "$detector_patterns_dest"
 cp "$patterns_src" "$verifier_patterns_dest"
