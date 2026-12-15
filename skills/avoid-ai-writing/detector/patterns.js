@@ -657,9 +657,11 @@ const AIDetector = (() => {
     'hedge-stack': 6,
     'future-narrative': 12,
     'real-actual-inflation': 5,
-    // Social endorsement / CTA closer. Weighted like formulaic-opener: a
-    // strong single-hit social tell that the length divisor would
-    // otherwise wash out on a short LinkedIn-length post.
+    // Social endorsement / CTA closer. Weighted like formulaic-opener so the
+    // length divisor does not wash out a single hit on a short
+    // LinkedIn-length post. How often models or people write these closers
+    // is unmeasured (references/patterns.md), so this weight is a design
+    // choice, not a measured rate.
     'social-cta-closer': 8,
     // Performed-insight tics: single hits are common in human essays, so
     // weighted like tier2 vocabulary — density does the classifying.
@@ -2663,7 +2665,7 @@ const AIDetector = (() => {
   ];
 
   // ─── Social endorsement / CTA closers ──────────────────────────────
-  // The curatorial sign-off LLMs append to LinkedIn / X posts that share
+  // The curatorial sign-off appended to LinkedIn / X posts that share
   // or recommend something — usually a colon teeing up a link. Distinct
   // from the bare "worth reading" word-table entry (a single weak word)
   // and from infomercial hooks (mid-flow teasers): this is the

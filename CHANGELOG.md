@@ -10,6 +10,11 @@ All notable changes to this project are documented here.
 
 - New catalog entry, "Vague connection": a person or organization tied to a role, institution or movement by "associated with", "connected with" or "to", "in connection with" or "in association with", with the actual relationship left out. The entry is guidance only, with no detector rule, because the phrase is common in scientific, medical and legal writing. It cites Wikipedia's "Signs of AI writing" (editorial, no model family named) (#543).
 
+### Changed
+
+- The Tier 1A row for `showcasing` now suggests cutting the clause first, then "showing" or "demonstrating" when the object is concrete. The old first suggestion, "showing", keeps the trailing participle that `trailing-significance-participle` flags. The `underscores` row keeps "shows, highlights" for the main verb and adds: cut an "…, underscoring its importance" tail rather than swapping the participle (#568).
+- The detector's comments on `social-cta-closer` no longer call it a strong AI tell. They now match the catalog, which says the frequency is unmeasured. The weight (8) is unchanged.
+
 ### Fixed
 
 - The detector now checks prose after simple list-item code fences in documents with standalone single-line HTML comments or paired ignore markers. Blank lines must separate the comment or ignored region from surrounding text (part of #501).
