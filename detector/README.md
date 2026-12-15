@@ -109,7 +109,7 @@ CommonJS).
 | `document_classification` | string | `HUMAN_ONLY` / `MIXED` / `AI_ONLY` (shape mirrors GPTZero for swap-in), or `UNSCORED` on the early-exit paths |
 | `class_probabilities` | `{human, mixed, ai}` | sums to exactly 1.0 |
 | `confidence_category` | `low` / `medium` / `high` | |
-| `highlight_sentence_for_ai` | region[] | sentence spans with source offsets + per-region score, for UI highlighting |
+| `highlight_sentence_for_ai` | region[] | sentence spans with source offsets (trimmed of boundary whitespace, so `text.slice(start, end)` is the sentence) + per-region score, for UI highlighting |
 
 The four unscored labels share one result shape: `score` 0,
 `document_classification` `UNSCORED`, an even `class_probabilities` split, and
