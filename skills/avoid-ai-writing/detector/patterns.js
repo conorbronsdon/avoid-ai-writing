@@ -4215,7 +4215,7 @@ const AIDetector = (() => {
     // merge adjacent flagged sentences into contiguous regions for UI
     // highlighting. Borrowed from GPTZero's sentence-highlighting model
     // — gives users "this paragraph is AI" rather than scattered hits.
-    const regions = buildSentenceRegions(text, deduped, sourceMode === 'rendered-markdown', highlightAt);
+    const regions = buildSentenceRegions(text, deduped, highlightAt);
 
     // Stats derived from the same deduped list so tier counts + patternCount
     // sum to `deduped.length`. Previously patternCount subtracted
@@ -4341,7 +4341,7 @@ const AIDetector = (() => {
     return spans;
   }
 
-  function buildSentenceRegions(text, issues, trimBoundaryWhitespace = false, highlightAt = null) {
+  function buildSentenceRegions(text, issues, highlightAt = null) {
     // Split text into sentences with source offsets preserved so the UI
     // can highlight spans accurately. Sentence boundaries are coarse
     // (.!?) — fine for highlighting, not for linguistic correctness.
@@ -4350,15 +4350,14 @@ const AIDetector = (() => {
       const raw = text.slice(spanStart, spanEnd);
       const sentenceText = raw.trim();
       if (sentenceText.length < 4) continue;
-      let start = spanStart;
-      let end = spanEnd;
-      if (trimBoundaryWhitespace) {
-        // trimStart/trimEnd, not `\s*$`: that regex retries from every
-        // position of a leading whitespace run and was quadratic on a span
-        // that began with a masked comment block (#235).
-        start += raw.length - raw.trimStart().length;
-        end -= raw.length - raw.trimEnd().length;
-      }
+      // Trim boundary whitespace in both source modes, so a highlight starts
+      // at its sentence rather than at the separators, stripped blockquote
+      // lines or masked regions before it (avoid-ai-writing-mcp #16).
+      // trimStart/trimEnd, not `\s*$`: that regex retries from every
+      // position of a leading whitespace run and was quadratic on a span
+      // that began with a masked comment block (#235).
+      const start = spanStart + raw.length - raw.trimStart().length;
+      const end = spanEnd - (raw.length - raw.trimEnd().length);
       sentences.push({ start, end, text: sentenceText });
     }
     if (sentences.length === 0) return [];
