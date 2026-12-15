@@ -220,6 +220,7 @@ the rule applies.
 | False agency | | | judgment |
 | Synonym cycling | `ec-stable-terms` | | judgment |
 | Vague attributions | `ec-attribution-gap` | `vague-attribution` | detector |
+| Vague connection | | | judgment |
 | Filler phrases | | `filler` | detector |
 | Generic conclusions (P2) | | `generic-conclusion`, `tier1`, `formulaic-opener` | detector |
 | Chatbot artifacts | | `chatbot` | detector |
