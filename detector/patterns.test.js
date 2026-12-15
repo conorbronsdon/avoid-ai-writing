@@ -404,8 +404,8 @@ test('#123: plain mode preserves legacy blockquote paragraph scoring', () => {
   const leadingWhitespace = '\n\nMoreover, the editor checked the original document before changing the published account for the morning edition.';
   assert.equal(
     AIDetector.analyzeText(leadingWhitespace).highlight_sentence_for_ai[0].start,
-    0,
-    'plain-mode highlight boundaries must retain their legacy shape',
+    2,
+    'plain-mode highlights start at the sentence, not at the blank lines before it',
   );
 });
 
@@ -4443,10 +4443,10 @@ test('#189: plain-mode multiline blockquote (LF) keeps issue and highlight offse
   assertIndexedIssuesSliceExactly(source, result.issues, 'plain LF blockquote');
 
   const [region] = result.highlight_sentence_for_ai;
-  assert.deepEqual([region.start, region.end], [36, 112], 'highlight must span from the newline before the sentence to the end');
+  assert.deepEqual([region.start, region.end], [37, 112], 'highlight must span exactly the sentence');
   assert.equal(
     source.slice(region.start, region.end),
-    '\nIt is important to note that the system works well and the team shipped it.',
+    'It is important to note that the system works well and the team shipped it.',
   );
 });
 
@@ -4462,10 +4462,10 @@ test('#189: plain-mode multiline blockquote (CRLF) keeps issue and highlight off
   assertIndexedIssuesSliceExactly(source, result.issues, 'plain CRLF blockquote');
 
   const [region] = result.highlight_sentence_for_ai;
-  assert.deepEqual([region.start, region.end], [39, 115], 'the leading \\r of the CRLF blank line must be accounted for too');
+  assert.deepEqual([region.start, region.end], [40, 115], 'the CRLF blank line before the sentence stays out of the highlight');
   assert.equal(
     source.slice(region.start, region.end),
-    '\nIt is important to note that the system works well and the team shipped it.',
+    'It is important to note that the system works well and the team shipped it.',
   );
 });
 
@@ -4643,15 +4643,44 @@ test('#189: highlight regions land on real source bytes and slice back to the fl
   }
 });
 
+test('plain-mode highlights slice to exactly the flagged sentence (avoid-ai-writing-mcp #16)', () => {
+  const flagged = 'This comprehensive platform will seamlessly leverage a robust and holistic ecosystem to delve into synergy.';
+  const plain = 'Plain sentence about the cache and the build that nobody needs to flag here at all today.';
+  const shapes = {
+    'blockquote before': `> quoted line one here\n> quoted line two here\n\n${flagged} ${plain} ${plain}`,
+    'blockquote between': `${plain}\n\n> quoted one\n> quoted two\n\n${flagged} ${plain}`,
+    'zero-width characters': `${plain} \u200b\u200b${flagged} ${plain}`,
+    'CRLF line endings': `${plain}\r\n${flagged}\r\n${plain}\r\n`,
+    'leading whitespace': `   \n\n${flagged}   ${plain} ${plain}`,
+    'ignore region before': `${plain}\n<!-- avoid-ai-writing:ignore-start -->\n${flagged}\n<!-- avoid-ai-writing:ignore-end -->\n${flagged} ${plain}`,
+    'roleplay marker': `${plain} *leans in* ${flagged} ${plain}`,
+    'emoji': `🙂 ${plain} ${flagged} 🙂 ${plain}`,
+  };
+  for (const [name, text] of Object.entries(shapes)) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const regions = AIDetector.analyzeText(text, { sourceMode }).highlight_sentence_for_ai;
+      assert.ok(regions.length > 0, `${name} (${sourceMode}): the flagged sentence is highlighted`);
+      for (const region of regions) {
+        assert.equal(text.slice(region.start, region.end), flagged, `${name} (${sourceMode})`);
+      }
+    }
+  }
+});
+
 test('#235: sentence spans match the former regex scan on every boundary shape', () => {
-  // Oracle: the regex the single-pass scanner replaced. Every flagged sentence
-  // below is isolated by at least two clean sentences so region merging never
-  // joins them, and each region must reproduce the oracle span exactly.
+  // Oracle: the regex the single-pass scanner replaced, with each span trimmed
+  // of boundary whitespace as highlights are. Every flagged sentence below is
+  // isolated by at least two clean sentences so region merging never joins
+  // them, and each region must reproduce the oracle span exactly.
   const oracle = (text) => {
     const spans = [];
     const re = /[^.!?]+[.!?]+|\S[^.!?]*$/g;
     let m;
-    while ((m = re.exec(text)) !== null) spans.push([m.index, m.index + m[0].length, m[0]]);
+    while ((m = re.exec(text)) !== null) {
+      const lead = m[0].length - m[0].trimStart().length;
+      const tail = m[0].length - m[0].trimEnd().length;
+      spans.push([m.index + lead, m.index + m[0].length - tail, m[0]]);
+    }
     return spans;
   };
   const clean = 'The bus was late. We waited by the shop.';
