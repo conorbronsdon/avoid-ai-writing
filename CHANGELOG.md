@@ -10,6 +10,8 @@ All notable changes to this project are documented here.
 
 - The detector now checks prose after simple list-item code fences in documents with standalone single-line HTML comments or paired ignore markers. Blank lines must separate the comment or ignored region from surrounding text (part of #501).
 - List-item fenced code blocks (`- ~~~md`, ```` 1. ```js ````) now work with CRLF (`\r\n`) and mixed LF/CRLF line endings in both `plain` and `rendered-markdown` source modes, keeping source offsets aligned after plain-mode blockquote preprocessing converts CRLF to LF. Bare CR (`\r`), tabs, blockquotes, HTML/comments, ignore markers, and all other fail-closed refusals stay unchanged (part of #501).
+- The gate now compares explicit file paths and `--glob` matches as absolute paths before counting them.
+- The preservation validator's claim checks now mask a `--!>` comment end inside an HTML block, as they already masked `-->`. Its `>` had stayed visible, read as a "greater than" bound on the next figure, and could hide an `approximation-dropped` warning. HTML block extents are unchanged: they still follow CommonMark, which ends a comment block only at `-->`.
 
 ## [3.42.0] — 2026-12-13
 

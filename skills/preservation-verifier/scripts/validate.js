@@ -614,7 +614,7 @@ const AIDetectorValidate = (() => {
   // delimiters, so a `>` before a digit cannot read as a "greater than" bound
   // and tag names cannot join a sentence's content words — while the text of a
   // comment stays visible, because a comment's words are still claims.
-  const HTML_BLOCK_MARKUP = /<[!?/]?[A-Za-z][^>]*>|<!--|-->/g;
+  const HTML_BLOCK_MARKUP = /<[!?/]?[A-Za-z][^>]*>|<!--|--!?>/g;
 
   /**
    * Mask protected regions, headings (ATX up to three spaces in, and Setext),
@@ -1431,6 +1431,10 @@ const AIDetectorValidate = (() => {
   }
 
   // CommonMark HTML blocks that end at a marker line rather than a blank line.
+  // These are CommonMark's end conditions, not an HTML tokenizer: a comment
+  // block (type 2) ends only at a line containing `-->`. A browser also closes
+  // a comment at `--!>`, but a CommonMark renderer keeps the block open past
+  // it, so this list does too.
   const HTML_MARK_ENDS = [
     [/^ {0,3}<(?:script|pre|style|textarea)(?:[\s>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
     [/^ {0,3}<!--/, /-->/],
