@@ -77,7 +77,7 @@ const mixedRun = run([mixed]);
 assert.notStrictEqual(mixedRun.status, 2, mixedRun.stderr);
 assert.doesNotMatch(mixedRun.stderr, /cannot scan/);
 
-const gitRepo = path.join(tmp, "repo");
+const gitRepo = path.join(fs.realpathSync.native(tmp), "repo");
 fs.mkdirSync(gitRepo);
 spawnSync("git", ["init", "-q"], { cwd: gitRepo });
 fs.mkdirSync(path.join(gitRepo, "docs"));
@@ -88,6 +88,26 @@ const globbed = run(["--glob", "**/*.md", "--threshold", "0"], gitRepo);
 assert.strictEqual(globbed.status, 1, globbed.stderr);
 assert.match(globbed.stdout, /docs[\\/]draft\.md/);
 assert.doesNotMatch(globbed.stdout, /ignore\.js/);
+
+const absoluteDraft = path.join(gitRepo, "docs", "draft.md");
+const aliases = [absoluteDraft];
+if (process.platform === "win32") {
+  aliases.push(absoluteDraft + path.sep);
+  aliases.push(absoluteDraft.replace(/^[a-z]:/i, (drive) => drive.toLowerCase()));
+  aliases.push(absoluteDraft.replace(/^[a-z]:/i, (drive) => drive.toUpperCase()));
+}
+const overlapping = run(["--json", "--threshold", "0", ...aliases, "--glob", "**/*.md"], gitRepo);
+assert.strictEqual(overlapping.status, 1, overlapping.stderr);
+const overlapData = JSON.parse(overlapping.stdout);
+assert.strictEqual(overlapData.failedFiles, 1);
+assert.deepStrictEqual(overlapData.files.map((file) => file.path), [absoluteDraft.split(path.sep).join("/")]);
+assert.strictEqual(overlapData.totalFindings, overlapData.files[0].findings);
+
+if (process.platform !== "win32") {
+  const trailingAfterFile = run(["--json", absoluteDraft, absoluteDraft + path.sep], gitRepo);
+  assert.strictEqual(trailingAfterFile.status, 2, trailingAfterFile.stderr);
+  assert.match(trailingAfterFile.stderr, /cannot read/);
+}
 
 fs.writeFileSync(path.join(gitRepo, "-draft.md"), FLAGGED, "utf8");
 const dashPrefixed = run(["--threshold", "0", "--", "-draft.md"], gitRepo);
