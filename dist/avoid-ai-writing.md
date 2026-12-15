@@ -351,7 +351,7 @@ No frequency ratio is claimed for current models until the ratios are measured a
 | cutting-edge | latest, newest, advanced |
 | leverage (verb) | use |
 | pivotal | important, key, critical |
-| underscores | highlights, shows |
+| underscores | cut the clause, or shows / highlights when the object is concrete |
 | meticulous / meticulously | careful, detailed, precise |
 | seamless / seamlessly | smooth, easy, without friction |
 | game-changer / game-changing | changes how [X] works (or describe what specifically changed) |
@@ -364,7 +364,7 @@ No frequency ratio is claimed for current models until the ratios are measured a
 | vibrant | lively, active (or describe what makes it active) |
 | thriving | growing, active (or cite a number) |
 | despite challenges… continues to thrive | keeps growing despite [named difficulty], continues to succeed despite [named difficulty] (or name the challenge and the response, or cut) |
-| showcasing | showing, demonstrating (or cut the clause) |
+| showcasing | cut the clause, or showing / demonstrating when the object is concrete |
 | deep dive / dive into | look at, examine, explore |
 | unpack / unpacking | explain, break down, walk through |
 | bustling | busy, active (or cite what makes it busy) |

@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The Tier 1A rows for `showcasing` and `underscores` now suggest cutting the clause first, then a concrete-object swap. The old swaps ("showing", "highlights") could produce the trailing participle that `trailing-significance-participle` flags (#568).
+- The detector's comments on `social-cta-closer` no longer call it a strong AI tell. They now match the catalog, which says the frequency is unmeasured. The weight (8) is unchanged.
+
 ### Fixed
 
 - The detector now checks prose after simple list-item code fences in documents with standalone single-line HTML comments or paired ignore markers. Blank lines must separate the comment or ignored region from surrounding text (part of #501).
