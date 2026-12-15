@@ -1504,8 +1504,10 @@ const AIDetector = (() => {
   // indented run may sit inside an item or in indented code), a top-level
   // backtick fence line whose info string holds a backtick (the passes read
   // that line differently), and a top-level fence closer followed by non-ASCII
-  // whitespace (findIgnoreMarkers closes on trim() === '' while other passes
-  // require ASCII spaces or tabs). Inside an accepted list-item fence body
+  // whitespace when a later ignore-marker line appears in the document
+  // (findIgnoreMarkers closes on trim() === '' while other passes require
+  // ASCII spaces or tabs, so they can only disagree when an ignore marker
+  // follows that line). Inside an accepted list-item fence body
   // these lines are code, as CommonMark reads them, so they do not refuse. A
   // standalone single-line HTML comment ("^ {0,3}<!--[^<>]*--> *$", not an
   // ignore marker) or a standalone paired ignore-start/ignore-end block (no
@@ -1537,8 +1539,9 @@ const AIDetector = (() => {
   const COLUMN_ZERO_FENCE_RE = /^(?:`{3,}|~{3,})/;
   const LIST_FENCE_REFUSE_TEXT_RE = /\r(?!\n)|[\t\u0085\u2028\u2029]/;
   const LIST_FENCE_REFUSE_LINE_RE = /<|^ {0,3}[-=*_](?:[ \t]*[-=*_])*[ \t]*$/;
-  // Shared with findIgnoreMarkers() so the list-fence scanner and ignore pass
-  // agree on every ignore-marker line by construction.
+  // Shared with maskIgnoreRegions() and findIgnoreMarkers() so the list-fence
+  // scanner and ignore pass agree on every ignore-marker line by construction.
+  const IGNORE_MARKER_PRECHECK_RE = /avoid-ai-writing:ignore-/i;
   const IGNORE_MARKER_LINE_RE = /^ {0,3}<!--[ \t]*avoid-ai-writing:ignore-(start|end)[ \t]*-->[ \t]*$/i;
   // A complete single-line HTML comment at 0-3 spaces indent with no nested "<"
   // or ">" (excluding abbreviated "<!-->"/"<!--->", "--!>", multi-comment
@@ -1575,6 +1578,15 @@ const AIDetector = (() => {
       lfAt += (len > 0 && raw[i][len - 1] === '\r' ? len - 1 : len) + 1;
     }
     const line = (i) => (raw[i].endsWith('\r') ? raw[i].slice(0, -1) : raw[i]);
+    let lastIgnoreMarkerLine = -1;
+    if (IGNORE_MARKER_PRECHECK_RE.test(text)) {
+      for (let j = raw.length - 1; j >= 0; j -= 1) {
+        if (IGNORE_MARKER_LINE_RE.test(line(j))) {
+          lastIgnoreMarkerLine = j;
+          break;
+        }
+      }
+    }
     const out = [];
     const lfOut = [];
     let top = null;
@@ -1591,7 +1603,7 @@ const AIDetector = (() => {
         const c = TOP_FENCE_RE.exec(l);
         if (c && c[1][0] === top.char && c[1].length >= top.len) {
           if (/^[ \t]*$/.test(c[2])) top = null;
-          else if (c[2].trim() === '') return null;
+          else if (i < lastIgnoreMarkerLine && c[2].trim() === '') return null;
         }
         prevBlank = false;
         run = null;
@@ -2247,7 +2259,7 @@ const AIDetector = (() => {
   }
 
   function maskIgnoreRegions(text) {
-    if (!/avoid-ai-writing:ignore-/i.test(text)) return { text, ignoredRegions: 0 };
+    if (!IGNORE_MARKER_PRECHECK_RE.test(text)) return { text, ignoredRegions: 0 };
     const chars = text.split('');
     let ignoredRegions = 0;
     let depth = 0;

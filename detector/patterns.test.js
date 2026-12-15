@@ -7396,67 +7396,69 @@ test('#501: standalone comments and ignore pairs align across passes and preserv
 
 test('#501: malformed, ambiguous, multiline, non-blank-bounded, and fence-crossing comments/markers stay fail-closed', () => {
   const fence = '- ~~~\n  code — x\n  ~~~';
+  // Each entry carries [name, lf, expectedPlainDashes, expectedRenderedDashes] pinned
+  // against the pre-change baseline so neither a false acceptance nor a lost fallback report can slip through.
   const refusedCases = [
-    ['inline comment in prose', fence + '\n\nSee <!-- note --> here.\n\n' + DASH_PROSE],
-    ['comment with leading text', 'Intro <!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['comment with trailing text', '<!-- note --> tail\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['two comments on one line', '<!-- a --> <!-- b -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['nested <!-- inside comment', '<!-- a <!-- b -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['tag inside comment', '<!-- <div> -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['extra --> inside comment', '<!-- a --> b -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['angle bracket > inside comment', '<!-- a > b -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['HTML5 --!> closer', '<!-- a --!>\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['HTML5 --!> before -->', '<!-- a --!> b -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['abbreviated <!-->', '<!-->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['abbreviated <!--->', '<!--->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['abbreviated <!--> with trailing -->', '<!--> x -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['abbreviated <!---> with trailing -->', '<!---> x -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['unclosed comment before fence', '<!-- unclosed\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['unclosed comment after fence', fence + '\n\n' + DASH_PROSE + '\n\n<!-- unclosed'],
-    ['multiline comment', '<!--\nnote\n-->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['4-space indented comment', '    <!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['NBSP before comment', '\u00a0<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['NBSP after comment', '<!-- note -->\u00a0\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['comment without blank line before', 'Intro.\n<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['comment directly before fence', '<!-- note -->\n' + fence + '\n\n' + DASH_PROSE],
-    ['comment without blank line after', '<!-- note -->\nIntro.\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['comment directly after fence closer', fence + '\n<!-- note -->\n\n' + DASH_PROSE],
-    ['two adjacent standalone comments', '<!-- a -->\n<!-- b -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['NBSP-only line before comment', 'Intro.\n\u00a0\n<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['NBSP-only line after comment', '<!-- note -->\n\u00a0\n' + fence + '\n\n' + DASH_PROSE],
-    ['general HTML block', '<div>\nhi\n</div>\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['inline HTML tag', 'Use <code>x</code> here.\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['bare < comparison', 'Check a < b first.\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['unclosed ignore-start before fence', '<!-- avoid-ai-writing:ignore-start -->\nx — y\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['unclosed ignore-start after prose', fence + '\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-start -->\nunclosed'],
-    ['stray ignore-end before fence', '<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['stray ignore-end after prose', fence + '\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->'],
-    ['nested ignore-start pair', '<!-- avoid-ai-writing:ignore-start -->\n<!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore-start without blank line before', 'Intro.\n<!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore-end without blank line after', '<!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n' + fence + '\n\n' + DASH_PROSE],
-    ['two adjacent ignore regions without blank line', '<!-- avoid-ai-writing:ignore-start -->\na\n<!-- avoid-ai-writing:ignore-end -->\n<!-- avoid-ai-writing:ignore-start -->\nb\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['4-space indented ignore-start', '    <!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['4-space indented ignore-end', '<!-- avoid-ai-writing:ignore-start -->\nx\n    <!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore-start with trailing text', '<!-- avoid-ai-writing:ignore-start --> extra\nx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing list-item fence', '<!-- avoid-ai-writing:ignore-start -->\n- ~~~\n  a — b\n  ~~~\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing top-level fence', '<!-- avoid-ai-writing:ignore-start -->\n```\na — b\n```\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing unclosed top-level fence', '<!-- avoid-ai-writing:ignore-start -->\n```\na — b\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing HTML comment', '<!-- avoid-ai-writing:ignore-start -->\n<!-- inner -->\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing HTML tag', '<!-- avoid-ai-writing:ignore-start -->\n<pre>x</pre>\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing thematic break', '<!-- avoid-ai-writing:ignore-start -->\n---\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing blockquote', '<!-- avoid-ai-writing:ignore-start -->\n> quoted\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing ZWSP', '<!-- avoid-ai-writing:ignore-start -->\n\u200bx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing roleplay marker', '<!-- avoid-ai-writing:ignore-start -->\n*nods*\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['ignore region containing tab', '<!-- avoid-ai-writing:ignore-start -->\n\tx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE],
-    ['fence-crossing ignore marker', '<!-- avoid-ai-writing:ignore-start -->\n\n- ~~~\n  code — x\n<!-- avoid-ai-writing:ignore-end -->\n  ~~~\n\n' + DASH_PROSE],
+    ['inline comment in prose', fence + '\n\nSee <!-- note --> here.\n\n' + DASH_PROSE, [1], [1]],
+    ['comment with leading text', 'Intro <!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment with trailing text', '<!-- note --> tail\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['two comments on one line', '<!-- a --> <!-- b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['nested <!-- inside comment', '<!-- a <!-- b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['tag inside comment', '<!-- <div> -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['extra --> inside comment', '<!-- a --> b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['angle bracket > inside comment', '<!-- a > b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['HTML5 --!> closer', '<!-- a --!>\n\n' + fence + '\n\n' + DASH_PROSE, [1], []],
+    ['HTML5 --!> before -->', '<!-- a --!> b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['abbreviated <!-->', '<!-->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['abbreviated <!--->', '<!--->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['abbreviated <!--> with trailing -->', '<!--> x -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['abbreviated <!---> with trailing -->', '<!---> x -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['unclosed comment before fence', '<!-- unclosed\n\n' + fence + '\n\n' + DASH_PROSE, [1], []],
+    ['unclosed comment after fence', fence + '\n\n' + DASH_PROSE + '\n\n<!-- unclosed', [1], [1]],
+    ['multiline comment', '<!--\nnote\n-->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['4-space indented comment', '    <!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['NBSP before comment', '\u00a0<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['NBSP after comment', '<!-- note -->\u00a0\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment without blank line before', 'Intro.\n<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment directly before fence', '<!-- note -->\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment without blank line after', '<!-- note -->\nIntro.\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment directly after fence closer', fence + '\n<!-- note -->\n\n' + DASH_PROSE, [1], [1]],
+    ['two adjacent standalone comments', '<!-- a -->\n<!-- b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['NBSP-only line before comment', 'Intro.\n\u00a0\n<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['NBSP-only line after comment', '<!-- note -->\n\u00a0\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['general HTML block', '<div>\nhi\n</div>\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['inline HTML tag', 'Use <code>x</code> here.\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['bare < comparison', 'Check a < b first.\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['unclosed ignore-start before fence', '<!-- avoid-ai-writing:ignore-start -->\nx — y\n\n' + fence + '\n\n' + DASH_PROSE, [], []],
+    ['unclosed ignore-start after prose', fence + '\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-start -->\nunclosed', [1], [1]],
+    ['stray ignore-end before fence', '<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['stray ignore-end after prose', fence + '\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->', [1], [1]],
+    ['nested ignore-start pair', '<!-- avoid-ai-writing:ignore-start -->\n<!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore-start without blank line before', 'Intro.\n<!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore-end without blank line after', '<!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['two adjacent ignore regions without blank line', '<!-- avoid-ai-writing:ignore-start -->\na\n<!-- avoid-ai-writing:ignore-end -->\n<!-- avoid-ai-writing:ignore-start -->\nb\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['4-space indented ignore-start', '    <!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['4-space indented ignore-end', '<!-- avoid-ai-writing:ignore-start -->\nx\n    <!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [], []],
+    ['ignore-start with trailing text', '<!-- avoid-ai-writing:ignore-start --> extra\nx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing list-item fence', '<!-- avoid-ai-writing:ignore-start -->\n- ~~~\n  a — b\n  ~~~\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [], []],
+    ['ignore region containing top-level fence', '<!-- avoid-ai-writing:ignore-start -->\n```\na — b\n```\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing unclosed top-level fence', '<!-- avoid-ai-writing:ignore-start -->\n```\na — b\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [], []],
+    ['ignore region containing HTML comment', '<!-- avoid-ai-writing:ignore-start -->\n<!-- inner -->\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing HTML tag', '<!-- avoid-ai-writing:ignore-start -->\n<pre>x</pre>\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing thematic break', '<!-- avoid-ai-writing:ignore-start -->\n---\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing blockquote', '<!-- avoid-ai-writing:ignore-start -->\n> quoted\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing ZWSP', '<!-- avoid-ai-writing:ignore-start -->\n\u200bx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing roleplay marker', '<!-- avoid-ai-writing:ignore-start -->\n*nods*\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing tab', '<!-- avoid-ai-writing:ignore-start -->\n\tx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['fence-crossing ignore marker', '<!-- avoid-ai-writing:ignore-start -->\n\n- ~~~\n  code — x\n<!-- avoid-ai-writing:ignore-end -->\n  ~~~\n\n' + DASH_PROSE, [], []],
   ];
-  for (const [name, lf] of refusedCases) {
+  for (const [name, lf, expectedPlain, expectedRendered] of refusedCases) {
     const crlf = lf.replace(/\n/g, '\r\n');
-    for (const sourceMode of ['plain', 'rendered-markdown']) {
+    for (const [sourceMode, expected] of [['plain', expectedPlain], ['rendered-markdown', expectedRendered]]) {
       const lfResult = AIDetector.analyzeText(lf, { sourceMode });
       const crlfResult = AIDetector.analyzeText(crlf, { sourceMode });
       assert.deepEqual(crlfResult, lfResult, `refusal LF/CRLF parity: ${name} (${sourceMode})`);
-      assert.notDeepEqual(dashCount(lf, sourceMode), [4], `must stay refused: ${name} (${sourceMode})`);
+      assert.deepEqual(dashCount(lf, sourceMode), expected, `exact refusal fallback: ${name} (${sourceMode})`);
     }
   }
 
@@ -7477,18 +7479,77 @@ test('#501: malformed, ambiguous, multiline, non-blank-bounded, and fence-crossi
     );
   }
 
-  // Pass-agreement regression: a top-level fence with a trailing NBSP closer after a list fence
-  // must refuse up front so findIgnoreMarkers and maskCode never disagree.
-  const nbspCloser =
-    '- ```\n  code — x\n  ```\n\n' +
-    '~~~\ntop\n~~~\u00a0\n\n' +
-    '<!-- avoid-ai-writing:ignore-start -->\nignored\n<!-- avoid-ai-writing:ignore-end -->\n\n' +
-    DASH_PROSE;
-  for (const doc of [nbspCloser, nbspCloser.replace(/\n/g, '\r\n')]) {
+  // Pass-agreement regressions: a top-level fence with a trailing NBSP closer refuses up front
+  // when a later ignore-marker line exists (preventing findIgnoreMarkers from closing where
+  // maskCode stays open), but stays accepted when no later ignore-marker line can disagree.
+  const nbspCloserDisagreementCases = [
+    [
+      'NBSP closer before ignore pair',
+      '- ```\n  code — x\n  ```\n\n' +
+        '~~~\ntop\n~~~\u00a0\n\n' +
+        '<!-- avoid-ai-writing:ignore-start -->\nignored\n<!-- avoid-ai-writing:ignore-end -->\n\n' +
+        DASH_PROSE,
+    ],
+    [
+      'NBSP closer flipping top-fence parity before ignore pair',
+      '- ```\n  code — x\n  ```\n\n' +
+        '~~~\ntop\n~~~\u00a0\n~~~\n\n' +
+        '<!-- avoid-ai-writing:ignore-start -->\nignored\n<!-- avoid-ai-writing:ignore-end -->\n\n' +
+        DASH_PROSE,
+    ],
+  ];
+  for (const [name, lf] of nbspCloserDisagreementCases) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(doc, { sourceMode });
+        assert.equal(r.stats.ignoredRegions, 0, `${name}: refuses up front before ignore pass (${sourceMode})`);
+        assert.deepEqual(dashCount(doc, sourceMode), [1], `${name}: refuses list fence in maskCode too (${sourceMode})`);
+      }
+    }
+  }
+
+  // Baseline preservation when ignore scanning cannot disagree with a trailing NBSP closer:
+  // no ignore text at all, mere marker-like comment/prose text, or an ignore pair strictly before the closer.
+  const nbspCloserAcceptedCases = [
+    [
+      'later top-level backtick fence with NBSP closer and no ignore text',
+      fence + '\n\n' + DASH_PROSE + '\n\n```\nx\n```\u00a0\n',
+      0,
+      0,
+    ],
+    [
+      'later NBSP closer with mere marker-like comment text',
+      '<!-- see avoid-ai-writing:ignore-start in docs -->\n\n' + fence + '\n\n' + DASH_PROSE + '\n\n```\nx\n```\u00a0\n',
+      0,
+      1,
+    ],
+    [
+      'later NBSP closer with mere marker-like prose text',
+      'Note on avoid-ai-writing:ignore-start usage.\n\n' + fence + '\n\n' + DASH_PROSE + '\n\n```\nx\n```\u00a0\n',
+      0,
+      0,
+    ],
+    [
+      'ignore pair strictly before later NBSP closer',
+      '<!-- avoid-ai-writing:ignore-start -->\nignored — x\n<!-- avoid-ai-writing:ignore-end -->\n\n' +
+        fence + '\n\n' + DASH_PROSE + '\n\n```\nx\n```\u00a0\n',
+      1,
+      0,
+    ],
+  ];
+  for (const [name, lf, expectedIgnored, expectedComments] of nbspCloserAcceptedCases) {
+    const crlf = lf.replace(/\n/g, '\r\n');
     for (const sourceMode of ['plain', 'rendered-markdown']) {
-      const r = AIDetector.analyzeText(doc, { sourceMode });
-      assert.equal(r.stats.ignoredRegions, 0, `NBSP closer refuses up front before ignore pass (${sourceMode})`);
-      assert.deepEqual(dashCount(doc, sourceMode), [1], `NBSP closer refuses list fence in maskCode too (${sourceMode})`);
+      const lfResult = AIDetector.analyzeText(lf, { sourceMode });
+      const crlfResult = AIDetector.analyzeText(crlf, { sourceMode });
+      assert.deepEqual(crlfResult, lfResult, `${name}: LF/CRLF parity (${sourceMode})`);
+      assert.deepEqual(dashCount(lf, sourceMode), [4], `${name}: preserves list fence and intervening prose (${sourceMode})`);
+      assert.equal(lfResult.stats.ignoredRegions, expectedIgnored, `${name}: ignoredRegions (${sourceMode})`);
+      assert.equal(
+        lfResult.stats.maskedHtmlComments,
+        sourceMode === 'rendered-markdown' ? expectedComments : 0,
+        `${name}: maskedHtmlComments (${sourceMode})`,
+      );
     }
   }
 
