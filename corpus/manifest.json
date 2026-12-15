@@ -1120,6 +1120,28 @@
       "words": 781
     },
     {
+      "id": "w3c-www-talk-page-reloads-1995",
+      "title": "Re: page reloads",
+      "author": "Jon Knight",
+      "year": 1995,
+      "date": "1995-06-01",
+      "register": "conversational",
+      "authorship": "human-pre-llm",
+      "source": {
+        "type": "url",
+        "url": "https://lists.w3.org/Archives/Public/www-talk/1995Jun/0003.html",
+        "license": "Unverified rights status; author retained; not redistributed",
+        "html": {
+          "selector": "main"
+        }
+      },
+      "note": "A pre-LLM public mailing-list reply from the June 1995 W3C www-talk archive; the archive preserves the author, date, thread context, and message body. The header's local date (Thu, 1 Jun 1995 09:45:44 +0100 BST) and UTC date (1995-06-01 08:45:44 UTC) match the archive's 1995-06-01 index date. The extracted main content retains the mail headers, signature block, and archive received line, with no quoted lines from earlier messages.",
+      "added": "2026-12-15",
+      "class": "human",
+      "sha256": "b71510a68bad7bbff4105620046843fa269d65dfebd77616343493962afb21ec",
+      "words": 481
+    },
+    {
       "id": "persuade2-ell-en",
       "title": "PERSUADE 2.0: US secondary-school English-language-learner essays (matched ELL arm)",
       "author": "Crossley, Tian, Baffour, Franklin, Benner, Boser (corpus); US students in grades 6-12 (writers)",
