@@ -6807,6 +6807,10 @@ const REVIEW_481 = [
 const ACCEPTED_481 = {
   'g11a comment in a prior fence': [4],
   'f8 code span into a body': [4],
+  // #501: an item line may follow indented code with no blank line between,
+  // and the list it starts there needs no "1." because the block it
+  // interrupts is code. This reproduction is the shape accepted below.
+  'r3 ordered after indented code': [4],
 };
 
 // The class the Codex confirm of 693232e found in 140 variants: an opener
@@ -7675,6 +7679,58 @@ test('#501: CRLF list-item fence scan stays linear on cold runs under the word c
       }
       const { small, large } = timeCold(build, base, { sourceMode });
       assert.ok(large < small * 8, `${name} (${sourceMode}): 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+    }
+  }
+});
+
+// #501: an item line may follow indented code with no blank line between
+// ("    echo hi" then "2. ~~~"). CommonMark ends an indented code block at the
+// first line indented less than four columns, and the list that starts there
+// needs no "1." to interrupt because the preceding block is code, not a
+// paragraph. The predecessor is accepted only when the indented run itself
+// began at the start of the text or after a blank line: a four-space line that
+// continues a paragraph is lazy continuation text, where only "1." can start a
+// list, and that case stays refused below.
+test('#501: a list-item fence right after indented code is read as CommonMark reads it', () => {
+  const shapes = [
+    ['ordered', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['ordered starting at 1', '    echo hi\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['two code lines', '    a = 1\n    b = 2\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['bullet', '    echo hi\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['eight-column code', '        echo hi\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['code inside an item', '- item\n\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['blank line inside the code run', '    a\n\n    b\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['sibling item after the fence', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n3. ~~~\n   p — q\n   ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, lf] of shapes) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const result = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(
+          result.issues.filter((i) => i.type === 'em-dash').map((i) => Number(i.text.match(/^\d+/)[0])),
+          [4],
+          `${name} (${sourceMode}): the fence closes, so only the prose dashes count`,
+        );
+        assertIndexedIssuesSliceExactly(doc, result.issues, `${name} (${sourceMode})`);
+      }
+    }
+  }
+
+  // Still refused, so read exactly as main reads it: a four-space line that
+  // continues a paragraph is not code, and a closer followed directly by prose
+  // leaves later passes disagreeing. Both keep their pre-change verdict, pinned
+  // here as counts rather than left to the snapshots.
+  const refused = [
+    ['four-space line continuing a paragraph, 2.', 'Para\n    more text\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['four-space line continuing a paragraph, 1.', 'Para\n    more text\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['four-space run right after a top-level fence', '~~~\na\n~~~\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['prose directly after the closer', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n' + DASH_PROSE, [1]],
+  ];
+  for (const [name, lf, expected] of refused) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${sourceMode}): still refused`);
+      }
     }
   }
 });
