@@ -8,9 +8,8 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- List-item fenced code blocks (`- ~~~md`, ```` 1. ```js ````) now work with CRLF (`\r\n`) and mixed LF/CRLF line endings in both `plain` and `rendered-markdown` source modes, keeping source offsets aligned after plain-mode blockquote preprocessing converts CRLF to LF. Bare CR (`\r`), tabs, blockquotes, HTML/comments, ignore markers, and all other fail-closed refusals stay unchanged (part of #501).
 - The gate now compares explicit file paths and `--glob` matches as absolute paths before counting them.
-
----
 
 ## [3.42.0] — 2026-12-13
 
