@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- List-item fenced code blocks (`- ~~~md`, ```` 1. ```js ````) now work with CRLF (`\r\n`) and mixed LF/CRLF line endings in both `plain` and `rendered-markdown` source modes, keeping source offsets aligned after plain-mode blockquote preprocessing converts CRLF to LF. Bare CR (`\r`), tabs, blockquotes, HTML/comments, ignore markers, and all other fail-closed refusals stay unchanged (part of #501).
+
 ## [3.42.0] — 2026-12-13
 
 ### Added
