@@ -8,7 +8,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- The Tier 1A rows for `showcasing` and `underscores` now suggest cutting the clause first, then a concrete-object swap. The old swaps ("showing", "highlights") could produce the trailing participle that `trailing-significance-participle` flags (#568).
+- The Tier 1A row for `showcasing` now suggests cutting the clause first, then "showing" or "demonstrating" when the object is concrete. The old first suggestion, "showing", keeps the trailing participle that `trailing-significance-participle` flags. The `underscores` row keeps "shows, highlights" for the main verb and adds: cut an "…, underscoring its importance" tail rather than swapping the participle (#568).
 - The detector's comments on `social-cta-closer` no longer call it a strong AI tell. They now match the catalog, which says the frequency is unmeasured. The weight (8) is unchanged.
 
 ### Fixed
