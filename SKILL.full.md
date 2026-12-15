@@ -182,6 +182,7 @@ Contents:
   - [False agency](#false-agency)
   - [Synonym cycling](#synonym-cycling)
   - [Vague attributions](#vague-attributions)
+  - [Vague connection](#vague-connection)
   - [Filler phrases](#filler-phrases)
   - [Generic conclusions (P2)](#generic-conclusions-p2)
   - [Chatbot artifacts](#chatbot-artifacts)
@@ -660,6 +661,12 @@ Slot-fill constructions read as interchangeable boilerplate. If a phrase has a b
 - **Edit:** With the attribution supplied: “Experts say retries help. The cited authors are Mina and Jo.” → “Mina and Jo say retries help.”
 - **Keep:** “Mina and Jo report fewer retries in their test.” Keep the attribution and the scope of their result.
 - **Flag a gap:** For “Experts say retries help” without a source, flag the missing attribution. Do not invent an expert, study, result, or citation, or silently present it as an established fact.
+
+### Vague connection
+- A person or organization is tied to a role, institution or movement by "associated with", "connected with" or "connected to", "in connection with" or "in association with", and the actual relationship is left out: "In 2017, Mina Ortiz was associated with the leadership of Harbor Labs." She could have been CEO, a board member or a consultant. The reader cannot tell which, or whether the writer knew. Other forms: "Professor Jo Lee was connected with science education at Lakeview University for a decade." "The drummer is widely associated with the city's jazz revival." "Particularly" or "widely" often comes before "associated".
+- Fix: when the source names the relationship, write it ("was CEO of Harbor Labs", "taught chemistry at Lakeview University", "played in the house band at the Blue Door during the revival"). When the source does not, flag the gap. Do not upgrade "associated with" to a specific role, and do not invent a relationship. Treat it as P1 when it hides a role the source states, P2 otherwise.
+- Keep "associated with" when it is not standing in for a missing relationship between a person or organization and a role, institution or movement: statistical association ("The gene variant is associated with a higher risk of type 2 diabetes"), a stated cultural association ("Red is widely associated with good fortune in Chinese weddings") and the plain modifier ("costs associated with the migration"). "In connection with" is also ordinary legal and news English ("arrested in connection with the robbery").
+- Source: Wikipedia's ["Signs of AI writing"](https://en.wikipedia.org/w/index.php?title=Wikipedia:Signs_of_AI_writing&oldid=1388199657) (revision 1388199657, 2026-11-27), section "Vague expression of connection or association". It is editorial, not peer reviewed, and names no model family. The page's lead ("As of October 2026") lists it among the most common signs of newly AI-generated text on Wikipedia, besides the unambiguous indicators the page covers first. No study counts it against a human baseline. The detector has no rule for it: the phrase is common in scientific, medical and legal writing, and what matters is the missing relationship, which a pattern cannot see.
 
 ### Filler phrases
 - Strip mechanical padding that adds words without meaning:
