@@ -7728,6 +7728,11 @@ test('#501: a list-item fence right after indented code is read as CommonMark re
     ['bullet', '    echo hi\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
     ['eight-column code', '        echo hi\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
     ['code inside an item', '- item\n\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    // Six columns is the item's content column (2) plus four, so this
+    // predecessor really is code inside the item and the opener is read as one.
+    // Control: the item-prose rule pinned in the refused list below must not
+    // reach this shape.
+    ['code at the item\'s own code indentation', '- item\n\n      code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
     ['blank line inside the code run', '    a\n\n    b\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
     ['sibling item after the fence', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n3. ~~~\n   p — q\n   ~~~\n\n' + DASH_PROSE],
   ];
@@ -7754,6 +7759,14 @@ test('#501: a list-item fence right after indented code is read as CommonMark re
     ['four-space line continuing a paragraph, 1.', 'Para\n    more text\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['four-space run right after a top-level fence', '~~~\na\n~~~\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['prose directly after the closer', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n' + DASH_PROSE, [1]],
+    // A four-space line inside "- item" is the item's own paragraph, not code:
+    // from content column 2, code needs six columns. So the indented opener can
+    // only continue that paragraph, where an ordered list needs "1." to
+    // interrupt, and the dashes inside it stay visible as CommonMark renders
+    // them. The blank line after the closer keeps the scan acceptable, so these
+    // two entries pin the item rule rather than the closer rule above.
+    ['four-space line inside a list item is item prose', '- item\n\n    text\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, [6]],
+    ['four-space line inside a list item is item prose, dash in the paragraph', '- item\n\n    text — t\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, [7]],
   ];
   for (const [name, lf, expected] of refused) {
     for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {

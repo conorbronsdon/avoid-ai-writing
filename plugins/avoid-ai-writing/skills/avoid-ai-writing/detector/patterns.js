@@ -1615,8 +1615,20 @@ const AIDetector = (() => {
     // lazy continuation text, where only "1." may start a list), so the run
     // must begin at a blank line or the start of the text to count.
     let prevIndentedCode = false;
+    // The indent of the previous line when prevIndentedCode is set, so the
+    // opener below can tell real code from a four-space line that is only a
+    // list item's own paragraph: inside "- item" the content column is two, so
+    // "    text" is two columns past it and never reaches code indentation.
+    let prevIndentedColumn = 0;
+    // The content column of the list item most recently opened, 0 when no item
+    // is open. An opener at or past this column sits inside that item, where an
+    // ordered list needs "1." to interrupt a paragraph.
+    let openItemContent = 0;
     for (let i = 0; i < raw.length; i += 1) {
       const l = line(i);
+      // A line at column 0 leaves every open item behind: whatever follows is
+      // no longer inside that container's content column.
+      if (l.length > 0 && l[0] !== ' ') openItemContent = 0;
       if (top) {
         const c = TOP_FENCE_RE.exec(l);
         if (c && c[1][0] === top.char && c[1].length >= top.len) {
@@ -1632,7 +1644,15 @@ const AIDetector = (() => {
       if (op && !(op[4][0] === '`' && op[5].includes('`'))) {
         const [, indent, marker, spaces, fenceRun] = op;
         const family = listFamily(marker);
-        if (prevBlank || prevIndentedCode || (run && run.indent === indent.length && run.family === family)) {
+        // The opener sits inside an open item and the line before it was that
+        // item's own paragraph rather than code: the marker can only continue
+        // the paragraph, because an ordered list needs "1." to interrupt one.
+        // A marker that dedents out of the item starts a new list and is
+        // unaffected.
+        const itemProsePredecessor = prevIndentedCode && openItemContent > 0
+          && indent.length >= openItemContent && prevIndentedColumn < openItemContent + 4;
+        if (!itemProsePredecessor
+          && (prevBlank || prevIndentedCode || (run && run.indent === indent.length && run.family === family))) {
           const content = indent.length + marker.length + spaces.length;
           let close = -1;
           for (let j = i + 1; j < raw.length; j += 1) {
@@ -1710,12 +1730,14 @@ const AIDetector = (() => {
         const family = listFamily(item[2]);
         run = prevBlank || (run && run.indent === item[1].length && run.family === family)
           ? { indent: item[1].length, family } : null;
+        openItemContent = item[0].length;
       } else {
         run = null;
       }
       // An indented code line: four or more columns of spaces, then text, in a
       // run that starts at the start of the text or after a blank line.
       prevIndentedCode = !blank && INDENTED_CODE_LINE_RE.test(l) && (prevBlank || prevIndentedCode);
+      if (prevIndentedCode) prevIndentedColumn = /^ */.exec(l)[0].length;
       prevBlank = blank;
     }
     return {
