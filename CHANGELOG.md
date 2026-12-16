@@ -18,6 +18,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The detector now checks prose after a simple list-item code fence that follows indented code with no blank line between, as CommonMark reads that shape: a `    echo hi` line ends at the `2. ~~~` opener, and the list needs no `1.` to interrupt because the block it interrupts is code, not a paragraph. A four-space line that continues a paragraph stays refused (part of #501).
 - The detector now checks prose after simple list-item code fences in documents with standalone single-line HTML comments or paired ignore markers. Blank lines must separate the comment or ignored region from surrounding text (part of #501).
 - List-item fenced code blocks (`- ~~~md`, ```` 1. ```js ````) now work with CRLF (`\r\n`) and mixed LF/CRLF line endings in both `plain` and `rendered-markdown` source modes, keeping source offsets aligned after plain-mode blockquote preprocessing converts CRLF to LF. Bare CR (`\r`), tabs, blockquotes, HTML/comments, ignore markers, and all other fail-closed refusals stay unchanged (part of #501).
 - The gate now compares explicit file paths and `--glob` matches as absolute paths before counting them.
