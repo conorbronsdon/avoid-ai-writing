@@ -12,6 +12,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { buildSkill, buildExamplesReadme, commandProblems, replaceOnce } = require('./directory-skill');
 
 const root = path.resolve(__dirname, '..');
 const directoryRoot = path.join(root, 'plugins', 'avoid-ai-writing-directory');
@@ -37,7 +38,8 @@ const MANIFEST_KEYS = new Set([
 ]);
 
 // Published path -> canonical source. Any other file in the folder fails,
-// apart from an optional .claude-plugin icon.
+// apart from an optional .claude-plugin icon. Files listed in BUILT are not
+// byte copies: they must equal their source run through directory-skill.js.
 const EXPECTED = {
   '.claude-plugin/plugin.json': 'plugins/avoid-ai-writing/.claude-plugin/plugin.json',
   'skills/avoid-ai-writing/SKILL.md': 'SKILL.md',
@@ -47,6 +49,10 @@ const EXPECTED = {
 for (const name of fs.readdirSync(path.join(root, 'examples'))) {
   EXPECTED[`skills/avoid-ai-writing/examples/${name}`] = `examples/${name}`;
 }
+const BUILT = {
+  'skills/avoid-ai-writing/SKILL.md': buildSkill,
+  'skills/avoid-ai-writing/examples/README.md': buildExamplesReadme,
+};
 
 function walk(dir, prefix = '') {
   const out = [];
@@ -113,8 +119,9 @@ function parityProblems(dir) {
   for (const rel of expected) {
     if (!actual.includes(rel)) continue;
     const copy = fs.readFileSync(path.join(dir, rel));
-    const source = fs.readFileSync(path.join(root, EXPECTED[rel]));
-    if (!copy.equals(source)) problems.push(`${rel}: differs from ${EXPECTED[rel]}`);
+    let source = fs.readFileSync(path.join(root, EXPECTED[rel]));
+    if (BUILT[rel]) source = Buffer.from(BUILT[rel](source.toString('utf8')), 'utf8');
+    if (!copy.equals(source)) problems.push(`${rel}: differs from ${EXPECTED[rel]}${BUILT[rel] ? ' as built by directory-skill.js' : ''}`);
   }
   return problems;
 }
@@ -145,6 +152,67 @@ check('directory copy follows the plugin directory file rules', () => {
 
 check('directory copy holds exactly the canonical files, byte for byte', () => {
   assert.deepStrictEqual(parityProblems(directoryRoot), []);
+});
+
+// The directory ships no scripts, so no shipped file may tell the model to
+// run one or name a package manager. This catches a new command passage that
+// directory-skill.js has no anchor for.
+// Every shipped file except images is scanned; the files the model follows
+// also may not name a bundled script file at all.
+function shippedCommandProblems(dir) {
+  return walk(dir).filter((rel) => !/\.(?:png|jpe?g|gif|webp|ico|svg)$/i.test(rel))
+    .flatMap((rel) => commandProblems(fs.readFileSync(path.join(dir, rel), 'utf8'), rel, {
+      paths: rel === 'skills/avoid-ai-writing/SKILL.md' || rel.startsWith('skills/avoid-ai-writing/examples/'),
+    }));
+}
+check('directory copy carries no instructions to run bundled commands', () => {
+  assert.deepStrictEqual(shippedCommandProblems(directoryRoot), []);
+});
+
+check('command check rejects a bundled command added to the skill', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aaw-directory-'));
+  try {
+    copyTree(directoryRoot, tmp);
+    const skillPath = path.join(tmp, 'skills/avoid-ai-writing/SKILL.md');
+    const injected = [
+      ['Run `node scripts/detect.js` first.', /command text "node scripts\/"/],
+      ['Run `node --no-warnings ./detector/validate.js`.', /command text "node --no-warnings \.\/detector\/"/],
+      ['Then run node\nscripts/diff-spans.js on both.', /command text "node scripts\/"/],
+      ['Try `./scripts/check-style.js` too.', /command text "\.\/scripts\/"/],
+      ['The checker is scripts/check-style.js.', /command text "scripts\/check-style\.js"/],
+      ['Or use npx avoid-ai-writing.', /command text "npx"/],
+    ];
+    for (const [line, expected] of injected) {
+      fs.copyFileSync(path.join(directoryRoot, 'skills/avoid-ai-writing/SKILL.md'), skillPath);
+      fs.appendFileSync(skillPath, `\n${line}\n`);
+      const problems = shippedCommandProblems(tmp);
+      assert.ok(problems.some((p) => /^skills\/avoid-ai-writing\/SKILL\.md:\d+: /.test(p) && expected.test(p)), `${line}: ${JSON.stringify(problems)}`);
+    }
+    fs.copyFileSync(path.join(directoryRoot, 'skills/avoid-ai-writing/SKILL.md'), skillPath);
+    fs.appendFileSync(path.join(tmp, 'skills/avoid-ai-writing/examples/README.md'), '\nInstall it with npm.\n');
+    const problems = shippedCommandProblems(tmp);
+    assert.ok(problems.some((p) => /README\.md:\d+: command text "npm"/.test(p)), JSON.stringify(problems));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+check('directory-skill.js refuses a canonical passage it no longer recognizes', () => {
+  const skill = fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8');
+  assert.throws(() => buildSkill(skill.replace('node scripts/edit-receipt.js', 'node scripts/receipt.js')), /anchor for edit receipt/);
+  const readme = fs.readFileSync(path.join(root, 'examples', 'README.md'), 'utf8');
+  assert.throws(() => buildExamplesReadme(readme.replace('## Normalize quote marks after a rewrite', '## Quote marks')), /anchor for normalize section/);
+  // A section added after the removed one must fail rather than be dropped.
+  assert.throws(() => buildExamplesReadme(`${readme}\n## A later section\n\nText.\n`), /anchor for normalize section/);
+  // An anchor that occurs twice is as wrong as one that is missing.
+  assert.throws(() => replaceOnce('a b a', 'a', 'c', 'twice'), /found 2 times/);
+});
+
+check('directory-skill.js keeps CRLF line endings when the source has them', () => {
+  const skill = fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+  const lf = buildSkill(skill);
+  const crlfBuilt = buildSkill(skill.replace(/\n/g, '\r\n'));
+  assert.strictEqual(crlfBuilt, lf.replace(/\n/g, '\r\n'));
 });
 
 // `claude plugin validate` asks for a square PNG or JPEG of 512 to 2048 px on
@@ -265,7 +333,7 @@ check('parity check rejects an edited, missing, or extra file', () => {
     fs.rmSync(path.join(tmp, 'skills/avoid-ai-writing/detector/CATEGORIES.md'));
     fs.writeFileSync(path.join(tmp, 'skills/avoid-ai-writing/notes.md'), '# x\n');
     const problems = parityProblems(tmp);
-    assert.ok(problems.includes('skills/avoid-ai-writing/SKILL.md: differs from SKILL.md'), JSON.stringify(problems));
+    assert.ok(problems.includes('skills/avoid-ai-writing/SKILL.md: differs from SKILL.md as built by directory-skill.js'), JSON.stringify(problems));
     assert.ok(problems.includes('skills/avoid-ai-writing/detector/CATEGORIES.md: missing'), JSON.stringify(problems));
     assert.ok(problems.includes('skills/avoid-ai-writing/notes.md: unexpected file'), JSON.stringify(problems));
   } finally {
