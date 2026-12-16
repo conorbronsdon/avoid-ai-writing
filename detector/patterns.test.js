@@ -404,8 +404,8 @@ test('#123: plain mode preserves legacy blockquote paragraph scoring', () => {
   const leadingWhitespace = '\n\nMoreover, the editor checked the original document before changing the published account for the morning edition.';
   assert.equal(
     AIDetector.analyzeText(leadingWhitespace).highlight_sentence_for_ai[0].start,
-    0,
-    'plain-mode highlight boundaries must retain their legacy shape',
+    2,
+    'plain-mode highlights start at the sentence, not at the blank lines before it',
   );
 });
 
@@ -4443,10 +4443,10 @@ test('#189: plain-mode multiline blockquote (LF) keeps issue and highlight offse
   assertIndexedIssuesSliceExactly(source, result.issues, 'plain LF blockquote');
 
   const [region] = result.highlight_sentence_for_ai;
-  assert.deepEqual([region.start, region.end], [36, 112], 'highlight must span from the newline before the sentence to the end');
+  assert.deepEqual([region.start, region.end], [37, 112], 'highlight must span exactly the sentence');
   assert.equal(
     source.slice(region.start, region.end),
-    '\nIt is important to note that the system works well and the team shipped it.',
+    'It is important to note that the system works well and the team shipped it.',
   );
 });
 
@@ -4462,10 +4462,10 @@ test('#189: plain-mode multiline blockquote (CRLF) keeps issue and highlight off
   assertIndexedIssuesSliceExactly(source, result.issues, 'plain CRLF blockquote');
 
   const [region] = result.highlight_sentence_for_ai;
-  assert.deepEqual([region.start, region.end], [39, 115], 'the leading \\r of the CRLF blank line must be accounted for too');
+  assert.deepEqual([region.start, region.end], [40, 115], 'the CRLF blank line before the sentence stays out of the highlight');
   assert.equal(
     source.slice(region.start, region.end),
-    '\nIt is important to note that the system works well and the team shipped it.',
+    'It is important to note that the system works well and the team shipped it.',
   );
 });
 
@@ -4643,15 +4643,44 @@ test('#189: highlight regions land on real source bytes and slice back to the fl
   }
 });
 
+test('plain-mode highlights slice to exactly the flagged sentence (avoid-ai-writing-mcp #16)', () => {
+  const flagged = 'This comprehensive platform will seamlessly leverage a robust and holistic ecosystem to delve into synergy.';
+  const plain = 'Plain sentence about the cache and the build that nobody needs to flag here at all today.';
+  const shapes = {
+    'blockquote before': `> quoted line one here\n> quoted line two here\n\n${flagged} ${plain} ${plain}`,
+    'blockquote between': `${plain}\n\n> quoted one\n> quoted two\n\n${flagged} ${plain}`,
+    'zero-width characters': `${plain} \u200b\u200b${flagged} ${plain}`,
+    'CRLF line endings': `${plain}\r\n${flagged}\r\n${plain}\r\n`,
+    'leading whitespace': `   \n\n${flagged}   ${plain} ${plain}`,
+    'ignore region before': `${plain}\n<!-- avoid-ai-writing:ignore-start -->\n${flagged}\n<!-- avoid-ai-writing:ignore-end -->\n${flagged} ${plain}`,
+    'roleplay marker': `${plain} *leans in* ${flagged} ${plain}`,
+    'emoji': `🙂 ${plain} ${flagged} 🙂 ${plain}`,
+  };
+  for (const [name, text] of Object.entries(shapes)) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const regions = AIDetector.analyzeText(text, { sourceMode }).highlight_sentence_for_ai;
+      assert.ok(regions.length > 0, `${name} (${sourceMode}): the flagged sentence is highlighted`);
+      for (const region of regions) {
+        assert.equal(text.slice(region.start, region.end), flagged, `${name} (${sourceMode})`);
+      }
+    }
+  }
+});
+
 test('#235: sentence spans match the former regex scan on every boundary shape', () => {
-  // Oracle: the regex the single-pass scanner replaced. Every flagged sentence
-  // below is isolated by at least two clean sentences so region merging never
-  // joins them, and each region must reproduce the oracle span exactly.
+  // Oracle: the regex the single-pass scanner replaced, with each span trimmed
+  // of boundary whitespace as highlights are. Every flagged sentence below is
+  // isolated by at least two clean sentences so region merging never joins
+  // them, and each region must reproduce the oracle span exactly.
   const oracle = (text) => {
     const spans = [];
     const re = /[^.!?]+[.!?]+|\S[^.!?]*$/g;
     let m;
-    while ((m = re.exec(text)) !== null) spans.push([m.index, m.index + m[0].length, m[0]]);
+    while ((m = re.exec(text)) !== null) {
+      const lead = m[0].length - m[0].trimStart().length;
+      const tail = m[0].length - m[0].trimEnd().length;
+      spans.push([m.index + lead, m.index + m[0].length - tail, m[0]]);
+    }
     return spans;
   };
   const clean = 'The bus was late. We waited by the shop.';
@@ -6729,15 +6758,12 @@ const UNCHANGED_481 = [
   ['a body line left of the content column', '- ~~~\n x — y\n  ~~~\n\n' + DASH_PROSE],
   ['refused: a tab in a body line', '- ~~~\n\tx — y\n  ~~~\n\n' + DASH_PROSE],
   ['refused: a tab before a later line', '- ~~~\n  x — y\n  ~~~\n\n\tcode\n\n' + DASH_PROSE],
-  ['refused: a comment at a line start', '- ~~~\n  x — y\n  ~~~\n\n<!-- note -->\n\n' + DASH_PROSE],
   ['refused: an inline comment', '- ~~~\n  x — y\n  ~~~\n\nSee <!-- note --> this.\n\n' + DASH_PROSE],
   ['refused: an HTML block', '<div>\nhi\n</div>\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
-  ['refused: an ignore region', '<!-- avoid-ai-writing:ignore-start -->\nx — y\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
   ['refused: a blockquote', '> quoted — here\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
   ['refused: a thematic break', '---\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
   ['refused: a Setext underline', 'Title\n=====\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
   ['refused: an empty item', '-\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
-  ['refused: CRLF line ends', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
   ['refused: a bare CR inside a body line', '- ~~~\n  x — y\r~~~\n  ~~~\n\n' + DASH_PROSE],
   ['refused: an item that ends before its closer, beside a simple fence', '- ~~~\n  a — b\nPara\n\n- ~~~\n  c — d\n  ~~~\n\n' + DASH_PROSE],
   ['refused: an opener never closed, after a simple fence', '- ~~~\n  c — d\n  ~~~\n\n' + DASH_PROSE + '\n\n- ~~~\n  a — b'],
@@ -6842,6 +6868,10 @@ const REVIEW_481 = [
 const ACCEPTED_481 = {
   'g11a comment in a prior fence': [4],
   'f8 code span into a body': [4],
+  // #501: an item line may follow indented code with no blank line between,
+  // and the list it starts there needs no "1." because the block it
+  // interrupts is code. This reproduction is the shape accepted below.
+  'r3 ordered after indented code': [4],
 };
 
 // The class the Codex confirm of 693232e found in 140 variants: an opener
@@ -6911,6 +6941,884 @@ test('#481: the list-item fence scan is linear', () => {
   for (const [name, build] of runs) {
     const { small, large } = timeScaling(build, 1000, { sourceMode: 'rendered-markdown' });
     assert.ok(large < small * 8, `${name}: 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
+
+test('#501: simple list-item fences work with CRLF and mixed LF/CRLF endings in both modes', () => {
+  for (const [name, fence] of SIMPLE_481) {
+    const lf = fence + '\n\n' + DASH_PROSE;
+    const crlf = lf.replace(/\n/g, '\r\n');
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const lfResult = AIDetector.analyzeText(lf, { sourceMode });
+      const crlfResult = AIDetector.analyzeText(crlf, { sourceMode });
+      assert.deepEqual(dashCount(crlf, sourceMode), [4], `CRLF ${name} (${sourceMode})`);
+      assert.deepEqual(crlfResult, lfResult, `CRLF parity ${name} (${sourceMode})`);
+    }
+  }
+
+  const mixedCases = [
+    ['CRLF opener, LF body, CRLF closer, LF prose', '- ~~~md\r\n  code — x\n  ~~~\r\n\n' + DASH_PROSE],
+    ['LF opener, CRLF body, LF closer, CRLF prose', '- ~~~md\n  code — x\r\n  ~~~\n\r\n' + DASH_PROSE],
+    ['space-only CRLF blank lines', 'Intro.\r\n   \r\n- ~~~\r\n  a — b\r\n   \r\n  c — d\r\n  ~~~\r\n   \r\n' + DASH_PROSE],
+    ['top-level fence before CRLF list fence', '```html\r\n<!--\r\n```\r\n\r\n- ~~~\r\n  x — y\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['top-level fence after CRLF list fence', '- ~~~\r\n  x — y\r\n  ~~~\r\n\r\n```js\r\nconst a = 1; // — y\r\n```\r\n\r\n' + DASH_PROSE],
+    ['quoted spans around CRLF list fence', 'He said "we moved — slowly" early.\r\n\r\n- ~~~\r\n  const s = "a — b"; // — c\r\n  ~~~\r\n\r\n' + DASH_PROSE + ' She said "ok — fine".'],
+    ['mid-line > around CRLF list fence', 'a -> b.\r\n\r\n- ~~~\r\n  x -> y — z\r\n  ~~~\r\n\r\n' + DASH_PROSE + ' c -> d.'],
+    ['CRLF list fence at EOF without trailing newline', DASH_PROSE + '\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~'],
+  ];
+  for (const [name, text] of mixedCases) {
+    const lf = text.replace(/\r\n/g, '\n');
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(dashCount(text, sourceMode), [4], `${name} (${sourceMode})`);
+      assert.deepEqual(
+        AIDetector.analyzeText(text, { sourceMode }),
+        AIDetector.analyzeText(lf, { sourceMode }),
+        `LF parity for ${name} (${sourceMode})`,
+      );
+    }
+  }
+
+  // Reusing the exact same CRLF string across mode switches keeps cached ranges aligned.
+  const sameDoc = '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE;
+  const plainFirst = AIDetector.analyzeText(sameDoc, { sourceMode: 'plain' });
+  const renderedNext = AIDetector.analyzeText(sameDoc, { sourceMode: 'rendered-markdown' });
+  const plainAgain = AIDetector.analyzeText(sameDoc, { sourceMode: 'plain' });
+  assert.deepEqual(plainFirst.issues.filter((i) => i.type === 'em-dash').map((i) => i.text), ['4 em dashes in 25 words']);
+  assert.deepEqual(renderedNext.issues.filter((i) => i.type === 'em-dash').map((i) => i.text), ['4 em dashes in 25 words']);
+  assert.deepEqual(plainAgain, plainFirst);
+});
+
+test('#501: CRLF and mixed-ending list-item fences align across passes and preserve source offsets', () => {
+  const mixedDoc =
+    '## Benefits And Strategic Considerations\r\n' +
+    '\r\n' +
+    '- ~~~md\r\n' +
+    '  code — one and #t1 #t2 #t3 #t4 #t5 #t6\r\n' +
+    '  ~~~\r\n' +
+    '\n' +
+    'It is important to note that the first run moved — slowly.\n' +
+    '\n' +
+    '1. ```js\r\n' +
+    '   const x = "code-base"; // — two\n' +
+    '   <!-- avoid-ai-writing:ignore-start -->\r\n' +
+    '   ```\n' +
+    '\r\n' +
+    '## Metrics And Operational Reviews\r\n' +
+    '\r\n' +
+    '* ~~~html\n' +
+    '  <!-- comment — three -->\n' +
+    '  ~~~\r\n' +
+    '\r\n' +
+    'Then the disks failed — twice — in one week — again, and the code-base needed repair.\r\n';
+  const lfDoc = mixedDoc.replace(/\r\n/g, '\n');
+  const crlfDoc = lfDoc.replace(/\n/g, '\r\n');
+
+  for (const [label, doc] of [['LF', lfDoc], ['CRLF', crlfDoc], ['mixed', mixedDoc]]) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(doc, { sourceMode });
+      const headers = r.issues.filter((i) => i.type === 'title-case-header');
+      assert.equal(headers.length, 2, `${label} (${sourceMode}): both prose headers detected`);
+      assert.ok(r.issues.some((i) => i.type === 'filler'), `${label} (${sourceMode}): prose filler detected`);
+      assert.equal(r.issues.filter((i) => i.type === 'hashtag-stuff').length, 0, `${label} (${sourceMode}): code hashtags masked`);
+      assert.equal(r.issues.filter((i) => i.type === 'unnecessary-hyphenation').length, 1, `${label} (${sourceMode}): only prose code-base flagged`);
+      assert.deepEqual(
+        r.issues.filter((i) => i.type === 'em-dash').map((i) => Number(i.text.match(/^\d+/)[0])),
+        [4],
+        `${label} (${sourceMode}): only prose em dashes counted`,
+      );
+      assert.equal(r.stats.ignoredRegions, 0, `${label} (${sourceMode}): ignore marker inside fence stays inert`);
+      assert.equal(r.stats.maskedHtmlComments, 0, `${label} (${sourceMode}): comment inside fence stays inert`);
+      assertIndexedIssuesSliceExactly(doc, r.issues, `${label} (${sourceMode})`);
+      assert.ok(r.highlight_sentence_for_ai.length >= 1, `${label} (${sourceMode}): highlight regions populated`);
+      for (const region of r.highlight_sentence_for_ai) {
+        const slice = doc.slice(region.start, region.end);
+        assert.ok(
+          slice.includes('Benefits And Strategic Considerations')
+            || slice.includes('It is important to note')
+            || slice.includes('Metrics And Operational Reviews'),
+          `${label} (${sourceMode}): highlight slice points at flagged prose (${JSON.stringify(slice)})`,
+        );
+      }
+    }
+  }
+
+  // Destination-aware hard-wrap check: wrapped code inside a CRLF/mixed list fence is masked,
+  // and wrapped prose after it keeps its exact source offset in both modes.
+  const hwLines = [
+    '- ~~~js',
+    '  This line inside the fence is wrapped right around seventy characters',
+    '  and continues onto a second seventy character line inside the fenced',
+    '  block so it would trigger hard wrap if the list fence were unmasked',
+    '  ~~~',
+    '',
+    'The deployment script ran through every shard in the primary cluster and',
+    'verified that the replication queue stayed below the warning limit while',
+    'the standby nodes finished catching up on the overnight log segments for',
+    'every region in the pool.',
+  ];
+  for (const [label, doc] of [
+    ['LF', hwLines.join('\n')],
+    ['CRLF', hwLines.join('\r\n')],
+    ['mixed', hwLines.slice(0, 5).join('\r\n') + '\n\n' + hwLines.slice(6).join('\r\n')],
+  ]) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(doc, { sourceMode, destination: 'literal-newlines' });
+      const hw = r.issues.filter((i) => i.type === 'hard-wrap-artifact');
+      assert.equal(hw.length, 1, `${label} (${sourceMode}): hard-wrap fires once on prose after fence`);
+      assert.equal(hw[0].index, doc.indexOf('The deployment script'), `${label} (${sourceMode}): hard-wrap offset matches source`);
+    }
+  }
+});
+
+test('#501: CRLF keeps bare CR and all other fail-closed list-item fence refusals intact', () => {
+  const bareCrCases = [
+    ['bare CR only', '- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE, [1]],
+    ['bare CR at EOF after CRLF fence', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE + '\r', [1]],
+    ['CR before CRLF (\\r\\r\\n)', '- ~~~\r\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE, [1]],
+    ['CRLF then bare CR (\\r\\n\\r)', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r' + DASH_PROSE, [1]],
+    ['bare CR inside body of CRLF fence', '- ~~~\r\n  x — y\r~~~\r\n  ~~~\r\n\r\n' + DASH_PROSE, [5]],
+  ];
+  for (const [name, text, expected] of bareCrCases) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(dashCount(text, sourceMode), expected, `${name} (${sourceMode})`);
+    }
+  }
+
+  const refusedCrlfCases = [
+    ['CRLF + tab in body', '- ~~~\r\n\tx — y\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + tab after fence', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\tcode\r\n\r\n' + DASH_PROSE],
+    ['CRLF + tab after marker', '-\t~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + trailing tab on closer', '- ~~~\r\n  code — x\r\n  ~~~\t\r\n\r\n' + DASH_PROSE],
+    ['CRLF + blockquote before', '> quoted — here\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + blockquote after', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE + '\r\n\r\n> quoted'],
+    ['CRLF + NBSP blockquote', '\u00a0> quoted\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + inline HTML comment outside', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\nSee <!-- note --> this.\r\n\r\n' + DASH_PROSE],
+    ['CRLF + HTML block outside', '<div>\r\nhi\r\n</div>\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + adjacent ignore region outside', '<!-- avoid-ai-writing:ignore-start -->\r\nx — y\r\n<!-- avoid-ai-writing:ignore-end -->\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + frontmatter', '---\r\ntitle: test\r\n---\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + thematic break', '---\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + Setext underline', 'Title\r\n=====\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + ZWSP (round 12 shape)', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u200b' + DASH_PROSE],
+    ['CRLF + roleplay marker', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n*nods* ' + DASH_PROSE],
+    ['CRLF + NEL', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u0085' + DASH_PROSE],
+    ['CRLF + U+2028', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u2028' + DASH_PROSE],
+    ['CRLF + U+2029', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u2029' + DASH_PROSE],
+    ['CRLF + unclosed list fence', '- ~~~\r\n  code — x\r\n\r\n' + DASH_PROSE],
+    ['CRLF + declined opener after paragraph', 'Intro.\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + item prose right after closer (f6)', '10. ```\r\n    code — x\r\n    ```\r\n    ' + DASH_PROSE],
+    ['CRLF + backtick in list info string', '- ```a`\r\n  code — x\r\n  ```\r\n\r\n' + DASH_PROSE],
+    ['CRLF + trailing unclosed list fence', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE + '\r\n\r\n- ~~~\r\n  unclosed'],
+  ];
+  for (const [name, text] of refusedCrlfCases) {
+    const lf = text.replace(/\r\n/g, '\n');
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const crlfResult = AIDetector.analyzeText(text, { sourceMode });
+      const lfResult = AIDetector.analyzeText(lf, { sourceMode });
+      assert.deepEqual(crlfResult, lfResult, `refusal parity ${name} (${sourceMode})`);
+      assert.notDeepEqual(dashCount(text, sourceMode), [4], `must remain refused: ${name} (${sourceMode})`);
+    }
+  }
+});
+
+test('#501: differential CRLF twins of the #481 corpus match their LF verdicts with must-fail controls', () => {
+  const declined = declinedOpenerCases();
+  let compared = 0;
+  for (const [name, lf] of [...UNCHANGED_481, ...REVIEW_481, ...declined]) {
+    if (lf.includes('\r')) continue;
+    const crlf = lf.replace(/\n/g, '\r\n');
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(
+        AIDetector.analyzeText(crlf, { sourceMode }),
+        AIDetector.analyzeText(lf, { sourceMode }),
+        `CRLF differential twin ${name} (${sourceMode})`,
+      );
+      compared += 1;
+    }
+  }
+  assert.ok(compared >= 600, `expected full #481 LF corpus comparison, checked ${compared}`);
+
+  // Must-fail controls: each pairs an accepted CRLF fence with a minimal change that must alter the verdict.
+  const acceptedCrlf = '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE;
+  const unclosedControl = '- ~~~\r\n  code — x\r\n\r\n' + DASH_PROSE;
+  const bareCrControl = acceptedCrlf.replace(/\r\n/g, '\r');
+  const trailingBareCrControl = acceptedCrlf + '\r';
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(dashCount(acceptedCrlf, sourceMode), [4], `accepted CRLF (${sourceMode})`);
+    assert.deepEqual(dashCount(unclosedControl, sourceMode), [5], `unclosed CRLF control (${sourceMode})`);
+    assert.deepEqual(dashCount(bareCrControl, sourceMode), [1], `bare CR control (${sourceMode})`);
+    assert.deepEqual(dashCount(trailingBareCrControl, sourceMode), [1], `trailing bare CR control (${sourceMode})`);
+  }
+
+  // Must-fail pass controls: ignore marker and HTML comment inside a CRLF body vs outside it.
+  const ignoreInBody = '- ~~~md\r\n  <!-- avoid-ai-writing:ignore-start -->\r\n  ~~~\r\n\r\n' + DASH_PROSE;
+  const ignoreOutside = '<!-- avoid-ai-writing:ignore-start -->\r\n' + acceptedCrlf;
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    const inside = AIDetector.analyzeText(ignoreInBody, { sourceMode });
+    const outside = AIDetector.analyzeText(ignoreOutside, { sourceMode });
+    assert.equal(inside.stats.ignoredRegions, 0, `ignore marker in CRLF body (${sourceMode})`);
+    assert.deepEqual(dashCount(ignoreInBody, sourceMode), [4], `prose after ignore-in-body (${sourceMode})`);
+    assert.equal(outside.stats.ignoredRegions, 1, `ignore marker outside CRLF fence (${sourceMode})`);
+    assert.equal(outside.tooShort, true, `unclosed ignore outside hides CRLF document (${sourceMode})`);
+  }
+
+  const commentInBody = '- ~~~html\r\n  <!-- c — x\r\n  ~~~\r\n\r\n' + DASH_PROSE;
+  const commentBefore = '<!-- note -->\r\n\r\n' + acceptedCrlf;
+  const commentAfter = acceptedCrlf + '\r\n\r\n<!-- note -->';
+  const inlineCommentBefore = 'See <!-- note --> here.\r\n\r\n' + acceptedCrlf;
+  const inlineCommentAfter = acceptedCrlf + '\r\n\r\nSee <!-- note --> here.';
+  const renderedInside = AIDetector.analyzeText(commentInBody, { sourceMode: 'rendered-markdown' });
+  const renderedBefore = AIDetector.analyzeText(commentBefore, { sourceMode: 'rendered-markdown' });
+  const renderedAfter = AIDetector.analyzeText(commentAfter, { sourceMode: 'rendered-markdown' });
+  const renderedInlineBefore = AIDetector.analyzeText(inlineCommentBefore, { sourceMode: 'rendered-markdown' });
+  const renderedInlineAfter = AIDetector.analyzeText(inlineCommentAfter, { sourceMode: 'rendered-markdown' });
+  assert.equal(renderedInside.stats.maskedHtmlComments, 0, 'comment inside CRLF fence body stays unmasked');
+  assert.deepEqual(dashCount(commentInBody, 'rendered-markdown'), [4], 'prose after comment-in-body is read');
+  assert.equal(renderedBefore.stats.maskedHtmlComments, 1, 'standalone comment before CRLF fence is masked');
+  assert.deepEqual(dashCount(commentBefore, 'rendered-markdown'), [4], 'standalone comment before keeps CRLF list fence');
+  assert.equal(renderedAfter.stats.maskedHtmlComments, 1, 'standalone comment after CRLF fence is masked');
+  assert.deepEqual(dashCount(commentAfter, 'rendered-markdown'), [4], 'standalone comment after keeps CRLF list fence');
+  assert.equal(renderedInlineBefore.stats.maskedHtmlComments, 1, 'inline comment before CRLF fence is masked');
+  assert.deepEqual(dashCount(inlineCommentBefore, 'rendered-markdown'), [1], 'inline comment before still refuses CRLF list fence');
+  assert.equal(renderedInlineAfter.stats.maskedHtmlComments, 0, 'refused closer still hides trailing inline comment like LF/main');
+  assert.deepEqual(dashCount(inlineCommentAfter, 'rendered-markdown'), [1], 'inline comment after still refuses CRLF list fence');
+});
+
+test('#501: standalone complete single-line HTML comments work with simple list-item fences in both modes', () => {
+  // Migrated positive equivalent of the former "refused: a comment at a line start" snapshot case,
+  // plus leading/trailing/indented/empty/space-bounded/top-fence combinations across LF, CRLF, and mixed.
+  const commentCases = [
+    ['migrated: comment between fence and prose', '- ~~~\n  x — y\n  ~~~\n\n<!-- note -->\n\n' + DASH_PROSE, 1],
+    ['comment before fence at BOF', '<!-- note -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE, 1],
+    ['comment after prose at EOF without newline', '- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE + '\n\n<!-- note -->', 1],
+    ['comment after prose at EOF with trailing newline', '- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE + '\n\n<!-- note -->\n', 1],
+    ['comment indented 3 spaces with trailing spaces', '   <!-- note -->   \n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE, 1],
+    ['empty comment <!---->', '<!---->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE, 1],
+    ['comment with internal double hyphen', '<!-- section--draft -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE, 1],
+    ['comment mentioning ignore marker text in prose', '<!-- see avoid-ai-writing:ignore-start in docs -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE, 1],
+    ['space-only blank lines around comment', 'Intro.\n   \n<!-- note -->\n   \n- ~~~\n  code — x\n  ~~~\n   \n' + DASH_PROSE, 1],
+    ['multiple standalone comments around sibling fences', '<!-- c1 -->\n\n- ~~~\n  a — b\n  ~~~\n\n<!-- c2 -->\n\n1. ```js\n   const v = "c — d";\n   ```\n\n<!-- c3 -->\n\n' + DASH_PROSE, 3],
+    ['standalone comment plus top-level fence holding comment', '<!-- outside -->\n\n```html\n<!-- inside top fence -->\n```\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE, 1],
+    ['standalone comment plus list fence holding comment', '<!-- outside -->\n\n- ~~~html\n  <!-- inside list fence — x -->\n  ~~~\n\n' + DASH_PROSE, 1],
+    ['comment inside loose list item at 2-space indent', '- item\n\n  <!-- note -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE, 1],
+  ];
+  const toMixedEol = (s) => {
+    const parts = s.split('\n');
+    return parts.slice(0, -1).map((p, idx) => p + (idx % 2 === 0 ? '\r\n' : '\n')).join('') + parts[parts.length - 1];
+  };
+  for (const [name, lf, expectedComments] of commentCases) {
+    const crlf = lf.replace(/\n/g, '\r\n');
+    const mixed = toMixedEol(lf);
+    for (const [eolLabel, doc] of [['LF', lf], ['CRLF', crlf], ['mixed', mixed]]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(dashCount(doc, sourceMode), [4], `${name} ${eolLabel} (${sourceMode})`);
+        assert.equal(r.stats.ignoredRegions, 0, `${name} ${eolLabel} ignoredRegions (${sourceMode})`);
+        assert.equal(
+          r.stats.maskedHtmlComments,
+          sourceMode === 'rendered-markdown' ? expectedComments : 0,
+          `${name} ${eolLabel} maskedHtmlComments (${sourceMode})`,
+        );
+        if (eolLabel !== 'LF') {
+          assert.deepEqual(r, AIDetector.analyzeText(lf, { sourceMode }), `${name} ${eolLabel} parity (${sourceMode})`);
+        }
+      }
+    }
+  }
+
+  // Plain mode preserves HTML comment visibility (em dashes, spaced --, and TODO placeholders stay visible),
+  // while rendered-markdown masks the comment and both modes mask the list-item fence.
+  for (const commentWithDash of [
+    '<!-- note — draft -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE,
+    '<!-- section -- draft -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE,
+  ]) {
+    assert.deepEqual(dashCount(commentWithDash, 'plain'), [5], 'plain counts dash inside standalone comment');
+    assert.deepEqual(dashCount(commentWithDash, 'rendered-markdown'), [4], 'rendered-markdown masks dash inside standalone comment');
+  }
+
+  const commentWithTodo = '<!-- TODO: fill in numbers -->\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE;
+  const plainTodo = AIDetector.analyzeText(commentWithTodo, { sourceMode: 'plain' });
+  const renderedTodo = AIDetector.analyzeText(commentWithTodo, { sourceMode: 'rendered-markdown' });
+  assert.deepEqual(dashCount(commentWithTodo, 'plain'), [4], 'plain still reads prose after fence with TODO comment');
+  assert.deepEqual(dashCount(commentWithTodo, 'rendered-markdown'), [4], 'rendered-markdown reads prose after fence with TODO comment');
+  const plainPlaceholder = plainTodo.issues.filter((i) => i.type === 'ai-placeholder');
+  assert.equal(plainPlaceholder.length, 1, 'plain mode still flags placeholder HTML comment');
+  assert.equal(plainPlaceholder[0].index, 0, 'plain placeholder offset matches CRLF source');
+  assert.equal(renderedTodo.issues.filter((i) => i.type === 'ai-placeholder').length, 0, 'rendered-markdown masks placeholder comment');
+  assert.equal(renderedTodo.stats.maskedHtmlComments, 1);
+});
+
+test('#501: standalone well-formed ignore-marker pairs work with simple list-item fences in both modes', () => {
+  // Migrated positive equivalent of the former "refused: an ignore region" snapshot case,
+  // plus position, indentation, casing, empty/multi-paragraph bodies, and combined comments.
+  const ignoreCases = [
+    [
+      'migrated: ignore region before fence',
+      '<!-- avoid-ai-writing:ignore-start -->\nx — y\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE,
+      1,
+      0,
+    ],
+    [
+      'ignore region between fence and prose',
+      '- ~~~\n  code — x\n  ~~~\n\n<!-- avoid-ai-writing:ignore-start -->\nWe should delve — into — this.\n<!-- avoid-ai-writing:ignore-end -->\n\n' + DASH_PROSE,
+      1,
+      0,
+    ],
+    [
+      'ignore region at EOF without trailing newline',
+      '- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-start -->\ndelve — x\n<!-- avoid-ai-writing:ignore-end -->',
+      1,
+      0,
+    ],
+    [
+      'empty ignore region',
+      '<!-- avoid-ai-writing:ignore-start -->\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE,
+      1,
+      0,
+    ],
+    [
+      'multi-paragraph ignore region with blank lines and inline code',
+      '<!-- avoid-ai-writing:ignore-start -->\nFirst — ignored paragraph with `code` and stray `.\n\nSecond — ignored paragraph.\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE,
+      1,
+      0,
+    ],
+    [
+      'indented and uppercase ignore markers with trailing spaces',
+      '   <!--   AVOID-AI-WRITING:IGNORE-START   -->   \n    indented ignored text — x\n- ignored list item\n   <!--   AVOID-AI-WRITING:IGNORE-END   -->   \n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE,
+      1,
+      0,
+    ],
+    [
+      'two ignore regions and two standalone comments around two fences',
+      '<!-- c1 -->\n\n<!-- avoid-ai-writing:ignore-start -->\nignored one — delve\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  a — b\n  ~~~\n\n<!-- avoid-ai-writing:ignore-start -->\nignored two — tapestry\n\nstill ignored\n<!-- avoid-ai-writing:ignore-end -->\n\n1. ```js\n   <!-- avoid-ai-writing:ignore-start -->\n   const x = "c — d";\n   ```\n\n<!-- c2 -->\n\n' + DASH_PROSE,
+      2,
+      2,
+    ],
+  ];
+  const toMixedEol = (s) => {
+    const parts = s.split('\n');
+    return parts.slice(0, -1).map((p, idx) => p + (idx % 2 === 0 ? '\r\n' : '\n')).join('') + parts[parts.length - 1];
+  };
+  for (const [name, lf, expectedIgnored, expectedComments] of ignoreCases) {
+    const crlf = lf.replace(/\n/g, '\r\n');
+    const mixed = toMixedEol(lf);
+    for (const [eolLabel, doc] of [['LF', lf], ['CRLF', crlf], ['mixed', mixed]]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(dashCount(doc, sourceMode), [4], `${name} ${eolLabel} (${sourceMode})`);
+        assert.equal(r.stats.ignoredRegions, expectedIgnored, `${name} ${eolLabel} ignoredRegions (${sourceMode})`);
+        assert.equal(
+          r.stats.maskedHtmlComments,
+          sourceMode === 'rendered-markdown' ? expectedComments : 0,
+          `${name} ${eolLabel} maskedHtmlComments (${sourceMode})`,
+        );
+        assert.equal(r.issues.filter((i) => i.type === 'tier1').length, 0, `${name} ${eolLabel} ignored tier1 stays hidden (${sourceMode})`);
+        if (eolLabel !== 'LF') {
+          assert.deepEqual(r, AIDetector.analyzeText(lf, { sourceMode }), `${name} ${eolLabel} parity (${sourceMode})`);
+        }
+      }
+    }
+  }
+
+  // Reusing the exact same CRLF string with both comment and ignore pair across mode switches
+  // keeps cached ranges and expected counts aligned.
+  const sameDoc =
+    '<!-- note -->\r\n\r\n' +
+    '<!-- avoid-ai-writing:ignore-start -->\r\nignored — x\r\n<!-- avoid-ai-writing:ignore-end -->\r\n\r\n' +
+    '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' +
+    DASH_PROSE;
+  const plainFirst = AIDetector.analyzeText(sameDoc, { sourceMode: 'plain' });
+  const renderedNext = AIDetector.analyzeText(sameDoc, { sourceMode: 'rendered-markdown' });
+  const plainAgain = AIDetector.analyzeText(sameDoc, { sourceMode: 'plain' });
+  const renderedAgain = AIDetector.analyzeText(sameDoc, { sourceMode: 'rendered-markdown' });
+  assert.deepEqual(plainFirst.issues.filter((i) => i.type === 'em-dash').map((i) => i.text), ['4 em dashes in 28 words']);
+  assert.deepEqual(renderedNext.issues.filter((i) => i.type === 'em-dash').map((i) => i.text), ['4 em dashes in 25 words']);
+  assert.equal(plainFirst.stats.ignoredRegions, 1);
+  assert.equal(plainFirst.stats.maskedHtmlComments, 0);
+  assert.equal(renderedNext.stats.ignoredRegions, 1);
+  assert.equal(renderedNext.stats.maskedHtmlComments, 1);
+  assert.deepEqual(plainAgain, plainFirst);
+  assert.deepEqual(renderedAgain, renderedNext);
+});
+
+test('#501: standalone comments and ignore pairs align across passes and preserve source offsets', () => {
+  const mixedDoc =
+    '<!-- avoid-ai-writing:ignore-start -->\r\n' +
+    '## Ignored Title And Review Section\r\n' +
+    '\r\n' +
+    'It is important to note that this ignored code-base used #i1 #i2 #i3 #i4 #i5 #i6 — skipped.\n' +
+    '<!-- avoid-ai-writing:ignore-end -->\r\n' +
+    '\r\n' +
+    '<!-- TODO: add benchmark notes -->\r\n' +
+    '\n' +
+    '## Benefits And Strategic Considerations\r\n' +
+    '\r\n' +
+    '- ~~~md\r\n' +
+    '  code — one and #t1 #t2 #t3 #t4 #t5 #t6\r\n' +
+    '  ~~~\r\n' +
+    '\n' +
+    'It is important to note that the first run moved — slowly.\n' +
+    '\n' +
+    '<!-- middle note -->\r\n' +
+    '\r\n' +
+    '1. ```js\r\n' +
+    '   const x = "code-base"; // — two\n' +
+    '   <!-- avoid-ai-writing:ignore-start -->\r\n' +
+    '   ```\n' +
+    '\r\n' +
+    '<!-- avoid-ai-writing:ignore-start -->\r\n' +
+    'Second ignored block.\r\n' +
+    '\r\n' +
+    'Still ignored with delve — three.\r\n' +
+    '<!-- avoid-ai-writing:ignore-end -->\r\n' +
+    '\r\n' +
+    '## Metrics And Operational Reviews\r\n' +
+    '\r\n' +
+    '* ~~~html\n' +
+    '  <!-- comment — four -->\n' +
+    '  ~~~\r\n' +
+    '\r\n' +
+    'Then the disks failed — twice — in one week — again, and the code-base needed repair.\r\n' +
+    '\r\n' +
+    '<!-- trailing note -->';
+  const lfDoc = mixedDoc.replace(/\r\n/g, '\n');
+  const crlfDoc = lfDoc.replace(/\n/g, '\r\n');
+
+  for (const [label, doc] of [['LF', lfDoc], ['CRLF', crlfDoc], ['mixed', mixedDoc]]) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(doc, { sourceMode });
+      const headers = r.issues.filter((i) => i.type === 'title-case-header');
+      assert.equal(headers.length, 2, `${label} (${sourceMode}): both prose headers detected and ignored header excluded`);
+      assert.equal(r.issues.filter((i) => i.type === 'filler').length, 1, `${label} (${sourceMode}): only prose filler detected`);
+      assert.equal(r.issues.filter((i) => i.type === 'tier1').length, 0, `${label} (${sourceMode}): ignored delve stays hidden`);
+      assert.equal(r.issues.filter((i) => i.type === 'hashtag-stuff').length, 0, `${label} (${sourceMode}): fenced and ignored hashtags stay masked`);
+      assert.equal(r.issues.filter((i) => i.type === 'unnecessary-hyphenation').length, 1, `${label} (${sourceMode}): only prose code-base flagged`);
+      assert.equal(
+        r.issues.filter((i) => i.type === 'ai-placeholder').length,
+        sourceMode === 'plain' ? 1 : 0,
+        `${label} (${sourceMode}): TODO comment placeholder visible only in plain mode`,
+      );
+      assert.deepEqual(
+        r.issues.filter((i) => i.type === 'em-dash').map((i) => Number(i.text.match(/^\d+/)[0])),
+        [4],
+        `${label} (${sourceMode}): only prose em dashes counted`,
+      );
+      assert.equal(r.stats.ignoredRegions, 2, `${label} (${sourceMode}): both standalone ignore regions counted`);
+      assert.equal(
+        r.stats.maskedHtmlComments,
+        sourceMode === 'rendered-markdown' ? 3 : 0,
+        `${label} (${sourceMode}): all three standalone comments counted only in rendered-markdown`,
+      );
+      assertIndexedIssuesSliceExactly(doc, r.issues, `${label} (${sourceMode})`);
+      assert.ok(r.highlight_sentence_for_ai.length >= 1, `${label} (${sourceMode}): highlight regions populated`);
+      for (const region of r.highlight_sentence_for_ai) {
+        const slice = doc.slice(region.start, region.end);
+        assert.ok(
+          slice.includes('Benefits And Strategic Considerations')
+            || slice.includes('It is important to note')
+            || slice.includes('Metrics And Operational Reviews')
+            || (sourceMode === 'plain' && slice.includes('TODO: add benchmark notes')),
+          `${label} (${sourceMode}): highlight slice points at flagged prose (${JSON.stringify(slice)})`,
+        );
+      }
+    }
+  }
+
+  // Destination-aware hard-wrap check: wrapped code inside a list fence after a CRLF ignore
+  // region and standalone comment stays masked, and wrapped prose after it keeps exact offsets.
+  const hwLines = [
+    '<!-- note -->',
+    '',
+    '<!-- avoid-ai-writing:ignore-start -->',
+    'The ignored draft wrapped right around seventy characters on its lines and',
+    'kept going onto another seventy character line inside the ignored block so',
+    'it would fire if the ignore region were missed before the list fence.',
+    '<!-- avoid-ai-writing:ignore-end -->',
+    '',
+    '- ~~~js',
+    '  This line inside the fence is wrapped right around seventy characters',
+    '  and continues onto a second seventy character line inside the fenced',
+    '  block so it would trigger hard wrap if the list fence were unmasked',
+    '  ~~~',
+    '',
+    'The deployment script ran through every shard in the primary cluster and',
+    'verified that the replication queue stayed below the warning limit while',
+    'the standby nodes finished catching up on the overnight log segments for',
+    'every region in the pool.',
+  ];
+  for (const [label, doc] of [
+    ['LF', hwLines.join('\n')],
+    ['CRLF', hwLines.join('\r\n')],
+    ['mixed', hwLines.slice(0, 8).join('\r\n') + '\n' + hwLines.slice(8, 13).join('\n') + '\r\n\r\n' + hwLines.slice(14).join('\r\n')],
+  ]) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(doc, { sourceMode, destination: 'literal-newlines' });
+      const hw = r.issues.filter((i) => i.type === 'hard-wrap-artifact');
+      assert.equal(hw.length, 1, `${label} (${sourceMode}): hard-wrap fires once on prose after fence`);
+      assert.equal(hw[0].index, doc.indexOf('The deployment script'), `${label} (${sourceMode}): hard-wrap offset matches source`);
+    }
+  }
+});
+
+test('#501: malformed, ambiguous, multiline, non-blank-bounded, and fence-crossing comments/markers stay fail-closed', () => {
+  const fence = '- ~~~\n  code — x\n  ~~~';
+  // Each entry carries [name, lf, expectedPlainDashes, expectedRenderedDashes] pinned
+  // against the pre-change baseline so neither a false acceptance nor a lost fallback report can slip through.
+  const refusedCases = [
+    ['inline comment in prose', fence + '\n\nSee <!-- note --> here.\n\n' + DASH_PROSE, [1], [1]],
+    ['comment with leading text', 'Intro <!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment with trailing text', '<!-- note --> tail\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['two comments on one line', '<!-- a --> <!-- b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['nested <!-- inside comment', '<!-- a <!-- b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['tag inside comment', '<!-- <div> -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['extra --> inside comment', '<!-- a --> b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['angle bracket > inside comment', '<!-- a > b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['HTML5 --!> closer', '<!-- a --!>\n\n' + fence + '\n\n' + DASH_PROSE, [1], []],
+    ['HTML5 --!> before -->', '<!-- a --!> b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['abbreviated <!-->', '<!-->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['abbreviated <!--->', '<!--->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['abbreviated <!--> with trailing -->', '<!--> x -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['abbreviated <!---> with trailing -->', '<!---> x -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['unclosed comment before fence', '<!-- unclosed\n\n' + fence + '\n\n' + DASH_PROSE, [1], []],
+    ['unclosed comment after fence', fence + '\n\n' + DASH_PROSE + '\n\n<!-- unclosed', [1], [1]],
+    ['multiline comment', '<!--\nnote\n-->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['4-space indented comment', '    <!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['NBSP before comment', '\u00a0<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['NBSP after comment', '<!-- note -->\u00a0\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment without blank line before', 'Intro.\n<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment directly before fence', '<!-- note -->\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment without blank line after', '<!-- note -->\nIntro.\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['comment directly after fence closer', fence + '\n<!-- note -->\n\n' + DASH_PROSE, [1], [1]],
+    ['two adjacent standalone comments', '<!-- a -->\n<!-- b -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['NBSP-only line before comment', 'Intro.\n\u00a0\n<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['NBSP-only line after comment', '<!-- note -->\n\u00a0\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['general HTML block', '<div>\nhi\n</div>\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['inline HTML tag', 'Use <code>x</code> here.\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['bare < comparison', 'Check a < b first.\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['unclosed ignore-start before fence', '<!-- avoid-ai-writing:ignore-start -->\nx — y\n\n' + fence + '\n\n' + DASH_PROSE, [], []],
+    ['unclosed ignore-start after prose', fence + '\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-start -->\nunclosed', [1], [1]],
+    ['stray ignore-end before fence', '<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['stray ignore-end after prose', fence + '\n\n' + DASH_PROSE + '\n\n<!-- avoid-ai-writing:ignore-end -->', [1], [1]],
+    ['nested ignore-start pair', '<!-- avoid-ai-writing:ignore-start -->\n<!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore-start without blank line before', 'Intro.\n<!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore-end without blank line after', '<!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['two adjacent ignore regions without blank line', '<!-- avoid-ai-writing:ignore-start -->\na\n<!-- avoid-ai-writing:ignore-end -->\n<!-- avoid-ai-writing:ignore-start -->\nb\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['4-space indented ignore-start', '    <!-- avoid-ai-writing:ignore-start -->\nx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['4-space indented ignore-end', '<!-- avoid-ai-writing:ignore-start -->\nx\n    <!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [], []],
+    ['ignore-start with trailing text', '<!-- avoid-ai-writing:ignore-start --> extra\nx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing list-item fence', '<!-- avoid-ai-writing:ignore-start -->\n- ~~~\n  a — b\n  ~~~\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [], []],
+    ['ignore region containing top-level fence', '<!-- avoid-ai-writing:ignore-start -->\n```\na — b\n```\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing unclosed top-level fence', '<!-- avoid-ai-writing:ignore-start -->\n```\na — b\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [], []],
+    ['ignore region containing HTML comment', '<!-- avoid-ai-writing:ignore-start -->\n<!-- inner -->\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing HTML tag', '<!-- avoid-ai-writing:ignore-start -->\n<pre>x</pre>\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing thematic break', '<!-- avoid-ai-writing:ignore-start -->\n---\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing blockquote', '<!-- avoid-ai-writing:ignore-start -->\n> quoted\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing ZWSP', '<!-- avoid-ai-writing:ignore-start -->\n\u200bx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing roleplay marker', '<!-- avoid-ai-writing:ignore-start -->\n*nods*\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing tab', '<!-- avoid-ai-writing:ignore-start -->\n\tx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['fence-crossing ignore marker', '<!-- avoid-ai-writing:ignore-start -->\n\n- ~~~\n  code — x\n<!-- avoid-ai-writing:ignore-end -->\n  ~~~\n\n' + DASH_PROSE, [], []],
+  ];
+  for (const [name, lf, expectedPlain, expectedRendered] of refusedCases) {
+    const crlf = lf.replace(/\n/g, '\r\n');
+    for (const [sourceMode, expected] of [['plain', expectedPlain], ['rendered-markdown', expectedRendered]]) {
+      const lfResult = AIDetector.analyzeText(lf, { sourceMode });
+      const crlfResult = AIDetector.analyzeText(crlf, { sourceMode });
+      assert.deepEqual(crlfResult, lfResult, `refusal LF/CRLF parity: ${name} (${sourceMode})`);
+      assert.deepEqual(dashCount(lf, sourceMode), expected, `exact refusal fallback: ${name} (${sourceMode})`);
+    }
+  }
+
+  // A multiline HTML comment wrapping a list-item fence stays refused (plain sees the fence
+  // unmasked as before; rendered-markdown masks the entire comment so prose after it is read).
+  const wrappedByComment = '<!--\n' + fence + '\n-->\n\n' + DASH_PROSE;
+  for (const doc of [wrappedByComment, wrappedByComment.replace(/\n/g, '\r\n')]) {
+    assert.deepEqual(dashCount(doc, 'plain'), [1], 'multiline comment wrapping list fence stays refused in plain');
+    const rendered = AIDetector.analyzeText(doc, { sourceMode: 'rendered-markdown' });
+    assert.equal(rendered.stats.maskedHtmlComments, 1, 'multiline comment wrapping list fence is masked in rendered-markdown');
+    assert.deepEqual(dashCount(doc, 'rendered-markdown'), [4], 'prose after multiline comment is read in rendered-markdown');
+  }
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(
+      AIDetector.analyzeText(wrappedByComment.replace(/\n/g, '\r\n'), { sourceMode }),
+      AIDetector.analyzeText(wrappedByComment, { sourceMode }),
+      `multiline comment wrapping list fence LF/CRLF parity (${sourceMode})`,
+    );
+  }
+
+  // Pass-agreement regressions: a top-level fence with a trailing NBSP closer refuses up front
+  // when a later ignore-marker line exists (preventing findIgnoreMarkers from closing where
+  // maskCode stays open), but stays accepted when no later ignore-marker line can disagree.
+  const nbspCloserDisagreementCases = [
+    [
+      'NBSP closer before ignore pair',
+      '- ```\n  code — x\n  ```\n\n' +
+        '~~~\ntop\n~~~\u00a0\n\n' +
+        '<!-- avoid-ai-writing:ignore-start -->\nignored\n<!-- avoid-ai-writing:ignore-end -->\n\n' +
+        DASH_PROSE,
+    ],
+    [
+      'NBSP closer flipping top-fence parity before ignore pair',
+      '- ```\n  code — x\n  ```\n\n' +
+        '~~~\ntop\n~~~\u00a0\n~~~\n\n' +
+        '<!-- avoid-ai-writing:ignore-start -->\nignored\n<!-- avoid-ai-writing:ignore-end -->\n\n' +
+        DASH_PROSE,
+    ],
+  ];
+  for (const [name, lf] of nbspCloserDisagreementCases) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(doc, { sourceMode });
+        assert.equal(r.stats.ignoredRegions, 0, `${name}: refuses up front before ignore pass (${sourceMode})`);
+        assert.deepEqual(dashCount(doc, sourceMode), [1], `${name}: refuses list fence in maskCode too (${sourceMode})`);
+      }
+    }
+  }
+
+  // Baseline preservation when ignore scanning cannot disagree with a trailing NBSP closer:
+  // no ignore text at all, mere marker-like comment/prose text, or an ignore pair strictly before the closer.
+  const nbspCloserAcceptedCases = [
+    [
+      'later top-level backtick fence with NBSP closer and no ignore text',
+      fence + '\n\n' + DASH_PROSE + '\n\n```\nx\n```\u00a0\n',
+      0,
+      0,
+    ],
+    [
+      'later NBSP closer with mere marker-like comment text',
+      '<!-- see avoid-ai-writing:ignore-start in docs -->\n\n' + fence + '\n\n' + DASH_PROSE + '\n\n```\nx\n```\u00a0\n',
+      0,
+      1,
+    ],
+    [
+      'later NBSP closer with mere marker-like prose text',
+      'Note on avoid-ai-writing:ignore-start usage.\n\n' + fence + '\n\n' + DASH_PROSE + '\n\n```\nx\n```\u00a0\n',
+      0,
+      0,
+    ],
+    [
+      'ignore pair strictly before later NBSP closer',
+      '<!-- avoid-ai-writing:ignore-start -->\nignored — x\n<!-- avoid-ai-writing:ignore-end -->\n\n' +
+        fence + '\n\n' + DASH_PROSE + '\n\n```\nx\n```\u00a0\n',
+      1,
+      0,
+    ],
+  ];
+  for (const [name, lf, expectedIgnored, expectedComments] of nbspCloserAcceptedCases) {
+    const crlf = lf.replace(/\n/g, '\r\n');
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const lfResult = AIDetector.analyzeText(lf, { sourceMode });
+      const crlfResult = AIDetector.analyzeText(crlf, { sourceMode });
+      assert.deepEqual(crlfResult, lfResult, `${name}: LF/CRLF parity (${sourceMode})`);
+      assert.deepEqual(dashCount(lf, sourceMode), [4], `${name}: preserves list fence and intervening prose (${sourceMode})`);
+      assert.equal(lfResult.stats.ignoredRegions, expectedIgnored, `${name}: ignoredRegions (${sourceMode})`);
+      assert.equal(
+        lfResult.stats.maskedHtmlComments,
+        sourceMode === 'rendered-markdown' ? expectedComments : 0,
+        `${name}: maskedHtmlComments (${sourceMode})`,
+      );
+    }
+  }
+
+  // Must-fail perturbation controls: each pairs an accepted comment or ignore doc with a minimal
+  // change that must flip the verdict.
+  const acceptedComment = '<!-- note -->\n\n' + fence + '\n\n' + DASH_PROSE;
+  const acceptedIgnore = '<!-- avoid-ai-writing:ignore-start -->\nx — y\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE;
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    assert.deepEqual(dashCount(acceptedComment, sourceMode), [4], `accepted comment control (${sourceMode})`);
+    assert.deepEqual(dashCount(acceptedComment.replace('\n\n', '\n'), sourceMode), [1], `dropping blank after comment refuses (${sourceMode})`);
+    assert.deepEqual(dashCount(acceptedComment.replace('note', 'a > b'), sourceMode), [1], `adding > inside comment refuses (${sourceMode})`);
+    assert.deepEqual(dashCount(acceptedComment.replace('<!-- note -->', '<!-->'), sourceMode), [1], `abbreviating comment to <!--> refuses (${sourceMode})`);
+    assert.deepEqual(dashCount(acceptedIgnore, sourceMode), [4], `accepted ignore control (${sourceMode})`);
+    assert.deepEqual(dashCount(acceptedIgnore.replace('\n\n', '\n'), sourceMode), [1], `dropping blank after ignore-end refuses (${sourceMode})`);
+    assert.deepEqual(dashCount(acceptedIgnore.replace('x — y', 'x < y'), sourceMode), [1], `adding < inside ignore body refuses (${sourceMode})`);
+    assert.deepEqual(dashCount(acceptedIgnore.replace('<!-- avoid-ai-writing:ignore-end -->\n', ''), sourceMode), [], `dropping ignore-end masks to EOF (${sourceMode})`);
+  }
+
+  // Unchanged behavior on documents with comments/ignore pairs and NO list-item fences.
+  const noListFence =
+    '<!-- note — x -->\n\n' +
+    '<!-- avoid-ai-writing:ignore-start -->\nWe should delve — into — this.\n<!-- avoid-ai-writing:ignore-end -->\n\n' +
+    '```html\n<!-- inside top fence — y -->\n```\n\n' +
+    DASH_PROSE;
+  for (const doc of [noListFence, noListFence.replace(/\n/g, '\r\n')]) {
+    const plain = AIDetector.analyzeText(doc, { sourceMode: 'plain' });
+    const rendered = AIDetector.analyzeText(doc, { sourceMode: 'rendered-markdown' });
+    assert.deepEqual(dashCount(doc, 'plain'), [5], 'no-list-fence plain counts comment + prose dashes');
+    assert.deepEqual(dashCount(doc, 'rendered-markdown'), [4], 'no-list-fence rendered-markdown masks comment');
+    assert.equal(plain.stats.ignoredRegions, 1);
+    assert.equal(plain.stats.maskedHtmlComments, 0);
+    assert.equal(rendered.stats.ignoredRegions, 1);
+    assert.equal(rendered.stats.maskedHtmlComments, 1);
+    assert.equal(plain.issues.filter((i) => i.type === 'tier1').length, 0);
+    assert.equal(rendered.issues.filter((i) => i.type === 'tier1').length, 0);
+  }
+});
+
+test('#501: standalone comments and ignore pairs keep list-item fence scan linear on cold runs', () => {
+  const tail = '## Benefits And Strategic Considerations\r\n\r\n' + DASH_PROSE;
+  const timeCold = (build, base, options, limit = 8) => {
+    const smallPair = [build(base, 0), build(base, 1)];
+    const largePair = [build(base * 4, 0), build(base * 4, 1)];
+    const runBatch = (pair, batch) => {
+      const started = performance.now();
+      for (let i = 0; i < batch; i += 1) AIDetector.analyzeText(pair[i & 1], options);
+      return performance.now() - started;
+    };
+    const single = Math.max(Math.min(runBatch(smallPair, 1), runBatch(smallPair, 1), runBatch(smallPair, 1)), 0.05);
+    const batch = Math.min(2000, Math.max(2, Math.ceil(20 / single)));
+    let best = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const totals = { small: Infinity, large: Infinity };
+      for (let run = 0; run < 3; run += 1) {
+        totals.small = Math.min(totals.small, runBatch(smallPair, batch * 4) / 4);
+        totals.large = Math.min(totals.large, runBatch(largePair, batch));
+      }
+      if (!best || totals.large / totals.small < best.large / best.small) best = totals;
+      if (best.large < best.small * limit) break;
+    }
+    return best;
+  };
+  const runs = [
+    ['standalone comments + list fences (CRLF)', (n, alt) => ('<!-- n -->\r\n\r\n- ~~~\r\n  x\r\n  ~~~\r\n\r\n').repeat(n) + tail + (alt ? ' ' : ''), 250],
+    ['standalone ignore pairs + list fences (CRLF)', (n, alt) => ('<!-- avoid-ai-writing:ignore-start -->\r\nx\r\n<!-- avoid-ai-writing:ignore-end -->\r\n\r\n- ~~~\r\n  x\r\n  ~~~\r\n\r\n').repeat(n) + tail + (alt ? ' ' : ''), 200],
+    ['long hyphenated comment + list fence', (n, alt) => '<!--' + '-'.repeat(n) + '-->\r\n\r\n- ~~~\r\n  x\r\n  ~~~\r\n\r\n' + tail + (alt ? ' ' : ''), 2000],
+  ];
+  for (const [name, build, base] of runs) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      for (const size of [base, base * 4]) {
+        const result = AIDetector.analyzeText(build(size, 0), { sourceMode });
+        assert.ok(!result.tooLong, `${name} (${sourceMode}) n=${size} must stay under the word cap`);
+        assert.ok(
+          result.issues.some((i) => i.type === 'title-case-header'),
+          `${name} (${sourceMode}) n=${size} must reach fence-aware scoring`,
+        );
+      }
+      const { small, large } = timeCold(build, base, { sourceMode });
+      assert.ok(large < small * 8, `${name} (${sourceMode}): 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+    }
+  }
+});
+
+test('#501: CRLF list-item fence scan stays linear on cold runs under the word cap', () => {
+  const tail = '## Benefits And Strategic Considerations\r\n\r\n' + DASH_PROSE;
+  // Alternate two distinct strings per call so simpleListCache misses every time,
+  // and keep 4x under MAX_WORDS so both sizes reach downstream fence-aware scoring.
+  const runs = [
+    ['simple fences (CRLF)', (n, alt) => '- ~~~\r\n  x\r\n  ~~~\r\n'.repeat(n) + '\r\n' + tail + (alt ? ' ' : ''), 500],
+    ['refused openers (CRLF)', (n, alt) => 'Examples start here.\r\n' + '2. ~~~\r\n'.repeat(n) + tail + (alt ? ' ' : ''), 1000],
+  ];
+  const timeCold = (build, base, options, limit = 8) => {
+    const smallPair = [build(base, 0), build(base, 1)];
+    const largePair = [build(base * 4, 0), build(base * 4, 1)];
+    const runBatch = (pair, batch) => {
+      const started = performance.now();
+      for (let i = 0; i < batch; i += 1) AIDetector.analyzeText(pair[i & 1], options);
+      return performance.now() - started;
+    };
+    const single = Math.max(Math.min(runBatch(smallPair, 1), runBatch(smallPair, 1), runBatch(smallPair, 1)), 0.05);
+    const batch = Math.min(2000, Math.max(2, Math.ceil(20 / single)));
+    let best = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const totals = { small: Infinity, large: Infinity };
+      for (let run = 0; run < 3; run += 1) {
+        totals.small = Math.min(totals.small, runBatch(smallPair, batch * 4) / 4);
+        totals.large = Math.min(totals.large, runBatch(largePair, batch));
+      }
+      if (!best || totals.large / totals.small < best.large / best.small) best = totals;
+      if (best.large < best.small * limit) break;
+    }
+    return best;
+  };
+  for (const [name, build, base] of runs) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      for (const size of [base, base * 4]) {
+        const result = AIDetector.analyzeText(build(size, 0), { sourceMode });
+        assert.ok(!result.tooLong, `${name} (${sourceMode}) n=${size} must stay under the word cap`);
+        assert.ok(
+          result.issues.some((i) => i.type === 'title-case-header'),
+          `${name} (${sourceMode}) n=${size} must reach fence-aware scoring`,
+        );
+      }
+      const { small, large } = timeCold(build, base, { sourceMode });
+      assert.ok(large < small * 8, `${name} (${sourceMode}): 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+    }
+  }
+});
+
+// #501: an item line may follow indented code with no blank line between
+// ("    echo hi" then "2. ~~~"). CommonMark ends an indented code block at the
+// first line indented less than four columns, and the list that starts there
+// needs no "1." to interrupt because the preceding block is code, not a
+// paragraph. The predecessor is accepted only when the indented run itself
+// began at the start of the text or after a blank line: a four-space line that
+// continues a paragraph is lazy continuation text, where only "1." can start a
+// list, and that case stays refused below.
+test('#501: a list-item fence right after indented code is read as CommonMark reads it', () => {
+  const shapes = [
+    ['ordered', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['ordered starting at 1', '    echo hi\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['two code lines', '    a = 1\n    b = 2\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['bullet', '    echo hi\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['eight-column code', '        echo hi\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['code inside an item', '- item\n\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    // Six columns is the item's content column (2) plus four, so this
+    // predecessor really is code inside the item and the opener is read as one.
+    // Control: the item-prose rule pinned in the refused list below must not
+    // reach this shape.
+    ['code at the item\'s own code indentation', '- item\n\n      code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    // The same boundary with the opener inside the item: the opener sits at
+    // the item's content column, so the item-prose rule is checked rather than
+    // bypassed by the column-0 reset, and six columns of code is still code.
+    ['indented opener after code at the item code indentation', '- item\n\n      code\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+    ['blank line inside the code run', '    a\n\n    b\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['sibling item after the fence', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n3. ~~~\n   p — q\n   ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, lf] of shapes) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const result = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(
+          result.issues.filter((i) => i.type === 'em-dash').map((i) => Number(i.text.match(/^\d+/)[0])),
+          [4],
+          `${name} (${sourceMode}): the fence closes, so only the prose dashes count`,
+        );
+        assertIndexedIssuesSliceExactly(doc, result.issues, `${name} (${sourceMode})`);
+      }
+    }
+  }
+
+  // Still refused, so read exactly as main reads it: a four-space line that
+  // continues a paragraph is not code, and a closer followed directly by prose
+  // leaves later passes disagreeing. Both keep their pre-change verdict, pinned
+  // here as counts rather than left to the snapshots.
+  const refused = [
+    ['four-space line continuing a paragraph, 2.', 'Para\n    more text\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['four-space line continuing a paragraph, 1.', 'Para\n    more text\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['four-space run right after a top-level fence', '~~~\na\n~~~\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['prose directly after the closer', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n' + DASH_PROSE, [1]],
+    // A four-space line inside "- item" is the item's own paragraph, not code:
+    // from content column 2, code needs six columns. So the indented opener can
+    // only continue that paragraph, where an ordered list needs "1." to
+    // interrupt, and the dashes inside it stay visible as CommonMark renders
+    // them. The blank line after the closer keeps the scan acceptable, so these
+    // two entries pin the item rule rather than the closer rule above.
+    ['four-space line inside a list item is item prose', '- item\n\n    text\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, [6]],
+    ['four-space line inside a list item is item prose, dash in the paragraph', '- item\n\n    text — t\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, [7]],
+    // A deeper line of the run stays paragraph text too: indented code cannot
+    // interrupt a paragraph, so the run's starting column is the one that
+    // decides whether it is code.
+    ['deeper continuation line inside a list item', '- item\n\n    text\n      more\n  2. ~~~\n     x — y\n     ~~~\n\nafter\n' + DASH_PROSE, [5]],
+    // The item opened by an accepted fence item also sets the content column,
+    // so the indented paragraph and opener that follow stay refused. The scan
+    // then refuses the document and reads it as main does, with no dash hidden
+    // relative to main.
+    ['four-space paragraph after an accepted list-item fence', '- ~~~\n  a\n  ~~~\n\n    text — t\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, []],
+  ];
+  for (const [name, lf, expected] of refused) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${sourceMode}): still refused`);
+      }
+    }
   }
 });
 

@@ -6,9 +6,25 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- New catalog entry, "Vague connection": a person or organization tied to a role, institution or movement by "associated with", "connected with" or "to", "in connection with" or "in association with", with the actual relationship left out. The entry is guidance only, with no detector rule, because the phrase is common in scientific, medical and legal writing. It cites Wikipedia's "Signs of AI writing" (editorial, no model family named) (#543).
+
 ### Changed
 
-- `vague-attribution` now also flags an unnamed industry source in subject position: "industry reports", "industry analysts", "industry observers" or "industry insiders" followed by suggest, say, show, indicate, believe or agree. A named or dated report ("the 2025 industry reports from the state energy office") and an industry that reports a figure ("the shipping industry reports its tonnage") stay clean. The form comes from Mintlify's docs style guide, which lists unnamed industry reports under vague attribution; `scripts/fp-measure.js` gives the same flags on every one of the 708 human and 410 machine paragraphs it could load (public-domain, RFC and HC3 sources) before and after the change, because the new form appears in none of them (#529).
+- `vague-attribution` now also flags an unnamed industry source in subject position: "industry reports", "industry analysts", "industry observers" or "industry insiders" followed by suggest, say, show, indicate, believe or agree. A report whose source comes before the verb ("the 2025 industry reports from the state energy office show") and an industry that reports a figure ("the shipping industry reports its tonnage") stay clean; "the 2025 industry reports show" still flags, because the verb follows directly. The form comes from Mintlify's docs style guide, which lists unnamed industry reports under vague attribution; `scripts/fp-measure.js` gives the same flags on every one of the 708 human and 410 machine paragraphs it could load (public-domain, RFC and HC3 sources) before and after the change, because the new form appears in none of them (#529).
+- The plugin-directory copy (`plugins/avoid-ai-writing-directory/`) no longer tells the model to run bundled Node scripts it doesn't ship. `scripts/directory-skill.js` swaps each such passage in `SKILL.md` and `examples/README.md` for its manual, model-only fallback; the sync script builds both files with it, and the directory-plugin test fails on any instruction to run a bundled script or any package-manager name in the shipped files.
+- The Tier 1A row for `showcasing` now suggests cutting the clause first, then "showing" or "demonstrating" when the object is concrete. The old first suggestion, "showing", keeps the trailing participle that `trailing-significance-participle` flags. The `underscores` row keeps "shows, highlights" for the main verb and adds: cut an "…, underscoring its importance" tail rather than swapping the participle (#568).
+- The detector's comments on `social-cta-closer` no longer call it a strong AI tell. They now match the catalog, which says the frequency is unmeasured. The weight (8) is unchanged.
+- `highlight_sentence_for_ai` regions now start and end at their sentence in `plain` mode too, as they already did in `rendered-markdown`. Before, a plain-mode region began at the whitespace, stripped blockquote lines, zero-width characters or masked ignore region before the sentence, so slicing the source with `start`/`end` returned that material too. Scores, issues and classification are unchanged; only region offsets move (reported in avoid-ai-writing-mcp #16).
+
+### Fixed
+
+- The detector now checks prose after a simple list-item code fence that follows indented code with no blank line between, as CommonMark reads that shape: a `    echo hi` line ends at the `2. ~~~` opener, and the list needs no `1.` to interrupt because the block it interrupts is code, not a paragraph. A four-space line that continues a paragraph stays refused (part of #501).
+- The detector now checks prose after simple list-item code fences in documents with standalone single-line HTML comments or paired ignore markers. Blank lines must separate the comment or ignored region from surrounding text (part of #501).
+- List-item fenced code blocks (`- ~~~md`, ```` 1. ```js ````) now work with CRLF (`\r\n`) and mixed LF/CRLF line endings in both `plain` and `rendered-markdown` source modes, keeping source offsets aligned after plain-mode blockquote preprocessing converts CRLF to LF. Bare CR (`\r`), tabs, blockquotes, HTML/comments, ignore markers, and all other fail-closed refusals stay unchanged (part of #501).
+- The gate now compares explicit file paths and `--glob` matches as absolute paths before counting them.
+- The preservation validator's claim checks now mask a `--!>` comment end inside an HTML block, as they already masked `-->`. Its `>` had stayed visible, read as a "greater than" bound on the next figure, and could hide an `approximation-dropped` warning. HTML block extents are unchanged: they still follow CommonMark, which ends a comment block only at `-->`.
 
 ## [3.42.0] — 2026-12-13
 

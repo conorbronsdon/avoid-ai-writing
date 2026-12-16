@@ -657,9 +657,11 @@ const AIDetector = (() => {
     'hedge-stack': 6,
     'future-narrative': 12,
     'real-actual-inflation': 5,
-    // Social endorsement / CTA closer. Weighted like formulaic-opener: a
-    // strong single-hit social tell that the length divisor would
-    // otherwise wash out on a short LinkedIn-length post.
+    // Social endorsement / CTA closer. Weighted like formulaic-opener so the
+    // length divisor does not wash out a single hit on a short
+    // LinkedIn-length post. How often models or people write these closers
+    // is unmeasured (references/patterns.md), so this weight is a design
+    // choice, not a measured rate.
     'social-cta-closer': 8,
     // Performed-insight tics: single hits are common in human essays, so
     // weighted like tier2 vocabulary — density does the classifying.
@@ -1482,42 +1484,62 @@ const AIDetector = (() => {
   // The shape: an opener line of 0-3 spaces, a bullet ("-", "*", "+") or
   // ordered marker ("1." / "1)", up to nine digits), 1-4 spaces, then a
   // backtick or tilde run (a backtick fence's info string may not hold a
-  // backtick). It is the first line of the text, follows a blank line, or
-  // follows another item line of the same simple list: the same indent and
+  // backtick). It is the first line of the text, follows a blank line, follows
+  // another item line of the same simple list: the same indent and
   // the same marker (bullet character, or ordered delimiter), in a run of
   // item lines that itself began at the start of the text or after a blank
-  // line. The item's content column is the end of those spaces. Body lines
+  // line, or follows indented code: a line of four or more columns of spaces
+  // then text, in a run that itself began at the start of the text or after a
+  // blank line, which CommonMark ends at the opener (a list there needs no
+  // "1." to interrupt, because the block it interrupts is code). The item's
+  // content column is the end of those spaces. Body lines
   // are blank or indented to at least that column; the closer is a run of
   // the same character, at least as long, indented at most three columns
   // past it, with only spaces and tabs after.
   //
-  // Refusal (no list-item fences anywhere): any CR (plain mode's
-  // preprocessing does not keep CRLF text's length), NEL, U+2028 or U+2029;
+  // Refusal (no list-item fences anywhere): any bare CR ("\r" not followed by
+  // "\n"; CRLF is accepted), NEL, U+2028 or U+2029;
   // any tab character; and, outside accepted list-item
-  // fence bodies and top-level fences, any "<" (HTML, including inline
-  // tags that the ignore scan skips across lines), a line of only "-",
+  // fence bodies, top-level fences, standalone complete single-line HTML
+  // comments, and standalone well-formed ignore-marker pairs, any "<" (HTML,
+  // including inline, multiline, malformed, 4+-space indented, or
+  // non-blank-bounded comments and tags that the ignore scan skips across
+  // lines), a line of only "-",
   // "=", "*", "_", spaces and tabs (a Setext underline, thematic break,
   // frontmatter delimiter or empty item), any line that looks like a fence
   // line, at any indent, other than a top-level fence line at column 0: a
   // fence run, or one or more list markers and spaces before a fence run
   // (an opener the scan declines for any reason may still open a fence in
   // CommonMark, and its body may hold what looks like another opener; an
-  // indented run may sit inside an item or in indented code), and a
-  // top-level
+  // indented run may sit inside an item or in indented code), a top-level
   // backtick fence line whose info string holds a backtick (the passes read
-  // that line differently). Inside an accepted body these lines are code,
-  // as CommonMark reads them, so they do not refuse. A list-item opener whose closer
+  // that line differently), and a top-level fence closer followed by non-ASCII
+  // whitespace when a later ignore-marker line appears in the document
+  // (findIgnoreMarkers closes on trim() === '' while other passes require
+  // ASCII spaces or tabs, so they can only disagree when an ignore marker
+  // follows that line). Inside an accepted list-item fence body
+  // these lines are code, as CommonMark reads them, so they do not refuse. A
+  // standalone single-line HTML comment ("^ {0,3}<!--[^<>]*--> *$", not an
+  // ignore marker) or a standalone paired ignore-start/ignore-end block (no
+  // "<", underline-only, or fence-like lines in its body) is accepted only
+  // when bounded on both sides by start/end of text or an ordinary blank line.
+  // A list-item opener whose closer
   // does not come before the item ends refuses too, and so does a closer
   // followed by a line that is neither blank nor a list item's line (later
   // passes would read that line differently once the fence is blanked).
   //
   // analyzeText() runs the scan once, on the input as given, and also
   // refuses any input that a preprocessing pass would change other than by
-  // same-length masking: a line that starts with ">" after any whitespace
-  // (blockquote masking), or anything normalizeText() rewrites, such as a
-  // zero-width character. (Frontmatter opens with a "---" line, which the
-  // scan already refuses.) Every pass then uses those same ranges, so
-  // the passes cannot disagree about where a list-item fence is.
+  // same-length masking or plain mode's CRLF-to-LF line-ending conversion: a
+  // line that starts with ">" after any whitespace (blockquote masking), or
+  // anything normalizeText() rewrites, such as a zero-width character.
+  // (Frontmatter opens with a "---" line, which the scan already refuses.)
+  // Every pass then uses those same ranges (in input coordinates before
+  // stripBlockquotes and throughout rendered-markdown, and in post-blockquote
+  // coordinates after stripBlockquotes in plain mode, where blanked CRLF lines
+  // inside an accepted ignore region keep their length because
+  // maskIgnoreRegions turns their "\r" into a space first), so the passes
+  // cannot disagree about where a list-item fence is.
   const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})(.*)$/;
   const SIMPLE_ITEM_RE = /^( {0,3})([-*+]|\d{1,9}[.)])(?: |$)/;
   const TOP_FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
@@ -1525,14 +1547,28 @@ const AIDetector = (() => {
   // before a fence run, at any indent.
   const FENCE_LIKE_LINE_RE = /^ *(?:(?:[-*+]|\d{1,9}[.)]) +)*(?:`{3,}|~{3,})/;
   const COLUMN_ZERO_FENCE_RE = /^(?:`{3,}|~{3,})/;
-  const LIST_FENCE_REFUSE_TEXT_RE = /[\r\t\u0085\u2028\u2029]/;
+  const LIST_FENCE_REFUSE_TEXT_RE = /\r(?!\n)|[\t\u0085\u2028\u2029]/;
   const LIST_FENCE_REFUSE_LINE_RE = /<|^ {0,3}[-=*_](?:[ \t]*[-=*_])*[ \t]*$/;
+  // An indented code line, per CommonMark 4.4: four or more columns of spaces,
+  // then text. Tabs are refused for the whole input, so spaces alone decide it.
+  const INDENTED_CODE_LINE_RE = /^ {4,}\S/;
+  // Shared with maskIgnoreRegions() and findIgnoreMarkers() so the list-fence
+  // scanner and ignore pass agree on every ignore-marker line by construction.
+  const IGNORE_MARKER_PRECHECK_RE = /avoid-ai-writing:ignore-/i;
+  const IGNORE_MARKER_LINE_RE = /^ {0,3}<!--[ \t]*avoid-ai-writing:ignore-(start|end)[ \t]*-->[ \t]*$/i;
+  // A complete single-line HTML comment at 0-3 spaces indent with no nested "<"
+  // or ">" (excluding abbreviated "<!-->"/"<!--->", "--!>", multi-comment
+  // lines, and tags inside the comment).
+  const STANDALONE_HTML_COMMENT_RE = /^ {0,3}<!--[^<>]*--> *$/;
   const listFamily = (marker) => (/\d/.test(marker) ? marker[marker.length - 1] : marker);
   let simpleListCache = { text: null, result: null };
 
-  // The list-item fences of `text` as [{ start, end, closerStart }] (end is
-  // the end of the closer line, before its line break), [] when there are
-  // none, or null when the text is refused.
+  // The list-item fences of `text` as
+  // { raw, lf, lfLength, htmlComments, ignoredRegions }, where `raw` and `lf`
+  // hold [{ start, end, closerStart }] in input and plain-mode
+  // post-stripBlockquotes coordinates (end is the end of the closer line,
+  // before its line break), empty arrays when there are none, or null when the
+  // text is refused.
   function simpleListFences(text) {
     if (simpleListCache.text === text) return simpleListCache.result;
     const result = scanSimpleListFences(text);
@@ -1544,28 +1580,85 @@ const AIDetector = (() => {
     if (LIST_FENCE_REFUSE_TEXT_RE.test(text)) return null;
     const raw = text.split('\n');
     const starts = [];
-    for (let i = 0, at = 0; i < raw.length; i += 1) { starts.push(at); at += raw[i].length + 1; }
-    const line = (i) => raw[i].replace(/\r$/, '');
+    const lfStarts = [];
+    let at = 0;
+    let lfAt = 0;
+    for (let i = 0; i < raw.length; i += 1) {
+      starts.push(at);
+      lfStarts.push(lfAt);
+      const len = raw[i].length;
+      at += len + 1;
+      lfAt += (len > 0 && raw[i][len - 1] === '\r' ? len - 1 : len) + 1;
+    }
+    const line = (i) => (raw[i].endsWith('\r') ? raw[i].slice(0, -1) : raw[i]);
+    let lastIgnoreMarkerLine = -1;
+    if (IGNORE_MARKER_PRECHECK_RE.test(text)) {
+      for (let j = raw.length - 1; j >= 0; j -= 1) {
+        if (IGNORE_MARKER_LINE_RE.test(line(j))) {
+          lastIgnoreMarkerLine = j;
+          break;
+        }
+      }
+    }
     const out = [];
+    const lfOut = [];
     let top = null;
     let prevBlank = true;
+    let ignoredCrCount = 0;
+    let htmlComments = 0;
+    let ignoredRegions = 0;
     // The simple list the previous line belongs to, while it is a run of
     // item lines that began at the start of the text or after a blank line.
     let run = null;
+    // The previous line is an indented code line that starts or continues a
+    // run beginning at the start of the text or after a blank line: the
+    // "    echo hi" in "    echo hi\n2. ~~~". CommonMark ends indented code at
+    // the first line indented under four columns, and the list that starts
+    // there needs no "1." to interrupt, because the block it interrupts is
+    // code. A four-space line that continues a paragraph is not code (it is
+    // lazy continuation text, where only "1." may start a list), so the run
+    // must begin at a blank line or the start of the text to count.
+    let prevIndentedCode = false;
+    // The indent of the line that began the current indented run, so the
+    // opener below can tell real code from a four-space line that is only a
+    // list item's own paragraph: inside "- item" the content column is two, so
+    // "    text" is two columns past it and never reaches code indentation. A
+    // deeper continuation line stays part of the same paragraph, so it must not
+    // move this reading.
+    let prevIndentedColumn = 0;
+    // The content column of the list item most recently opened, 0 when no item
+    // is open. An opener at or past this column sits inside that item, where an
+    // ordered list needs "1." to interrupt a paragraph.
+    let openItemContent = 0;
     for (let i = 0; i < raw.length; i += 1) {
       const l = line(i);
+      // A line at column 0 leaves every open item behind: whatever follows is
+      // no longer inside that container's content column.
+      if (l.length > 0 && l[0] !== ' ') openItemContent = 0;
       if (top) {
         const c = TOP_FENCE_RE.exec(l);
-        if (c && c[1][0] === top.char && c[1].length >= top.len && /^[ \t]*$/.test(c[2])) top = null;
+        if (c && c[1][0] === top.char && c[1].length >= top.len) {
+          if (/^[ \t]*$/.test(c[2])) top = null;
+          else if (i < lastIgnoreMarkerLine && c[2].trim() === '') return null;
+        }
         prevBlank = false;
         run = null;
+        prevIndentedCode = false;
         continue;
       }
       const op = SIMPLE_LIST_FENCE_RE.exec(l);
       if (op && !(op[4][0] === '`' && op[5].includes('`'))) {
         const [, indent, marker, spaces, fenceRun] = op;
         const family = listFamily(marker);
-        if (prevBlank || (run && run.indent === indent.length && run.family === family)) {
+        // The opener sits inside an open item and the line before it was that
+        // item's own paragraph rather than code: the marker can only continue
+        // the paragraph, because an ordered list needs "1." to interrupt one.
+        // A marker that dedents out of the item starts a new list and is
+        // unaffected.
+        const itemProsePredecessor = prevIndentedCode && openItemContent > 0
+          && indent.length >= openItemContent && prevIndentedColumn < openItemContent + 4;
+        if (!itemProsePredecessor
+          && (prevBlank || prevIndentedCode || (run && run.indent === indent.length && run.family === family))) {
           const content = indent.length + marker.length + spaces.length;
           let close = -1;
           for (let j = i + 1; j < raw.length; j += 1) {
@@ -1578,12 +1671,54 @@ const AIDetector = (() => {
           }
           if (close === -1) return null;
           if (close + 1 < raw.length && !/^ *$/.test(line(close + 1)) && !SIMPLE_ITEM_RE.test(line(close + 1))) return null;
-          out.push({ start: starts[i], end: starts[close] + line(close).length, closerStart: starts[close] });
+          const closeLen = line(close).length;
+          out.push({ start: starts[i], end: starts[close] + closeLen, closerStart: starts[close] });
+          lfOut.push({
+            start: lfStarts[i] + ignoredCrCount,
+            end: lfStarts[close] + ignoredCrCount + closeLen,
+            closerStart: lfStarts[close] + ignoredCrCount,
+          });
           run = { indent: indent.length, family };
+          openItemContent = content;
           prevBlank = false;
+          prevIndentedCode = false;
           i = close;
           continue;
         }
+      }
+      const ignore = IGNORE_MARKER_LINE_RE.exec(l);
+      if (ignore) {
+        if (ignore[1].toLowerCase() !== 'start' || !prevBlank) return null;
+        let close = -1;
+        let regionCr = raw[i].endsWith('\r') ? 1 : 0;
+        for (let j = i + 1; j < raw.length; j += 1) {
+          const b = line(j);
+          const endMarker = IGNORE_MARKER_LINE_RE.exec(b);
+          if (endMarker) {
+            if (endMarker[1].toLowerCase() !== 'end') return null;
+            close = j;
+            break;
+          }
+          if (LIST_FENCE_REFUSE_LINE_RE.test(b) || FENCE_LIKE_LINE_RE.test(b)) return null;
+          if (raw[j].endsWith('\r')) regionCr += 1;
+        }
+        if (close === -1) return null;
+        if (close + 1 < raw.length && !/^ *$/.test(line(close + 1))) return null;
+        ignoredCrCount += regionCr;
+        ignoredRegions += 1;
+        run = null;
+        prevBlank = false;
+        prevIndentedCode = false;
+        i = close;
+        continue;
+      }
+      if (STANDALONE_HTML_COMMENT_RE.test(l)) {
+        if (!prevBlank || (i + 1 < raw.length && !/^ *$/.test(line(i + 1)))) return null;
+        htmlComments += 1;
+        run = null;
+        prevBlank = false;
+        prevIndentedCode = false;
+        continue;
       }
       if (LIST_FENCE_REFUSE_LINE_RE.test(l)) return null;
       if (FENCE_LIKE_LINE_RE.test(l) && !COLUMN_ZERO_FENCE_RE.test(l)) return null;
@@ -1593,6 +1728,7 @@ const AIDetector = (() => {
         top = { char: f[1][0], len: f[1].length };
         prevBlank = false;
         run = null;
+        prevIndentedCode = false;
         continue;
       }
       const blank = /^ *$/.test(l);
@@ -1601,28 +1737,81 @@ const AIDetector = (() => {
         const family = listFamily(item[2]);
         run = prevBlank || (run && run.indent === item[1].length && run.family === family)
           ? { indent: item[1].length, family } : null;
+        openItemContent = item[0].length;
       } else {
         run = null;
       }
+      // An indented code line: four or more columns of spaces, then text, in a
+      // run that starts at the start of the text or after a blank line. A run
+      // directly after a closed top-level fence stays refused as a scope limit
+      // rather than a CommonMark reading.
+      const continuingCodeRun = prevIndentedCode;
+      prevIndentedCode = !blank && INDENTED_CODE_LINE_RE.test(l) && (prevBlank || prevIndentedCode);
+      if (prevIndentedCode && !continuingCodeRun) {
+        prevIndentedColumn = /^ */.exec(l)[0].length;
+      }
       prevBlank = blank;
     }
-    return out;
+    return {
+      raw: out,
+      lf: lfOut,
+      lfLength: lfAt - 1 + ignoredCrCount,
+      htmlComments,
+      ignoredRegions,
+    };
   }
 
   // Set by analyzeText() from the caller's input: the list-item fences every
-  // pass uses, and the length they are valid for. Each pass text keeps that
-  // length (only same-length masking runs on an accepted input); a pass on
-  // text of another length reads no list-item fences.
+  // pass uses, and the length they are valid for. Passes before
+  // stripBlockquotes (and every pass in rendered-markdown) keep input.length;
+  // in plain mode stripBlockquotes turns remaining CRLF breaks into LF without
+  // stripping lines on an accepted input, so analyzeText() switches to the
+  // precomputed post-blockquote ranges there. A pass on text of another length
+  // reads no list-item fences.
   let inputListFences = [];
   let inputListLength = -1;
+  let inputLfListFences = [];
+  let inputLfListLength = -1;
+  let inputExpectedComments = 0;
+  let inputExpectedIgnored = 0;
   const listFencesIn = (text) => (text.length === inputListLength ? inputListFences : []);
   function decideListFences(input) {
     const lists = simpleListFences(input);
     const refused = lists === null
       || /(?:^|\n)[^\S\n]*>/.test(input)
       || normalizeText(input).text !== input;
-    inputListFences = refused ? [] : lists;
-    inputListLength = input.length;
+    inputListFences = refused ? [] : lists.raw;
+    inputListLength = refused ? -1 : input.length;
+    inputLfListFences = refused ? [] : lists.lf;
+    inputLfListLength = refused ? -1 : lists.lfLength;
+    inputExpectedComments = refused ? 0 : lists.htmlComments;
+    inputExpectedIgnored = refused ? 0 : lists.ignoredRegions;
+  }
+  function syncListFences(text, sourceMode, {
+    ignoredRegions,
+    maskedFrontmatter,
+    maskedHtmlComments,
+    quotedLines,
+  }) {
+    const expectedComments = sourceMode === 'rendered-markdown' ? inputExpectedComments : 0;
+    const expected = maskedFrontmatter === 0
+      && quotedLines === 0
+      && ignoredRegions === inputExpectedIgnored
+      && maskedHtmlComments === expectedComments;
+    if (!expected) {
+      inputListFences = [];
+      inputListLength = -1;
+      return;
+    }
+    if (sourceMode !== 'rendered-markdown') {
+      if (text.length === inputLfListLength) {
+        inputListFences = inputLfListFences;
+        inputListLength = inputLfListLength;
+      } else {
+        inputListFences = [];
+        inputListLength = -1;
+      }
+    }
   }
 
   // Main's fence ranges plus the list-item fences: main's pass reads the
@@ -1978,7 +2167,7 @@ const AIDetector = (() => {
   // unclosed runs to the end of the text: when in doubt, the marker does
   // nothing and the prose stays scored. Every character is visited a bounded
   // number of times.
-  const IGNORE_MARKER_LINE_RE = /^ {0,3}<!--[ \t]*avoid-ai-writing:ignore-(start|end)[ \t]*-->[ \t]*$/i;
+  // IGNORE_MARKER_LINE_RE is declared alongside the list-fence scanner above.
   const MARKER_FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
   const HTML_CODE_OPEN_RE = /<(pre|code|script|style)\b[^>]*>/iy;
   const HTML_CODE_CLOSE_RE = {
@@ -2130,7 +2319,7 @@ const AIDetector = (() => {
   }
 
   function maskIgnoreRegions(text) {
-    if (!/avoid-ai-writing:ignore-/i.test(text)) return { text, ignoredRegions: 0 };
+    if (!IGNORE_MARKER_PRECHECK_RE.test(text)) return { text, ignoredRegions: 0 };
     const chars = text.split('');
     let ignoredRegions = 0;
     let depth = 0;
@@ -2534,7 +2723,7 @@ const AIDetector = (() => {
   ];
 
   // ─── Social endorsement / CTA closers ──────────────────────────────
-  // The curatorial sign-off LLMs append to LinkedIn / X posts that share
+  // The curatorial sign-off appended to LinkedIn / X posts that share
   // or recommend something — usually a colon teeing up a link. Distinct
   // from the bare "worth reading" word-table entry (a single weak word)
   // and from infomercial hooks (mid-flow teasers): this is the
@@ -2933,6 +3122,12 @@ const AIDetector = (() => {
     if (blockquotes.sourceMap) sourceMap = blockquotes.sourceMap;
     const { quotedLines } = blockquotes;
     const blockquoteBreaks = blockquotes.blockquoteBreaks || new Set();
+    syncListFences(text, sourceMode, {
+      ignoredRegions,
+      maskedFrontmatter,
+      maskedHtmlComments,
+      quotedLines,
+    });
 
     // Pre-pass: the inline half of the blockquote escape hatch. Words inside
     // a double-quoted span belong to whoever is quoted (#238). Masking runs
@@ -4054,7 +4249,7 @@ const AIDetector = (() => {
     // merge adjacent flagged sentences into contiguous regions for UI
     // highlighting. Borrowed from GPTZero's sentence-highlighting model
     // — gives users "this paragraph is AI" rather than scattered hits.
-    const regions = buildSentenceRegions(text, deduped, sourceMode === 'rendered-markdown', highlightAt);
+    const regions = buildSentenceRegions(text, deduped, highlightAt);
 
     // Stats derived from the same deduped list so tier counts + patternCount
     // sum to `deduped.length`. Previously patternCount subtracted
@@ -4180,7 +4375,7 @@ const AIDetector = (() => {
     return spans;
   }
 
-  function buildSentenceRegions(text, issues, trimBoundaryWhitespace = false, highlightAt = null) {
+  function buildSentenceRegions(text, issues, highlightAt = null) {
     // Split text into sentences with source offsets preserved so the UI
     // can highlight spans accurately. Sentence boundaries are coarse
     // (.!?) — fine for highlighting, not for linguistic correctness.
@@ -4189,15 +4384,14 @@ const AIDetector = (() => {
       const raw = text.slice(spanStart, spanEnd);
       const sentenceText = raw.trim();
       if (sentenceText.length < 4) continue;
-      let start = spanStart;
-      let end = spanEnd;
-      if (trimBoundaryWhitespace) {
-        // trimStart/trimEnd, not `\s*$`: that regex retries from every
-        // position of a leading whitespace run and was quadratic on a span
-        // that began with a masked comment block (#235).
-        start += raw.length - raw.trimStart().length;
-        end -= raw.length - raw.trimEnd().length;
-      }
+      // Trim boundary whitespace in both source modes, so a highlight starts
+      // at its sentence rather than at the separators, stripped blockquote
+      // lines or masked regions before it (avoid-ai-writing-mcp #16).
+      // trimStart/trimEnd, not `\s*$`: that regex retries from every
+      // position of a leading whitespace run and was quadratic on a span
+      // that began with a masked comment block (#235).
+      const start = spanStart + raw.length - raw.trimStart().length;
+      const end = spanEnd - (raw.length - raw.trimEnd().length);
       sentences.push({ start, end, text: sentenceText });
     }
     if (sentences.length === 0) return [];

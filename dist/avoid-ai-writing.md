@@ -184,6 +184,7 @@ Contents:
   - [False agency](#false-agency)
   - [Synonym cycling](#synonym-cycling)
   - [Vague attributions](#vague-attributions)
+  - [Vague connection](#vague-connection)
   - [Filler phrases](#filler-phrases)
   - [Generic conclusions (P2)](#generic-conclusions-p2)
   - [Chatbot artifacts](#chatbot-artifacts)
@@ -351,7 +352,7 @@ No frequency ratio is claimed for current models until the ratios are measured a
 | cutting-edge | latest, newest, advanced |
 | leverage (verb) | use |
 | pivotal | important, key, critical |
-| underscores | highlights, shows |
+| underscores | shows, highlights (cut a trailing "…, underscoring its importance" tail instead of swapping the participle) |
 | meticulous / meticulously | careful, detailed, precise |
 | seamless / seamlessly | smooth, easy, without friction |
 | game-changer / game-changing | changes how [X] works (or describe what specifically changed) |
@@ -364,7 +365,7 @@ No frequency ratio is claimed for current models until the ratios are measured a
 | vibrant | lively, active (or describe what makes it active) |
 | thriving | growing, active (or cite a number) |
 | despite challenges… continues to thrive | keeps growing despite [named difficulty], continues to succeed despite [named difficulty] (or name the challenge and the response, or cut) |
-| showcasing | showing, demonstrating (or cut the clause) |
+| showcasing | cut the clause, or showing / demonstrating when the object is concrete |
 | deep dive / dive into | look at, examine, explore |
 | unpack / unpacking | explain, break down, walk through |
 | bustling | busy, active (or cite what makes it busy) |
@@ -521,12 +522,12 @@ In cryptography writing, flag generic "proof" or "proof point" only when a reade
 
 ### Template phrases (avoid)
 
-These slot-fill constructions signal that a sentence was generated, not written. If a phrase has a blank where a noun or adjective could go and still sound the same, it's too generic.
+Slot-fill constructions read as interchangeable boilerplate. If a phrase has a blank where a noun or adjective could go and still sound the same, it's too generic. Treat these as clarity edits, not evidence of authorship.
 
 - "a [adjective] step towards [adjective] AI infrastructure" → use a capability, benchmark, or outcome already supplied; otherwise cut the empty modifier or flag the missing detail
 - "a [adjective] step forward for [noun]" → same rule: say what changed only when the source establishes it. Literal-sense exclusion: neutral descriptions such as "a first step towards the full API" and "a small step towards cutting our storage bill" do not flag. The detector looks for a vague-praise adjective such as "major", "crucial", or "significant" before "step towards" or "step forward"; the following goal does not determine whether it flags.
 - "Whether you're [X] or [Y]" → false-breadth construction. Pick the audience you're actually addressing, or cut. "Whether you're a startup founder or an enterprise architect" means nothing — it's just "everyone."
-- "I recently had the pleasure of [verb]-ing" → review/social AI pattern. Just say what happened: "I talked to," "I read," "I attended."
+- "I recently had the pleasure of [verb]-ing" → stock review or social opener. Just say what happened: "I talked to," "I read," "I attended."
 
 ### Transition phrases to remove or rewrite
 - "Moreover" / "Furthermore" / "Additionally" → restructure so the connection is obvious, or use "and," "also," "on top of that"
@@ -593,7 +594,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - Fix when no contrast is named: drop the adjective. Add a specific claim only when the source supplies it. For example, a source that already says rewards come from monthly fees rather than emissions can state that contrast directly.
 
 ### Moral-adjective category errors
-- AI glues moral or character adjectives (`honest`, `genuine`, `faithful`, `truthful`) onto non-agentic technical nouns (`shape`, `number`, `representation`, `accuracy`, `curve`, `output`) where the adjective cannot literally modify the noun. "An honest shape" — shapes are not moral agents; it is a category error. The same move appears as the adverb form: "described honestly," "flagged honestly" — the passive voice hides that there is no subject capable of honesty.
+- Review moral or character adjectives (`honest`, `genuine`, `faithful`, `truthful`) paired with non-agentic technical nouns (`shape`, `number`, `representation`, `accuracy`, `curve`, `output`) where the adjective cannot literally modify the noun. "An honest shape" — shapes are not moral agents; it is a category error. The same move appears as the adverb form: "described honestly," "flagged honestly" — the passive voice hides that there is no subject capable of honesty. Treat this as a clarity judgment, not evidence of authorship; this repository has not measured how often models or people write it.
 - **Fix:** state a concrete property only when the source establishes it; `realistic` and `clearer` are valid replacements only when those are the intended properties (`clearer` is also a Tier 2 watch word, so say what became clearer). Otherwise cut the unsupported moral adjective or flag the missing property. Cut empty moral adverbs from passive constructions — "flagged honestly" → "flagged" or "noted" when that preserves the source action.
 - **Related — ontological slop on assumptions:** "The assumption stops being true." Assumptions do not flip from true to false; they degrade in adequacy. Write "the assumption breaks down" or "no longer holds."
 - **Related — gratuitous universal quantifiers:** "Taught in every first-year biochemistry course" instead of "taught in introductory biochemistry." The universal claim ("every") is unverifiable and unnecessary — it borrows authority from a scope the writer cannot check. Replace with the actual scope or drop the quantifier.
@@ -663,6 +664,12 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - **Keep:** “Mina and Jo report fewer retries in their test.” Keep the attribution and the scope of their result.
 - **Flag a gap:** For “Experts say retries help” without a source, flag the missing attribution. Do not invent an expert, study, result, or citation, or silently present it as an established fact.
 
+### Vague connection
+- A person or organization is tied to a role, institution or movement by "associated with", "connected with" or "connected to", "in connection with" or "in association with", and the actual relationship is left out: "In 2017, Mina Ortiz was associated with the leadership of Harbor Labs." She could have been CEO, a board member or a consultant. The reader cannot tell which, or whether the writer knew. Other forms: "Professor Jo Lee was connected with science education at Lakeview University for a decade." "The drummer is widely associated with the city's jazz revival." "Particularly" or "widely" often comes before "associated".
+- Fix: when the source names the relationship, write it ("was CEO of Harbor Labs", "taught chemistry at Lakeview University", "played in the house band at the Blue Door during the revival"). When the source does not, flag the gap. Do not upgrade "associated with" to a specific role, and do not invent a relationship. Treat it as P1 when it hides a role the source states, P2 otherwise.
+- Keep "associated with" when it is not standing in for a missing relationship between a person or organization and a role, institution or movement: statistical association ("The gene variant is associated with a higher risk of type 2 diabetes"), a stated cultural association ("Red is widely associated with good fortune in Chinese weddings") and the plain modifier ("costs associated with the migration"). "In connection with" is also ordinary legal and news English ("arrested in connection with the robbery").
+- Source: Wikipedia's ["Signs of AI writing"](https://en.wikipedia.org/w/index.php?title=Wikipedia:Signs_of_AI_writing&oldid=1388199657) (revision 1388199657, 2026-11-27), section "Vague expression of connection or association". It is editorial, not peer reviewed, and names no model family. The page's lead ("As of October 2026") lists it among the most common signs of newly AI-generated text on Wikipedia, besides the unambiguous indicators the page covers first. No study counts it against a human baseline. The detector has no rule for it: the phrase is common in scientific, medical and legal writing, and what matters is the missing relationship, which a pattern cannot see.
+
 ### Filler phrases
 - Strip mechanical padding that adds words without meaning:
   - "It is important to note that" → (just state it)
@@ -674,8 +681,8 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - "The future looks bright," "Only time will tell," "One thing is certain," "As we move forward" — these are filler disguised as conclusions. Cut them. Add a closing thought only when the source supplies one; do not invent a specific conclusion to replace filler. Treat this as a P2 clarity judgment.
 
 ### Chatbot artifacts
-- "I hope this helps!", "Certainly!", "Absolutely!", "Great question!", "Feel free to reach out," "Let me know if you need anything else" — these are conversational tics from chat interfaces, not writing. Remove entirely.
-- Also watch for: "In this article, we will explore…" or "Let's dive in!" — these are AI-generated meta-narration. Cut or rewrite with a direct opening.
+- "I hope this helps!", "Certainly!", "Absolutely!", "Great question!", "Feel free to reach out," "Let me know if you need anything else" — conversational filler and sign-offs that perform helpfulness instead of carrying information. In writing they add nothing, whoever wrote them. Remove entirely.
+- Also watch for: "In this article, we will explore…" or "Let's dive in!" — meta-narration that announces the piece instead of starting it. Cut or rewrite with a direct opening.
 
 ### "Let's" constructions
 - "Let's explore," "Let's take a look," "Let's break this down," "Let's examine" — as a false-collaborative opener, "let's" can delay the actual point. Just start with the point. "Let's dive in" is covered above under chatbot artifacts, but the pattern is broader than that — flag any "let's + verb" that's functioning as a transition rather than a genuine invitation to act. This is a context-dependent edit, not a measured AI frequency claim.
@@ -719,7 +726,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - Carve-out: fiction, a thought experiment with a stated payoff, and instructional "imagine you have a sorted array" (a teaching device pointing at a concrete example, not a speculative world) are fine. Flag only the world/future-scenario opener that stands in for an argument. Source: tropes.fyi (Imagine a World Where).
 
 ### False ranges
-- AI creates false breadth by pairing unrelated extremes: "from the Big Bang to dark matter," "from ancient civilizations to modern startups." These sound sweeping but say nothing. List the actual topics or pick the one that matters.
+- Pairing unrelated extremes creates false breadth: "from the Big Bang to dark matter," "from ancient civilizations to modern startups." These sound sweeping but say nothing. List the actual topics or pick the one that matters. Treat this as a clarity judgment; this repository has not measured how often models or people use the form.
 
 ### Inline-header lists
 - Bullet lists where each item starts with a bold header that repeats itself: "**Performance:** Performance improved by..." A targeted cleanup can strip the redundant label and retain the supplied point. Converting the list to paragraphs requires structural scope.
@@ -804,8 +811,8 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - Carve-out: a writer whose established voice runs on these props keeps them — the register is a tell for *imposed* casualness, not a ban on playfulness. The detector covers only the mechanical props, and both lists are closed: exactly six asterisk stage directions ("checks notes", "chef's kiss" — the apostrophe is required, straight or curly, because without it "*chefs kiss*" matches the ordinary sentence "At midnight, *chefs kiss* their spouses goodbye" — "mic drop", "takes a deep breath", "sips coffee/tea", "nervous laughter") and exactly four parentheticals, the full (yes|no) x (really|seriously) grid. Verdict closers, label-prefix openers, the self-QA volley and "because of course it does" need register judgment and stay skill-only — no tense gate separates the wink from the ordinary grumble, which uses the same form ("The build failed because of course it did."). Disclosed misses, measured: neighbours in the same register do not fire, including "*checks calendar*" and "(yes, honestly)". A closed list is the price of the precision. Source: `welttowelt/stop-slop-refined` ([#108](https://github.com/conorbronsdon/avoid-ai-writing/issues/108)).
 
 ### Social endorsement closers
-- The curatorial sign-off LLMs append to LinkedIn and X posts that share or recommend something — usually a colon teeing up a link: "This one is worth your time:", "This one's a must-read:", "I highly recommend giving this a read.", "Do yourself a favor and read this.", "You won't want to miss this one.", "Save this for later.", "Bookmark this.", "Don't sleep on this one.", "Trust me, you'll want to read this.", "Thank me later."
-- Why it's a tell: it performs a recommendation without giving the reader a reason to click. The endorsement is generic and demonstrative-anchored ("THIS one is worth your time") — it could sit under any link, which is exactly why an LLM reaches for it to close a share post.
+- A curatorial sign-off appended to LinkedIn and X posts that share or recommend something, usually a colon teeing up a link: "This one is worth your time:", "This one's a must-read:", "I highly recommend giving this a read.", "Do yourself a favor and read this.", "You won't want to miss this one.", "Save this for later.", "Bookmark this.", "Don't sleep on this one.", "Trust me, you'll want to read this.", "Thank me later." This repository has not measured how often models or people write these closers.
+- The problem: it performs a recommendation without giving the reader a reason to click. The endorsement is generic and demonstrative-anchored ("THIS one is worth your time"); it could sit under any link.
 - Distinct from the bare "worth [verb]ing" word-table entry (a single weak word inside a sentence) and from infomercial engagement hooks (mid-flow teasers like "The catch?"): this is the whole closing line of a social post.
 - The fix: use a reason or audience only when the source already supplies one, then drop the generic CTA. For example, a source that says a post explains context-window leakage to RAG developers can lead with that description. Do not invent an author, superlative, first-person judgment, technical claim, or audience. If the source gives no specific reason, the share does not need a sign-off; let the link stand on its own.
 
