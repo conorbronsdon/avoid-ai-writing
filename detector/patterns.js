@@ -1615,10 +1615,12 @@ const AIDetector = (() => {
     // lazy continuation text, where only "1." may start a list), so the run
     // must begin at a blank line or the start of the text to count.
     let prevIndentedCode = false;
-    // The indent of the previous line when prevIndentedCode is set, so the
+    // The indent of the line that began the current indented run, so the
     // opener below can tell real code from a four-space line that is only a
     // list item's own paragraph: inside "- item" the content column is two, so
-    // "    text" is two columns past it and never reaches code indentation.
+    // "    text" is two columns past it and never reaches code indentation. A
+    // deeper continuation line stays part of the same paragraph, so it must not
+    // move this reading.
     let prevIndentedColumn = 0;
     // The content column of the list item most recently opened, 0 when no item
     // is open. An opener at or past this column sits inside that item, where an
@@ -1673,6 +1675,7 @@ const AIDetector = (() => {
             closerStart: lfStarts[close] + ignoredCrCount,
           });
           run = { indent: indent.length, family };
+          openItemContent = content;
           prevBlank = false;
           prevIndentedCode = false;
           i = close;
@@ -1735,9 +1738,14 @@ const AIDetector = (() => {
         run = null;
       }
       // An indented code line: four or more columns of spaces, then text, in a
-      // run that starts at the start of the text or after a blank line.
+      // run that starts at the start of the text or after a blank line. A run
+      // directly after a closed top-level fence stays refused as a scope limit
+      // rather than a CommonMark reading.
+      const continuingCodeRun = prevIndentedCode;
       prevIndentedCode = !blank && INDENTED_CODE_LINE_RE.test(l) && (prevBlank || prevIndentedCode);
-      if (prevIndentedCode) prevIndentedColumn = /^ */.exec(l)[0].length;
+      if (prevIndentedCode && !continuingCodeRun) {
+        prevIndentedColumn = /^ */.exec(l)[0].length;
+      }
       prevBlank = blank;
     }
     return {

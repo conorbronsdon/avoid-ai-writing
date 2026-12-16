@@ -7733,6 +7733,10 @@ test('#501: a list-item fence right after indented code is read as CommonMark re
     // Control: the item-prose rule pinned in the refused list below must not
     // reach this shape.
     ['code at the item\'s own code indentation', '- item\n\n      code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    // The same boundary with the opener inside the item: the opener sits at
+    // the item's content column, so the item-prose rule is checked rather than
+    // bypassed by the column-0 reset, and six columns of code is still code.
+    ['indented opener after code at the item code indentation', '- item\n\n      code\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
     ['blank line inside the code run', '    a\n\n    b\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
     ['sibling item after the fence', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n3. ~~~\n   p — q\n   ~~~\n\n' + DASH_PROSE],
   ];
@@ -7767,6 +7771,15 @@ test('#501: a list-item fence right after indented code is read as CommonMark re
     // two entries pin the item rule rather than the closer rule above.
     ['four-space line inside a list item is item prose', '- item\n\n    text\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, [6]],
     ['four-space line inside a list item is item prose, dash in the paragraph', '- item\n\n    text — t\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, [7]],
+    // A deeper line of the run stays paragraph text too: indented code cannot
+    // interrupt a paragraph, so the run's starting column is the one that
+    // decides whether it is code.
+    ['deeper continuation line inside a list item', '- item\n\n    text\n      more\n  2. ~~~\n     x — y\n     ~~~\n\nafter\n' + DASH_PROSE, [5]],
+    // The item opened by an accepted fence item also sets the content column,
+    // so the indented paragraph and opener that follow stay refused. The scan
+    // then refuses the document and reads it as main does, with no dash hidden
+    // relative to main.
+    ['four-space paragraph after an accepted list-item fence', '- ~~~\n  a\n  ~~~\n\n    text — t\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, []],
   ];
   for (const [name, lf, expected] of refused) {
     for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
