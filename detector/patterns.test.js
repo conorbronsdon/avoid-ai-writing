@@ -5395,9 +5395,13 @@ test('#529: vague-attribution flags unnamed industry reports and analysts, not n
 
 test('#529: industry-attribution pattern scales linearly on long whitespace runs', () => {
   const ordinary = 'one two three four five six seven eight nine ten';
-  const build = (n) => `${ordinary} ${'industry '.repeat(n / 8)}industry${' '.repeat(n)}analysts${' '.repeat(n)}x`;
-  const { small, large } = timeScaling(build, 4000);
-  assert.ok(large < small * 8, `4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  // A failing tail ("x") is the backtracking worst case; a verb tail times a
+  // full match of the pattern too.
+  for (const tail of ['x', 'say']) {
+    const build = (n) => `${ordinary} ${'industry '.repeat(n / 8)}industry${' '.repeat(n)}analysts${' '.repeat(n)}${tail}`;
+    const { small, large } = timeScaling(build, 4000);
+    assert.ok(large < small * 8, `tail "${tail}": 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
 });
 
 // #216: Tier 3 density is per word, not aggregate. The threshold is
