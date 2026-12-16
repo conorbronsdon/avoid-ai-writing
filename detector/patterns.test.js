@@ -5368,6 +5368,45 @@ for (const { type, fires, clean } of PHRASE_FIXTURES) {
   });
 }
 
+// #529: an unnamed industry source in subject position is a vague attribution.
+// A dated, named report and an industry that literally reports a figure share
+// the words without the frame and must stay clean.
+test('#529: vague-attribution flags unnamed industry reports and analysts, not named or literal uses', () => {
+  const fires = [
+    'Industry analysts say the new pricing will push smaller studios toward annual plans, though none of the vendors has published renewal numbers yet.',
+    'Industry reports suggest that most retailers will drop paper receipts by next spring, but the chain has not set a date for its own stores.',
+  ];
+  for (const text of fires) {
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.tooShort, 'must-fire fixture must clear the length gate');
+    assert.ok(r.issues.some((i) => i.type === 'vague-attribution'), `vague-attribution should fire on: ${text}`);
+  }
+  const clean = [
+    'The 2025 industry reports from the state energy office, filed in March, show that rooftop installs rose by 9 percent in rural counties.',
+    'The shipping industry reports its quarterly tonnage to the port authority, which posts the figures on the first Monday of each month.',
+    'Our industry analysts said in the April memo that freight rates would hold, and Priya Raman signed the forecast that went to the board.',
+  ];
+  for (const text of clean) {
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.tooShort, 'must-not-fire fixture must clear the length gate');
+    assert.ok(!r.issues.some((i) => i.type === 'vague-attribution'), `vague-attribution must not fire on: ${text}`);
+  }
+});
+
+test('#529: industry-attribution pattern scales linearly on long whitespace runs', () => {
+  const ordinary = 'one two three four five six seven eight nine ten';
+  // A failing tail ("x") is the backtracking worst case; a verb tail times a
+  // full match of the pattern too.
+  for (const tail of ['x', 'say']) {
+    const build = (n) => `${ordinary} ${'industry '.repeat(n / 8)}industry${' '.repeat(n)}analysts${' '.repeat(n)}${tail}`;
+    if (tail === 'say') {
+      assert.ok(AIDetector.analyzeText(build(400)).issues.some((i) => i.type === 'vague-attribution'), 'the verb tail must be a full match');
+    }
+    const { small, large } = timeScaling(build, 4000);
+    assert.ok(large < small * 8, `tail "${tail}": 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
+
 // #216: Tier 3 density is per word, not aggregate. The threshold is
 // max(3, floor(wordCount * 0.03)) uses of ONE listed form, so many different
 // Tier 3 words can pass 3% together without a flag.

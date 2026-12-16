@@ -10,3 +10,4 @@ tokens:
   - '\bstudies\s+(?:show|suggest|indicate)\b'
   - '\bresearch\s+(?:shows|suggests|indicates)\b'
   - '\bindustry\s+leaders\s+(?:agree|believe|say)\b'
+  - '\bindustry\s+(?:reports|analysts|observers|insiders)\s+(?:suggest|say|show|indicate|believe|agree)\b'

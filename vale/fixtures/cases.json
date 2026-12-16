@@ -168,6 +168,18 @@
         "text": "Our two database experts measured the new layout and query time fell by half.",
         "vale": false,
         "detector": false
+      },
+      {
+        "id": "fire-industry",
+        "text": "Industry analysts say the new pricing will push smaller studios toward annual plans.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "near-miss-industry",
+        "text": "The shipping industry reports its quarterly tonnage to the port authority each month.",
+        "vale": false,
+        "detector": false
       }
     ],
     "HollowIntensifiers": [

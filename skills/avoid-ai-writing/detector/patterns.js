@@ -833,6 +833,13 @@ const AIDetector = (() => {
     /\bstudies\s+(?:show|suggest|indicate)\b/gi,
     /\bresearch\s+(?:shows|suggests|indicates)\b/gi,
     /\bindustry\s+leaders\s+(?:agree|believe|say)\b/gi,
+    // An unnamed industry source in subject position (#529). The verb list
+    // keeps an industry that reports something ("the industry reports
+    // earnings") clean. A source between noun and verb ("reports from the
+    // energy office show") also stays clean, but an owner or date in front
+    // ("Acme's industry analysts say") still flags: no lookbehind, because
+    // these regexes also build the RE2-based Vale style.
+    /\bindustry\s+(?:reports|analysts|observers|insiders)\s+(?:suggest|say|show|indicate|believe|agree)\b/gi,
   ];
 
   // ─── Hollow intensifiers ──────────────────────────────────────────
