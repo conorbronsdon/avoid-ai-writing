@@ -1480,11 +1480,15 @@ const AIDetector = (() => {
   // The shape: an opener line of 0-3 spaces, a bullet ("-", "*", "+") or
   // ordered marker ("1." / "1)", up to nine digits), 1-4 spaces, then a
   // backtick or tilde run (a backtick fence's info string may not hold a
-  // backtick). It is the first line of the text, follows a blank line, or
-  // follows another item line of the same simple list: the same indent and
+  // backtick). It is the first line of the text, follows a blank line, follows
+  // another item line of the same simple list: the same indent and
   // the same marker (bullet character, or ordered delimiter), in a run of
   // item lines that itself began at the start of the text or after a blank
-  // line. The item's content column is the end of those spaces. Body lines
+  // line, or follows indented code: a line of four or more columns of spaces
+  // then text, in a run that itself began at the start of the text or after a
+  // blank line, which CommonMark ends at the opener (a list there needs no
+  // "1." to interrupt, because the block it interrupts is code). The item's
+  // content column is the end of those spaces. Body lines
   // are blank or indented to at least that column; the closer is a run of
   // the same character, at least as long, indented at most three columns
   // past it, with only spaces and tabs after.
@@ -1541,6 +1545,9 @@ const AIDetector = (() => {
   const COLUMN_ZERO_FENCE_RE = /^(?:`{3,}|~{3,})/;
   const LIST_FENCE_REFUSE_TEXT_RE = /\r(?!\n)|[\t\u0085\u2028\u2029]/;
   const LIST_FENCE_REFUSE_LINE_RE = /<|^ {0,3}[-=*_](?:[ \t]*[-=*_])*[ \t]*$/;
+  // An indented code line, per CommonMark 4.4: four or more columns of spaces,
+  // then text. Tabs are refused for the whole input, so spaces alone decide it.
+  const INDENTED_CODE_LINE_RE = /^ {4,}\S/;
   // Shared with maskIgnoreRegions() and findIgnoreMarkers() so the list-fence
   // scanner and ignore pass agree on every ignore-marker line by construction.
   const IGNORE_MARKER_PRECHECK_RE = /avoid-ai-writing:ignore-/i;
@@ -1599,8 +1606,31 @@ const AIDetector = (() => {
     // The simple list the previous line belongs to, while it is a run of
     // item lines that began at the start of the text or after a blank line.
     let run = null;
+    // The previous line is an indented code line that starts or continues a
+    // run beginning at the start of the text or after a blank line: the
+    // "    echo hi" in "    echo hi\n2. ~~~". CommonMark ends indented code at
+    // the first line indented under four columns, and the list that starts
+    // there needs no "1." to interrupt, because the block it interrupts is
+    // code. A four-space line that continues a paragraph is not code (it is
+    // lazy continuation text, where only "1." may start a list), so the run
+    // must begin at a blank line or the start of the text to count.
+    let prevIndentedCode = false;
+    // The indent of the line that began the current indented run, so the
+    // opener below can tell real code from a four-space line that is only a
+    // list item's own paragraph: inside "- item" the content column is two, so
+    // "    text" is two columns past it and never reaches code indentation. A
+    // deeper continuation line stays part of the same paragraph, so it must not
+    // move this reading.
+    let prevIndentedColumn = 0;
+    // The content column of the list item most recently opened, 0 when no item
+    // is open. An opener at or past this column sits inside that item, where an
+    // ordered list needs "1." to interrupt a paragraph.
+    let openItemContent = 0;
     for (let i = 0; i < raw.length; i += 1) {
       const l = line(i);
+      // A line at column 0 leaves every open item behind: whatever follows is
+      // no longer inside that container's content column.
+      if (l.length > 0 && l[0] !== ' ') openItemContent = 0;
       if (top) {
         const c = TOP_FENCE_RE.exec(l);
         if (c && c[1][0] === top.char && c[1].length >= top.len) {
@@ -1609,13 +1639,22 @@ const AIDetector = (() => {
         }
         prevBlank = false;
         run = null;
+        prevIndentedCode = false;
         continue;
       }
       const op = SIMPLE_LIST_FENCE_RE.exec(l);
       if (op && !(op[4][0] === '`' && op[5].includes('`'))) {
         const [, indent, marker, spaces, fenceRun] = op;
         const family = listFamily(marker);
-        if (prevBlank || (run && run.indent === indent.length && run.family === family)) {
+        // The opener sits inside an open item and the line before it was that
+        // item's own paragraph rather than code: the marker can only continue
+        // the paragraph, because an ordered list needs "1." to interrupt one.
+        // A marker that dedents out of the item starts a new list and is
+        // unaffected.
+        const itemProsePredecessor = prevIndentedCode && openItemContent > 0
+          && indent.length >= openItemContent && prevIndentedColumn < openItemContent + 4;
+        if (!itemProsePredecessor
+          && (prevBlank || prevIndentedCode || (run && run.indent === indent.length && run.family === family))) {
           const content = indent.length + marker.length + spaces.length;
           let close = -1;
           for (let j = i + 1; j < raw.length; j += 1) {
@@ -1636,7 +1675,9 @@ const AIDetector = (() => {
             closerStart: lfStarts[close] + ignoredCrCount,
           });
           run = { indent: indent.length, family };
+          openItemContent = content;
           prevBlank = false;
+          prevIndentedCode = false;
           i = close;
           continue;
         }
@@ -1663,6 +1704,7 @@ const AIDetector = (() => {
         ignoredRegions += 1;
         run = null;
         prevBlank = false;
+        prevIndentedCode = false;
         i = close;
         continue;
       }
@@ -1671,6 +1713,7 @@ const AIDetector = (() => {
         htmlComments += 1;
         run = null;
         prevBlank = false;
+        prevIndentedCode = false;
         continue;
       }
       if (LIST_FENCE_REFUSE_LINE_RE.test(l)) return null;
@@ -1681,6 +1724,7 @@ const AIDetector = (() => {
         top = { char: f[1][0], len: f[1].length };
         prevBlank = false;
         run = null;
+        prevIndentedCode = false;
         continue;
       }
       const blank = /^ *$/.test(l);
@@ -1689,8 +1733,18 @@ const AIDetector = (() => {
         const family = listFamily(item[2]);
         run = prevBlank || (run && run.indent === item[1].length && run.family === family)
           ? { indent: item[1].length, family } : null;
+        openItemContent = item[0].length;
       } else {
         run = null;
+      }
+      // An indented code line: four or more columns of spaces, then text, in a
+      // run that starts at the start of the text or after a blank line. A run
+      // directly after a closed top-level fence stays refused as a scope limit
+      // rather than a CommonMark reading.
+      const continuingCodeRun = prevIndentedCode;
+      prevIndentedCode = !blank && INDENTED_CODE_LINE_RE.test(l) && (prevBlank || prevIndentedCode);
+      if (prevIndentedCode && !continuingCodeRun) {
+        prevIndentedColumn = /^ */.exec(l)[0].length;
       }
       prevBlank = blank;
     }
