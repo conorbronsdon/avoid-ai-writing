@@ -5399,6 +5399,9 @@ test('#529: industry-attribution pattern scales linearly on long whitespace runs
   // full match of the pattern too.
   for (const tail of ['x', 'say']) {
     const build = (n) => `${ordinary} ${'industry '.repeat(n / 8)}industry${' '.repeat(n)}analysts${' '.repeat(n)}${tail}`;
+    if (tail === 'say') {
+      assert.ok(AIDetector.analyzeText(build(400)).issues.some((i) => i.type === 'vague-attribution'), 'the verb tail must be a full match');
+    }
     const { small, large } = timeScaling(build, 4000);
     assert.ok(large < small * 8, `tail "${tail}": 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
   }

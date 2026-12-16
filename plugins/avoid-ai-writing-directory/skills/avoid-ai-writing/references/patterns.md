@@ -494,7 +494,7 @@ Slot-fill constructions read as interchangeable boilerplate. If a phrase has a b
 - **Flag a gap:** If equivalence is unclear, leave the labels and flag the ambiguity; do not merge components or manufacture variety.
 
 ### Vague attributions
-- "Experts believe," "Studies show," "Research suggests," "Industry leaders agree," "Industry analysts say" — without naming the expert, study, or leader. Cite the specific source when the user or source supplies it. Otherwise flag the gap or cut the unsupported claim; do not turn an attributed claim into the writer's own assertion by simply dropping the attribution.
+- "Experts believe," "Studies show," "Research suggests," "Industry leaders agree," "Industry analysts say," "Industry reports show," "Industry insiders believe" — without naming the expert, study, or leader. Cite the specific source when the user or source supplies it. Otherwise flag the gap or cut the unsupported claim; do not turn an attributed claim into the writer's own assertion by simply dropping the attribution.
 
 **Editorial decision card: `ec-attribution-gap`**
 
