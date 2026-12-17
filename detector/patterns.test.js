@@ -6879,6 +6879,10 @@ const ACCEPTED_481 = {
   // and the list it starts there needs no "1." because the block it
   // interrupts is code. This reproduction is the shape accepted below.
   'r3 ordered after indented code': [4],
+  // #501: an ATX heading ends on its own line, so a bullet or ordered list
+  // opener on the next line starts a list directly.
+  'an opener after a heading': [4],
+  'r1 heading then 2. with ignore marker': [4],
 };
 
 // The class the Codex confirm of 693232e found in 140 variants: an opener
@@ -7819,6 +7823,58 @@ test('#501: a list-item fence right after indented code is read as CommonMark re
     // then refuses the document and reads it as main does, with no dash hidden
     // relative to main.
     ['four-space paragraph after an accepted list-item fence', '- ~~~\n  a\n  ~~~\n\n    text — t\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, []],
+  ];
+  for (const [name, lf, expected] of refused) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${sourceMode}): still refused`);
+      }
+    }
+  }
+});
+
+// #501: an ATX heading (0-3 spaces, 1-6 "#", then space or line end) ends on
+// its own line, so a bullet or ordered list item on the next line starts a new
+// list directly (no "1." requirement, because the heading is not a paragraph).
+test('#501: a list-item fence right after an ATX heading is read as CommonMark reads it', () => {
+  const shapes = [
+    ['h1 then bullet', '# Notes\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['h2 then ordered 2.', '## Notes\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['h6 indented 3 spaces then backtick', '   ###### Deep\n1. ```js\n   x — y\n   ```\n\n' + DASH_PROSE],
+    ['empty ATX heading', '###\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['empty ATX heading with trailing spaces', '##   \n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['ATX heading interrupting a paragraph', 'Intro paragraph.\n# Notes\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['ATX heading then sibling list item then fence', '# Notes\n- first item\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['ATX heading then ordered item then fence', '# Notes\n2. first item\n3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['ATX heading then fence holding ignore marker', '# Notes\n2. ~~~\n   <!-- avoid-ai-writing:ignore-start -->\n   ~~~\n\n' + DASH_PROSE],
+    ['ATX heading inside a list item then nested fence', '- item\n  # Notes\n  2. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, lf] of shapes) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const result = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(
+          result.issues.filter((i) => i.type === 'em-dash').map((i) => Number(i.text.match(/^\d+/)[0])),
+          [4],
+          `${name} (${sourceMode}): the fence closes, so only the prose dashes count`,
+        );
+        assertIndexedIssuesSliceExactly(doc, result.issues, `${name} (${sourceMode})`);
+      }
+    }
+  }
+
+  // Non-ATX heading lines stay refused as paragraph text or existing refusals.
+  const refused = [
+    ['seven hashes (not an ATX heading)', '####### Too many\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['no space after hash (#hashtag)', '#hashtag\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['non-breaking space after hash', '#\u00a0Notes\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['escaped hash', '\\# Notes\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['paragraph line between heading and opener', '# Notes\nIntro\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['prose directly after closer', '# Notes\n2. ~~~\n   x — y\n   ~~~\n' + DASH_PROSE, [1]],
+    ['ATX heading containing HTML tag', '# <b>Notes</b>\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['indented four-space run right after ATX heading', '# Notes\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['item after heading with different sibling delimiter', '# Notes\n1. first\n2) ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['four-space paragraph inside item after heading', '- item\n  # Notes\n\n    text\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, [6]],
   ];
   for (const [name, lf, expected] of refused) {
     for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {

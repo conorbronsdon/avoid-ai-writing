@@ -1491,7 +1491,10 @@ const AIDetector = (() => {
   // another item line of the same simple list: the same indent and
   // the same marker (bullet character, or ordered delimiter), in a run of
   // item lines that itself began at the start of the text or after a blank
-  // line, or follows indented code: a line of four or more columns of spaces
+  // line, follows an ATX heading (0-3 spaces, 1-6 "#" characters, then a
+  // space or line end; CommonMark terminates an ATX heading on its own line,
+  // so a list on the next line interrupts nothing), or follows indented code:
+  // a line of four or more columns of spaces
   // then text, in a run that itself began at the start of the text or after a
   // blank line, which CommonMark ends at the opener (a list there needs no
   // "1." to interrupt, because the block it interrupts is code). The item's
@@ -1555,6 +1558,9 @@ const AIDetector = (() => {
   // An indented code line, per CommonMark 4.4: four or more columns of spaces,
   // then text. Tabs are refused for the whole input, so spaces alone decide it.
   const INDENTED_CODE_LINE_RE = /^ {4,}\S/;
+  // An ATX heading line, per CommonMark 4.2: 0-3 spaces, 1-6 "#", then a space
+  // or end of line (tabs are refused for the whole input).
+  const ATX_HEADING_LINE_RE = /^ {0,3}#{1,6}(?: |$)/;
   // Shared with maskIgnoreRegions() and findIgnoreMarkers() so the list-fence
   // scanner and ignore pass agree on every ignore-marker line by construction.
   const IGNORE_MARKER_PRECHECK_RE = /avoid-ai-writing:ignore-/i;
@@ -1633,6 +1639,10 @@ const AIDetector = (() => {
     // is open. An opener at or past this column sits inside that item, where an
     // ordered list needs "1." to interrupt a paragraph.
     let openItemContent = 0;
+    // The previous line is an ATX heading, which always ends on its own line
+    // in CommonMark, so a bullet or ordered item on the next line starts a
+    // list without needing a blank line or "1.".
+    let prevAtxHeading = false;
     for (let i = 0; i < raw.length; i += 1) {
       const l = line(i);
       // A line at column 0 leaves every open item behind: whatever follows is
@@ -1647,6 +1657,7 @@ const AIDetector = (() => {
         prevBlank = false;
         run = null;
         prevIndentedCode = false;
+        prevAtxHeading = false;
         continue;
       }
       const op = SIMPLE_LIST_FENCE_RE.exec(l);
@@ -1661,7 +1672,7 @@ const AIDetector = (() => {
         const itemProsePredecessor = prevIndentedCode && openItemContent > 0
           && indent.length >= openItemContent && prevIndentedColumn < openItemContent + 4;
         if (!itemProsePredecessor
-          && (prevBlank || prevIndentedCode || (run && run.indent === indent.length && run.family === family))) {
+          && (prevBlank || prevIndentedCode || prevAtxHeading || (run && run.indent === indent.length && run.family === family))) {
           const content = indent.length + marker.length + spaces.length;
           let close = -1;
           for (let j = i + 1; j < raw.length; j += 1) {
@@ -1685,6 +1696,7 @@ const AIDetector = (() => {
           openItemContent = content;
           prevBlank = false;
           prevIndentedCode = false;
+          prevAtxHeading = false;
           i = close;
           continue;
         }
@@ -1712,6 +1724,7 @@ const AIDetector = (() => {
         run = null;
         prevBlank = false;
         prevIndentedCode = false;
+        prevAtxHeading = false;
         i = close;
         continue;
       }
@@ -1721,6 +1734,7 @@ const AIDetector = (() => {
         run = null;
         prevBlank = false;
         prevIndentedCode = false;
+        prevAtxHeading = false;
         continue;
       }
       if (LIST_FENCE_REFUSE_LINE_RE.test(l)) return null;
@@ -1732,13 +1746,14 @@ const AIDetector = (() => {
         prevBlank = false;
         run = null;
         prevIndentedCode = false;
+        prevAtxHeading = false;
         continue;
       }
       const blank = /^ *$/.test(l);
       const item = blank ? null : SIMPLE_ITEM_RE.exec(l);
       if (item) {
         const family = listFamily(item[2]);
-        run = prevBlank || (run && run.indent === item[1].length && run.family === family)
+        run = prevBlank || prevAtxHeading || (run && run.indent === item[1].length && run.family === family)
           ? { indent: item[1].length, family } : null;
         openItemContent = item[0].length;
       } else {
@@ -1753,6 +1768,11 @@ const AIDetector = (() => {
       if (prevIndentedCode && !continuingCodeRun) {
         prevIndentedColumn = /^ */.exec(l)[0].length;
       }
+      const atxHeading = !blank && ATX_HEADING_LINE_RE.test(l);
+      if (atxHeading && /^ */.exec(l)[0].length < openItemContent) {
+        openItemContent = 0;
+      }
+      prevAtxHeading = atxHeading;
       prevBlank = blank;
     }
     return {
