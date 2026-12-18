@@ -405,7 +405,7 @@ The gate fails a file whose deterministic finding count exceeds a threshold, as 
 
 ### Use the detector over MCP
 
-[`avoid-ai-writing-mcp`](https://github.com/conorbronsdon/avoid-ai-writing-mcp) wraps the published detector as a local stdio MCP server with two read-only tools and no rewrite tool. [`docs/mcp.md`](docs/mcp.md) covers what it exposes and how it pins its detector version; the MCP repository owns the install steps.
+[`avoid-ai-writing-mcp`](https://github.com/conorbronsdon/avoid-ai-writing-mcp) wraps the published detector as a local stdio MCP server with three read-only tools and no rewrite tool. [`docs/mcp.md`](docs/mcp.md) covers what it exposes and how it pins its detector version; the MCP repository owns the install steps.
 
 ### Check protected content after a rewrite
 
@@ -448,6 +448,13 @@ guardrails first.
 - [What I'm building](https://conorbronsdon.com/builds/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing) — public projects across agent skills, MCP servers, creator tools, and Mojo.
 - [Chain of Thought](https://chainofthought.show/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing) — conversations with the people shipping AI systems.
 - [repo-audit](https://github.com/conorbronsdon/repo-audit) — checks whether repository claims are enforced, advisory, or guidance.
+- [write-like-me](https://github.com/conorbronsdon/write-like-me) — builds a voice profile from your own writing, then drafts and checks text against it.
+- [fact-check](https://github.com/conorbronsdon/fact-check) — extracts every checkable claim in a draft and tries to refute each against primary sources.
+- [grokkable-output](https://github.com/conorbronsdon/grokkable-output) — makes agent replies readable in one pass: verdict first, claims that trace to evidence.
+- [context-drift](https://github.com/conorbronsdon/context-drift) — finds copied facts, vendored skills, and agent instruction files that have gone stale.
+- [agent-skill-builder](https://github.com/conorbronsdon/agent-skill-builder) — builds agent skills with spec-current frontmatter and a validator that fails on drift.
+- [demo-gif-skill](https://github.com/conorbronsdon/demo-gif-skill) — adds a reproducible demo GIF to a repo's README.
+- [postlint-mcp](https://github.com/conorbronsdon/postlint-mcp) — checks a social post against each platform's real character limits over MCP.
 
 ## Credits
 
