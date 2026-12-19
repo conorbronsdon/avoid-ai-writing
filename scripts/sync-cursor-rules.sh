@@ -262,6 +262,6 @@ if leaks:
 io.open(dst, "w", encoding="utf-8", newline="\n").write(cursor_fm + body)
 paste = Path(dst).parent.parent / "dist" / "avoid-ai-writing.md"
 paste.parent.mkdir(exist_ok=True)
-paste.write_text(fm + "\n<!-- GENERATED portable paste artifact; edit SKILL.md and references/patterns.md. -->\n" + body, encoding="utf-8", newline="\n")
+io.open(paste, "w", encoding="utf-8", newline="\n").write(fm + "\n<!-- GENERATED portable paste artifact; edit SKILL.md and references/patterns.md. -->\n" + body)
 print(f"synced: cursor rule (v{version}); no repo references in the ported body")
 PY
