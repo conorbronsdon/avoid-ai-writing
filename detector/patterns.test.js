@@ -7962,6 +7962,14 @@ test('#501: bare CR and ordinary U+2028/U+2029 work in list-item fences with pas
       assert.notDeepEqual(dashCount(text, sourceMode), [4], `must remain refused: ${name} (${sourceMode})`);
     }
   }
+
+  // Document current boundary: maskHtmlCommentsOutsideCode uses JS `.trim()`
+  // for blank lines, so a U+2028-only line resets to blank and makes a
+  // following 4-space comment read as indented code (not masked), even though
+  // scanSimpleListFences refuses the same shape.
+  const sepBlankCommentDoc = 'Intro.\n\u2028\n    <!-- not masked -->\n\n' + DASH_PROSE;
+  const sepBlankRes = AIDetector.analyzeText(sepBlankCommentDoc, { sourceMode: 'rendered-markdown' });
+  assert.equal(sepBlankRes.stats.maskedHtmlComments, 0, 'U+2028-only line currently counts as blank in maskHtmlCommentsOutsideCode');
 });
 
 test('#501: a list-item fence right after an ATX heading is read as CommonMark reads it', () => {

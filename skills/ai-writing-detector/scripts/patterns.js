@@ -1903,7 +1903,7 @@ const AIDetector = (() => {
         marker.length >= open.len &&
         /^[ \t]*$/.test(m[2])
       ) {
-        ranges.push([open.start, entry.end + (entry.crlf ? 1 : 0)]);
+        ranges.push([open.start, entry.end]);
         open = null;
       }
     }
@@ -2154,6 +2154,9 @@ const AIDetector = (() => {
         }
       }
       const layoutLine = layoutChars.join('');
+      // Note: JS `.trim()` treats U+2028/U+2029 as whitespace unlike CommonMark,
+      // so blank-line detection here is not aligned with scanSimpleListFences
+      // (which refuses those lines via AMBIGUOUS_UNICODE_SEP_LINE_RE).
       const blank = layoutLine.trim() === '';
 
       if (indentedCode) inIndentedBlock = true;
