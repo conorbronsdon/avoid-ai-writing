@@ -4193,6 +4193,19 @@ test('ignore markers: code, inline mentions, quotations, and stray ends do not a
   }
 });
 
+test('ignore markers: a marker inside a multi-line code span does not act', () => {
+  const prose = "It is important to note that this delves into a rich tapestry of synergy. Moreover, it's worth noting that we leverage robust solutions.";
+  for (const eol of ['\n', '\r\n', '\r']) {
+    const source = ['`example', IGNORE_START, 'code`', prose].join(eol);
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(source, { sourceMode });
+      const label = `${JSON.stringify(eol)} ${sourceMode}`;
+      assert.equal(r.stats.ignoredRegions, 0, `${label}: marker inside code span must not open a region`);
+      assert.ok(r.issues.some((i) => i.text === 'tapestry'), `${label}: prose after the span must still score`);
+    }
+  }
+});
+
 test('ignore markers: HTML code containers and frontmatter hold no directives', () => {
   const after = `\n\n${SPECIMEN}`;
   const cases = {

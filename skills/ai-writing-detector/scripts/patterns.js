@@ -2233,35 +2233,54 @@ const AIDetector = (() => {
     const nextLineAt = (end) => (text[end] === '\r' && text[end + 1] === '\n' ? end + 2 : end + 1);
     const isLineStart = (i) => i === 0 || text[i - 1] === '\n' || (text[i - 1] === '\r' && text[i] !== '\n');
 
-    // Backtick runs in [from, to), keyed by start, each with the end of the
-    // next run of the same length on the line (-1 when unmatched). Built at
-    // most once per line segment and never rebuilt after a comment or HTML
-    // element closes mid-line: rebuilding made a long line that alternates
-    // code spans and <code> elements quadratic. Runs inside a construct the
-    // scan jumps over are simply never visited.
-    const backtickRuns = (from, to) => {
-      const list = [];
-      for (let i = from; i < to;) {
-        if (text[i] !== '`') { i += 1; continue; }
-        const start = i;
-        while (i < to && text[i] === '`') i += 1;
-        list.push({ start, end: i, length: i - start, closeEnd: -1 });
+    // Backtick runs keyed by start, each with the end of the next run of the
+    // same length in the same paragraph (-1 when unmatched). CommonMark allows
+    // line endings inside code spans, so runs match across CRLF, LF, or bare
+    // CR, but not across a blank line. Runs inside a construct the scan jumps
+    // over are never visited. Built once so the scan stays linear, including
+    // on long lines that alternate spans and <code> elements.
+    const backtickRuns = new Map();
+    {
+      let list = [];
+      const flush = () => {
+        const nextByLength = new Map();
+        for (let i = list.length - 1; i >= 0; i -= 1) {
+          const next = nextByLength.get(list[i].length);
+          if (next) list[i].closeEnd = next.end;
+          nextByLength.set(list[i].length, list[i]);
+        }
+        for (const run of list) backtickRuns.set(run.start, run);
+        list = [];
+      };
+      for (const entry of splitCommonMarkLines(text)) {
+        const line = text.slice(entry.start, entry.end);
+        if (line.trim() === '') {
+          flush();
+          continue;
+        }
+        // A backtick fence delimiter is a block boundary, not an inline
+        // opener or closer, so it must not pair with a span across lines.
+        const fence = MARKER_FENCE_RE.exec(line);
+        const listFence = SIMPLE_LIST_FENCE_RE.exec(line);
+        if (
+          (fence && fence[1][0] === '`' && !fence[2].includes('`'))
+          || (listFence && listFence[4][0] === '`' && !listFence[5].includes('`'))
+        ) continue;
+        for (let i = entry.start; i < entry.end;) {
+          if (text[i] !== '`') { i += 1; continue; }
+          const start = i;
+          while (i < entry.end && text[i] === '`') i += 1;
+          list.push({ start, end: i, length: i - start, closeEnd: -1 });
+        }
       }
-      const nextByLength = new Map();
-      for (let i = list.length - 1; i >= 0; i -= 1) {
-        const next = nextByLength.get(list[i].length);
-        if (next) list[i].closeEnd = next.end;
-        nextByLength.set(list[i].length, list[i]);
-      }
-      return new Map(list.map((run) => [run.start, run]));
-    };
+      flush();
+    }
 
     let pos = 0;
     const frontmatter = initialFrontmatterRange(text);
     if (frontmatter) pos = frontmatter.end;
 
     let lineEnd = -1;
-    let runs = null;
     let prevBlank = true;
     let inIndented = false;
     let listContext = false;
@@ -2273,7 +2292,6 @@ const AIDetector = (() => {
         // Entering a new line, or resuming mid-line after a construct that
         // spanned lines. Only a true line start gets the line-level checks.
         lineEnd = lineEndAt(pos);
-        runs = null;
         if (isLineStart(pos)) {
           while (listIndex < lists.length && lists[listIndex].end < pos) listIndex += 1;
           const list = lists[listIndex];
@@ -2350,8 +2368,7 @@ const AIDetector = (() => {
           continue;
         }
       } else if (ch === '`') {
-        if (!runs) runs = backtickRuns(pos, lineEnd);
-        const run = runs.get(pos);
+        const run = backtickRuns.get(pos);
         if (run && run.closeEnd !== -1) {
           pos = run.closeEnd;
           continue;
