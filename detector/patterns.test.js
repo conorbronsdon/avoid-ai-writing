@@ -6739,9 +6739,10 @@ test('#481: prose that shares a document with a simple list-item fence is still 
   for (const sourceMode of ['plain', 'rendered-markdown']) assert.deepEqual(dashCount(text, sourceMode), [8], sourceMode);
 });
 
-// Each input refuses (or is not the simple shape), so the result must be
-// what the detector reported before #481, as pinned by the snapshot. The second group carries a simple fence next to
-// one refusing construct.
+// Each input is either refused (so the result matches what the detector
+// reported before #481, as pinned by the snapshot) or listed in ACCEPTED_481
+// with the CommonMark verdict it now produces. The second group carries a
+// simple fence next to one refusing construct.
 const UNCHANGED_481 = [
   ['a top-level backtick fence', '```js\nx — y\n```\n\n' + DASH_PROSE],
   ['a top-level tilde fence, unclosed', '~~~\nx — y\n\n' + DASH_PROSE],
@@ -6883,6 +6884,11 @@ const ACCEPTED_481 = {
   // opener on the next line starts a list directly.
   'an opener after a heading': [4],
   'r1 heading then 2. with ignore marker': [4],
+  // #501: bare CR is a CommonMark line ending and U+2028/U+2029 are ordinary
+  // characters, so these shapes now produce their CommonMark verdicts.
+  'refused: a bare CR': [4],
+  'refused: U+2029': [4],
+  'r1 U+2028 in info': [4],
 };
 
 // The class the Codex confirm of 693232e found in 140 variants: an opener
@@ -7081,15 +7087,25 @@ test('#501: CRLF and mixed-ending list-item fences align across passes and prese
   }
 });
 
-test('#501: CRLF keeps bare CR and all other fail-closed list-item fence refusals intact', () => {
+test('#501: CRLF keeps NEL and all other fail-closed list-item fence refusals intact', () => {
   const bareCrCases = [
-    ['bare CR only', '- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE, [1]],
-    ['bare CR at EOF after CRLF fence', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE + '\r', [1]],
-    ['CR before CRLF (\\r\\r\\n)', '- ~~~\r\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE, [1]],
-    ['CRLF then bare CR (\\r\\n\\r)', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r' + DASH_PROSE, [1]],
+    ['bare CR only', '- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE, [4]],
+    ['bare CR at EOF after CRLF fence', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE + '\r', [4]],
+    ['CR before CRLF (\\r\\r\\n)', '- ~~~\r\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE, [4]],
+    ['CRLF then bare CR (\\r\\n\\r)', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r' + DASH_PROSE, [4]],
     ['bare CR inside body of CRLF fence', '- ~~~\r\n  x — y\r~~~\r\n  ~~~\r\n\r\n' + DASH_PROSE, [5]],
   ];
   for (const [name, text, expected] of bareCrCases) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(dashCount(text, sourceMode), expected, `${name} (${sourceMode})`);
+    }
+  }
+
+  const acceptedUnicodeCases = [
+    ['CRLF + U+2028', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u2028' + DASH_PROSE, [4]],
+    ['CRLF + U+2029', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u2029' + DASH_PROSE, [4]],
+  ];
+  for (const [name, text, expected] of acceptedUnicodeCases) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
       assert.deepEqual(dashCount(text, sourceMode), expected, `${name} (${sourceMode})`);
     }
@@ -7112,8 +7128,6 @@ test('#501: CRLF keeps bare CR and all other fail-closed list-item fence refusal
     ['CRLF + ZWSP (round 12 shape)', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u200b' + DASH_PROSE],
     ['CRLF + roleplay marker', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n*nods* ' + DASH_PROSE],
     ['CRLF + NEL', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u0085' + DASH_PROSE],
-    ['CRLF + U+2028', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u2028' + DASH_PROSE],
-    ['CRLF + U+2029', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u2029' + DASH_PROSE],
     ['CRLF + unclosed list fence', '- ~~~\r\n  code — x\r\n\r\n' + DASH_PROSE],
     ['CRLF + declined opener after paragraph', 'Intro.\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
     ['CRLF + item prose right after closer (f6)', '10. ```\r\n    code — x\r\n    ```\r\n    ' + DASH_PROSE],
@@ -7153,11 +7167,13 @@ test('#501: differential CRLF twins of the #481 corpus match their LF verdicts w
   const unclosedControl = '- ~~~\r\n  code — x\r\n\r\n' + DASH_PROSE;
   const bareCrControl = acceptedCrlf.replace(/\r\n/g, '\r');
   const trailingBareCrControl = acceptedCrlf + '\r';
+  const bareCrUnclosedControl = unclosedControl.replace(/\r\n/g, '\r');
   for (const sourceMode of ['plain', 'rendered-markdown']) {
     assert.deepEqual(dashCount(acceptedCrlf, sourceMode), [4], `accepted CRLF (${sourceMode})`);
     assert.deepEqual(dashCount(unclosedControl, sourceMode), [5], `unclosed CRLF control (${sourceMode})`);
-    assert.deepEqual(dashCount(bareCrControl, sourceMode), [1], `bare CR control (${sourceMode})`);
-    assert.deepEqual(dashCount(trailingBareCrControl, sourceMode), [1], `trailing bare CR control (${sourceMode})`);
+    assert.deepEqual(dashCount(bareCrControl, sourceMode), [4], `bare CR control (${sourceMode})`);
+    assert.deepEqual(dashCount(trailingBareCrControl, sourceMode), [4], `trailing bare CR control (${sourceMode})`);
+    assert.deepEqual(dashCount(bareCrUnclosedControl, sourceMode), [5], `unclosed bare CR control (${sourceMode})`);
   }
 
   // Must-fail pass controls: ignore marker and HTML comment inside a CRLF body vs outside it.
@@ -7836,6 +7852,126 @@ test('#501: a list-item fence right after indented code is read as CommonMark re
 // #501: an ATX heading (0-3 spaces, 1-6 "#", then space or line end) ends on
 // its own line, so a bullet or ordered list item on the next line starts a new
 // list directly (no "1." requirement, because the heading is not a paragraph).
+test('#501: bare CR and ordinary U+2028/U+2029 work in list-item fences with pass alignment and offsets', () => {
+  const acceptedCases = [
+    ['bare CR bullet fence', '- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE, [4]],
+    ['bare CR top fence then list fence', '~~~\rtop — x\r~~~\r\r- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE, [4]],
+    ['mixed LF/CRLF/bare CR with comment and ignore pair',
+      '<!-- note -->\r\r<!-- avoid-ai-writing:ignore-start -->\r\nignored — text\r<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE,
+      [4]],
+    ['U+2028 in fence info and body', '- ~~~js\u2028meta\r  x\u2028y — z\r  ~~~\r\r' + DASH_PROSE, [4]],
+    ['U+2029 inside prose after fence', '- ~~~\n  code — x\n  ~~~\n\n\u2029' + DASH_PROSE, [4]],
+    ['bare CR inline code before list fence', 'Use `a\rb` here.\r\r- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE, [4]],
+    ['U+2028 followed by fence run mid-line is not a top fence', '- ~~~\n  code — x\n  ~~~\n\nfoo\u2028~~~bar\n' + DASH_PROSE, [4]],
+  ];
+  for (const [name, text, expected] of acceptedCases) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(dashCount(text, sourceMode), expected, `${name} (${sourceMode})`);
+    }
+  }
+
+  // Pass alignment: ignore marker and comment inside a bare CR fence body stay inert; outside they act.
+  const crIgnoreInBody = '- ~~~md\r  <!-- avoid-ai-writing:ignore-start -->\r  ~~~\r\r' + DASH_PROSE;
+  const crIgnoreOutside = '<!-- avoid-ai-writing:ignore-start -->\r' + '- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE;
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    const inside = AIDetector.analyzeText(crIgnoreInBody, { sourceMode });
+    const outside = AIDetector.analyzeText(crIgnoreOutside, { sourceMode });
+    assert.equal(inside.stats.ignoredRegions, 0, `ignore in bare CR body (${sourceMode})`);
+    assert.deepEqual(dashCount(crIgnoreInBody, sourceMode), [4], `prose after ignore in bare CR body (${sourceMode})`);
+    assert.equal(outside.stats.ignoredRegions, 1, `ignore outside bare CR fence (${sourceMode})`);
+    assert.equal(outside.tooShort, true, `unclosed ignore outside bare CR fence (${sourceMode})`);
+  }
+
+  // Regression: MARKER_FENCE_RE must accept U+2028/U+2029 in a top-level fence
+  // info string so findIgnoreMarkers cannot mistake a real ignore pair for code
+  // and fool syncListFences into shifting plain-mode list-fence offsets.
+  const body12 = Array.from({ length: 12 }, (_, idx) => `line ${idx}`).join('\r\n');
+  const unicodeTopFenceIgnoreRepro = [
+    '~~~~ a\u2028b',
+    '<!-- avoid-ai-writing:ignore-start -->',
+    body12,
+    '<!-- avoid-ai-writing:ignore-end -->',
+    '~~~~',
+    '',
+    '- ~~~',
+    '  code',
+    '  tail — one — two — three — four — five',
+    '  ~~~',
+    '',
+    '<!-- avoid-ai-writing:ignore-start -->',
+    body12,
+    '<!-- avoid-ai-writing:ignore-end -->',
+    '',
+    DASH_PROSE,
+  ].join('\r\n');
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    const r = AIDetector.analyzeText(unicodeTopFenceIgnoreRepro, { sourceMode });
+    assert.equal(r.stats.ignoredRegions, 1, `only outside ignore pair counts (${sourceMode})`);
+    assert.deepEqual(dashCount(unicodeTopFenceIgnoreRepro, sourceMode), [4], `top-fence U+2028 info + ignore pair (${sourceMode})`);
+  }
+
+  // Regression: trailing U+2028/U+2029 on a fence closer must not close the
+  // fence in findIgnoreMarkers (even with no list-item fence in the document),
+  // matching CommonMark, topLevelFenceRanges, and maskHtmlCommentsOutsideCode.
+  for (const tail of ['\u2028', ' \u2029']) {
+    const unicodeCloserDoc = [
+      '~~~~',
+      'x',
+      '~~~~' + tail,
+      '<!-- avoid-ai-writing:ignore-start -->',
+      '~~~~',
+      '',
+      DASH_PROSE,
+    ].join('\n');
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(unicodeCloserDoc, { sourceMode });
+      assert.equal(r.stats.ignoredRegions, 0, `closer ${JSON.stringify(tail)} stays open (${sourceMode})`);
+      assert.ok(!r.tooShort, `closer ${JSON.stringify(tail)} does not blank trailing prose (${sourceMode})`);
+      assert.deepEqual(dashCount(unicodeCloserDoc, sourceMode), [4], `closer ${JSON.stringify(tail)} dash count (${sourceMode})`);
+    }
+  }
+
+  // Offset alignment on mixed bare CR + CRLF + U+2028 + ignore pair + standalone comment.
+  const offsetDoc = '<!-- standalone -->\r\r<!-- avoid-ai-writing:ignore-start -->\r\nskip — one\r<!-- avoid-ai-writing:ignore-end -->\r\n\r\n- ~~~\r  code\u2028line\r  ~~~\r\n\rThe team genuinely checked the logs yesterday morning and wrote a short report.';
+  const expectedIdx = offsetDoc.indexOf('genuinely');
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    const r = AIDetector.analyzeText(offsetDoc, { sourceMode });
+    const hit = r.issues.find((i) => i.type === 'hollow-intensifier' && i.text === 'genuinely');
+    assert.ok(hit, `expected genuinely hit (${sourceMode})`);
+    assert.equal(hit.index, expectedIdx, `genuinely offset matches source (${sourceMode})`);
+    assert.equal(offsetDoc.slice(hit.index, hit.index + hit.text.length), 'genuinely', `slice matches (${sourceMode})`);
+    assert.equal(r.stats.ignoredRegions, 1, `ignoredRegions (${sourceMode})`);
+    assert.equal(r.stats.maskedHtmlComments, sourceMode === 'rendered-markdown' ? 1 : 0, `maskedHtmlComments (${sourceMode})`);
+  }
+
+  // Ambiguous lines where JS ".trim()" / "\s" / "\S" diverge from CommonMark stay refused.
+  const refusedCases = [
+    ['blockquote after bare CR', 'Intro.\r> quoted\r\r- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE],
+    ['U+2028-only line', '- ~~~\n  code — x\n  ~~~\n\u2028\n' + DASH_PROSE],
+    ['spaces + U+2029-only line', '- ~~~\n  code — x\n  ~~~\n  \u2029  \n' + DASH_PROSE],
+    ['list marker + U+2028', '-\u2028~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+    ['ordered marker + U+2029', '1.\u2029item\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+    ['4 spaces + U+2028', '    \u2028item\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+    ['5 spaces + U+2028', '     \u2028item\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+    ['U+2028-only line inside ignore pair', '<!-- avoid-ai-writing:ignore-start -->\n\u2028\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+    ['NEL still refused with bare CR', '- ~~~\r  code — x\r  ~~~\r\r\u0085' + DASH_PROSE],
+    ['U+2028 blockquote after newline', 'Intro.\n\u2028> quoted\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, text] of refusedCases) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.notDeepEqual(dashCount(text, sourceMode), [4], `must remain refused: ${name} (${sourceMode})`);
+    }
+  }
+
+  // Document current boundary: maskHtmlCommentsOutsideCode uses JS `.trim()`
+  // for blank lines, so a U+2028-only line resets to blank and makes a
+  // following 4-space comment read as indented code (not masked), even though
+  // scanSimpleListFences refuses the same shape.
+  const sepBlankCommentDoc = 'Intro.\n\u2028\n    <!-- not masked -->\n\n' + DASH_PROSE;
+  const sepBlankRes = AIDetector.analyzeText(sepBlankCommentDoc, { sourceMode: 'rendered-markdown' });
+  assert.equal(sepBlankRes.stats.maskedHtmlComments, 0, 'U+2028-only line currently counts as blank in maskHtmlCommentsOutsideCode');
+});
+
 test('#501: a list-item fence right after an ATX heading is read as CommonMark reads it', () => {
   const shapes = [
     ['h1 then bullet', '# Notes\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],

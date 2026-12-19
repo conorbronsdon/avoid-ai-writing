@@ -1503,9 +1503,9 @@ const AIDetector = (() => {
   // the same character, at least as long, indented at most three columns
   // past it, with only spaces and tabs after.
   //
-  // Refusal (no list-item fences anywhere): any bare CR ("\r" not followed by
-  // "\n"; CRLF is accepted), NEL, U+2028 or U+2029;
-  // any tab character; and, outside accepted list-item
+  // Refusal (no list-item fences anywhere): NEL or any tab character; any line
+  // where U+2028/U+2029 changes blank, list-marker, or indented-code checks
+  // under JS ".trim()"/"\s" versus CommonMark; and, outside accepted list-item
   // fence bodies, top-level fences, standalone complete single-line HTML
   // comments, and standalone well-formed ignore-marker pairs, any "<" (HTML,
   // including inline, multiline, malformed, 4+-space indented, or
@@ -1546,15 +1546,36 @@ const AIDetector = (() => {
   // inside an accepted ignore region keep their length because
   // maskIgnoreRegions turns their "\r" into a space first), so the passes
   // cannot disagree about where a list-item fence is.
-  const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})(.*)$/;
+  const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})([\s\S]*)$/;
   const SIMPLE_ITEM_RE = /^( {0,3})([-*+]|\d{1,9}[.)])(?: |$)/;
-  const TOP_FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+  const TOP_FENCE_RE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
   // A line that looks like a fence line: list markers and spaces, if any,
   // before a fence run, at any indent.
   const FENCE_LIKE_LINE_RE = /^ *(?:(?:[-*+]|\d{1,9}[.)]) +)*(?:`{3,}|~{3,})/;
   const COLUMN_ZERO_FENCE_RE = /^(?:`{3,}|~{3,})/;
-  const LIST_FENCE_REFUSE_TEXT_RE = /\r(?!\n)|[\t\u0085\u2028\u2029]/;
+  const LIST_FENCE_REFUSE_TEXT_RE = /[\t\u0085]/;
   const LIST_FENCE_REFUSE_LINE_RE = /<|^ {0,3}[-=*_](?:[ \t]*[-=*_])*[ \t]*$/;
+  // U+2028/U+2029 are ordinary characters in CommonMark, but JS ".trim()" and
+  // "\s"/"\S" treat them as whitespace. Refuse lines where that changes blank,
+  // list-marker, or indented-code detection across passes.
+  const AMBIGUOUS_UNICODE_SEP_LINE_RE = /^ *[\u2028\u2029][ \u2028\u2029]*$|^ {0,3}(?:[-*+]|\d{1,9}[.)])[\u2028\u2029]|^ {4,}[\u2028\u2029]/;
+  // CommonMark 2.2 line endings: CRLF, LF, or bare CR (never U+2028/U+2029).
+  function splitCommonMarkLines(text) {
+    const lines = [];
+    const n = text.length;
+    let start = 0;
+    for (let i = 0; i < n; i += 1) {
+      const ch = text[i];
+      if (ch === '\n' || ch === '\r') {
+        const crlf = ch === '\r' && i + 1 < n && text[i + 1] === '\n';
+        lines.push({ start, end: i, next: crlf ? i + 2 : i + 1, crlf });
+        if (crlf) i += 1;
+        start = i + 1;
+      }
+    }
+    lines.push({ start, end: n, next: n, crlf: false });
+    return lines;
+  }
   // An indented code line, per CommonMark 4.4: four or more columns of spaces,
   // then text. Tabs are refused for the whole input, so spaces alone decide it.
   const INDENTED_CODE_LINE_RE = /^ {4,}\S/;
@@ -1587,22 +1608,20 @@ const AIDetector = (() => {
 
   function scanSimpleListFences(text) {
     if (LIST_FENCE_REFUSE_TEXT_RE.test(text)) return null;
-    const raw = text.split('\n');
+    const entries = splitCommonMarkLines(text);
     const starts = [];
     const lfStarts = [];
-    let at = 0;
     let lfAt = 0;
-    for (let i = 0; i < raw.length; i += 1) {
-      starts.push(at);
+    for (let i = 0; i < entries.length; i += 1) {
+      const e = entries[i];
+      starts.push(e.start);
       lfStarts.push(lfAt);
-      const len = raw[i].length;
-      at += len + 1;
-      lfAt += (len > 0 && raw[i][len - 1] === '\r' ? len - 1 : len) + 1;
+      lfAt += (e.end - e.start) + (e.next - e.end) - (e.crlf ? 1 : 0);
     }
-    const line = (i) => (raw[i].endsWith('\r') ? raw[i].slice(0, -1) : raw[i]);
+    const line = (i) => text.slice(entries[i].start, entries[i].end);
     let lastIgnoreMarkerLine = -1;
     if (IGNORE_MARKER_PRECHECK_RE.test(text)) {
-      for (let j = raw.length - 1; j >= 0; j -= 1) {
+      for (let j = entries.length - 1; j >= 0; j -= 1) {
         if (IGNORE_MARKER_LINE_RE.test(line(j))) {
           lastIgnoreMarkerLine = j;
           break;
@@ -1643,7 +1662,7 @@ const AIDetector = (() => {
     // in CommonMark, so a bullet or ordered item on the next line starts a
     // list without needing a blank line or "1.".
     let prevAtxHeading = false;
-    for (let i = 0; i < raw.length; i += 1) {
+    for (let i = 0; i < entries.length; i += 1) {
       const l = line(i);
       // A line at column 0 leaves every open item behind: whatever follows is
       // no longer inside that container's content column.
@@ -1675,7 +1694,7 @@ const AIDetector = (() => {
           && (prevBlank || prevIndentedCode || prevAtxHeading || (run && run.indent === indent.length && run.family === family))) {
           const content = indent.length + marker.length + spaces.length;
           let close = -1;
-          for (let j = i + 1; j < raw.length; j += 1) {
+          for (let j = i + 1; j < entries.length; j += 1) {
             const b = line(j);
             if (/^ *$/.test(b)) continue;
             const width = /^ */.exec(b)[0].length;
@@ -1684,7 +1703,7 @@ const AIDetector = (() => {
             if (c && width <= content + 3 && c[1][0] === fenceRun[0] && c[1].length >= fenceRun.length) { close = j; break; }
           }
           if (close === -1) return null;
-          if (close + 1 < raw.length && !/^ *$/.test(line(close + 1)) && !SIMPLE_ITEM_RE.test(line(close + 1))) return null;
+          if (close + 1 < entries.length && !/^ *$/.test(line(close + 1)) && !SIMPLE_ITEM_RE.test(line(close + 1))) return null;
           const closeLen = line(close).length;
           out.push({ start: starts[i], end: starts[close] + closeLen, closerStart: starts[close] });
           lfOut.push({
@@ -1705,8 +1724,8 @@ const AIDetector = (() => {
       if (ignore) {
         if (ignore[1].toLowerCase() !== 'start' || !prevBlank) return null;
         let close = -1;
-        let regionCr = raw[i].endsWith('\r') ? 1 : 0;
-        for (let j = i + 1; j < raw.length; j += 1) {
+        let regionCr = entries[i].crlf ? 1 : 0;
+        for (let j = i + 1; j < entries.length; j += 1) {
           const b = line(j);
           const endMarker = IGNORE_MARKER_LINE_RE.exec(b);
           if (endMarker) {
@@ -1714,11 +1733,11 @@ const AIDetector = (() => {
             close = j;
             break;
           }
-          if (LIST_FENCE_REFUSE_LINE_RE.test(b) || FENCE_LIKE_LINE_RE.test(b)) return null;
-          if (raw[j].endsWith('\r')) regionCr += 1;
+          if (LIST_FENCE_REFUSE_LINE_RE.test(b) || AMBIGUOUS_UNICODE_SEP_LINE_RE.test(b) || FENCE_LIKE_LINE_RE.test(b)) return null;
+          if (entries[j].crlf) regionCr += 1;
         }
         if (close === -1) return null;
-        if (close + 1 < raw.length && !/^ *$/.test(line(close + 1))) return null;
+        if (close + 1 < entries.length && !/^ *$/.test(line(close + 1))) return null;
         ignoredCrCount += regionCr;
         ignoredRegions += 1;
         run = null;
@@ -1729,7 +1748,7 @@ const AIDetector = (() => {
         continue;
       }
       if (STANDALONE_HTML_COMMENT_RE.test(l)) {
-        if (!prevBlank || (i + 1 < raw.length && !/^ *$/.test(line(i + 1)))) return null;
+        if (!prevBlank || (i + 1 < entries.length && !/^ *$/.test(line(i + 1)))) return null;
         htmlComments += 1;
         run = null;
         prevBlank = false;
@@ -1737,7 +1756,7 @@ const AIDetector = (() => {
         prevAtxHeading = false;
         continue;
       }
-      if (LIST_FENCE_REFUSE_LINE_RE.test(l)) return null;
+      if (LIST_FENCE_REFUSE_LINE_RE.test(l) || AMBIGUOUS_UNICODE_SEP_LINE_RE.test(l)) return null;
       if (FENCE_LIKE_LINE_RE.test(l) && !COLUMN_ZERO_FENCE_RE.test(l)) return null;
       const f = TOP_FENCE_RE.exec(l);
       if (f) {
@@ -1778,7 +1797,7 @@ const AIDetector = (() => {
     return {
       raw: out,
       lf: lfOut,
-      lfLength: lfAt - 1 + ignoredCrCount,
+      lfLength: lfAt + ignoredCrCount,
       htmlComments,
       ignoredRegions,
     };
@@ -1801,7 +1820,7 @@ const AIDetector = (() => {
   function decideListFences(input) {
     const lists = simpleListFences(input);
     const refused = lists === null
-      || /(?:^|\n)[^\S\n]*>/.test(input)
+      || /(?:^|[\r\n])[^\S\r\n]*>/.test(input)
       || normalizeText(input).text !== input;
     inputListFences = refused ? [] : lists.raw;
     inputListLength = refused ? -1 : input.length;
@@ -1867,23 +1886,24 @@ const AIDetector = (() => {
    * sliced the whole document for every candidate, which is quadratic on a
    * heading-dense file. */
   function topLevelFenceRanges(text) {
-    const re = /^[ \t]{0,3}(`{3,}|~{3,})([^\n]*)$/gm;
+    const re = /^[ \t]{0,3}(`{3,}|~{3,})([\s\S]*)$/;
     const ranges = [];
     let open = null;
-    let m;
-    while ((m = re.exec(text)) !== null) {
+    for (const entry of splitCommonMarkLines(text)) {
+      const m = re.exec(text.slice(entry.start, entry.end));
+      if (!m) continue;
       const marker = m[1];
       if (!open) {
         // A backtick fence's info string cannot contain a backtick
         // (CommonMark 4.5), so "```npm install``` is ..." is inline code.
         if (marker[0] === '`' && m[2].includes('`')) continue;
-        open = { char: marker[0], len: marker.length, start: m.index };
+        open = { char: marker[0], len: marker.length, start: entry.start };
       } else if (
         marker[0] === open.char &&
         marker.length >= open.len &&
-        /^[ \t]*\r?$/.test(m[2])
+        /^[ \t]*$/.test(m[2])
       ) {
-        ranges.push([open.start, m.index + m[0].length]);
+        ranges.push([open.start, entry.end]);
         open = null;
       }
     }
@@ -1905,7 +1925,7 @@ const AIDetector = (() => {
   function inlineCodeRanges(text) {
     const runs = [];
     for (let i = 0; i < text.length;) {
-      if (text[i] === '\n') {
+      if (text[i] === '\n' || text[i] === '\r') {
         runs.push(null);
         i += 1;
         continue;
@@ -2017,8 +2037,7 @@ const AIDetector = (() => {
   // character participates in a bounded number of forward scans.
   function maskHtmlCommentsOutsideCode(chars) {
     const source = chars.join('');
-    const lines = source.split('\n');
-    let offset = 0;
+    const entries = splitCommonMarkLines(source);
     let openFence = null;
     let inIndentedBlock = false;
     let previousBlank = true;
@@ -2056,10 +2075,11 @@ const AIDetector = (() => {
     const lists = listFencesIn(source);
     let listIndex = 0;
 
-    for (const originalLine of lines) {
-      const lineEnd = offset + originalLine.length;
+    for (const entry of entries) {
+      const offset = entry.start;
+      const lineEnd = entry.end;
       let visibleLine = chars.slice(offset, lineEnd).join('');
-      const fenceMatch = /^[ \t]{0,3}(`{3,}|~{3,})([^\n]*)$/.exec(visibleLine);
+      const fenceMatch = /^[ \t]{0,3}(`{3,}|~{3,})([\s\S]*)$/.exec(visibleLine);
       let fencedLine = false;
       while (listIndex < lists.length && lists[listIndex].end < offset) listIndex += 1;
       const list = lists[listIndex];
@@ -2074,7 +2094,7 @@ const AIDetector = (() => {
           fenceMatch
           && fenceMatch[1][0] === openFence.char
           && fenceMatch[1].length >= openFence.length
-          && /^[ \t]*\r?$/.test(fenceMatch[2])
+          && /^[ \t]*$/.test(fenceMatch[2])
         ) openFence = null;
       } else if (fenceMatch) {
         fencedLine = true;
@@ -2127,13 +2147,16 @@ const AIDetector = (() => {
       if (fencedLine) {
         blankRange(layoutChars, 0, layoutChars.length);
       } else {
-        const inlineRe = /(`+)(?:(?!\1)[^\n])+\1/g;
+        const inlineRe = /(`+)(?:(?!\1)[\s\S])+\1/g;
         let inlineMatch;
         while ((inlineMatch = inlineRe.exec(visibleLine)) !== null) {
           blankRange(layoutChars, inlineMatch.index, inlineMatch.index + inlineMatch[0].length);
         }
       }
       const layoutLine = layoutChars.join('');
+      // Note: JS `.trim()` treats U+2028/U+2029 as whitespace unlike CommonMark,
+      // so blank-line detection here is not aligned with scanSimpleListFences
+      // (which refuses those lines via AMBIGUOUS_UNICODE_SEP_LINE_RE).
       const blank = layoutLine.trim() === '';
 
       if (indentedCode) inIndentedBlock = true;
@@ -2144,7 +2167,6 @@ const AIDetector = (() => {
         else if (/^\S/.test(layoutLine)) listContext = false;
       }
       previousBlank = blank;
-      offset = lineEnd + 1;
     }
 
     return maskedHtmlComments;
@@ -2191,7 +2213,7 @@ const AIDetector = (() => {
   // nothing and the prose stays scored. Every character is visited a bounded
   // number of times.
   // IGNORE_MARKER_LINE_RE is declared alongside the list-fence scanner above.
-  const MARKER_FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+  const MARKER_FENCE_RE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
   const HTML_CODE_OPEN_RE = /<(pre|code|script|style)\b[^>]*>/iy;
   const HTML_CODE_CLOSE_RE = {
     pre: /<\/pre/gi,
@@ -2276,6 +2298,7 @@ const AIDetector = (() => {
                 closing
                 && closing[1][0] === fence[1][0]
                 && closing[1].length >= fence[1].length
+                && !/[\u2028\u2029]/.test(closing[2])
                 && closing[2].trim() === ''
               ) {
                 close = end;
