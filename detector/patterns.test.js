@@ -5584,13 +5584,12 @@ test('#122: run minimum is three consecutive lines', () => {
 });
 
 test('#122: terminal punctuation and width band break the run', () => {
-  // Contract confirmed in the Stage 2 decision round: a terminal-ended
-  // prose line flushes the run. The neutral alternative (sentence end
-  // neither counts nor breaks) measured Δ0 across all 756 corpus documents
-  // and was rejected — no recall to gain, this fixture to churn.
-  const exclBreak = [mkLine(70), 'a'.repeat(69) + '!', mkLine(70), mkLine(70)].join('\n');
-  assert.equal(hwHits(AIDetector.analyzeText(exclBreak, HW_OPTION)).length, 0,
-    'an exclamation mark ends a line, so the run splits below the minimum');
+  // Stage 2 initially pinned terminal-ended lines as run-breakers (Δ0 across
+  // 756 corpus docs); #554/#572 moved ".", "?", and "!" to continue runs
+  // mid-paragraph while ellipses stay terminal.
+  const ellipsisBreak = [mkLine(70), 'a'.repeat(69) + '…', mkLine(70), mkLine(70)].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(ellipsisBreak, HW_OPTION)).length, 0,
+    'an ellipsis ends a line, so the run splits below the minimum');
   const paragraphBlank = [mkLine(70), mkLine(70), '', mkLine(70), mkLine(70)].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(paragraphBlank, HW_OPTION)).length, 0,
     'a blank line breaks the run');
@@ -6366,9 +6365,9 @@ test('#122: abbreviation-aware terminal punctuation does not sever runs on e.g. 
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(egSentenceEnd, HW_OPTION)).length, 0, 'e.g. uppercase continuation resets');
 
-  // Paragraph-final periods or terminal punctuation still terminate runs
-  const qBreak = [mkLine(70), 'a'.repeat(69) + '?', mkLine(70), mkLine(70)].join('\n');
-  assert.equal(hwHits(AIDetector.analyzeText(qBreak, HW_OPTION)).length, 0, 'question mark terminates run');
+  // Terminal punctuation that always closes a run (ellipses) still terminates runs (#572)
+  const ellipsisBreak = [mkLine(70), 'a'.repeat(69) + '…', mkLine(70), mkLine(70)].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(ellipsisBreak, HW_OPTION)).length, 0, 'ellipsis terminates run');
 });
 
 test('#122: sign-off exclusion distinguishes email signatures from ordinary prose', () => {
@@ -6505,14 +6504,16 @@ test('#122: paragraph-final period does not bridge across blank lines or structu
     'paragraph-final period cannot bridge across a heading');
 });
 
-test('#122: exclamation marks, question marks, and ellipses terminate runs', () => {
+test('#122/#572: ellipses terminate runs while mid-paragraph ? and ! continue them', () => {
   const exclRun = [
     'packages built for debian or ubuntu need specific architecture declarations,',
     'This is a sentence ending with an exclamation mark at margin column!',
     'while artifacts built for alpine require musl compatibility flags set properly,',
     'and container images must specify the multi-arch manifest list explicitly.',
   ].join('\n');
-  assert.equal(hwHits(AIDetector.analyzeText(exclRun, HW_OPTION)).length, 0, '! terminates run');
+  const exclHits = hwHits(AIDetector.analyzeText(exclRun, HW_OPTION));
+  assert.equal(exclHits.length, 1, '! continues run mid-paragraph');
+  assert.equal(exclHits[0].text, '3 consecutive prose lines hard-wrapped at 60–90 columns');
 
   const questRun = [
     'packages built for debian or ubuntu need specific architecture declarations,',
@@ -6520,7 +6521,9 @@ test('#122: exclamation marks, question marks, and ellipses terminate runs', () 
     'while artifacts built for alpine require musl compatibility flags set properly,',
     'and container images must specify the multi-arch manifest list explicitly.',
   ].join('\n');
-  assert.equal(hwHits(AIDetector.analyzeText(questRun, HW_OPTION)).length, 0, '? terminates run');
+  const questHits = hwHits(AIDetector.analyzeText(questRun, HW_OPTION));
+  assert.equal(questHits.length, 1, '? continues run mid-paragraph');
+  assert.equal(questHits[0].text, '3 consecutive prose lines hard-wrapped at 60–90 columns');
 
   const ellipsisRun = [
     'packages built for debian or ubuntu need specific architecture declarations,',
@@ -6537,6 +6540,87 @@ test('#122: exclamation marks, question marks, and ellipses terminate runs', () 
     'and container images must specify the multi-arch manifest list explicitly.',
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(tripleDotsRun, HW_OPTION)).length, 0, '... terminates run');
+});
+
+test('#572: mid-paragraph ? and ! continue wrapped runs while one-sentence-per-line stays clean', () => {
+  const issueParagraph = [
+    'The scheduler picks the next job from the queue and hands it to a worker that',
+    'has spare capacity, then waits for the acknowledgement before it moves on to',
+    'the next entry in the list. Do workers that miss the deadline get marked slow?',
+    'A slow worker still receives jobs, but only after every healthy worker in the',
+    'pool has been offered the job first, which keeps the tail latency down when a',
+    'single machine starts to struggle under load from an unrelated noisy tenant.',
+  ].join('\n');
+  const qHits = hwHits(AIDetector.analyzeText(issueParagraph, HW_OPTION));
+  assert.equal(qHits.length, 1, 'issue #572 paragraph with mid-paragraph ? must fire');
+  assert.equal(qHits[0].text, '5 consecutive prose lines hard-wrapped at 60–90 columns');
+
+  const exclParagraph = issueParagraph.replace('get marked slow?', 'get marked slow!');
+  const eHits = hwHits(AIDetector.analyzeText(exclParagraph, HW_OPTION));
+  assert.equal(eHits.length, 1, 'paragraph with mid-paragraph ! must fire');
+  assert.equal(eHits[0].text, '5 consecutive prose lines hard-wrapped at 60–90 columns');
+
+  for (const [label, ending] of [
+    ['closing quote ?', 'get marked "slow?"'],
+    ['closing paren ?', 'get marked (slow?)'],
+    ['interrobang ?!', 'get marked slow?!'],
+  ]) {
+    const variant = issueParagraph.replace('get marked slow?', ending);
+    const vHits = hwHits(AIDetector.analyzeText(variant, HW_OPTION));
+    assert.equal(vHits.length, 1, `paragraph with mid-paragraph ${label} must fire`);
+    assert.equal(vHits[0].text, '5 consecutive prose lines hard-wrapped at 60–90 columns');
+  }
+
+  // Unset destination stays silent and authorship outputs stay untouched.
+  const unarmed = AIDetector.analyzeText(issueParagraph);
+  const armed = AIDetector.analyzeText(issueParagraph, HW_OPTION);
+  assert.equal(hwHits(unarmed).length, 0, 'unset destination stays silent');
+  assert.equal(armed.score, unarmed.score, 'score unchanged');
+  assert.equal(armed.document_classification, unarmed.document_classification, 'classification unchanged');
+
+  // One sentence per line with ?, !, and quoted ?/! must stay clean (no mid-clause break).
+  const oneQuestionPerLine = [
+    'Did the scheduler hand the next queued job to a worker with spare capacity?',
+    'Did the standby node acknowledge the retry before the lease window expired?',
+    'Did the noisy tenant trigger any alert across the primary cluster monitors?',
+    'Did the tail latency return to baseline once the batch finished overnight?',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(oneQuestionPerLine, HW_OPTION)).length, 0,
+    'one question per line stays clean');
+
+  const oneExclPerLine = [
+    'The scheduler handed the next queued job to a worker with spare capacity!',
+    'The standby node acknowledged the retry before the lease window expired!',
+    'The noisy tenant triggered no alert across the primary cluster monitors!',
+    'The tail latency returned to baseline once the batch finished overnight!',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(oneExclPerLine, HW_OPTION)).length, 0,
+    'one exclamation per line stays clean');
+
+  const mixedQuotedSentences = [
+    'The operator asked, "Did the standby node acknowledge the retry in time?"',
+    'The alert log answered, "Every lease check cleared before the timeout!"',
+    'The next note asked, "Should the pool hold extra capacity for batch jobs?"',
+    'The final summary stated that tail latency returned to baseline overnight.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(mixedQuotedSentences, HW_OPTION)).length, 0,
+    'one quoted sentence per line with ? and ! stays clean');
+
+  // Paragraph-final ? terminates the run: 3 qualifying lines before the ?
+  // report only those 3 lines and do not include the ? line or bridge across a heading.
+  const acrossHeading = [
+    'The scheduler picks the next job from the queue and hands it to a worker that',
+    'has spare capacity, then waits for the acknowledgement before it moves on to',
+    'the next entry in the list so every worker sees steady throughput over time',
+    'before the deadline check decides whether any slow node should stay active?',
+    '## Next section',
+    'A slow worker still receives jobs, but only after every healthy worker in the',
+    'pool has been offered the job first across the remaining cluster nodes.',
+  ].join('\n');
+  const headingHits = hwHits(AIDetector.analyzeText(acrossHeading, HW_OPTION));
+  assert.equal(headingHits.length, 1, 'only the pre-heading run fires');
+  assert.equal(headingHits[0].text, '3 consecutive prose lines hard-wrapped at 60–90 columns',
+    'paragraph-final ? terminates its run instead of counting or bridging across a heading');
 });
 
 test('#574: wraps before proper nouns, "I", digits, and closing brackets fire', () => {

@@ -4028,12 +4028,14 @@ const AIDetector = (() => {
       // marks a mid-clause break (#574).
       // Common abbreviations (e.g., i.e., etc.) before a lowercase continuation
       // do not terminate the sentence.
-      // A period-ended line inside a continuing paragraph continues the run,
-      // provided the run contains mid-clause evidence (to exclude one-sentence-per-line prose)
-      // and either would have fired under the legacy rules (comma/period/lowercase) or
-      // includes at least one lowercase-start continuation (to exclude all-capitalized verse and address blocks).
-      const nonPeriodTerminal = /(?:[!?…]|\.{3,})[)"'”’\]]*$/;
-      const periodEnd = /(?<!\.)\.[)"'”’\]]*$/;
+      // A sentence-ended line (".", "?", or "!") inside a continuing paragraph
+      // continues the run (#572), provided the run contains mid-clause evidence
+      // (to exclude one-sentence-per-line prose) and either would have fired
+      // under the legacy rules (comma/sentence-end/lowercase) or includes at
+      // least one lowercase-start continuation (to exclude all-capitalized
+      // verse and address blocks). Ellipses always terminate a run.
+      const ellipsisTerminal = /(?:…|\.{3,})[)"'”’\]]*$/;
+      const sentenceEnd = /(?:(?<!\.)\.|[!?])[)"'”’\]]*$/;
       const abbreviationEnd = /\b(?:e\.g\.|i\.e\.|etc\.)[)"'”’\]]*$/i;
       const clauseEnd = /[,;:—–-]$/;
       const startsLower = (s) => /^\p{Ll}/u.test(s.trimStart().replace(/^[*_`\[]+/, ''));
@@ -4051,8 +4053,8 @@ const AIDetector = (() => {
         // not an editor's column wrap, whose lines land mid-phrase and end
         // on a bare word. Unwrapping it would destroy the author's lineation
         // (#570). At least one bare-word line keeps ordinary wrapped prose
-        // firing, and a period-ended line (one-sentence-per-line prose) also
-        // counts against the exclusion.
+        // firing, and a sentence-ended line (".", "?", or "!") also counts
+        // against the exclusion.
         if (
           runLength >= 3 &&
           runHasMidClause &&
@@ -4092,17 +4094,17 @@ const AIDetector = (() => {
         const hasNextLower = i + 1 < scanCount && startsLower(scanLines[i + 1]);
         const hasNextParagraphLine = i + 1 < scanCount && !blockquoteBreaks.has(i) && isParagraphProseLine(i + 1);
         const isAbbrev = abbreviationEnd.test(trimmed) && hasNextLower;
-        const isPeriod = periodEnd.test(trimmed) && !isAbbrev;
-        const isTerminal = nonPeriodTerminal.test(trimmed) || (isPeriod && !hasNextParagraphLine);
+        const isSentenceEnd = sentenceEnd.test(trimmed) && !isAbbrev;
+        const isTerminal = ellipsisTerminal.test(trimmed) || (isSentenceEnd && !hasNextParagraphLine);
         const unpunctuatedWordOrBracketEnd = /[\p{L}\p{N})\]"'”’`]$/u.test(trimmed);
         const isLegacyMidClause = hasNextLower || clauseEnd.test(trimmed);
         const isMidClause =
           isLegacyMidClause ||
-          (!isPeriod && !isTerminal && hasNextParagraphLine && unpunctuatedWordOrBracketEnd);
+          (!isSentenceEnd && !isTerminal && hasNextParagraphLine && unpunctuatedWordOrBracketEnd);
         const qualifiesLegacy =
           prose &&
           !isTerminal &&
-          (isLegacyMidClause || (isPeriod && hasNextParagraphLine));
+          (isLegacyMidClause || (isSentenceEnd && hasNextParagraphLine));
         const qualifies =
           qualifiesLegacy ||
           (prose && !isTerminal && isMidClause);
