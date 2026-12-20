@@ -1493,11 +1493,15 @@ const AIDetector = (() => {
   // item lines that itself began at the start of the text or after a blank
   // line, follows an ATX heading (0-3 spaces, 1-6 "#" characters, then a
   // space or line end; CommonMark terminates an ATX heading on its own line,
-  // so a list on the next line interrupts nothing), or follows indented code:
+  // so a list on the next line interrupts nothing), follows indented code:
   // a line of four or more columns of spaces
   // then text, in a run that itself began at the start of the text or after a
   // blank line, which CommonMark ends at the opener (a list there needs no
-  // "1." to interrupt, because the block it interrupts is code). The item's
+  // "1." to interrupt, because the block it interrupts is code), or interrupts
+  // a top-level paragraph (CommonMark 5.2: a bullet "-", "*", "+" or ordered
+  // "1."/"1)" marker with non-empty content may interrupt a paragraph; blocks
+  // containing a line that opens with 0-3 spaces and "[" stay refused as a
+  // conservative scope limit around link-reference-shaped lines). The item's
   // content column is the end of those spaces. Body lines
   // are blank or indented to at least that column; the closer is a run of
   // the same character, at least as long, indented at most three columns
@@ -1583,6 +1587,9 @@ const AIDetector = (() => {
   // An ATX heading line, per CommonMark 4.2: 0-3 spaces, 1-6 "#", then a space
   // or end of line (tabs are refused for the whole input).
   const ATX_HEADING_LINE_RE = /^ {0,3}#{1,6}(?: |$)/;
+  // List markers permitted to interrupt a paragraph per CommonMark 5.2: any
+  // bullet or an ordered list starting at 1 (including leading zeros).
+  const CAN_INTERRUPT_PARAGRAPH_RE = /^(?:[-*+]|0*1[.)])$/;
   // Shared with maskIgnoreRegions() and findIgnoreMarkers() so the list-fence
   // scanner and ignore pass agree on every ignore-marker line by construction.
   const IGNORE_MARKER_PRECHECK_RE = /avoid-ai-writing:ignore-/i;
@@ -1663,6 +1670,16 @@ const AIDetector = (() => {
     // in CommonMark, so a bullet or ordered item on the next line starts a
     // list without needing a blank line or "1.".
     let prevAtxHeading = false;
+    // The previous line is an unindented or paragraph-continuing prose line
+    // (not blank, list item, tracked indented code, ATX heading, comment, or
+    // fence, with no open list item). This is also true for a 4-space line
+    // directly after an ATX heading or closed top-level fence (which CommonMark
+    // reads as indented code, where a bullet or "1."/"1)" opener is likewise
+    // valid), so future changes must not assume this flag means strictly
+    // paragraph-only. Any block with a "^ {0,3}[" line sets paraHasBracketStart
+    // and stays refused as a conservative scope limit.
+    let prevParagraph = false;
+    let paraHasBracketStart = false;
     for (let i = 0; i < entries.length; i += 1) {
       const l = line(i);
       // A line at column 0 leaves every open item behind: whatever follows is
@@ -1678,6 +1695,8 @@ const AIDetector = (() => {
         run = null;
         prevIndentedCode = false;
         prevAtxHeading = false;
+        prevParagraph = false;
+        paraHasBracketStart = false;
         continue;
       }
       const op = SIMPLE_LIST_FENCE_RE.exec(l);
@@ -1691,8 +1710,11 @@ const AIDetector = (() => {
         // unaffected.
         const itemProsePredecessor = prevIndentedCode && openItemContent > 0
           && indent.length >= openItemContent && prevIndentedColumn < openItemContent + 4;
+        const interruptsParagraph = prevParagraph && !paraHasBracketStart
+          && CAN_INTERRUPT_PARAGRAPH_RE.test(marker);
         if (!itemProsePredecessor
-          && (prevBlank || prevIndentedCode || prevAtxHeading || (run && run.indent === indent.length && run.family === family))) {
+          && (prevBlank || prevIndentedCode || prevAtxHeading || interruptsParagraph
+            || (run && run.indent === indent.length && run.family === family))) {
           const content = indent.length + marker.length + spaces.length;
           let close = -1;
           for (let j = i + 1; j < entries.length; j += 1) {
@@ -1717,6 +1739,8 @@ const AIDetector = (() => {
           prevBlank = false;
           prevIndentedCode = false;
           prevAtxHeading = false;
+          prevParagraph = false;
+          paraHasBracketStart = false;
           i = close;
           continue;
         }
@@ -1745,6 +1769,8 @@ const AIDetector = (() => {
         prevBlank = false;
         prevIndentedCode = false;
         prevAtxHeading = false;
+        prevParagraph = false;
+        paraHasBracketStart = false;
         i = close;
         continue;
       }
@@ -1755,6 +1781,8 @@ const AIDetector = (() => {
         prevBlank = false;
         prevIndentedCode = false;
         prevAtxHeading = false;
+        prevParagraph = false;
+        paraHasBracketStart = false;
         continue;
       }
       if (LIST_FENCE_REFUSE_LINE_RE.test(l) || AMBIGUOUS_UNICODE_SEP_LINE_RE.test(l)) return null;
@@ -1767,15 +1795,31 @@ const AIDetector = (() => {
         run = null;
         prevIndentedCode = false;
         prevAtxHeading = false;
+        prevParagraph = false;
+        paraHasBracketStart = false;
         continue;
       }
       const blank = /^ *$/.test(l);
       const item = blank ? null : SIMPLE_ITEM_RE.exec(l);
+      let itemStartsBlock = false;
       if (item) {
         const family = listFamily(item[2]);
-        run = prevBlank || prevAtxHeading || (run && run.indent === item[1].length && run.family === family)
-          ? { indent: item[1].length, family } : null;
-        openItemContent = item[0].length;
+        const itemInterruptsPara = prevParagraph && !paraHasBracketStart
+          && CAN_INTERRUPT_PARAGRAPH_RE.test(item[2]) && /[^ ]/.test(l.slice(item[0].length));
+        if (prevParagraph && !itemInterruptsPara) {
+          // CommonMark 5.2: a non-1 ordered marker or empty item cannot
+          // interrupt a paragraph, so the line continues the paragraph rather
+          // than opening a list item. When paraHasBracketStart is set, keep
+          // the bracket-led paragraph state intact across item-shaped lines so
+          // a subsequent line cannot clear the scope guard without a blank line.
+          run = null;
+        } else {
+          itemStartsBlock = true;
+          run = prevBlank || prevAtxHeading || itemInterruptsPara
+            || (run && run.indent === item[1].length && run.family === family)
+            ? { indent: item[1].length, family } : null;
+          openItemContent = item[0].length;
+        }
       } else {
         run = null;
       }
@@ -1793,6 +1837,14 @@ const AIDetector = (() => {
         openItemContent = 0;
       }
       prevAtxHeading = atxHeading;
+      const isParaLine = !blank && !itemStartsBlock && !prevIndentedCode && !atxHeading && openItemContent === 0;
+      if (isParaLine) {
+        if (!prevParagraph) paraHasBracketStart = /^ {0,3}\[/.test(l);
+        else if (/^ {0,3}\[/.test(l)) paraHasBracketStart = true;
+      } else {
+        paraHasBracketStart = false;
+      }
+      prevParagraph = isParaLine;
       prevBlank = blank;
     }
     return {

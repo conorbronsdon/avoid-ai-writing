@@ -7011,6 +7011,11 @@ const ACCEPTED_481 = {
   'refused: a bare CR': [4],
   'refused: U+2029': [4],
   'r1 U+2028 in info': [4],
+  // #501: a non-empty bullet or "1."/"1)" list item may interrupt a top-level
+  // paragraph in CommonMark 5.2, so these shapes now produce their CommonMark
+  // verdicts.
+  'an opener after paragraph text': [4],
+  'g13 bare CR rendered': [4],
 };
 
 // The class the Codex confirm of 693232e found in 140 variants: an opener
@@ -7251,7 +7256,7 @@ test('#501: CRLF keeps NEL and all other fail-closed list-item fence refusals in
     ['CRLF + roleplay marker', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n*nods* ' + DASH_PROSE],
     ['CRLF + NEL', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u0085' + DASH_PROSE],
     ['CRLF + unclosed list fence', '- ~~~\r\n  code — x\r\n\r\n' + DASH_PROSE],
-    ['CRLF + declined opener after paragraph', 'Intro.\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + declined opener after paragraph', 'Intro.\r\n2. ~~~\r\n   code — x\r\n   ~~~\r\n\r\n' + DASH_PROSE],
     ['CRLF + item prose right after closer (f6)', '10. ```\r\n    code — x\r\n    ```\r\n    ' + DASH_PROSE],
     ['CRLF + backtick in list info string', '- ```a`\r\n  code — x\r\n  ```\r\n\r\n' + DASH_PROSE],
     ['CRLF + trailing unclosed list fence', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE + '\r\n\r\n- ~~~\r\n  unclosed'],
@@ -7941,7 +7946,6 @@ test('#501: a list-item fence right after indented code is read as CommonMark re
   // here as counts rather than left to the snapshots.
   const refused = [
     ['four-space line continuing a paragraph, 2.', 'Para\n    more text\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
-    ['four-space line continuing a paragraph, 1.', 'Para\n    more text\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['four-space run right after a top-level fence', '~~~\na\n~~~\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['prose directly after the closer', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n' + DASH_PROSE, [1]],
     // A four-space line inside "- item" is the item's own paragraph, not code:
@@ -8177,6 +8181,72 @@ test('#501: a list-item fence right after an ATX heading is read as CommonMark r
     for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
       for (const sourceMode of ['plain', 'rendered-markdown']) {
         assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${sourceMode}): still refused`);
+      }
+    }
+  }
+});
+
+test('#501: a simple list-item fence interrupting a top-level paragraph is read as CommonMark reads it', () => {
+  const accepted = [
+    ['paragraph then dash bullet fence', 'Some paragraph text here.\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph then star bullet fence', 'Some paragraph text here.\n* ```js\n  x — y\n  ```\n\n' + DASH_PROSE],
+    ['paragraph then plus bullet fence', 'Some paragraph text here.\n+ ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph then ordered 1. fence', 'Some paragraph text here.\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['paragraph then ordered 1) fence', 'Some paragraph text here.\n1) ```\n   x — y\n   ```\n\n' + DASH_PROSE],
+    ['paragraph then leading-zero 01. fence', 'Some paragraph text here.\n01. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['multi-line paragraph with 4-space continuation then bullet fence', 'First line of paragraph.\n    four-space continuation line\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['multi-line paragraph with 4-space continuation then ordered 1. fence', 'Para\n    more text\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['paragraph then sibling bullet item then fence', 'Some paragraph text here.\n- first item\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph then sibling 1. item then 2. fence', 'Some paragraph text here.\n1. first item\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['paragraph with inline backtick then fence holding ignore marker', 'Use `x\n- ~~~\n  y`z\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph after closed top-level fence then bullet fence', '```\na\n```\nSome paragraph text here.\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph with non-1 ordered line directly before bullet fence', 'Intro\n2. text\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph with non-1 ordered line and indented continuation then bullet fence', 'Intro\n2. text\n  continuation\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph with empty 1. line and indented continuation then bullet fence', 'Intro\n1.\n  continuation\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, lf] of accepted) {
+    for (const [eolName, doc] of [['LF', lf], ['CRLF', lf.replace(/\n/g, '\r\n')], ['bare CR', lf.replace(/\n/g, '\r')]]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const result = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(
+          dashCount(doc, sourceMode),
+          [4],
+          `${name} (${eolName}, ${sourceMode}): fence closes, so only trailing prose dashes count`,
+        );
+        assertIndexedIssuesSliceExactly(doc, result.issues, `${name} (${eolName}, ${sourceMode})`);
+      }
+    }
+  }
+
+  // Non-interrupting markers, empty items, potential link reference definitions,
+  // open-item continuations, and existing refusals stay fail-closed.
+  const refused = [
+    ['ordered 2. cannot interrupt paragraph', 'Some paragraph text here.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['ordered 0. cannot interrupt paragraph', 'Some paragraph text here.\n0. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    // When 10) is refused, its 4-space closer does not open a top-level fence,
+    // so both the body dash and the 4 trailing prose dashes remain visible ([5]).
+    ['ordered 10) cannot interrupt paragraph', 'Some paragraph text here.\n10) ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE, [5]],
+    ['4-space paragraph continuation then ordered 2.', 'First line of paragraph.\n    four-space continuation line\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['empty ordered 1. item cannot interrupt paragraph', 'Some paragraph text here.\n1.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['empty ordered 1. with spaces cannot interrupt paragraph', 'Some paragraph text here.\n1.   \n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['non-1. item line cannot interrupt paragraph', 'Some paragraph text here.\n2. items left.\n3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['non-1. item line and indented continuation then 2. fence stays refused', 'Intro\n2. text\n  continuation\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    // Conservative scope limit: any block containing a "^ {0,3}[" line stays
+    // refused (valid closer pins the guard itself rather than closer rejection).
+    ['link-reference-shaped line stays refused by scope guard', '[foo]: /url\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['multi-line block with bracket-led line stays refused by scope guard', 'Intro line.\n[foo]: /url\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['bracket-led block with non-1 ordered line and continuation stays refused by scope guard', '[foo]: /url\n2. text\n  continuation\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['bracket-led block with non-1 ordered line and column-0 continuation stays refused by scope guard', '[foo]: /url "\n2. text\nhello"\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['bracket-led block with bullet line and continuation stays refused by scope guard', '[foo]: /url "\n- bar\nhello\n- ~~~\n  x — y\n  ~~~\n- "\n\n' + DASH_PROSE, [1]],
+    ['indented continuation inside open item stays refused', '- first item\n  continued line\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['prose directly after closer stays refused', 'Some paragraph text here.\n- ~~~\n  x — y\n  ~~~\n' + DASH_PROSE, [1]],
+    // Without a closer line, refusing the opener leaves all 5 dashes visible ([5]).
+    ['unclosed opener after paragraph stays refused', 'Some paragraph text here.\n- ~~~\n  x — y\n\n' + DASH_PROSE, [5]],
+  ];
+  for (const [name, lf, expected] of refused) {
+    for (const [eolName, doc] of [['LF', lf], ['CRLF', lf.replace(/\n/g, '\r\n')]]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${eolName}, ${sourceMode}): still refused`);
       }
     }
   }
