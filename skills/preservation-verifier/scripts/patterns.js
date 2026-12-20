@@ -3877,6 +3877,9 @@ const AIDetector = (() => {
       // \r each count as one break, matching the rest of the engine.
       const scanLines = maskCode(text).split(/\r\n|\r|\n/);
       const scanCount = scanLines.length;
+      // maskQuotedSpans blanks "…" inside double quotes (keeping only .!?),
+      // so keep the aligned pre-quote-mask lines to recognize quoted ellipses.
+      const unquotedLines = maskedQuotes > 0 ? unquotedText.split(/\r\n|\r|\n/) : null;
       const lineStarts = [0];
       const lineBreakRe = /\r\n|\r|\n/g;
       let lineBreakMatch;
@@ -4034,7 +4037,7 @@ const AIDetector = (() => {
       // under the legacy rules (comma/sentence-end/lowercase) or includes at
       // least one lowercase-start continuation (to exclude all-capitalized
       // verse and address blocks). Ellipses always terminate a run.
-      const ellipsisTerminal = /(?:…|\.{3,})[)"'”’\]]*$/;
+      const ellipsisTerminal = /(?:…|\.{3,})[!?)"'”’\]]*$/;
       const sentenceEnd = /(?:(?<!\.)\.|[!?])[)"'”’\]]*$/;
       const abbreviationEnd = /\b(?:e\.g\.|i\.e\.|etc\.)[)"'”’\]]*$/i;
       const clauseEnd = /[,;:—–-]$/;
@@ -4095,9 +4098,16 @@ const AIDetector = (() => {
         const hasNextParagraphLine = i + 1 < scanCount && !blockquoteBreaks.has(i) && isParagraphProseLine(i + 1);
         const isAbbrev = abbreviationEnd.test(trimmed) && hasNextLower;
         const isSentenceEnd = sentenceEnd.test(trimmed) && !isAbbrev;
-        const isTerminal = ellipsisTerminal.test(trimmed) || (isSentenceEnd && !hasNextParagraphLine);
+        const isEllipsis =
+          ellipsisTerminal.test(trimmed) ||
+          (prose &&
+            unquotedLines !== null &&
+            unquotedLines.length === scanCount &&
+            /["”][!?)"'”’\]]*$/.test(trimmed) &&
+            ellipsisTerminal.test(unquotedLines[i].slice(0, trimmed.length)));
+        const isTerminal = isEllipsis || (isSentenceEnd && !hasNextParagraphLine);
         const unpunctuatedWordOrBracketEnd = /[\p{L}\p{N})\]"'”’`]$/u.test(trimmed);
-        const isLegacyMidClause = hasNextLower || clauseEnd.test(trimmed);
+        const isLegacyMidClause = (!isSentenceEnd && hasNextLower) || clauseEnd.test(trimmed);
         const isMidClause =
           isLegacyMidClause ||
           (!isSentenceEnd && !isTerminal && hasNextParagraphLine && unpunctuatedWordOrBracketEnd);

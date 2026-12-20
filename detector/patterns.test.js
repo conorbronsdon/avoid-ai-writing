@@ -6540,6 +6540,25 @@ test('#122/#572: ellipses terminate runs while mid-paragraph ? and ! continue th
     'and container images must specify the multi-arch manifest list explicitly.',
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(tripleDotsRun, HW_OPTION)).length, 0, '... terminates run');
+
+  for (const [label, ending] of [
+    ['...?', 'at margin column...?'],
+    ['...!', 'at margin column...!'],
+    ['...?"', 'at margin "column...?"'],
+    ['…?', 'at margin column…?'],
+    ['…!', 'at margin column…!'],
+    ['…!"', 'at margin "column…!"'],
+    ['…"', 'at margin "column…"'],
+  ]) {
+    const suffixedEllipsisRun = [
+      'packages built for debian or ubuntu need specific architecture declarations,',
+      `This is a sentence ending with a suffixed ellipsis ${ending}`,
+      'while artifacts built for alpine require musl compatibility flags set properly,',
+      'and container images must specify the multi-arch manifest list explicitly.',
+    ].join('\n');
+    assert.equal(hwHits(AIDetector.analyzeText(suffixedEllipsisRun, HW_OPTION)).length, 0,
+      `${label} terminates run`);
+  }
 });
 
 test('#572: mid-paragraph ? and ! continue wrapped runs while one-sentence-per-line stays clean', () => {
@@ -6605,6 +6624,25 @@ test('#572: mid-paragraph ? and ! continue wrapped runs while one-sentence-per-l
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(mixedQuotedSentences, HW_OPTION)).length, 0,
     'one quoted sentence per line with ? and ! stays clean');
+
+  // Lowercase-starting complete sentences (e.g., CLI tool names) must not set
+  // mid-clause evidence through the lowercase lookahead on a sentence end.
+  const lowercaseQuestions = [
+    'npm runs the install script before compiling native addon modules locally?',
+    'npm caches downloaded tarballs in the user home directory across builds?',
+    'npm verifies package integrity hashes against the lockfile entries first?',
+    'npm exits with a nonzero status whenever peer dependency ranges conflict?',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(lowercaseQuestions, HW_OPTION)).length, 0,
+    'one lowercase-starting question per line stays clean');
+
+  const lowercaseExcls = lowercaseQuestions.replaceAll('?', '!');
+  assert.equal(hwHits(AIDetector.analyzeText(lowercaseExcls, HW_OPTION)).length, 0,
+    'one lowercase-starting exclamation per line stays clean');
+
+  const lowercasePeriods = lowercaseQuestions.replaceAll('?', '.');
+  assert.equal(hwHits(AIDetector.analyzeText(lowercasePeriods, HW_OPTION)).length, 0,
+    'one lowercase-starting period sentence per line stays clean');
 
   // Paragraph-final ? terminates the run: 3 qualifying lines before the ?
   // report only those 3 lines and do not include the ? line or bridge across a heading.
