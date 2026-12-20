@@ -1800,14 +1800,25 @@ const AIDetector = (() => {
       }
       const blank = /^ *$/.test(l);
       const item = blank ? null : SIMPLE_ITEM_RE.exec(l);
+      let itemStartsBlock = false;
       if (item) {
         const family = listFamily(item[2]);
         const itemInterruptsPara = prevParagraph && !paraHasBracketStart
           && CAN_INTERRUPT_PARAGRAPH_RE.test(item[2]) && /[^ ]/.test(l.slice(item[0].length));
-        run = prevBlank || prevAtxHeading || itemInterruptsPara
-          || (run && run.indent === item[1].length && run.family === family)
-          ? { indent: item[1].length, family } : null;
-        openItemContent = item[0].length;
+        if (prevParagraph && !itemInterruptsPara) {
+          // CommonMark 5.2: a non-1 ordered marker or empty item cannot
+          // interrupt a paragraph, so the line continues the paragraph rather
+          // than opening a list item. When paraHasBracketStart is set, keep
+          // the bracket-led paragraph state intact across item-shaped lines so
+          // a subsequent line cannot clear the scope guard without a blank line.
+          run = null;
+        } else {
+          itemStartsBlock = true;
+          run = prevBlank || prevAtxHeading || itemInterruptsPara
+            || (run && run.indent === item[1].length && run.family === family)
+            ? { indent: item[1].length, family } : null;
+          openItemContent = item[0].length;
+        }
       } else {
         run = null;
       }
@@ -1825,7 +1836,7 @@ const AIDetector = (() => {
         openItemContent = 0;
       }
       prevAtxHeading = atxHeading;
-      const isParaLine = !blank && !item && !prevIndentedCode && !atxHeading && openItemContent === 0;
+      const isParaLine = !blank && !itemStartsBlock && !prevIndentedCode && !atxHeading && openItemContent === 0;
       if (isParaLine) {
         if (!prevParagraph) paraHasBracketStart = /^ {0,3}\[/.test(l);
         else if (/^ {0,3}\[/.test(l)) paraHasBracketStart = true;

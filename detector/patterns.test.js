@@ -8039,6 +8039,9 @@ test('#501: a simple list-item fence interrupting a top-level paragraph is read 
     ['paragraph then sibling 1. item then 2. fence', 'Some paragraph text here.\n1. first item\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
     ['paragraph with inline backtick then fence holding ignore marker', 'Use `x\n- ~~~\n  y`z\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~\n\n' + DASH_PROSE],
     ['paragraph after closed top-level fence then bullet fence', '```\na\n```\nSome paragraph text here.\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph with non-1 ordered line directly before bullet fence', 'Intro\n2. text\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph with non-1 ordered line and indented continuation then bullet fence', 'Intro\n2. text\n  continuation\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph with empty 1. line and indented continuation then bullet fence', 'Intro\n1.\n  continuation\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
   ];
   for (const [name, lf] of accepted) {
     for (const [eolName, doc] of [['LF', lf], ['CRLF', lf.replace(/\n/g, '\r\n')], ['bare CR', lf.replace(/\n/g, '\r')]]) {
@@ -8066,10 +8069,14 @@ test('#501: a simple list-item fence interrupting a top-level paragraph is read 
     ['empty ordered 1. item cannot interrupt paragraph', 'Some paragraph text here.\n1.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['empty ordered 1. with spaces cannot interrupt paragraph', 'Some paragraph text here.\n1.   \n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['non-1. item line cannot interrupt paragraph', 'Some paragraph text here.\n2. items left.\n3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['non-1. item line and indented continuation then 2. fence stays refused', 'Intro\n2. text\n  continuation\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     // Conservative scope limit: any block containing a "^ {0,3}[" line stays
     // refused (valid closer pins the guard itself rather than closer rejection).
     ['link-reference-shaped line stays refused by scope guard', '[foo]: /url\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
     ['multi-line block with bracket-led line stays refused by scope guard', 'Intro line.\n[foo]: /url\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['bracket-led block with non-1 ordered line and continuation stays refused by scope guard', '[foo]: /url\n2. text\n  continuation\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['bracket-led block with non-1 ordered line and column-0 continuation stays refused by scope guard', '[foo]: /url "\n2. text\nhello"\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['bracket-led block with bullet line and continuation stays refused by scope guard', '[foo]: /url "\n- bar\nhello\n- ~~~\n  x — y\n  ~~~\n- "\n\n' + DASH_PROSE, [1]],
     ['indented continuation inside open item stays refused', '- first item\n  continued line\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
     ['prose directly after closer stays refused', 'Some paragraph text here.\n- ~~~\n  x — y\n  ~~~\n' + DASH_PROSE, [1]],
     // Without a closer line, refusing the opener leaves all 5 dashes visible ([5]).
