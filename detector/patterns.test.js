@@ -7947,6 +7947,8 @@ test('#501: bare CR and ordinary U+2028/U+2029 work in list-item fences with pas
   // Ambiguous lines where JS ".trim()" / "\s" / "\S" diverge from CommonMark stay refused.
   const refusedCases = [
     ['blockquote after bare CR', 'Intro.\r> quoted\r\r- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE],
+    // Also refused by older checks (closer followed by non-blank text, or
+    // non-matching list opener); kept alongside the guard-only shapes below.
     ['U+2028-only line', '- ~~~\n  code — x\n  ~~~\n\u2028\n' + DASH_PROSE],
     ['spaces + U+2029-only line', '- ~~~\n  code — x\n  ~~~\n  \u2029  \n' + DASH_PROSE],
     ['list marker + U+2028', '-\u2028~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
@@ -7963,6 +7965,20 @@ test('#501: bare CR and ordinary U+2028/U+2029 work in list-item fences with pas
     }
   }
 
+  // Guard-only shapes (#620): every other check accepts these inputs, so
+  // only AMBIGUOUS_UNICODE_SEP_LINE_RE rejects them (falling back to main's
+  // 1-dash count instead of the accepted 4-dash count).
+  const guardOnlyRefusedCases = [
+    ['U+2028-only line after blank', '- ~~~\n  code — x\n  ~~~\n\n\u2028\n' + DASH_PROSE],
+    ['spaces + U+2029-only line after blank', '- ~~~\n  code — x\n  ~~~\n\n  \u2029  \n' + DASH_PROSE],
+    ['bullet marker + U+2028 item', '-\u2028item\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, text] of guardOnlyRefusedCases) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(dashCount(text, sourceMode), [1], `must remain refused by guard: ${name} (${sourceMode})`);
+    }
+  }
+
   // Document current boundary: maskHtmlCommentsOutsideCode uses JS `.trim()`
   // for blank lines, so a U+2028-only line resets to blank and makes a
   // following 4-space comment read as indented code (not masked), even though
@@ -7970,6 +7986,29 @@ test('#501: bare CR and ordinary U+2028/U+2029 work in list-item fences with pas
   const sepBlankCommentDoc = 'Intro.\n\u2028\n    <!-- not masked -->\n\n' + DASH_PROSE;
   const sepBlankRes = AIDetector.analyzeText(sepBlankCommentDoc, { sourceMode: 'rendered-markdown' });
   assert.equal(sepBlankRes.stats.maskedHtmlComments, 0, 'U+2028-only line currently counts as blank in maskHtmlCommentsOutsideCode');
+});
+
+test('#620: topLevelFenceRanges ends before a bare-CR closer terminator', () => {
+  // On bare CR, blankRange preserves only "\n", so extending the fence range
+  // across the closer's "\r" overwrites it with a space and merges the next
+  // line onto the blanked closer, dropping the 3-line hard-wrap run below.
+  // The CRLF case is included as a parity control (its "\n" still separates
+  // lines under blankRange).
+  const wrappedAfterCloser = [
+    'The scheduler picks the next job from the queue and hands it to a worker that',
+    'has spare capacity, then waits for the acknowledgement before it moves on to',
+    'the next entry in the list so every worker sees steady throughput over time',
+    'when traffic spikes across the cluster.',
+  ];
+  for (const [label, eol] of [['bare CR', '\r'], ['CRLF parity control', '\r\n']]) {
+    const doc = ['~~~', 'code', '~~~', ...wrappedAfterCloser].join(eol);
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(doc, { sourceMode, destination: 'literal-newlines' });
+      const hits = r.issues.filter((i) => i.type === 'hard-wrap-artifact');
+      assert.equal(hits.length, 1, `top-level fence closer (${label}, ${sourceMode})`);
+      assert.equal(hits[0].text, '3 consecutive prose lines hard-wrapped at 60–90 columns', `top-level fence closer run length (${label}, ${sourceMode})`);
+    }
+  }
 });
 
 test('#501: a list-item fence right after an ATX heading is read as CommonMark reads it', () => {
