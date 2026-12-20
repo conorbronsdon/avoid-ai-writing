@@ -1563,7 +1563,8 @@ const AIDetector = (() => {
   // "\s"/"\S" treat them as whitespace. Refuse lines where that changes blank,
   // list-marker, or indented-code detection across passes.
   const AMBIGUOUS_UNICODE_SEP_LINE_RE = /^ *[\u2028\u2029][ \u2028\u2029]*$|^ {0,3}(?:[-*+]|\d{1,9}[.)])[\u2028\u2029]|^ {4,}[\u2028\u2029]/;
-  // CommonMark 2.2 line endings: CRLF, LF, or bare CR (never U+2028/U+2029).
+  // CommonMark 2.1 ("Characters and lines") line endings: CRLF, LF, or bare CR
+  // (never U+2028/U+2029).
   function splitCommonMarkLines(text) {
     const lines = [];
     const n = text.length;
