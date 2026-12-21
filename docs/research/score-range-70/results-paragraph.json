@@ -1,0 +1,85 @@
+{
+ "unit": "paragraph",
+ "revision": "cbee1dd9326f958d48dd9586f89d07857842a598",
+ "detectorSha256": "9c6926cbbb79507c1a15da15b846d654b8889c1efb427a01938f5cb33aee81ab",
+ "manifestHash": "c83da9035037d95ba598023674bb8357dbcead5e7efe6b60b9af071050f9e290",
+ "unavailableSources": 25,
+ "n": {
+  "human": 2651,
+  "machine": 775
+ },
+ "rawReconstructionMismatches": 0,
+ "auc": {
+  "score": 0.534,
+  "raw": 0.537,
+  "per100Words": 0.534,
+  "perSqrtWords": 0.536,
+  "anyFinding": 0.533,
+  "lengthOnly": 0.383
+ },
+ "max": {
+  "human": 11,
+  "machine": 10
+ },
+ "zeroShare": {
+  "human": 0.821,
+  "machine": 0.755
+ },
+ "quantiles": {
+  "p50": {
+   "human": 0,
+   "machine": 0
+  },
+  "p75": {
+   "human": 0,
+   "machine": 0
+  },
+  "p90": {
+   "human": 2,
+   "machine": 3
+  },
+  "p95": {
+   "human": 4,
+   "machine": 5
+  },
+  "p99": {
+   "human": 6,
+   "machine": 10
+  }
+ },
+ "labels": {
+  "human": {
+   "Clean": 2176,
+   "Minimal": 475
+  },
+  "machine": {
+   "Clean": 585,
+   "Minimal": 190
+  }
+ },
+ "percentileBands": {
+  "p90": {
+   "humanScoreAtP": 2,
+   "flagAt": ">=3",
+   "fpr": 0.093,
+   "tpr": 0.142
+  },
+  "p95": {
+   "humanScoreAtP": 4,
+   "flagAt": ">=5",
+   "fpr": 0.048,
+   "tpr": 0.075
+  },
+  "p99": {
+   "humanScoreAtP": 6,
+   "flagAt": ">=7",
+   "fpr": 0.006,
+   "tpr": 0.018
+  }
+ },
+ "fittedWeightsCV": {
+  "categories": 28,
+  "auc": 0.548,
+  "aucWithLengthFeature": 0.635
+ }
+}
