@@ -1,0 +1,153 @@
+{
+ "revision": "cbee1dd9326f958d48dd9586f89d07857842a598",
+ "detectorSha256": "9c6926cbbb79507c1a15da15b846d654b8889c1efb427a01938f5cb33aee81ab",
+ "detectorOptions": {
+  "contextMode": "general",
+  "sourceMode": "plain"
+ },
+ "humanP95": 2,
+ "classes": {
+  "human": {
+   "documents": 8290,
+   "max": 9,
+   "zeroShare": 0.719,
+   "p50": 0,
+   "p90": 2,
+   "p99": 3,
+   "medianWords": 471,
+   "shareAbove15": 0
+  },
+  "gpt-4o": {
+   "documents": 8290,
+   "max": 34,
+   "zeroShare": 0.101,
+   "p50": 5,
+   "p90": 12,
+   "p99": 19,
+   "medianWords": 515,
+   "shareAbove15": 0.0396,
+   "auc": {
+    "score": 0.908,
+    "anyFinding": 0.809,
+    "per100Words": 0.912
+   },
+   "flagAboveHumanP95": {
+    "flagAt": ">=3",
+    "fpr": 0.025,
+    "tpr": 0.714
+   },
+   "paired": {
+    "n": 8290,
+    "machineHigher": 0.878,
+    "tie": 0.102
+   },
+   "aucByRegister": {
+    "acad": 0.998,
+    "blog": 0.894,
+    "fic": 0.877,
+    "news": 0.963,
+    "spok": 0.94,
+    "tvm": 0.852
+   }
+  },
+  "gpt-4o-mini": {
+   "documents": 8290,
+   "max": 28,
+   "zeroShare": 0.114,
+   "p50": 4,
+   "p90": 14,
+   "p99": 21,
+   "medianWords": 556,
+   "shareAbove15": 0.0656,
+   "auc": {
+    "score": 0.898,
+    "anyFinding": 0.802,
+    "per100Words": 0.902
+   },
+   "flagAboveHumanP95": {
+    "flagAt": ">=3",
+    "fpr": 0.025,
+    "tpr": 0.703
+   },
+   "paired": {
+    "n": 8290,
+    "machineHigher": 0.861,
+    "tie": 0.118
+   },
+   "aucByRegister": {
+    "acad": 1,
+    "blog": 0.892,
+    "fic": 0.87,
+    "news": 0.964,
+    "spok": 0.942,
+    "tvm": 0.798
+   }
+  },
+  "llama-3-70B-Instruct": {
+   "documents": 8290,
+   "max": 21,
+   "zeroShare": 0.408,
+   "p50": 1,
+   "p90": 5,
+   "p99": 9,
+   "medianWords": 442,
+   "shareAbove15": 0.0004,
+   "auc": {
+    "score": 0.696,
+    "anyFinding": 0.655,
+    "per100Words": 0.702
+   },
+   "flagAboveHumanP95": {
+    "flagAt": ">=3",
+    "fpr": 0.025,
+    "tpr": 0.286
+   },
+   "paired": {
+    "n": 8290,
+    "machineHigher": 0.523,
+    "tie": 0.384
+   },
+   "aucByRegister": {
+    "acad": 0.877,
+    "blog": 0.664,
+    "fic": 0.665,
+    "news": 0.744,
+    "spok": 0.728,
+    "tvm": 0.561
+   }
+  },
+  "llama-3-8B-Instruct": {
+   "documents": 8290,
+   "max": 17,
+   "zeroShare": 0.44,
+   "p50": 1,
+   "p90": 4,
+   "p99": 8,
+   "medianWords": 404,
+   "shareAbove15": 0.0001,
+   "auc": {
+    "score": 0.675,
+    "anyFinding": 0.64,
+    "per100Words": 0.684
+   },
+   "flagAboveHumanP95": {
+    "flagAt": ">=3",
+    "fpr": 0.025,
+    "tpr": 0.243
+   },
+   "paired": {
+    "n": 8290,
+    "machineHigher": 0.486,
+    "tie": 0.41
+   },
+   "aucByRegister": {
+    "acad": 0.805,
+    "blog": 0.664,
+    "fic": 0.619,
+    "news": 0.733,
+    "spok": 0.694,
+    "tvm": 0.58
+   }
+  }
+ }
+}
