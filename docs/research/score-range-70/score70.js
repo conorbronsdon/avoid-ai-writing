@@ -40,6 +40,7 @@ for (const d of data) {
 }
 const H = data.filter((d) => d.cls === 'human');
 const M = data.filter((d) => d.cls === 'machine');
+if (!H.length || !M.length) throw new Error('Fetch verified human and machine sources before scoring');
 const auc = (fn) => +rocAuc(M.map(fn), H.map(fn)).toFixed(3);
 const label = (s) => s === 0 ? 'Clean' : s <= 15 ? 'Minimal' : s <= 35 ? 'Some' : s <= 60 ? 'Moderate' : s <= 80 ? 'Strong' : 'Heavy';
 const tally = (A) => A.reduce((t, d) => ((t[label(d.score)] = (t[label(d.score)] || 0) + 1), t), {});

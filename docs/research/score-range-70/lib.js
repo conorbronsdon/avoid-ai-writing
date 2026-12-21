@@ -44,6 +44,8 @@ function fit(X, y, l2 = 1.0, iterations = 400, rate = 0.1) {
 
 // Out-of-fold scores from deterministic 5-fold cross-validation (fixed LCG seed).
 function cvScores(X, y, fitter, folds = 5) {
+  // Preserve the original floating-point ordering to reproduce the frozen split.
+  // Rounding loses low bits. This is a deterministic ordering, not an exact integer LCG.
   let seed = 7;
   const order = X.map((_, i) => [i, (seed = (seed * 1103515245 + 12345) % 2147483648)])
     .sort((a, b) => a[1] - b[1]).map(([i]) => i);

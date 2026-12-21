@@ -34,8 +34,12 @@ for (const [cls, f] of Object.entries(files)) {
     if (!key || keys.has(key) || (humanKeys && !humanKeys.has(key))) throw new Error('Invalid pair in ' + cls);
     keys.add(key);
     const r = AIDetector.analyzeText(text, { contextMode: 'general', sourceMode: 'plain' });
+    if (!Number.isFinite(r.score) || r.tooShort || r.tooLong || r.document_classification === 'UNSCORED' ||
+        ['Empty', 'Too short', 'Text too long'].includes(r.label)) {
+      throw new Error('Unscored HAP-E document in ' + cls + '. Cannot compare complete pairs.');
+    }
     const issues = r.issues || [];
-    return { key, register: key.split('_')[0], score: r.score ?? 0, raw: issues.reduce((s, i) => s + (W[i.type] ?? 2), 0), words: r.stats?.wordCount || 0 };
+    return { key, register: key.split('_')[0], score: r.score, raw: issues.reduce((s, i) => s + (W[i.type] ?? 2), 0), words: r.stats?.wordCount || 0 };
   });
   if (keys.size !== pin.documents || (humanKeys && keys.size !== humanKeys.size)) throw new Error('Incomplete pairs in ' + cls);
   if (cls === 'human') humanKeys = keys;

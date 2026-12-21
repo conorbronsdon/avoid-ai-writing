@@ -107,7 +107,11 @@ HAPE_DIR=/path/to/hape-jsonl node docs/research/score-range-70/score70-hape.js  
 
 `HAPE_DIR` defaults to `corpus/cache/hape`. Results depend on which manifest
 sources are reachable; compare `unavailableSources` and `n` with the frozen
-files before comparing rates. The two repository results originally stored
+files before comparing rates. Revision and local file hashes can differ across
+checkouts. The frozen HAP-E run counted missing scores as zero without
+logging how often this happened. The script now stops on any unscored
+document so a rerun can verify complete coverage. The five-fold split
+retains the original floating-point ordering for comparability. The two repository results originally stored
 a null detector hash. We recovered the SHA-256 from the recorded Git revision
 (LF line endings). The reconstruction check compares the documented length
 formula with the detector output using the same issue weights. It cannot
