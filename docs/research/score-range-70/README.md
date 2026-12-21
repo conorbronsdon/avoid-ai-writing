@@ -45,9 +45,11 @@ marketing register.
 
 No unit reaches a score of 15, so every unit is labelled "Clean" or "Minimal
 AI signals". At paragraph length the whole scale ranks text about as well as
-one bit, "did anything fire?". Changing the length divisor or fitting new
-weights does not change that. Adding length as a feature helps only because
-machine units in this corpus are shorter, which is a property of the corpus.
+one bit, "did anything fire?". The fitted weights raised paragraph AUC from
+0.534 to 0.548 in one five-fold split. Folds split units, so paragraphs
+from one source can occur in both training and validation. These exploratory
+estimates do not measure generalization to unseen sources. Length may help
+because machine units in this corpus are shorter.
 The limit is recall: 75.5% of machine paragraphs trigger nothing.
 
 ## HAP-E (documents)
@@ -63,22 +65,27 @@ The limit is recall: 75.5% of machine paragraphs trigger nothing.
 | flag at ≥ 3 (above human p95): FPR / TPR | | 2.5% / **71.4%** | 2.5% / 70.3% | 2.5% / 28.6% | 2.5% / 24.3% |
 | model scores above its own human twin | | 87.8% | 86.1% | 52.3% | 48.6% |
 
-GPT-4o AUC by register: academic 0.998, news 0.963, spoken 0.940, blog 0.894,
-fiction 0.877, TV/movie 0.852. All per-register figures are in
-`results-hape.json`.
+Each class contains 1,227 academic, 1,526 blog, 1,395 fiction, 1,322 news,
+1,721 spoken and 1,099 TV/movie documents. See the pinned provenance for
+counts and `results-hape.json` for the register breakdown. All AUCs here
+describe these samples. We did not estimate confidence intervals, so small
+differences should not be used to choose a model or a weighting scheme.
 
 ## What this means for the #70 options
 
 1. **The engine separates 2024 GPT-4-family text; the labels hide it.** The
    score ranks GPT-4o well (AUC 0.91) and catches 71% at a 2.5% human
    false-positive rate. Yet 96% of GPT-4o documents score 15 or below and are
-   labelled "Clean" or "Minimal AI signals". The near-coin-flip on the
-   repository corpus mostly reflects its 2022-era machine text.
-2. **Options 1 and 3 (rescale, or move band edges) cannot change ranking.**
-   Both are monotone transforms, so they only move where labels fall.
-3. **Option 2 (human-percentile bands) makes the number checkable.** "Score 3
-   or more is above 95% of human documents" holds on both corpora: the human
-   document p95 is 3 here and 2 on HAP-E. Bands need a stated unit and register
+   labelled "Clean" or "Minimal AI signals". The two corpora differ in model mix,
+   date and genre. This comparison cannot isolate their effects.
+2. **Changing band edges leaves raw rankings intact.** A strictly increasing
+   rescale also preserves order. Rounding can create ties. Changing category
+   weights or the length divisor can reorder documents. For example, document
+   AUC rose from 0.622 to 0.640 when we used raw points per 100 words.
+3. **Use a separate threshold for each sample.** To exceed the human
+   document p95, flag scores of at least 4 in the repository corpus and
+   at least 3 in HAP-E. At 3, the human false-positive rates are 8% and
+   2.5% respectively. Bands need a stated unit and register
    mix, because paragraph p95 is 4 and the two human corpora differ.
 4. **Model family matters as much as the threshold.** Llama 3 Instruct output
    scores close to human. One "AI-likelihood" label will be wrong for one
@@ -100,4 +107,8 @@ HAPE_DIR=/path/to/hape-jsonl node docs/research/score-range-70/score70-hape.js  
 
 `HAPE_DIR` defaults to `corpus/cache/hape`. Results depend on which manifest
 sources are reachable; compare `unavailableSources` and `n` with the frozen
-files before comparing rates.
+files before comparing rates. The two repository results originally stored
+a null detector hash. We recovered the SHA-256 from the recorded Git revision
+(LF line endings). The reconstruction check compares the documented length
+formula with the detector output using the same issue weights. It cannot
+independently validate those weights.

@@ -1,7 +1,7 @@
 {
  "unit": "paragraph",
  "revision": "cbee1dd9326f958d48dd9586f89d07857842a598",
- "detectorSha256": null,
+ "detectorSha256": "9c6926cbbb79507c1a15da15b846d654b8889c1efb427a01938f5cb33aee81ab",
  "manifestHash": "c83da9035037d95ba598023674bb8357dbcead5e7efe6b60b9af071050f9e290",
  "unavailableSources": 25,
  "n": {

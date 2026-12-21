@@ -18,15 +18,27 @@ const files = {
   'llama-3-8B-Instruct': 'llama-3-8B-Instruct',
 };
 const REGISTERS = ['acad', 'blog', 'fic', 'news', 'spok', 'tvm'];
+const { files: pins } = require('../hape-2026-11/provenance-2026-11-03.json');
 const scores = {};
+let humanKeys;
 for (const [cls, f] of Object.entries(files)) {
-  scores[cls] = fs.readFileSync(path.join(HAPE, f + '.jsonl'), 'utf8').trim().split('\n').map((line) => {
+  const input = fs.readFileSync(path.join(HAPE, f + '.jsonl'));
+  const pin = pins.find((p) => p.file === 'hape-text_' + f + '.parquet');
+  if (!pin || require('crypto').createHash('sha256').update(input).digest('hex') !== pin.jsonlSha256) {
+    throw new Error('Unexpected HAP-E input for ' + cls);
+  }
+  const keys = new Set();
+  scores[cls] = input.toString('utf8').trim().split('\n').map((line) => {
     const { doc_id, text } = JSON.parse(line);
     const key = doc_id.split('@')[0];
+    if (!key || keys.has(key) || (humanKeys && !humanKeys.has(key))) throw new Error('Invalid pair in ' + cls);
+    keys.add(key);
     const r = AIDetector.analyzeText(text, { contextMode: 'general', sourceMode: 'plain' });
     const issues = r.issues || [];
     return { key, register: key.split('_')[0], score: r.score ?? 0, raw: issues.reduce((s, i) => s + (W[i.type] ?? 2), 0), words: r.stats?.wordCount || 0 };
   });
+  if (keys.size !== pin.documents || (humanKeys && keys.size !== humanKeys.size)) throw new Error('Incomplete pairs in ' + cls);
+  if (cls === 'human') humanKeys = keys;
 }
 const H = scores.human;
 const hp95 = quantile(H.map((d) => d.score), 0.95);

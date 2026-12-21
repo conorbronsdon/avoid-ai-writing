@@ -4,6 +4,7 @@ const fs = require('fs');
 // ISSUE_WEIGHTS is internal to detector/patterns.js; read the object literal from source.
 function issueWeights(file) {
   const src = fs.readFileSync(file, 'utf8');
+  if (!src.includes('const ISSUE_WEIGHTS = {')) throw new Error('Cannot locate ISSUE_WEIGHTS');
   const start = src.indexOf('const ISSUE_WEIGHTS = {') + 'const ISSUE_WEIGHTS = '.length;
   let depth = 0;
   let end = start;
@@ -11,6 +12,7 @@ function issueWeights(file) {
     if (src[end] === '{') depth++;
     if (src[end] === '}' && --depth === 0) { end++; break; }
   }
+  if (depth !== 0) throw new Error('Unclosed ISSUE_WEIGHTS');
   return Function('return ' + src.slice(start, end))();
 }
 

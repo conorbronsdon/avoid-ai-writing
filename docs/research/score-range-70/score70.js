@@ -47,7 +47,7 @@ const tally = (A) => A.reduce((t, d) => ((t[label(d.score)] = (t[label(d.score)]
 const out = {
   unit,
   revision: m.metadata.revision,
-  detectorSha256: m.metadata.detectorHash,
+  detectorSha256: require('crypto').createHash('sha256').update(fs.readFileSync(path.join(REPO, 'detector/patterns.js'))).digest('hex'),
   manifestHash: m.metadata.manifestHash,
   unavailableSources: m.skipped.length,
   n: { human: H.length, machine: M.length },
@@ -78,7 +78,7 @@ for (const p of [0.9, 0.95, 0.99]) {
     tpr: +(M.filter((d) => d.score > t).length / M.length).toFixed(3),
   };
 }
-// Fitted-weight ceiling: 5-fold logistic regression on per-category counts, with and without length.
+// Exploratory fit: 5-fold logistic regression on per-category counts, with and without length.
 const cats = [...new Set(data.flatMap((d) => d.types))].sort();
 const y = data.map((d) => +(d.cls === 'machine'));
 const Xc = data.map((d) => cats.map((c) => d.types.filter((t) => t === c).length));
