@@ -44,7 +44,7 @@ For your own voice, give the agent a [Write Like Me](https://github.com/conorbro
 
 These options belong to the agent skill. The detector CLI does not read your writing samples. [How personal voice works](SKILL.md#personal-voice-in-rewrite-and-edit)
 
-**[Try the writing playground](https://avoid-ai-writing.cmbronsdon.chatgpt.site)** or [run it offline](playground/). Explore a sample or compare a revision with its original. Text stays in the browser. Exported reports contain excerpts.
+**[Check a draft in your browser](https://chainofthought.show/ai-writing/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)**, no install needed. To compare a revision with its original, [run the playground offline](playground/). Text stays in the browser. Exported reports contain excerpts.
 
 For a record of each edit, request [an edit receipt](docs/edit-receipts.md) with `--receipt` or `--receipt json`. To look for repeated passages across sections, run the [experimental repetition review](docs/repetition.md) separately.
 

@@ -1,7 +1,8 @@
 # Install avoid-ai-writing
 
 Per-host install steps for the skill. The [README](../README.md#installation--usage)
-has the short version for each host.
+has the short version for each host. To try the detector before installing,
+[check a draft in your browser](https://chainofthought.show/ai-writing/?utm_source=github&utm_medium=referral&utm_campaign=repo-install&utm_content=avoid-ai-writing).
 
 ## Install the complete skill directory
 
