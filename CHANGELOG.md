@@ -17,7 +17,6 @@ All notable changes to this project are documented here.
 - The Tier 1A row for `showcasing` now suggests cutting the clause first, then "showing" or "demonstrating" when the object is concrete. The old first suggestion, "showing", keeps the trailing participle that `trailing-significance-participle` flags. The `underscores` row keeps "shows, highlights" for the main verb and adds: cut an "…, underscoring its importance" tail rather than swapping the participle (#568).
 - The detector's comments on `social-cta-closer` no longer call it a strong AI tell. They now match the catalog, which says the frequency is unmeasured. The weight (8) is unchanged.
 - `highlight_sentence_for_ai` regions now start and end at their sentence in `plain` mode too, as they already did in `rendered-markdown`. Before, a plain-mode region began at the whitespace, stripped blockquote lines, zero-width characters or masked ignore region before the sentence, so slicing the source with `start`/`end` returned that material too. Scores, issues and classification are unchanged; only region offsets move (reported in avoid-ai-writing-mcp #16).
-
 - The npm package's homepage link now opens the [browser checker](https://chainofthought.show/ai-writing/), which runs this package. The repository and issues links still open GitHub.
 
 ### Fixed
