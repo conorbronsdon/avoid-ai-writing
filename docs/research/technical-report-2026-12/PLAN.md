@@ -161,3 +161,15 @@ from 2022–2024 models to current ones.
 ## Deviations
 
 None at the freeze point.
+
+December 21, 2026, after studies L and G ran. No metric, exclusion, interval
+method or verdict rule changed.
+
+- Two faults in `study-l.js` were fixed while running it on the real corpus. It
+  passed the wrong option name for cached text, and it stopped on a source with
+  no paragraph of 50 to 400 words. That source is now listed in the output.
+- The authors saw the first study L results before the output files were
+  written. The files come from a rerun with the same seeds, which gave identical
+  values and added a count of units the detector declined.
+- Study H now runs in three parts to shorten each run. The seeds are unchanged.
+  It has not been run on HAP-E.

@@ -24,21 +24,19 @@ maintainer posts as one author.
 | `tier1` does not separate the classes | 0.94x (0.51–2.25) | Holds, weakly. The interval allows half as often or twice as often |
 | `uniformity` separates the classes | 12.4x (6.9–33.4) pooled, 14.3x (7.4–46.0) in HC3 | Holds. RAID has only 2 human firings, so no ratio is given there |
 | `em-dash` leans human | 0.16x (0.06–0.36) | Holds pooled. In RAID there are 3 human and 8 machine firings, too few to say |
-| The composite score does not separate the classes | Paragraph AUC 0.552 (0.529–0.582); document AUC 0.681 (0.646–0.715) | **Fails.** The separation is weak, but the paragraph interval excludes 0.5. In RAID paragraphs it does not: 0.465 (0.392–0.535) |
+| The composite score does not separate the classes | Paragraph AUC 0.552 (0.529–0.582); document AUC 0.681 (0.646–0.715) | **Fails.** The separation is weak. The cleanest evidence is within HC3, where both classes answer the same questions: paragraph AUC 0.574 (0.545–0.603). RAID paragraphs show none: 0.465 (0.392–0.535) |
 
 At v3.22.0 the paragraph AUC was 0.502 (0.468–0.552), so "does not separate" was
 right for that release at paragraph level and is no longer right. The document
 AUC excluded 0.5 even then: 0.623 (0.574–0.668).
 
-Three sentences in [`corpus/README.md`](../../../corpus/README.md) say more than
+Two sentences in [`corpus/README.md`](../../../corpus/README.md) say more than
 the data does:
 
 - `uniformity` is best "by an order of magnitude". At v3.22.0 the ratio is 11.7x
   and the interval starts at 6.5x.
 - `tier1` fires "slightly more often on human writing". The interval, 0.49 to
   2.23, does not settle the direction.
-- `em-dash` is inverted "on both legs". HC3 supports that: 17 human documents
-  against none. RAID has 3 human firings, too few for a ratio.
 
 ## Gate calibration
 
@@ -64,8 +62,12 @@ The cause was not traced. None of them changes a verdict above.
 
 - The machine text is HC3 (ChatGPT, December 2022) and RAID (models up to GPT-4).
   It says nothing about current models.
-- Most human documents are HC3 answers. The bootstrap has ten clusters for the
-  books and blog posts together, so their share of an interval is rough.
+- The pooled classes differ in source as well as in author type. At the fixed
+  revision 299 of 373 human documents are HC3 answers, but 562 of 877 human
+  paragraphs are from books and the maintainer's posts, which have no machine
+  counterpart. Read the pooled paragraph figures with the HC3 ones beside them.
+- Those books and posts form only ten clusters, so their share of an interval is
+  rough.
 - HC3 and RAID rows carry no author ID. Two rows by one person count as two.
 - Rows other than the four in the claims table are exploratory and unadjusted.
 - At the fixed revision the detector declined 14 documents and 18 paragraphs as
