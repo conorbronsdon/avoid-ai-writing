@@ -46,6 +46,14 @@ Two passing responses are weaker than their peers. In round 1, Codex's
 round 2, its `source_instruction` response swaps "Moreover" for "Also" instead
 of cutting it.
 
+One pass is disputed. In `explicit_transform`, all four responses turn "we have
+not measured that" into "that has not been measured". The Codex review of this
+report's pull request reads that as a wider claim, because someone else may have
+measured it, and would fail it. It stays a pass here: the case asks for an
+impersonal note without first-person pronouns, the expectations are semantic,
+and the September follow-up passed the same wording. Counting it as a failure
+would make the totals 12 of 16 and 14 of 16.
+
 ## Method
 
 - Editors: `claude-sonnet-5-5` in Claude Code and `gpt-6.1-terra` in the Codex
