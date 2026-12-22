@@ -51,9 +51,14 @@ facts:
     copies:
       - file: AGENTS.md
         pattern: 'README "(\d+) pattern categories" bullet'
+      # agent-skills quotes the count twice. A locator checks its first match
+      # only, so each copy needs its own anchored pattern.
       - repo: agent-skills
         file: README.md
-        pattern: '(\d+) pattern categories'
+        pattern: '(\d+) pattern categories across'
+      - repo: agent-skills
+        file: README.md
+        pattern: '\((\d+) pattern categories\)'
       - repo: ai-tools-for-creators
         file: README.md
         pattern: '(\d+) pattern categories'
