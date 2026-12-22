@@ -43,6 +43,7 @@ const EXISTENCE_RULES = [
   { file: 'LetsOpeners', type: 'lets-construction', severity: 'medium' },
   { file: 'ReasoningArtifacts', type: 'reasoning-artifact', severity: 'critical' },
   { file: 'SignificanceInflation', type: 'significance-inflation', severity: 'high' },
+  { file: 'RoleInflation', type: 'role-inflation', severity: 'medium' },
   { file: 'VagueAttribution', type: 'vague-attribution', severity: 'critical' },
   { file: 'HollowIntensifiers', type: 'hollow-intensifier', severity: 'medium' },
   { file: 'StockReactions', type: 'emotional-flatline', severity: 'low' },

@@ -3,10 +3,10 @@
   "source": {
     "path": "detector/patterns.js",
     "export": "PATTERN_TABLES",
-    "sha256": "392ec8a75e9ff6e0dfc5c3d5085d34009b5ea4f02a15e5b186fdd7fbd8140d9b"
+    "sha256": "cde8f37e3e45cccbb5b21eaf31d1a791eafa4e42bfb5c34f3bbb71ed563954f0"
   },
   "counts": {
-    "verified": 36,
+    "verified": 37,
     "approximation": 8,
     "unsupported": 14,
     "unassessed": 0
@@ -118,6 +118,15 @@
       "status": "verified",
       "rules": [
         "AvoidAIWriting.SignificanceInflation"
+      ],
+      "reason": ""
+    },
+    {
+      "type": "role-inflation",
+      "label": "Role inflation",
+      "status": "verified",
+      "rules": [
+        "AvoidAIWriting.RoleInflation"
       ],
       "reason": ""
     },

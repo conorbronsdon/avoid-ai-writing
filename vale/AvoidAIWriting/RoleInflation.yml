@@ -1,0 +1,9 @@
+# Generated from detector/patterns.js (PATTERN_TABLES.types['role-inflation']). Do not edit; run scripts/build-vale.js.
+extends: existence
+message: 'Role inflation: ''%s''.'
+link: https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  - '\bplay(?:s|ed|ing)?\s+a\s+(?:vital|crucial)\s+(?:role|part)\b'

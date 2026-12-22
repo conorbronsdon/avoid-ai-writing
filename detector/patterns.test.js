@@ -5407,6 +5407,57 @@ test('#529: industry-attribution pattern scales linearly on long whitespace runs
   }
 });
 
+// #529: "plays a vital role" / "played a crucial role".
+test('#529: role-inflation fires on a vital or crucial role in every verb form', () => {
+  const cases = [
+    ['Community radio plays a vital role in the cultural life of the northern valley.', 'plays a vital role'],
+    ['Drainage ditches play a crucial part in how the lower fields recover after a storm.', 'play a crucial part'],
+    ['The harbor board played a crucial role in shaping the town over the next decade.', 'played a crucial role'],
+    ['Volunteers were playing a vital\nrole in the shelter long before the county stepped in.', 'playing a vital\nrole'],
+  ];
+  for (const [text, match] of cases) {
+    const hits = AIDetector.analyzeText(text).issues.filter((i) => i.type === 'role-inflation');
+    assert.deepEqual(hits.map((i) => i.text.toLowerCase()), [match], `role-inflation must fire once on: ${text}`);
+    assert.equal(hits[0].severity, 'medium');
+  }
+});
+
+test('#529: role-inflation stays clean on plain ranking, casting and named roles', () => {
+  const clean = [
+    'Soil acidity plays a key role in root rot, and the 2019 trial measured it at eleven sites.',
+    'Sleep plays an important role in memory, according to the trial that followed ninety nurses.',
+    'Understudy Ana Ruiz plays the crucial role of the ferryman in every matinee this spring.',
+    'The vital role of the night clerk is to lock the cash drawer before the last bus leaves.',
+    'She played a part in the school production and then spent the summer repairing boats.',
+  ];
+  for (const text of clean) {
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.tooShort, 'must-not-fire fixture must clear the length gate');
+    assert.ok(!r.issues.some((i) => i.type === 'role-inflation'), `role-inflation must not fire on: ${text}`);
+  }
+});
+
+// The phrase is ordinary in medical writing, and the detector cannot see the
+// mechanism that follows it. This pins that known false positive, and that
+// one hit alone stays in the lowest nonzero label.
+test('#529: role-inflation still flags a supported medical use, at the lowest nonzero label', () => {
+  const r = AIDetector.analyzeText('Vitamin K plays a vital role in clotting: without it, the liver makes prothrombin that barely binds calcium, and small cuts bleed for longer than they should.');
+  assert.deepEqual(r.issues.map((i) => i.type), ['role-inflation']);
+  assert.equal(r.label, 'Minimal AI signals');
+});
+
+test('#529: role-inflation pattern scales linearly on long whitespace runs', () => {
+  const ordinary = 'one two three four five six seven eight nine ten';
+  for (const tail of ['x', 'role']) {
+    const build = (n) => `${ordinary} ${'plays a '.repeat(n / 8)}plays${' '.repeat(n)}a${' '.repeat(n)}vital${' '.repeat(n)}${tail}`;
+    if (tail === 'role') {
+      assert.ok(AIDetector.analyzeText(build(400)).issues.some((i) => i.type === 'role-inflation'), 'the "role" tail must be a full match');
+    }
+    const { small, large } = timeScaling(build, 4000);
+    assert.ok(large < small * 8, `tail "${tail}": 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
+
 // #216: Tier 3 density is per word, not aggregate. The threshold is
 // max(3, floor(wordCount * 0.03)) uses of ONE listed form, so many different
 // Tier 3 words can pass 3% together without a flag.
