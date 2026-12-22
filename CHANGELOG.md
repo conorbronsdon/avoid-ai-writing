@@ -18,6 +18,8 @@ All notable changes to this project are documented here.
 - The detector's comments on `social-cta-closer` no longer call it a strong AI tell. They now match the catalog, which says the frequency is unmeasured. The weight (8) is unchanged.
 - `highlight_sentence_for_ai` regions now start and end at their sentence in `plain` mode too, as they already did in `rendered-markdown`. Before, a plain-mode region began at the whitespace, stripped blockquote lines, zero-width characters or masked ignore region before the sentence, so slicing the source with `start`/`end` returned that material too. Scores, issues and classification are unchanged; only region offsets move (reported in avoid-ai-writing-mcp #16).
 
+- The npm package's homepage link now opens the [browser checker](https://chainofthought.show/ai-writing/), which runs this package. The repository and issues links still open GitHub.
+
 ### Fixed
 
 - The detector now checks prose after a simple list-item code fence that interrupts a top-level paragraph with no blank line between, as CommonMark 5.2 reads that shape: a bullet (`-`, `*`, `+`) or ordered `1.`/`1)` opener (or a non-empty bullet/`1.` sibling item starting a list run) interrupts paragraph prose directly. Non-`1` ordered openers (`2. ~~~`, `0. ~~~`), empty items, blocks with lines opening with `[` (link-reference-shaped lines, kept out of scope), and openers after indented continuations inside open list items stay fail-closed (part of #501).
