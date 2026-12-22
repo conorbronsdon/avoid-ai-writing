@@ -165,6 +165,15 @@ test('study H: agrees with claims249.js and rocAuc on real paired text (HC3), an
   assert.throws(() => h.requirePublished(checks, words, claims, badScore), /not reproduced/);
 });
 
+test('tables: TABLES.md is the rendered JSON, and a changed count shows up', () => {
+  const t = require('./tables.js');
+  const file = fs.readFileSync(path.join(__dirname, 'TABLES.md'), 'utf8').replace(/\r\n/g, '\n');
+  const [lift, gate] = structuredClone(t.load());
+  assert.equal(t.render(lift, gate), file);
+  gate.at0.rejected++;
+  assert.notEqual(t.render(lift, gate), file);
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `${failed} failed` : `all passed${skipped ? `, ${skipped} skipped` : ''}`);
 process.exitCode = failed || skipped ? 1 : 0;
