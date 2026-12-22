@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 ### Added
 
 - New catalog entry, "Vague connection": a person or organization tied to a role, institution or movement by "associated with", "connected with" or "to", "in connection with" or "in association with", with the actual relationship left out. The entry is guidance only, with no detector rule, because the phrase is common in scientific, medical and legal writing. It cites Wikipedia's "Signs of AI writing" (editorial, no model family named) (#543).
+- "Speculative gap-filling" now covers documentation hedges: "typically", "usually" or "is designed to" standing in for product behavior nobody checked. The guidance keeps the hedge when behavior varies or the sentence states intent, and flags the gap instead of turning a guess into a fact. Guidance only, with no detector rule. It credits Mintlify's docs style guide (editorial, no model family named) (#529).
 
 ### Changed
 
