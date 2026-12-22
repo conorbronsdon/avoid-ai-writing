@@ -39,6 +39,54 @@ const CACHE = path.join(CORPUS_DIR, 'cache');
 /** Same bound as dataset ranged fetches in dataset-hc3.js / dataset-raid.js. */
 const FETCH_TIMEOUT_MS = 180000;
 
+/** Gap between two requests to the same host. Many documents share one host. */
+const HOST_INTERVAL_MS = 5000;
+/** Wait before retrying a 429/503 that names no usable Retry-After; doubles each time. */
+const RETRY_BASE_MS = 15000;
+/** Retries per document, the longest single wait, and all retry waits in one run. */
+const MAX_RETRIES = 3;
+const MAX_RETRY_WAIT_MS = 120000;
+const RETRY_BUDGET_MS = 600000;
+
+/** Retry-After as milliseconds (it may be seconds or an HTTP date), or null when absent or unreadable. */
+function retryAfterMs(value, now = Date.now()) {
+  const text = (value ?? '').trim();
+  if (/^\d+$/.test(text)) return Number(text) * 1000;
+  // An HTTP date starts with a weekday name; Date.parse alone also accepts strings like "-1".
+  const at = /^[A-Za-z]{3}/.test(text) ? Date.parse(text) : NaN;
+  return Number.isNaN(at) ? null : Math.max(0, at - now);
+}
+
+/**
+ * Spaces out requests per host and decides whether a refused request may be
+ * retried. One pacer covers one run, so the retry budget bounds the whole run.
+ */
+function createPacer({
+  intervalMs = HOST_INTERVAL_MS,
+  budgetMs = RETRY_BUDGET_MS,
+  now = Date.now,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+} = {}) {
+  const nextAllowed = new Map();
+  let budget = budgetMs;
+  return {
+    /** Wait until this host may be asked again. */
+    async turn(host) {
+      const wait = (nextAllowed.get(host) ?? 0) - now();
+      if (wait > 0) await sleep(wait);
+      nextAllowed.set(host, now() + intervalMs);
+    },
+    /** Hold the host for the wait the server asked for. False means give up. */
+    retry(host, attempt, retryAfter) {
+      const wait = Math.max(retryAfterMs(retryAfter, now()) ?? RETRY_BASE_MS * 2 ** attempt, intervalMs);
+      if (attempt >= MAX_RETRIES || wait > MAX_RETRY_WAIT_MS || wait > budget) return false;
+      budget -= wait;
+      nextAllowed.set(host, now() + wait);
+      return true;
+    },
+  };
+}
+
 function fetchHost(url) {
   try {
     return new URL(url).host;
@@ -252,6 +300,7 @@ function loadText(doc) {
 
 async function fetchDoc(doc, force, opts = {}) {
   const timeoutMs = opts.timeoutMs ?? FETCH_TIMEOUT_MS;
+  const pacer = opts.pacer ?? createPacer();
   if (doc.source.type === 'local') return { id: doc.id, status: 'local' };
   const p = cachePath(doc);
   if (fs.existsSync(p) && !force) {
@@ -273,17 +322,28 @@ async function fetchDoc(doc, force, opts = {}) {
 
   const url = doc.source.url;
   const host = fetchHost(url);
-  const signal = AbortSignal.timeout(timeoutMs);
   let text;
-  try {
-    const res = await fetch(url, { redirect: 'follow', signal });
-    if (!res.ok) return { id: doc.id, status: `HTTP ${res.status}` };
-    text = await res.text();
-  } catch (err) {
-    if (err.name === 'TimeoutError' || signal.reason?.name === 'TimeoutError') {
-      throw new Error(`${doc.id}: timed out after ${timeoutMs}ms (${host})`);
+  for (let attempt = 0; text === undefined; attempt++) {
+    await pacer.turn(host);
+    // The timeout covers one attempt, not the waits between attempts.
+    const signal = AbortSignal.timeout(timeoutMs);
+    try {
+      const res = await fetch(url, { redirect: 'follow', signal });
+      if (res.ok) {
+        text = await res.text();
+      } else {
+        await res.body?.cancel();
+        const refused = res.status === 429 || res.status === 503;
+        if (!refused || !pacer.retry(host, attempt, res.headers.get('retry-after'))) {
+          return { id: doc.id, status: `HTTP ${res.status}` };
+        }
+      }
+    } catch (err) {
+      if (err.name === 'TimeoutError' || signal.reason?.name === 'TimeoutError') {
+        throw new Error(`${doc.id}: timed out after ${timeoutMs}ms (${host})`);
+      }
+      throw new Error(`${doc.id}: ${err.message} (${host})`);
     }
-    throw new Error(`${doc.id}: ${err.message} (${host})`);
   }
   if (doc.source.gutenberg) text = stripGutenberg(text);
   if (doc.source.html) text = htmlToText(text, doc.source.html);
@@ -309,11 +369,12 @@ async function cmdFetch(force) {
   const m = readManifest();
   const results = [];
   const total = m.documents.length;
+  const pacer = createPacer();
   for (let i = 0; i < m.documents.length; i++) {
     const doc = m.documents[i];
     logFetchProgress('start', i, total, doc);
     try {
-      const r = await fetchDoc(doc, force);
+      const r = await fetchDoc(doc, force, { pacer });
       results.push(r);
       if (r.status === 'cached') {
         logFetchProgress('done', i, total, doc, `cached (${r.bytes} bytes)`);
@@ -499,6 +560,8 @@ module.exports = {
   applySlice,
   cmdList,
   fetchDoc,
+  createPacer,
+  retryAfterMs,
   writeCacheFile,
   FETCH_TIMEOUT_MS,
 };
