@@ -4197,7 +4197,9 @@ test('ignore markers: code, inline mentions, quotations, and stray ends do not a
 // or "<pre>" inside one is code and must not hide a real marker further down.
 test('ignore markers: a wrapped code span holding <!-- or <pre> does not hide a later marker', () => {
   const region = [IGNORE_START, SPECIMEN, IGNORE_END].join('\n');
-  const spans = ['Use `a\nb <!-- c` here.', 'Use `a\nb <pre> c` here.', 'Use ``a\nb ` <!-- c\nd`` here.', '- Use `a\n  b <!-- c` here.'];
+  const spans = ['Use `a\nb <!-- c` here.', 'Use `a\nb <pre> c` here.', 'Use ``a\nb ` <!-- c\nd`` here.', '- Use `a\n  b <!-- c` here.',
+    '<!-- note -->\nUse `a\nb <!-- c` here.', '<!-- a\nnote -->\nUse `a\nb <!-- c` here.', '<pre>x</pre>\nUse `a\nb <!-- c` here.',
+    '> Use `a\n> b <!-- c` here.', '> > Use `a\n> > b <pre> c` here.'];
   for (const span of spans) {
     for (const eol of ['\n', '\r\n', '\r']) {
       const source = `${span}\n\n${region}`.replace(/\n/g, eol);
@@ -4233,6 +4235,8 @@ test('ignore markers: a backtick does not pair across a block boundary', () => {
   assert.equal(AIDetector.analyzeText(fenced).stats.ignoredRegions, 0, 'a marker inside a list fence is code');
   const heading = `# Use \`x\ny <!-- z\` w -->\n\n${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}`;
   assert.equal(AIDetector.analyzeText(heading).stats.ignoredRegions, 1, 'a heading ends on its own line');
+  const quoted = `> Use \`x\ny <!-- z\` w -->\n\n${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}`;
+  assert.equal(AIDetector.analyzeText(quoted).stats.ignoredRegions, 1, 'a change of quote depth ends the text');
 });
 
 test('ignore markers: HTML code containers and frontmatter hold no directives', () => {

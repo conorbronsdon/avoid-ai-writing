@@ -2279,10 +2279,11 @@ const AIDetector = (() => {
   // IGNORE_MARKER_LINE_RE is declared alongside the list-fence scanner above.
   const MARKER_FENCE_RE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
   // Lines that end the inline text before them, at any indent: a blank line,
-  // HTML, a heading or its underline, a thematic break, a block quote, a list
-  // item, a table row and a fence. Some of these only continue a paragraph in
+  // HTML, a heading or its underline, a thematic break, a deeper or shallower
+  // block quote, a list item, a table row and a fence. Some of these only continue a paragraph in
   // CommonMark; they still end it here, which keeps the narrower reading.
   const INLINE_TEXT_BREAK_RE = /^\s*(?:$|[<>|]|#{1,6}(?:\s|$)|[-*+](?:\s|$)|\d{1,9}[.)](?:\s|$)|[-=*_](?:[ \t]*[-=*_])*[ \t]*$|`{3,}[^`]*$|~{3,})/;
+  const QUOTE_PREFIX_RE = /^(?:[ \t]*>)*/;
   // Lines whose inline text never wraps: a heading and a table row.
   const ONE_LINE_TEXT_RE = /^\s*(?:(?:[-*+>]|\d{1,9}[.)])\s*)*(?:#{1,6}(?:\s|$)|\|)/;
   const HTML_CODE_OPEN_RE = /<(pre|code|script|style)\b[^>]*>/iy;
@@ -2304,18 +2305,21 @@ const AIDetector = (() => {
     const nextLineAt = (end) => (text[end] === '\r' && text[end + 1] === '\n' ? end + 2 : end + 1);
     const isLineStart = (i) => i === 0 || text[i - 1] === '\n' || (text[i - 1] === '\r' && text[i] !== '\n');
 
-    // Where inline text at `from` ends: a code span may wrap onto the next
+    // Where the inline text of the line ending at `lineStop` ends: a code span may wrap onto the next
     // lines of its paragraph (CommonMark 6.1) but never into another block
     // (#619). A line that starts a block, or might, ends the text here, so an
     // unclear shape pairs only within its own line. An ignore marker on its
     // own line is such a line: an HTML block interrupts a paragraph, so the
     // marker acts even between two backticks.
-    const inlineEnd = (from, lineStop, wraps) => {
+    const quoteDepth = (prefix) => prefix.split('>').length - 1;
+    const inlineEnd = (lineStop, wraps, depth) => {
       let end = lineStop;
       while (wraps && end < n) {
         const next = nextLineAt(end);
         const stop = lineEndAt(next);
-        if (INLINE_TEXT_BREAK_RE.test(text.slice(next, stop))) break;
+        const line = text.slice(next, stop);
+        const quote = QUOTE_PREFIX_RE.exec(line)[0];
+        if (quoteDepth(quote) !== depth || INLINE_TEXT_BREAK_RE.test(line.slice(quote.length))) break;
         end = stop;
       }
       return end;
@@ -2352,6 +2356,7 @@ const AIDetector = (() => {
     let runsEnd = -1;
     // Whether a code span on the current line may wrap onto the next one.
     let wraps = false;
+    let depth = 0;
     let inHtmlBlock = false;
     let prevBlank = true;
     let inIndented = false;
@@ -2416,9 +2421,15 @@ const AIDetector = (() => {
           prevBlank = blank;
           // Backticks in an HTML block, a heading or a table row do not pair
           // with those on the next line.
-          if (blank) inHtmlBlock = false;
-          else if (/^[ \t]*</.test(line)) inHtmlBlock = true;
-          wraps = !inHtmlBlock && !ONE_LINE_TEXT_RE.test(line);
+          // A comment, <pre>, <script> or <style> ends at its own close, which
+          // the scan jumps to; other HTML runs to a blank line.
+          const quote = QUOTE_PREFIX_RE.exec(line)[0];
+          const content = line.slice(quote.length);
+          const html = /^[ \t]*</.test(content);
+          depth = quoteDepth(quote);
+          if (content.trim() === '') inHtmlBlock = false;
+          else if (html && !/^[ \t]*<(?:!--|(?:pre|script|style)\b)/i.test(content)) inHtmlBlock = true;
+          wraps = !html && !inHtmlBlock && !ONE_LINE_TEXT_RE.test(content);
           const marker = IGNORE_MARKER_LINE_RE.exec(line);
           if (marker) {
             markers.push({ kind: marker[1].toLowerCase(), start: pos, end: lineEnd });
@@ -2446,7 +2457,7 @@ const AIDetector = (() => {
         }
       } else if (ch === '`') {
         if (pos >= runsEnd) {
-          runsEnd = inlineEnd(pos, lineEnd, wraps);
+          runsEnd = inlineEnd(lineEnd, wraps, depth);
           runs = backtickRuns(pos, runsEnd);
         }
         const run = runs.get(pos);
