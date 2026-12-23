@@ -837,8 +837,10 @@ const AIDetector = (() => {
   // the plain way to rank a cause or a contributor. The article must be
   // singular "a", so "plays the crucial role of Iago" stays clean. A hyphen after the
   // noun means a longer word ("a crucial role-playing character").
+  // Each gap may hold one line wrap but not a blank line, so a match never
+  // spans two paragraphs.
   const ROLE_INFLATION = [
-    /\bplay(?:s|ed|ing)?\s+a\s+(?:vital|crucial)\s+(?:role|part)\b(?!-)/gi,
+    /\bplay(?:s|ed|ing)?(?:[^\S\n]+(?:\n[^\S\n]*)?|\n[^\S\n]*)a(?:[^\S\n]+(?:\n[^\S\n]*)?|\n[^\S\n]*)(?:vital|crucial)(?:[^\S\n]+(?:\n[^\S\n]*)?|\n[^\S\n]*)(?:role|part)\b(?!-)/gi,
   ];
 
   // ─── Vague attributions ────────────────────────────────────────────
