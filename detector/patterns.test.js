@@ -4193,17 +4193,46 @@ test('ignore markers: code, inline mentions, quotations, and stray ends do not a
   }
 });
 
-test('ignore markers: a marker inside a multi-line code span does not act', () => {
-  const prose = "It is important to note that this delves into a rich tapestry of synergy. Moreover, it's worth noting that we leverage robust solutions.";
-  for (const eol of ['\n', '\r\n', '\r']) {
-    const source = ['`example', IGNORE_START, 'code`', prose].join(eol);
-    for (const sourceMode of ['plain', 'rendered-markdown']) {
-      const r = AIDetector.analyzeText(source, { sourceMode });
-      const label = `${JSON.stringify(eol)} ${sourceMode}`;
-      assert.equal(r.stats.ignoredRegions, 0, `${label}: marker inside code span must not open a region`);
-      assert.ok(r.issues.some((i) => i.text === 'tapestry'), `${label}: prose after the span must still score`);
+// #619: a code span may wrap onto the next line of its paragraph, so a "<!--"
+// or "<pre>" inside one is code and must not hide a real marker further down.
+test('ignore markers: a wrapped code span holding <!-- or <pre> does not hide a later marker', () => {
+  const region = [IGNORE_START, SPECIMEN, IGNORE_END].join('\n');
+  const spans = ['Use `a\nb <!-- c` here.', 'Use `a\nb <pre> c` here.', 'Use ``a\nb ` <!-- c\nd`` here.', '- Use `a\n  b <!-- c` here.'];
+  for (const span of spans) {
+    for (const eol of ['\n', '\r\n', '\r']) {
+      const source = `${span}\n\n${region}`.replace(/\n/g, eol);
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(source, { sourceMode });
+        assert.equal(r.stats.ignoredRegions, 1, `${JSON.stringify(source.slice(0, 40))} ${sourceMode}`);
+      }
     }
   }
+});
+
+// #619: CommonMark lets an HTML comment line interrupt a paragraph, so a marker
+// on its own line is a real one even between two backticks. The same holds
+// across any other block boundary.
+test('ignore markers: a marker line between two backticks still acts', () => {
+  const between = ['', '# Heading\n', '```\ncode\n```\n', '- item\n', '> quote\n', '***\n', '\n'];
+  for (const block of between) {
+    for (const eol of ['\n', '\r\n', '\r']) {
+      const source = `Press the \` key.\n${block}${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}\nThen the \` key again.`.replace(/\n/g, eol);
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(source, { sourceMode });
+        assert.equal(r.stats.ignoredRegions, 1, `${JSON.stringify(block)} ${JSON.stringify(eol)} ${sourceMode}`);
+      }
+    }
+  }
+});
+
+// #619: a backtick in a heading or before a list fence must not pair with one
+// inside the next block.
+test('ignore markers: a backtick does not pair across a block boundary', () => {
+  const dashes = 'We moved \u2014 slowly \u2014 to the new host. Then the disks failed \u2014 twice \u2014 in one week.';
+  const fenced = `Use \`x\n- ~~~\n  y\`z\n  ${IGNORE_START}\n  ~~~\n\n${dashes}`;
+  assert.equal(AIDetector.analyzeText(fenced).stats.ignoredRegions, 0, 'a marker inside a list fence is code');
+  const heading = `# Use \`x\ny <!-- z\` w -->\n\n${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}`;
+  assert.equal(AIDetector.analyzeText(heading).stats.ignoredRegions, 1, 'a heading ends on its own line');
 });
 
 test('ignore markers: HTML code containers and frontmatter hold no directives', () => {
@@ -5597,13 +5626,12 @@ test('#122: run minimum is three consecutive lines', () => {
 });
 
 test('#122: terminal punctuation and width band break the run', () => {
-  // Contract confirmed in the Stage 2 decision round: a terminal-ended
-  // prose line flushes the run. The neutral alternative (sentence end
-  // neither counts nor breaks) measured Δ0 across all 756 corpus documents
-  // and was rejected — no recall to gain, this fixture to churn.
-  const exclBreak = [mkLine(70), 'a'.repeat(69) + '!', mkLine(70), mkLine(70)].join('\n');
-  assert.equal(hwHits(AIDetector.analyzeText(exclBreak, HW_OPTION)).length, 0,
-    'an exclamation mark ends a line, so the run splits below the minimum');
+  // Stage 2 initially pinned terminal-ended lines as run-breakers (Δ0 across
+  // 756 corpus docs); #554/#572 moved ".", "?", and "!" to continue runs
+  // mid-paragraph while ellipses stay terminal.
+  const ellipsisBreak = [mkLine(70), 'a'.repeat(69) + '…', mkLine(70), mkLine(70)].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(ellipsisBreak, HW_OPTION)).length, 0,
+    'an ellipsis ends a line, so the run splits below the minimum');
   const paragraphBlank = [mkLine(70), mkLine(70), '', mkLine(70), mkLine(70)].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(paragraphBlank, HW_OPTION)).length, 0,
     'a blank line breaks the run');
@@ -6379,9 +6407,9 @@ test('#122: abbreviation-aware terminal punctuation does not sever runs on e.g. 
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(egSentenceEnd, HW_OPTION)).length, 0, 'e.g. uppercase continuation resets');
 
-  // Paragraph-final periods or terminal punctuation still terminate runs
-  const qBreak = [mkLine(70), 'a'.repeat(69) + '?', mkLine(70), mkLine(70)].join('\n');
-  assert.equal(hwHits(AIDetector.analyzeText(qBreak, HW_OPTION)).length, 0, 'question mark terminates run');
+  // Terminal punctuation that always closes a run (ellipses) still terminates runs (#572)
+  const ellipsisBreak = [mkLine(70), 'a'.repeat(69) + '…', mkLine(70), mkLine(70)].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(ellipsisBreak, HW_OPTION)).length, 0, 'ellipsis terminates run');
 });
 
 test('#122: sign-off exclusion distinguishes email signatures from ordinary prose', () => {
@@ -6518,14 +6546,16 @@ test('#122: paragraph-final period does not bridge across blank lines or structu
     'paragraph-final period cannot bridge across a heading');
 });
 
-test('#122: exclamation marks, question marks, and ellipses terminate runs', () => {
+test('#122/#572: ellipses terminate runs while mid-paragraph ? and ! continue them', () => {
   const exclRun = [
     'packages built for debian or ubuntu need specific architecture declarations,',
     'This is a sentence ending with an exclamation mark at margin column!',
     'while artifacts built for alpine require musl compatibility flags set properly,',
     'and container images must specify the multi-arch manifest list explicitly.',
   ].join('\n');
-  assert.equal(hwHits(AIDetector.analyzeText(exclRun, HW_OPTION)).length, 0, '! terminates run');
+  const exclHits = hwHits(AIDetector.analyzeText(exclRun, HW_OPTION));
+  assert.equal(exclHits.length, 1, '! continues run mid-paragraph');
+  assert.equal(exclHits[0].text, '3 consecutive prose lines hard-wrapped at 60–90 columns');
 
   const questRun = [
     'packages built for debian or ubuntu need specific architecture declarations,',
@@ -6533,7 +6563,9 @@ test('#122: exclamation marks, question marks, and ellipses terminate runs', () 
     'while artifacts built for alpine require musl compatibility flags set properly,',
     'and container images must specify the multi-arch manifest list explicitly.',
   ].join('\n');
-  assert.equal(hwHits(AIDetector.analyzeText(questRun, HW_OPTION)).length, 0, '? terminates run');
+  const questHits = hwHits(AIDetector.analyzeText(questRun, HW_OPTION));
+  assert.equal(questHits.length, 1, '? continues run mid-paragraph');
+  assert.equal(questHits[0].text, '3 consecutive prose lines hard-wrapped at 60–90 columns');
 
   const ellipsisRun = [
     'packages built for debian or ubuntu need specific architecture declarations,',
@@ -6550,6 +6582,125 @@ test('#122: exclamation marks, question marks, and ellipses terminate runs', () 
     'and container images must specify the multi-arch manifest list explicitly.',
   ].join('\n');
   assert.equal(hwHits(AIDetector.analyzeText(tripleDotsRun, HW_OPTION)).length, 0, '... terminates run');
+
+  for (const [label, ending] of [
+    ['...?', 'at margin column...?'],
+    ['...!', 'at margin column...!'],
+    ['...?"', 'at margin "column...?"'],
+    ['…?', 'at margin column…?'],
+    ['…!', 'at margin column…!'],
+    ['…!"', 'at margin "column…!"'],
+    ['…"', 'at margin "column…"'],
+  ]) {
+    const suffixedEllipsisRun = [
+      'packages built for debian or ubuntu need specific architecture declarations,',
+      `This is a sentence ending with a suffixed ellipsis ${ending}`,
+      'while artifacts built for alpine require musl compatibility flags set properly,',
+      'and container images must specify the multi-arch manifest list explicitly.',
+    ].join('\n');
+    assert.equal(hwHits(AIDetector.analyzeText(suffixedEllipsisRun, HW_OPTION)).length, 0,
+      `${label} terminates run`);
+  }
+});
+
+test('#572: mid-paragraph ? and ! continue wrapped runs while one-sentence-per-line stays clean', () => {
+  const issueParagraph = [
+    'The scheduler picks the next job from the queue and hands it to a worker that',
+    'has spare capacity, then waits for the acknowledgement before it moves on to',
+    'the next entry in the list. Do workers that miss the deadline get marked slow?',
+    'A slow worker still receives jobs, but only after every healthy worker in the',
+    'pool has been offered the job first, which keeps the tail latency down when a',
+    'single machine starts to struggle under load from an unrelated noisy tenant.',
+  ].join('\n');
+  const qHits = hwHits(AIDetector.analyzeText(issueParagraph, HW_OPTION));
+  assert.equal(qHits.length, 1, 'issue #572 paragraph with mid-paragraph ? must fire');
+  assert.equal(qHits[0].text, '5 consecutive prose lines hard-wrapped at 60–90 columns');
+
+  const exclParagraph = issueParagraph.replace('get marked slow?', 'get marked slow!');
+  const eHits = hwHits(AIDetector.analyzeText(exclParagraph, HW_OPTION));
+  assert.equal(eHits.length, 1, 'paragraph with mid-paragraph ! must fire');
+  assert.equal(eHits[0].text, '5 consecutive prose lines hard-wrapped at 60–90 columns');
+
+  for (const [label, ending] of [
+    ['closing quote ?', 'get marked "slow?"'],
+    ['closing paren ?', 'get marked (slow?)'],
+    ['interrobang ?!', 'get marked slow?!'],
+  ]) {
+    const variant = issueParagraph.replace('get marked slow?', ending);
+    const vHits = hwHits(AIDetector.analyzeText(variant, HW_OPTION));
+    assert.equal(vHits.length, 1, `paragraph with mid-paragraph ${label} must fire`);
+    assert.equal(vHits[0].text, '5 consecutive prose lines hard-wrapped at 60–90 columns');
+  }
+
+  // Unset destination stays silent and authorship outputs stay untouched.
+  const unarmed = AIDetector.analyzeText(issueParagraph);
+  const armed = AIDetector.analyzeText(issueParagraph, HW_OPTION);
+  assert.equal(hwHits(unarmed).length, 0, 'unset destination stays silent');
+  assert.equal(armed.score, unarmed.score, 'score unchanged');
+  assert.equal(armed.document_classification, unarmed.document_classification, 'classification unchanged');
+
+  // One sentence per line with ?, !, and quoted ?/! must stay clean (no mid-clause break).
+  const oneQuestionPerLine = [
+    'Did the scheduler hand the next queued job to a worker with spare capacity?',
+    'Did the standby node acknowledge the retry before the lease window expired?',
+    'Did the noisy tenant trigger any alert across the primary cluster monitors?',
+    'Did the tail latency return to baseline once the batch finished overnight?',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(oneQuestionPerLine, HW_OPTION)).length, 0,
+    'one question per line stays clean');
+
+  const oneExclPerLine = [
+    'The scheduler handed the next queued job to a worker with spare capacity!',
+    'The standby node acknowledged the retry before the lease window expired!',
+    'The noisy tenant triggered no alert across the primary cluster monitors!',
+    'The tail latency returned to baseline once the batch finished overnight!',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(oneExclPerLine, HW_OPTION)).length, 0,
+    'one exclamation per line stays clean');
+
+  const mixedQuotedSentences = [
+    'The operator asked, "Did the standby node acknowledge the retry in time?"',
+    'The alert log answered, "Every lease check cleared before the timeout!"',
+    'The next note asked, "Should the pool hold extra capacity for batch jobs?"',
+    'The final summary stated that tail latency returned to baseline overnight.',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(mixedQuotedSentences, HW_OPTION)).length, 0,
+    'one quoted sentence per line with ? and ! stays clean');
+
+  // Lowercase-starting complete sentences (e.g., CLI tool names) must not set
+  // mid-clause evidence through the lowercase lookahead on a sentence end.
+  const lowercaseQuestions = [
+    'npm runs the install script before compiling native addon modules locally?',
+    'npm caches downloaded tarballs in the user home directory across builds?',
+    'npm verifies package integrity hashes against the lockfile entries first?',
+    'npm exits with a nonzero status whenever peer dependency ranges conflict?',
+  ].join('\n');
+  assert.equal(hwHits(AIDetector.analyzeText(lowercaseQuestions, HW_OPTION)).length, 0,
+    'one lowercase-starting question per line stays clean');
+
+  const lowercaseExcls = lowercaseQuestions.replaceAll('?', '!');
+  assert.equal(hwHits(AIDetector.analyzeText(lowercaseExcls, HW_OPTION)).length, 0,
+    'one lowercase-starting exclamation per line stays clean');
+
+  const lowercasePeriods = lowercaseQuestions.replaceAll('?', '.');
+  assert.equal(hwHits(AIDetector.analyzeText(lowercasePeriods, HW_OPTION)).length, 0,
+    'one lowercase-starting period sentence per line stays clean');
+
+  // Paragraph-final ? terminates the run: 3 qualifying lines before the ?
+  // report only those 3 lines and do not include the ? line or bridge across a heading.
+  const acrossHeading = [
+    'The scheduler picks the next job from the queue and hands it to a worker that',
+    'has spare capacity, then waits for the acknowledgement before it moves on to',
+    'the next entry in the list so every worker sees steady throughput over time',
+    'before the deadline check decides whether any slow node should stay active?',
+    '## Next section',
+    'A slow worker still receives jobs, but only after every healthy worker in the',
+    'pool has been offered the job first across the remaining cluster nodes.',
+  ].join('\n');
+  const headingHits = hwHits(AIDetector.analyzeText(acrossHeading, HW_OPTION));
+  assert.equal(headingHits.length, 1, 'only the pre-heading run fires');
+  assert.equal(headingHits[0].text, '3 consecutive prose lines hard-wrapped at 60–90 columns',
+    'paragraph-final ? terminates its run instead of counting or bridging across a heading');
 });
 
 test('#574: wraps before proper nouns, "I", digits, and closing brackets fire', () => {
@@ -6902,6 +7053,14 @@ const ACCEPTED_481 = {
   'refused: a bare CR': [4],
   'refused: U+2029': [4],
   'r1 U+2028 in info': [4],
+  // #501: a non-empty bullet or "1."/"1)" list item may interrupt a top-level
+  // paragraph in CommonMark 5.2, so these shapes now produce their CommonMark
+  // verdicts.
+  'an opener after paragraph text': [4],
+  'g13 bare CR rendered': [4],
+  // #501: the deeply nested item sits inside the open ordered parent item,
+  // so "11. ~~~" is a sibling fence opener in that parent list.
+  'c1 nested item before 11.': [4],
 };
 
 // The class the Codex confirm of 693232e found in 140 variants: an opener
@@ -7142,7 +7301,7 @@ test('#501: CRLF keeps NEL and all other fail-closed list-item fence refusals in
     ['CRLF + roleplay marker', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n*nods* ' + DASH_PROSE],
     ['CRLF + NEL', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u0085' + DASH_PROSE],
     ['CRLF + unclosed list fence', '- ~~~\r\n  code — x\r\n\r\n' + DASH_PROSE],
-    ['CRLF + declined opener after paragraph', 'Intro.\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
+    ['CRLF + declined opener after paragraph', 'Intro.\r\n2. ~~~\r\n   code — x\r\n   ~~~\r\n\r\n' + DASH_PROSE],
     ['CRLF + item prose right after closer (f6)', '10. ```\r\n    code — x\r\n    ```\r\n    ' + DASH_PROSE],
     ['CRLF + backtick in list info string', '- ```a`\r\n  code — x\r\n  ```\r\n\r\n' + DASH_PROSE],
     ['CRLF + trailing unclosed list fence', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE + '\r\n\r\n- ~~~\r\n  unclosed'],
@@ -7832,7 +7991,6 @@ test('#501: a list-item fence right after indented code is read as CommonMark re
   // here as counts rather than left to the snapshots.
   const refused = [
     ['four-space line continuing a paragraph, 2.', 'Para\n    more text\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
-    ['four-space line continuing a paragraph, 1.', 'Para\n    more text\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['four-space run right after a top-level fence', '~~~\na\n~~~\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['prose directly after the closer', '    echo hi\n2. ~~~\n   x — y\n   ~~~\n' + DASH_PROSE, [1]],
     // A four-space line inside "- item" is the item's own paragraph, not code:
@@ -7960,6 +8118,8 @@ test('#501: bare CR and ordinary U+2028/U+2029 work in list-item fences with pas
   // Ambiguous lines where JS ".trim()" / "\s" / "\S" diverge from CommonMark stay refused.
   const refusedCases = [
     ['blockquote after bare CR', 'Intro.\r> quoted\r\r- ~~~\r  code — x\r  ~~~\r\r' + DASH_PROSE],
+    // Also refused by older checks (closer followed by non-blank text, or
+    // non-matching list opener); kept alongside the guard-only shapes below.
     ['U+2028-only line', '- ~~~\n  code — x\n  ~~~\n\u2028\n' + DASH_PROSE],
     ['spaces + U+2029-only line', '- ~~~\n  code — x\n  ~~~\n  \u2029  \n' + DASH_PROSE],
     ['list marker + U+2028', '-\u2028~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
@@ -7976,6 +8136,20 @@ test('#501: bare CR and ordinary U+2028/U+2029 work in list-item fences with pas
     }
   }
 
+  // Guard-only shapes (#620): every other check accepts these inputs, so
+  // only AMBIGUOUS_UNICODE_SEP_LINE_RE rejects them (falling back to main's
+  // 1-dash count instead of the accepted 4-dash count).
+  const guardOnlyRefusedCases = [
+    ['U+2028-only line after blank', '- ~~~\n  code — x\n  ~~~\n\n\u2028\n' + DASH_PROSE],
+    ['spaces + U+2029-only line after blank', '- ~~~\n  code — x\n  ~~~\n\n  \u2029  \n' + DASH_PROSE],
+    ['bullet marker + U+2028 item', '-\u2028item\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, text] of guardOnlyRefusedCases) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(dashCount(text, sourceMode), [1], `must remain refused by guard: ${name} (${sourceMode})`);
+    }
+  }
+
   // Document current boundary: maskHtmlCommentsOutsideCode uses JS `.trim()`
   // for blank lines, so a U+2028-only line resets to blank and makes a
   // following 4-space comment read as indented code (not masked), even though
@@ -7983,6 +8157,29 @@ test('#501: bare CR and ordinary U+2028/U+2029 work in list-item fences with pas
   const sepBlankCommentDoc = 'Intro.\n\u2028\n    <!-- not masked -->\n\n' + DASH_PROSE;
   const sepBlankRes = AIDetector.analyzeText(sepBlankCommentDoc, { sourceMode: 'rendered-markdown' });
   assert.equal(sepBlankRes.stats.maskedHtmlComments, 0, 'U+2028-only line currently counts as blank in maskHtmlCommentsOutsideCode');
+});
+
+test('#620: topLevelFenceRanges ends before a bare-CR closer terminator', () => {
+  // On bare CR, blankRange preserves only "\n", so extending the fence range
+  // across the closer's "\r" overwrites it with a space and merges the next
+  // line onto the blanked closer, dropping the 3-line hard-wrap run below.
+  // The CRLF case is included as a parity control (its "\n" still separates
+  // lines under blankRange).
+  const wrappedAfterCloser = [
+    'The scheduler picks the next job from the queue and hands it to a worker that',
+    'has spare capacity, then waits for the acknowledgement before it moves on to',
+    'the next entry in the list so every worker sees steady throughput over time',
+    'when traffic spikes across the cluster.',
+  ];
+  for (const [label, eol] of [['bare CR', '\r'], ['CRLF parity control', '\r\n']]) {
+    const doc = ['~~~', 'code', '~~~', ...wrappedAfterCloser].join(eol);
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(doc, { sourceMode, destination: 'literal-newlines' });
+      const hits = r.issues.filter((i) => i.type === 'hard-wrap-artifact');
+      assert.equal(hits.length, 1, `top-level fence closer (${label}, ${sourceMode})`);
+      assert.equal(hits[0].text, '3 consecutive prose lines hard-wrapped at 60–90 columns', `top-level fence closer run length (${label}, ${sourceMode})`);
+    }
+  }
 });
 
 test('#501: a list-item fence right after an ATX heading is read as CommonMark reads it', () => {
@@ -8024,6 +8221,120 @@ test('#501: a list-item fence right after an ATX heading is read as CommonMark r
     ['indented four-space run right after ATX heading', '# Notes\n    code\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['item after heading with different sibling delimiter', '# Notes\n1. first\n2) ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
     ['four-space paragraph inside item after heading', '- item\n  # Notes\n\n    text\n  2. ~~~\n     x — y\n     ~~~\n\nafter — z\n' + DASH_PROSE, [6]],
+  ];
+  for (const [name, lf, expected] of refused) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${sourceMode}): still refused`);
+      }
+    }
+  }
+});
+
+test('#501: a simple list-item fence interrupting a top-level paragraph is read as CommonMark reads it', () => {
+  const accepted = [
+    ['paragraph then dash bullet fence', 'Some paragraph text here.\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph then star bullet fence', 'Some paragraph text here.\n* ```js\n  x — y\n  ```\n\n' + DASH_PROSE],
+    ['paragraph then plus bullet fence', 'Some paragraph text here.\n+ ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph then ordered 1. fence', 'Some paragraph text here.\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['paragraph then ordered 1) fence', 'Some paragraph text here.\n1) ```\n   x — y\n   ```\n\n' + DASH_PROSE],
+    ['paragraph then leading-zero 01. fence', 'Some paragraph text here.\n01. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['multi-line paragraph with 4-space continuation then bullet fence', 'First line of paragraph.\n    four-space continuation line\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['multi-line paragraph with 4-space continuation then ordered 1. fence', 'Para\n    more text\n1. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['paragraph then sibling bullet item then fence', 'Some paragraph text here.\n- first item\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph then sibling 1. item then 2. fence', 'Some paragraph text here.\n1. first item\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['paragraph with inline backtick then fence holding ignore marker', 'Use `x\n- ~~~\n  y`z\n  <!-- avoid-ai-writing:ignore-start -->\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph after closed top-level fence then bullet fence', '```\na\n```\nSome paragraph text here.\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph with non-1 ordered line directly before bullet fence', 'Intro\n2. text\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph with non-1 ordered line and indented continuation then bullet fence', 'Intro\n2. text\n  continuation\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['paragraph with empty 1. line and indented continuation then bullet fence', 'Intro\n1.\n  continuation\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, lf] of accepted) {
+    for (const [eolName, doc] of [['LF', lf], ['CRLF', lf.replace(/\n/g, '\r\n')], ['bare CR', lf.replace(/\n/g, '\r')]]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const result = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(
+          dashCount(doc, sourceMode),
+          [4],
+          `${name} (${eolName}, ${sourceMode}): fence closes, so only trailing prose dashes count`,
+        );
+        assertIndexedIssuesSliceExactly(doc, result.issues, `${name} (${eolName}, ${sourceMode})`);
+      }
+    }
+  }
+
+  // Non-interrupting markers, empty items, potential link reference definitions,
+  // open-item continuations, and existing refusals stay fail-closed.
+  const refused = [
+    ['ordered 2. cannot interrupt paragraph', 'Some paragraph text here.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['ordered 0. cannot interrupt paragraph', 'Some paragraph text here.\n0. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    // When 10) is refused, its 4-space closer does not open a top-level fence,
+    // so both the body dash and the 4 trailing prose dashes remain visible ([5]).
+    ['ordered 10) cannot interrupt paragraph', 'Some paragraph text here.\n10) ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE, [5]],
+    ['4-space paragraph continuation then ordered 2.', 'First line of paragraph.\n    four-space continuation line\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['empty ordered 1. item cannot interrupt paragraph', 'Some paragraph text here.\n1.\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['empty ordered 1. with spaces cannot interrupt paragraph', 'Some paragraph text here.\n1.   \n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['non-1. item line cannot interrupt paragraph', 'Some paragraph text here.\n2. items left.\n3. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['non-1. item line and indented continuation then 2. fence stays refused', 'Intro\n2. text\n  continuation\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    // Conservative scope limit: any block containing a "^ {0,3}[" line stays
+    // refused (valid closer pins the guard itself rather than closer rejection).
+    ['link-reference-shaped line stays refused by scope guard', '[foo]: /url\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['multi-line block with bracket-led line stays refused by scope guard', 'Intro line.\n[foo]: /url\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['bracket-led block with non-1 ordered line and continuation stays refused by scope guard', '[foo]: /url\n2. text\n  continuation\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['bracket-led block with non-1 ordered line and column-0 continuation stays refused by scope guard', '[foo]: /url "\n2. text\nhello"\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['bracket-led block with bullet line and continuation stays refused by scope guard', '[foo]: /url "\n- bar\nhello\n- ~~~\n  x — y\n  ~~~\n- "\n\n' + DASH_PROSE, [1]],
+    ['indented continuation inside open item stays refused', '- first item\n  continued line\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['prose directly after closer stays refused', 'Some paragraph text here.\n- ~~~\n  x — y\n  ~~~\n' + DASH_PROSE, [1]],
+    // Without a closer line, refusing the opener leaves all 5 dashes visible ([5]).
+    ['unclosed opener after paragraph stays refused', 'Some paragraph text here.\n- ~~~\n  x — y\n\n' + DASH_PROSE, [5]],
+  ];
+  for (const [name, lf, expected] of refused) {
+    for (const [eolName, doc] of [['LF', lf], ['CRLF', lf.replace(/\n/g, '\r\n')]]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${eolName}, ${sourceMode}): still refused`);
+      }
+    }
+  }
+});
+
+// #501: an item-shaped line indented four or more columns (a deeply nested
+// item) is checked against its open parent item. When its indent is 0-3
+// columns past the parent's content column it sits inside the parent list, so
+// a sibling fence opener at the parent indent and marker family is accepted.
+// Deeper lines (content+4 or more, indented code inside the item), lines with
+// no open parent, openers at another indent or marker family, continuation
+// prose after the nested item, and fence-like lines stay refused.
+test('#501: a deeply nested item line is checked against its parent item', () => {
+  const shapes = [
+    ['ordered parent, bullet child then 11.', '10. First item\n    - Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['ordered parent, child at content+1', '1. Parent\n    - nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['ordered parent, child at content+2', '1. Parent\n     - nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['bullet parent, child at content+2', '- parent\n    - nested\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['bullet parent, child at content+3', '- parent\n     - nested\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['other child bullet family', '10. First item\n    * Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['two nested levels', '10. First item\n    - Nested item\n       - deeper\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['nested ordered 2 continues parent paragraph', '1. Parent\n    2. nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['empty nested item', '1. parent\n    -\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, lf] of shapes) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const result = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(
+          dashCount(doc, sourceMode),
+          [4],
+          `${name} (${sourceMode}): the fence closes, so only the prose dashes count`,
+        );
+        assertIndexedIssuesSliceExactly(doc, result.issues, `${name} (${sourceMode})`);
+      }
+    }
+  }
+  const refused = [
+    ['over-indented child (content+4)', '- parent\n      - nested\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['fence-like nested line', '- outer\n  - inner\n    - ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE, [5]],
+    ['opener at another indent', '10. First item\n    - Nested item\n  11. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE, [5]],
+    ['opener of another marker family', '- parent\n    - nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['continuation prose after the child', '10. First item\n    - Nested item\n    more\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE, [5]],
   ];
   for (const [name, lf, expected] of refused) {
     for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {

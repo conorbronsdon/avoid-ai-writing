@@ -1491,13 +1491,19 @@ const AIDetector = (() => {
   // another item line of the same simple list: the same indent and
   // the same marker (bullet character, or ordered delimiter), in a run of
   // item lines that itself began at the start of the text or after a blank
-  // line, follows an ATX heading (0-3 spaces, 1-6 "#" characters, then a
+  // line (a deeply nested item-shaped line, four or more columns of spaces
+  // inside an open parent item and 0-3 columns past that parent's content
+  // column, stays in the parent list rather than breaking its run), follows an ATX heading (0-3 spaces, 1-6 "#" characters, then a
   // space or line end; CommonMark terminates an ATX heading on its own line,
-  // so a list on the next line interrupts nothing), or follows indented code:
+  // so a list on the next line interrupts nothing), follows indented code:
   // a line of four or more columns of spaces
   // then text, in a run that itself began at the start of the text or after a
   // blank line, which CommonMark ends at the opener (a list there needs no
-  // "1." to interrupt, because the block it interrupts is code). The item's
+  // "1." to interrupt, because the block it interrupts is code), or interrupts
+  // a top-level paragraph (CommonMark 5.2: a bullet "-", "*", "+" or ordered
+  // "1."/"1)" marker with non-empty content may interrupt a paragraph; blocks
+  // containing a line that opens with 0-3 spaces and "[" stay refused as a
+  // conservative scope limit around link-reference-shaped lines). The item's
   // content column is the end of those spaces. Body lines
   // are blank or indented to at least that column; the closer is a run of
   // the same character, at least as long, indented at most three columns
@@ -1548,6 +1554,9 @@ const AIDetector = (() => {
   // cannot disagree about where a list-item fence is.
   const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})([\s\S]*)$/;
   const SIMPLE_ITEM_RE = /^( {0,3})([-*+]|\d{1,9}[.)])(?: |$)/;
+  // An item-shaped line indented four or more columns: checked against the
+  // open parent item's content column below (a deeply nested item).
+  const DEEP_ITEM_RE = /^( {4,})([-*+]|\d{1,9}[.)])(?: |$)/;
   const TOP_FENCE_RE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
   // A line that looks like a fence line: list markers and spaces, if any,
   // before a fence run, at any indent.
@@ -1559,7 +1568,8 @@ const AIDetector = (() => {
   // "\s"/"\S" treat them as whitespace. Refuse lines where that changes blank,
   // list-marker, or indented-code detection across passes.
   const AMBIGUOUS_UNICODE_SEP_LINE_RE = /^ *[\u2028\u2029][ \u2028\u2029]*$|^ {0,3}(?:[-*+]|\d{1,9}[.)])[\u2028\u2029]|^ {4,}[\u2028\u2029]/;
-  // CommonMark 2.2 line endings: CRLF, LF, or bare CR (never U+2028/U+2029).
+  // CommonMark 2.1 ("Characters and lines") line endings: CRLF, LF, or bare CR
+  // (never U+2028/U+2029).
   function splitCommonMarkLines(text) {
     const lines = [];
     const n = text.length;
@@ -1582,6 +1592,9 @@ const AIDetector = (() => {
   // An ATX heading line, per CommonMark 4.2: 0-3 spaces, 1-6 "#", then a space
   // or end of line (tabs are refused for the whole input).
   const ATX_HEADING_LINE_RE = /^ {0,3}#{1,6}(?: |$)/;
+  // List markers permitted to interrupt a paragraph per CommonMark 5.2: any
+  // bullet or an ordered list starting at 1 (including leading zeros).
+  const CAN_INTERRUPT_PARAGRAPH_RE = /^(?:[-*+]|0*1[.)])$/;
   // Shared with maskIgnoreRegions() and findIgnoreMarkers() so the list-fence
   // scanner and ignore pass agree on every ignore-marker line by construction.
   const IGNORE_MARKER_PRECHECK_RE = /avoid-ai-writing:ignore-/i;
@@ -1662,6 +1675,16 @@ const AIDetector = (() => {
     // in CommonMark, so a bullet or ordered item on the next line starts a
     // list without needing a blank line or "1.".
     let prevAtxHeading = false;
+    // The previous line is an unindented or paragraph-continuing prose line
+    // (not blank, list item, tracked indented code, ATX heading, comment, or
+    // fence, with no open list item). This is also true for a 4-space line
+    // directly after an ATX heading or closed top-level fence (which CommonMark
+    // reads as indented code, where a bullet or "1."/"1)" opener is likewise
+    // valid), so future changes must not assume this flag means strictly
+    // paragraph-only. Any block with a "^ {0,3}[" line sets paraHasBracketStart
+    // and stays refused as a conservative scope limit.
+    let prevParagraph = false;
+    let paraHasBracketStart = false;
     for (let i = 0; i < entries.length; i += 1) {
       const l = line(i);
       // A line at column 0 leaves every open item behind: whatever follows is
@@ -1677,6 +1700,8 @@ const AIDetector = (() => {
         run = null;
         prevIndentedCode = false;
         prevAtxHeading = false;
+        prevParagraph = false;
+        paraHasBracketStart = false;
         continue;
       }
       const op = SIMPLE_LIST_FENCE_RE.exec(l);
@@ -1690,8 +1715,11 @@ const AIDetector = (() => {
         // unaffected.
         const itemProsePredecessor = prevIndentedCode && openItemContent > 0
           && indent.length >= openItemContent && prevIndentedColumn < openItemContent + 4;
+        const interruptsParagraph = prevParagraph && !paraHasBracketStart
+          && CAN_INTERRUPT_PARAGRAPH_RE.test(marker);
         if (!itemProsePredecessor
-          && (prevBlank || prevIndentedCode || prevAtxHeading || (run && run.indent === indent.length && run.family === family))) {
+          && (prevBlank || prevIndentedCode || prevAtxHeading || interruptsParagraph
+            || (run && run.indent === indent.length && run.family === family))) {
           const content = indent.length + marker.length + spaces.length;
           let close = -1;
           for (let j = i + 1; j < entries.length; j += 1) {
@@ -1716,6 +1744,8 @@ const AIDetector = (() => {
           prevBlank = false;
           prevIndentedCode = false;
           prevAtxHeading = false;
+          prevParagraph = false;
+          paraHasBracketStart = false;
           i = close;
           continue;
         }
@@ -1744,6 +1774,8 @@ const AIDetector = (() => {
         prevBlank = false;
         prevIndentedCode = false;
         prevAtxHeading = false;
+        prevParagraph = false;
+        paraHasBracketStart = false;
         i = close;
         continue;
       }
@@ -1754,6 +1786,8 @@ const AIDetector = (() => {
         prevBlank = false;
         prevIndentedCode = false;
         prevAtxHeading = false;
+        prevParagraph = false;
+        paraHasBracketStart = false;
         continue;
       }
       if (LIST_FENCE_REFUSE_LINE_RE.test(l) || AMBIGUOUS_UNICODE_SEP_LINE_RE.test(l)) return null;
@@ -1766,17 +1800,39 @@ const AIDetector = (() => {
         run = null;
         prevIndentedCode = false;
         prevAtxHeading = false;
+        prevParagraph = false;
+        paraHasBracketStart = false;
         continue;
       }
       const blank = /^ *$/.test(l);
       const item = blank ? null : SIMPLE_ITEM_RE.exec(l);
+      let itemStartsBlock = false;
       if (item) {
         const family = listFamily(item[2]);
-        run = prevBlank || prevAtxHeading || (run && run.indent === item[1].length && run.family === family)
-          ? { indent: item[1].length, family } : null;
-        openItemContent = item[0].length;
+        const itemInterruptsPara = prevParagraph && !paraHasBracketStart
+          && CAN_INTERRUPT_PARAGRAPH_RE.test(item[2]) && /[^ ]/.test(l.slice(item[0].length));
+        if (prevParagraph && !itemInterruptsPara) {
+          // CommonMark 5.2: a non-1 ordered marker or empty item cannot
+          // interrupt a paragraph, so the line continues the paragraph rather
+          // than opening a list item. When paraHasBracketStart is set, keep
+          // the bracket-led paragraph state intact across item-shaped lines so
+          // a subsequent line cannot clear the scope guard without a blank line.
+          run = null;
+        } else {
+          itemStartsBlock = true;
+          run = prevBlank || prevAtxHeading || itemInterruptsPara
+            || (run && run.indent === item[1].length && run.family === family)
+            ? { indent: item[1].length, family } : null;
+          openItemContent = item[0].length;
+        }
       } else {
-        run = null;
+        const nested = blank ? null : DEEP_ITEM_RE.exec(l);
+        if (nested && openItemContent > 0
+          && nested[1].length >= openItemContent && nested[1].length < openItemContent + 4) {
+          itemStartsBlock = true;
+        } else {
+          run = null;
+        }
       }
       // An indented code line: four or more columns of spaces, then text, in a
       // run that starts at the start of the text or after a blank line. A run
@@ -1792,6 +1848,14 @@ const AIDetector = (() => {
         openItemContent = 0;
       }
       prevAtxHeading = atxHeading;
+      const isParaLine = !blank && !itemStartsBlock && !prevIndentedCode && !atxHeading && openItemContent === 0;
+      if (isParaLine) {
+        if (!prevParagraph) paraHasBracketStart = /^ {0,3}\[/.test(l);
+        else if (/^ {0,3}\[/.test(l)) paraHasBracketStart = true;
+      } else {
+        paraHasBracketStart = false;
+      }
+      prevParagraph = isParaLine;
       prevBlank = blank;
     }
     return {
@@ -2214,6 +2278,13 @@ const AIDetector = (() => {
   // number of times.
   // IGNORE_MARKER_LINE_RE is declared alongside the list-fence scanner above.
   const MARKER_FENCE_RE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
+  // Lines that end the inline text before them, at any indent: a blank line,
+  // HTML, a heading or its underline, a thematic break, a block quote, a list
+  // item, a table row and a fence. Some of these only continue a paragraph in
+  // CommonMark; they still end it here, which keeps the narrower reading.
+  const INLINE_TEXT_BREAK_RE = /^\s*(?:$|[<>|]|#{1,6}(?:\s|$)|[-*+](?:\s|$)|\d{1,9}[.)](?:\s|$)|[-=*_](?:[ \t]*[-=*_])*[ \t]*$|`{3,}[^`]*$|~{3,})/;
+  // Lines whose inline text never wraps: a heading and a table row.
+  const ONE_LINE_TEXT_RE = /^\s*(?:(?:[-*+>]|\d{1,9}[.)])\s*)*(?:#{1,6}(?:\s|$)|\|)/;
   const HTML_CODE_OPEN_RE = /<(pre|code|script|style)\b[^>]*>/iy;
   const HTML_CODE_CLOSE_RE = {
     pre: /<\/pre/gi,
@@ -2233,54 +2304,55 @@ const AIDetector = (() => {
     const nextLineAt = (end) => (text[end] === '\r' && text[end + 1] === '\n' ? end + 2 : end + 1);
     const isLineStart = (i) => i === 0 || text[i - 1] === '\n' || (text[i - 1] === '\r' && text[i] !== '\n');
 
-    // Backtick runs keyed by start, each with the end of the next run of the
-    // same length in the same paragraph (-1 when unmatched). CommonMark allows
-    // line endings inside code spans, so runs match across CRLF, LF, or bare
-    // CR, but not across a blank line. Runs inside a construct the scan jumps
-    // over are never visited. Built once so the scan stays linear, including
-    // on long lines that alternate spans and <code> elements.
-    const backtickRuns = new Map();
-    {
-      let list = [];
-      const flush = () => {
-        const nextByLength = new Map();
-        for (let i = list.length - 1; i >= 0; i -= 1) {
-          const next = nextByLength.get(list[i].length);
-          if (next) list[i].closeEnd = next.end;
-          nextByLength.set(list[i].length, list[i]);
-        }
-        for (const run of list) backtickRuns.set(run.start, run);
-        list = [];
-      };
-      for (const entry of splitCommonMarkLines(text)) {
-        const line = text.slice(entry.start, entry.end);
-        if (line.trim() === '') {
-          flush();
-          continue;
-        }
-        // A backtick fence delimiter is a block boundary, not an inline
-        // opener or closer, so it must not pair with a span across lines.
-        const fence = MARKER_FENCE_RE.exec(line);
-        const listFence = SIMPLE_LIST_FENCE_RE.exec(line);
-        if (
-          (fence && fence[1][0] === '`' && !fence[2].includes('`'))
-          || (listFence && listFence[4][0] === '`' && !listFence[5].includes('`'))
-        ) continue;
-        for (let i = entry.start; i < entry.end;) {
-          if (text[i] !== '`') { i += 1; continue; }
-          const start = i;
-          while (i < entry.end && text[i] === '`') i += 1;
-          list.push({ start, end: i, length: i - start, closeEnd: -1 });
-        }
+    // Where inline text at `from` ends: a code span may wrap onto the next
+    // lines of its paragraph (CommonMark 6.1) but never into another block
+    // (#619). A line that starts a block, or might, ends the text here, so an
+    // unclear shape pairs only within its own line. An ignore marker on its
+    // own line is such a line: an HTML block interrupts a paragraph, so the
+    // marker acts even between two backticks.
+    const inlineEnd = (from, lineStop, wraps) => {
+      let end = lineStop;
+      while (wraps && end < n) {
+        const next = nextLineAt(end);
+        const stop = lineEndAt(next);
+        if (INLINE_TEXT_BREAK_RE.test(text.slice(next, stop))) break;
+        end = stop;
       }
-      flush();
-    }
+      return end;
+    };
+    // Backtick runs in [from, to), keyed by start, each with the end of the
+    // next run of the same length in that text (-1 when unmatched). Built at
+    // most once per stretch of inline text and never rebuilt after a comment
+    // or HTML element closes inside it: rebuilding made a long line that
+    // alternates code spans and <code> elements quadratic. Runs inside a
+    // construct the scan jumps over are simply never visited.
+    const backtickRuns = (from, to) => {
+      const list = [];
+      for (let i = from; i < to;) {
+        if (text[i] !== '`') { i += 1; continue; }
+        const start = i;
+        while (i < to && text[i] === '`') i += 1;
+        list.push({ start, end: i, length: i - start, closeEnd: -1 });
+      }
+      const nextByLength = new Map();
+      for (let i = list.length - 1; i >= 0; i -= 1) {
+        const next = nextByLength.get(list[i].length);
+        if (next) list[i].closeEnd = next.end;
+        nextByLength.set(list[i].length, list[i]);
+      }
+      return new Map(list.map((run) => [run.start, run]));
+    };
 
     let pos = 0;
     const frontmatter = initialFrontmatterRange(text);
     if (frontmatter) pos = frontmatter.end;
 
     let lineEnd = -1;
+    let runs = null;
+    let runsEnd = -1;
+    // Whether a code span on the current line may wrap onto the next one.
+    let wraps = false;
+    let inHtmlBlock = false;
     let prevBlank = true;
     let inIndented = false;
     let listContext = false;
@@ -2342,6 +2414,11 @@ const AIDetector = (() => {
             else if (/^\S/.test(line)) listContext = false;
           }
           prevBlank = blank;
+          // Backticks in an HTML block, a heading or a table row do not pair
+          // with those on the next line.
+          if (blank) inHtmlBlock = false;
+          else if (/^[ \t]*</.test(line)) inHtmlBlock = true;
+          wraps = !inHtmlBlock && !ONE_LINE_TEXT_RE.test(line);
           const marker = IGNORE_MARKER_LINE_RE.exec(line);
           if (marker) {
             markers.push({ kind: marker[1].toLowerCase(), start: pos, end: lineEnd });
@@ -2368,7 +2445,11 @@ const AIDetector = (() => {
           continue;
         }
       } else if (ch === '`') {
-        const run = backtickRuns.get(pos);
+        if (pos >= runsEnd) {
+          runsEnd = inlineEnd(pos, lineEnd, wraps);
+          runs = backtickRuns(pos, runsEnd);
+        }
+        const run = runs.get(pos);
         if (run && run.closeEnd !== -1) {
           pos = run.closeEnd;
           continue;
@@ -3894,6 +3975,9 @@ const AIDetector = (() => {
       // \r each count as one break, matching the rest of the engine.
       const scanLines = maskCode(text).split(/\r\n|\r|\n/);
       const scanCount = scanLines.length;
+      // maskQuotedSpans blanks "…" inside double quotes (keeping only .!?),
+      // so keep the aligned pre-quote-mask lines to recognize quoted ellipses.
+      const unquotedLines = maskedQuotes > 0 ? unquotedText.split(/\r\n|\r|\n/) : null;
       const lineStarts = [0];
       const lineBreakRe = /\r\n|\r|\n/g;
       let lineBreakMatch;
@@ -4045,12 +4129,14 @@ const AIDetector = (() => {
       // marks a mid-clause break (#574).
       // Common abbreviations (e.g., i.e., etc.) before a lowercase continuation
       // do not terminate the sentence.
-      // A period-ended line inside a continuing paragraph continues the run,
-      // provided the run contains mid-clause evidence (to exclude one-sentence-per-line prose)
-      // and either would have fired under the legacy rules (comma/period/lowercase) or
-      // includes at least one lowercase-start continuation (to exclude all-capitalized verse and address blocks).
-      const nonPeriodTerminal = /(?:[!?…]|\.{3,})[)"'”’\]]*$/;
-      const periodEnd = /(?<!\.)\.[)"'”’\]]*$/;
+      // A sentence-ended line (".", "?", or "!") inside a continuing paragraph
+      // continues the run (#572), provided the run contains mid-clause evidence
+      // (to exclude one-sentence-per-line prose) and either would have fired
+      // under the legacy rules (comma/sentence-end/lowercase) or includes at
+      // least one lowercase-start continuation (to exclude all-capitalized
+      // verse and address blocks). Ellipses always terminate a run.
+      const ellipsisTerminal = /(?:…|\.{3,})[!?)"'”’\]]*$/;
+      const sentenceEnd = /(?:(?<!\.)\.|[!?])[)"'”’\]]*$/;
       const abbreviationEnd = /\b(?:e\.g\.|i\.e\.|etc\.)[)"'”’\]]*$/i;
       const clauseEnd = /[,;:—–-]$/;
       const startsLower = (s) => /^\p{Ll}/u.test(s.trimStart().replace(/^[*_`\[]+/, ''));
@@ -4068,8 +4154,8 @@ const AIDetector = (() => {
         // not an editor's column wrap, whose lines land mid-phrase and end
         // on a bare word. Unwrapping it would destroy the author's lineation
         // (#570). At least one bare-word line keeps ordinary wrapped prose
-        // firing, and a period-ended line (one-sentence-per-line prose) also
-        // counts against the exclusion.
+        // firing, and a sentence-ended line (".", "?", or "!") also counts
+        // against the exclusion.
         if (
           runLength >= 3 &&
           runHasMidClause &&
@@ -4109,17 +4195,24 @@ const AIDetector = (() => {
         const hasNextLower = i + 1 < scanCount && startsLower(scanLines[i + 1]);
         const hasNextParagraphLine = i + 1 < scanCount && !blockquoteBreaks.has(i) && isParagraphProseLine(i + 1);
         const isAbbrev = abbreviationEnd.test(trimmed) && hasNextLower;
-        const isPeriod = periodEnd.test(trimmed) && !isAbbrev;
-        const isTerminal = nonPeriodTerminal.test(trimmed) || (isPeriod && !hasNextParagraphLine);
+        const isSentenceEnd = sentenceEnd.test(trimmed) && !isAbbrev;
+        const isEllipsis =
+          ellipsisTerminal.test(trimmed) ||
+          (prose &&
+            unquotedLines !== null &&
+            unquotedLines.length === scanCount &&
+            /["”][!?)"'”’\]]*$/.test(trimmed) &&
+            ellipsisTerminal.test(unquotedLines[i].slice(0, trimmed.length)));
+        const isTerminal = isEllipsis || (isSentenceEnd && !hasNextParagraphLine);
         const unpunctuatedWordOrBracketEnd = /[\p{L}\p{N})\]"'”’`]$/u.test(trimmed);
-        const isLegacyMidClause = hasNextLower || clauseEnd.test(trimmed);
+        const isLegacyMidClause = (!isSentenceEnd && hasNextLower) || clauseEnd.test(trimmed);
         const isMidClause =
           isLegacyMidClause ||
-          (!isPeriod && !isTerminal && hasNextParagraphLine && unpunctuatedWordOrBracketEnd);
+          (!isSentenceEnd && !isTerminal && hasNextParagraphLine && unpunctuatedWordOrBracketEnd);
         const qualifiesLegacy =
           prose &&
           !isTerminal &&
-          (isLegacyMidClause || (isPeriod && hasNextParagraphLine));
+          (isLegacyMidClause || (isSentenceEnd && hasNextParagraphLine));
         const qualifies =
           qualifiesLegacy ||
           (prose && !isTerminal && isMidClause);

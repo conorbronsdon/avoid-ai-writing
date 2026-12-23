@@ -68,6 +68,12 @@ try {
     expectedCursorDescription(skillPath),
     'Regenerating after a SKILL.md description edit must update the Cursor rule description',
   );
+  // The same run writes the portable paste artifact, so it must move too.
+  assert.equal(
+    frontmatterDescription(path.join(fixture, 'dist/avoid-ai-writing.md')),
+    frontmatterDescription(skillPath),
+    'Regenerating after a SKILL.md description edit must update the paste artifact description',
+  );
   // The generator derives the description from exactly one frontmatter line;
   // a missing or duplicated line must fail generation, not ship a wrong rule.
   const regenerate = () => runSync(fixture);
