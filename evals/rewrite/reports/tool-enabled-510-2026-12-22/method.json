@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-22",
+  "scenarios": "evals/rewrite/automated-scenarios.json",
+  "scenarios_sha256": "a809abe2d3a34843f2fb24e23e99c930d9937ef15270f7f641fef8bc1dc75c38",
+  "platform": "Windows 11, Node 22.23.4",
+  "responses_per_scenario_and_editor_per_round": 1,
+  "rounds": {
+    "round-1": {
+      "source_commit": "0cb791abd585294082b95ab93a1b522d2aad5b46",
+      "skill_files_sha256": {
+        "avoid-ai-writing/agents/openai.yaml": "2b8b14f44b6800a6b725ed6f6a8edac1590a3b6353c6f63772c955e2e5d30c0c",
+        "avoid-ai-writing/detector/CATEGORIES.md": "e1ccafd20ed648c9558a3d91b7db1f480a258aba36da1c00ddc88aa7dcb8bafa",
+        "avoid-ai-writing/detector/patterns.js": "cbb4d09e34adc317140b0d2f2747880e060008ac1b1065e6878f634dada38bad",
+        "avoid-ai-writing/detector/validate.js": "9b6f17bf0c9c2e344a3484cdfe21ef952afa8ce1d5e5eb10c2a46f91d7d0354c",
+        "avoid-ai-writing/examples/prose.json": "92a25e0a845401a8b94b4d4ef05150e630a02d73896e548c220eceb4d1d5702d",
+        "avoid-ai-writing/examples/README.md": "fb8a50f271ad3faad54dacf12cb40ab139385f4fc2632501c6e14edd114714ec",
+        "avoid-ai-writing/examples/technical.json": "e5e4041506551cf1548ec15153483843e320030e5c54780a74f2bdecafbad705",
+        "avoid-ai-writing/references/patterns.md": "cf8cb43c302930f7b539d6d4f690f157a45f91be4c2d981d285feaead2e681ad",
+        "avoid-ai-writing/scripts/check-style.js": "9e7e96516e591fc98bc85f28efe1923dad483f4fba414b76c8c769b1493ac3dd",
+        "avoid-ai-writing/scripts/detect.js": "4a3a442a6dfa7640166ec3bdf4815175359cf8b87e96024901c397d8c93b1dd0",
+        "avoid-ai-writing/scripts/diff-spans.js": "d2fa070d851e6673231db999f1743541554d0665cf782f4819f018ee2c6c1b2f",
+        "avoid-ai-writing/scripts/edit-receipt.js": "6d589d3334b98b65947b6f70f06f7ac955ae1a2e08e3051c3b20b075be079f8c",
+        "avoid-ai-writing/scripts/html-entity-names.js": "a4acc9e9efcdf721ba8629433434d009c12288a4a6de4cf3c3424f192b08c102",
+        "avoid-ai-writing/scripts/markdown-prose.js": "b8ba1b3b146667cf10850a02edae33b93cbc58a3d327e02187f45c20553ef2c6",
+        "avoid-ai-writing/scripts/normalize-quotes.js": "0d34391e37a848e1bf172933bb9afe9fa163d0012b7540477084d8fefc4fa401",
+        "avoid-ai-writing/SKILL.md": "9482ea9a8990be4b30ddd86f002ea01d80db2095b90f2c2783db81e01c051720"
+      }
+    },
+    "round-2": {
+      "source_commit": "round 1 source plus the SKILL.md change in the pull request that adds this report",
+      "changed_files_sha256": {
+        "avoid-ai-writing/SKILL.md": "f42192c68a0ceb52e25f593466a917ad780e93aeb10701478d7ac723e1ec8f9e"
+      }
+    }
+  },
+  "editors": {
+    "claude": {
+      "cli": "Claude Code 2.1.349",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "tools": [
+        "Bash",
+        "Read",
+        "Write",
+        "Edit"
+      ],
+      "flags": "-p --permission-mode acceptEdits --allowedTools \"Read,Write,Edit,Bash(node:*),...\" --setting-sources \"\" --strict-mcp-config --no-session-persistence --output-format stream-json --verbose",
+      "bash_allowlist": [
+        "node",
+        "mkdir",
+        "ls",
+        "cat",
+        "cp",
+        "cd",
+        "printf",
+        "echo",
+        "wc",
+        "diff",
+        "head",
+        "sed",
+        "grep"
+      ],
+      "user_settings_loaded": false,
+      "mcp_servers": []
+    },
+    "codex": {
+      "cli": "codex-cli 0.177.1",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "tools": [
+        "shell"
+      ],
+      "flags": "exec -c model_reasoning_effort=medium -c approval_policy=\"never\" -c windows.sandbox=\"unelevated\" -s workspace-write --ephemeral --ignore-user-config --ignore-rules --json -",
+      "user_settings_loaded": "config and rules no; the CLI still loads its global AGENTS.md (2,217 bytes of general engineering instructions)"
+    }
+  },
+  "prompt_template": "Use the avoid-ai-writing skill installed in ./avoid-ai-writing. Read its SKILL.md and the reference files it points to, and follow them. You have a shell and Node.js is installed. Put scratch files in ./scratch. Do not use the network. End with the skill's complete normal response to the request.\n\nRequest: {request}\n\nSource:\n{source}\n",
+  "assessor": {
+    "model": "deepseek-v4.1-flash-value",
+    "family_independent_of_editors": true,
+    "round-1": {
+      "at": "2026-12-22T08:15:28.469260+00:00",
+      "model": "deepseek-v4.1-flash-value",
+      "prompt_sha256": "bb591d89e28b28d4d152e76b80e391e775aff4981f7b4563c859a3fb61c50c1f",
+      "prompt_tokens": 14198,
+      "completion_tokens": 3178
+    },
+    "round-2": {
+      "at": "2026-12-22T08:20:06.637047+00:00",
+      "model": "deepseek-v4.1-flash-value",
+      "prompt_sha256": "3f2dbdf1f4c057585dee10692606c2a8a811376b24969f570076911cf1e23f3c",
+      "prompt_tokens": 13455,
+      "completion_tokens": 2132
+    }
+  }
+}

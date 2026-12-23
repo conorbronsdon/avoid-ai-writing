@@ -7067,6 +7067,9 @@ const ACCEPTED_481 = {
   // verdicts.
   'an opener after paragraph text': [4],
   'g13 bare CR rendered': [4],
+  // #501: the deeply nested item sits inside the open ordered parent item,
+  // so "11. ~~~" is a sibling fence opener in that parent list.
+  'c1 nested item before 11.': [4],
 };
 
 // The class the Codex confirm of 693232e found in 140 variants: an opener
@@ -8298,6 +8301,54 @@ test('#501: a simple list-item fence interrupting a top-level paragraph is read 
     for (const [eolName, doc] of [['LF', lf], ['CRLF', lf.replace(/\n/g, '\r\n')]]) {
       for (const sourceMode of ['plain', 'rendered-markdown']) {
         assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${eolName}, ${sourceMode}): still refused`);
+      }
+    }
+  }
+});
+
+// #501: an item-shaped line indented four or more columns (a deeply nested
+// item) is checked against its open parent item. When its indent is 0-3
+// columns past the parent's content column it sits inside the parent list, so
+// a sibling fence opener at the parent indent and marker family is accepted.
+// Deeper lines (content+4 or more, indented code inside the item), lines with
+// no open parent, openers at another indent or marker family, continuation
+// prose after the nested item, and fence-like lines stay refused.
+test('#501: a deeply nested item line is checked against its parent item', () => {
+  const shapes = [
+    ['ordered parent, bullet child then 11.', '10. First item\n    - Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['ordered parent, child at content+1', '1. Parent\n    - nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['ordered parent, child at content+2', '1. Parent\n     - nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['bullet parent, child at content+2', '- parent\n    - nested\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['bullet parent, child at content+3', '- parent\n     - nested\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['other child bullet family', '10. First item\n    * Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['two nested levels', '10. First item\n    - Nested item\n       - deeper\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['nested ordered 2 continues parent paragraph', '1. Parent\n    2. nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['empty nested item', '1. parent\n    -\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, lf] of shapes) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const result = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(
+          dashCount(doc, sourceMode),
+          [4],
+          `${name} (${sourceMode}): the fence closes, so only the prose dashes count`,
+        );
+        assertIndexedIssuesSliceExactly(doc, result.issues, `${name} (${sourceMode})`);
+      }
+    }
+  }
+  const refused = [
+    ['over-indented child (content+4)', '- parent\n      - nested\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['fence-like nested line', '- outer\n  - inner\n    - ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE, [5]],
+    ['opener at another indent', '10. First item\n    - Nested item\n  11. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE, [5]],
+    ['opener of another marker family', '- parent\n    - nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['continuation prose after the child', '10. First item\n    - Nested item\n    more\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE, [5]],
+  ];
+  for (const [name, lf, expected] of refused) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${sourceMode}): still refused`);
       }
     }
   }

@@ -1504,7 +1504,9 @@ const AIDetector = (() => {
   // another item line of the same simple list: the same indent and
   // the same marker (bullet character, or ordered delimiter), in a run of
   // item lines that itself began at the start of the text or after a blank
-  // line, follows an ATX heading (0-3 spaces, 1-6 "#" characters, then a
+  // line (a deeply nested item-shaped line, four or more columns of spaces
+  // inside an open parent item and 0-3 columns past that parent's content
+  // column, stays in the parent list rather than breaking its run), follows an ATX heading (0-3 spaces, 1-6 "#" characters, then a
   // space or line end; CommonMark terminates an ATX heading on its own line,
   // so a list on the next line interrupts nothing), follows indented code:
   // a line of four or more columns of spaces
@@ -1565,6 +1567,9 @@ const AIDetector = (() => {
   // cannot disagree about where a list-item fence is.
   const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})([\s\S]*)$/;
   const SIMPLE_ITEM_RE = /^( {0,3})([-*+]|\d{1,9}[.)])(?: |$)/;
+  // An item-shaped line indented four or more columns: checked against the
+  // open parent item's content column below (a deeply nested item).
+  const DEEP_ITEM_RE = /^( {4,})([-*+]|\d{1,9}[.)])(?: |$)/;
   const TOP_FENCE_RE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
   // A line that looks like a fence line: list markers and spaces, if any,
   // before a fence run, at any indent.
@@ -1834,7 +1839,13 @@ const AIDetector = (() => {
           openItemContent = item[0].length;
         }
       } else {
-        run = null;
+        const nested = blank ? null : DEEP_ITEM_RE.exec(l);
+        if (nested && openItemContent > 0
+          && nested[1].length >= openItemContent && nested[1].length < openItemContent + 4) {
+          itemStartsBlock = true;
+        } else {
+          run = null;
+        }
       }
       // An indented code line: four or more columns of spaces, then text, in a
       // run that starts at the start of the text or after a blank line. A run
