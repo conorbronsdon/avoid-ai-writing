@@ -2294,6 +2294,14 @@ const AIDetector = (() => {
   // number of times.
   // IGNORE_MARKER_LINE_RE is declared alongside the list-fence scanner above.
   const MARKER_FENCE_RE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
+  // Lines that end the inline text before them, at any indent: a blank line,
+  // HTML, a heading or its underline, a thematic break, a deeper or shallower
+  // block quote, a list item, a table row and a fence. Some of these only continue a paragraph in
+  // CommonMark; they still end it here, which keeps the narrower reading.
+  const INLINE_TEXT_BREAK_RE = /^\s*(?:$|[<>|]|#{1,6}(?:\s|$)|[-*+](?:\s|$)|\d{1,9}[.)](?:\s|$)|[-=*_](?:[ \t]*[-=*_])*[ \t]*$|`{3,}[^`]*$|~{3,})/;
+  const QUOTE_PREFIX_RE = /^(?:[ \t]*>)*/;
+  // Lines whose inline text never wraps: a heading and a table row.
+  const ONE_LINE_TEXT_RE = /^\s*(?:(?:[-*+>]|\d{1,9}[.)])\s*)*(?:#{1,6}(?:\s|$)|\|)/;
   const HTML_CODE_OPEN_RE = /<(pre|code|script|style)\b[^>]*>/iy;
   const HTML_CODE_CLOSE_RE = {
     pre: /<\/pre/gi,
@@ -2313,12 +2321,31 @@ const AIDetector = (() => {
     const nextLineAt = (end) => (text[end] === '\r' && text[end + 1] === '\n' ? end + 2 : end + 1);
     const isLineStart = (i) => i === 0 || text[i - 1] === '\n' || (text[i - 1] === '\r' && text[i] !== '\n');
 
+    // Where the inline text of the line ending at `lineStop` ends: a code span may wrap onto the next
+    // lines of its paragraph (CommonMark 6.1) but never into another block
+    // (#619). A line that starts a block, or might, ends the text here, so an
+    // unclear shape pairs only within its own line. An ignore marker on its
+    // own line is such a line: an HTML block interrupts a paragraph, so the
+    // marker acts even between two backticks.
+    const quoteDepth = (prefix) => prefix.split('>').length - 1;
+    const inlineEnd = (lineStop, wraps, depth) => {
+      let end = lineStop;
+      while (wraps && end < n) {
+        const next = nextLineAt(end);
+        const stop = lineEndAt(next);
+        const line = text.slice(next, stop);
+        const quote = QUOTE_PREFIX_RE.exec(line)[0];
+        if (quoteDepth(quote) !== depth || INLINE_TEXT_BREAK_RE.test(line.slice(quote.length))) break;
+        end = stop;
+      }
+      return end;
+    };
     // Backtick runs in [from, to), keyed by start, each with the end of the
-    // next run of the same length on the line (-1 when unmatched). Built at
-    // most once per line segment and never rebuilt after a comment or HTML
-    // element closes mid-line: rebuilding made a long line that alternates
-    // code spans and <code> elements quadratic. Runs inside a construct the
-    // scan jumps over are simply never visited.
+    // next run of the same length in that text (-1 when unmatched). Built at
+    // most once per stretch of inline text and never rebuilt after a comment
+    // or HTML element closes inside it: rebuilding made a long line that
+    // alternates code spans and <code> elements quadratic. Runs inside a
+    // construct the scan jumps over are simply never visited.
     const backtickRuns = (from, to) => {
       const list = [];
       for (let i = from; i < to;) {
@@ -2342,6 +2369,11 @@ const AIDetector = (() => {
 
     let lineEnd = -1;
     let runs = null;
+    let runsEnd = -1;
+    // Whether a code span on the current line may wrap onto the next one.
+    let wraps = false;
+    let depth = 0;
+    let inHtmlBlock = false;
     let prevBlank = true;
     let inIndented = false;
     let listContext = false;
@@ -2353,7 +2385,6 @@ const AIDetector = (() => {
         // Entering a new line, or resuming mid-line after a construct that
         // spanned lines. Only a true line start gets the line-level checks.
         lineEnd = lineEndAt(pos);
-        runs = null;
         if (isLineStart(pos)) {
           while (listIndex < lists.length && lists[listIndex].end < pos) listIndex += 1;
           const list = lists[listIndex];
@@ -2404,6 +2435,17 @@ const AIDetector = (() => {
             else if (/^\S/.test(line)) listContext = false;
           }
           prevBlank = blank;
+          // Backticks in an HTML block, a heading or a table row do not pair
+          // with those on the next line.
+          // A comment, <pre>, <script> or <style> ends at its own close, which
+          // the scan jumps to; other HTML runs to a blank line.
+          const quote = QUOTE_PREFIX_RE.exec(line)[0];
+          const content = line.slice(quote.length);
+          const html = /^[ \t]*</.test(content);
+          depth = quoteDepth(quote);
+          if (content.trim() === '') inHtmlBlock = false;
+          else if (html && !/^[ \t]*<(?:!--|(?:pre|script|style)\b)/i.test(content)) inHtmlBlock = true;
+          wraps = !html && !inHtmlBlock && !ONE_LINE_TEXT_RE.test(content);
           const marker = IGNORE_MARKER_LINE_RE.exec(line);
           if (marker) {
             markers.push({ kind: marker[1].toLowerCase(), start: pos, end: lineEnd });
@@ -2430,7 +2472,10 @@ const AIDetector = (() => {
           continue;
         }
       } else if (ch === '`') {
-        if (!runs) runs = backtickRuns(pos, lineEnd);
+        if (pos >= runsEnd) {
+          runsEnd = inlineEnd(lineEnd, wraps, depth);
+          runs = backtickRuns(pos, runsEnd);
+        }
         const run = runs.get(pos);
         if (run && run.closeEnd !== -1) {
           pos = run.closeEnd;

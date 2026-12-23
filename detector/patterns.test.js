@@ -4193,6 +4193,52 @@ test('ignore markers: code, inline mentions, quotations, and stray ends do not a
   }
 });
 
+// #619: a code span may wrap onto the next line of its paragraph, so a "<!--"
+// or "<pre>" inside one is code and must not hide a real marker further down.
+test('ignore markers: a wrapped code span holding <!-- or <pre> does not hide a later marker', () => {
+  const region = [IGNORE_START, SPECIMEN, IGNORE_END].join('\n');
+  const spans = ['Use `a\nb <!-- c` here.', 'Use `a\nb <pre> c` here.', 'Use ``a\nb ` <!-- c\nd`` here.', '- Use `a\n  b <!-- c` here.',
+    '<!-- note -->\nUse `a\nb <!-- c` here.', '<!-- a\nnote -->\nUse `a\nb <!-- c` here.', '<pre>x</pre>\nUse `a\nb <!-- c` here.',
+    '> Use `a\n> b <!-- c` here.', '> > Use `a\n> > b <pre> c` here.'];
+  for (const span of spans) {
+    for (const eol of ['\n', '\r\n', '\r']) {
+      const source = `${span}\n\n${region}`.replace(/\n/g, eol);
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(source, { sourceMode });
+        assert.equal(r.stats.ignoredRegions, 1, `${JSON.stringify(source.slice(0, 40))} ${sourceMode}`);
+      }
+    }
+  }
+});
+
+// #619: CommonMark lets an HTML comment line interrupt a paragraph, so a marker
+// on its own line is a real one even between two backticks. The same holds
+// across any other block boundary.
+test('ignore markers: a marker line between two backticks still acts', () => {
+  const between = ['', '# Heading\n', '```\ncode\n```\n', '- item\n', '> quote\n', '***\n', '\n'];
+  for (const block of between) {
+    for (const eol of ['\n', '\r\n', '\r']) {
+      const source = `Press the \` key.\n${block}${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}\nThen the \` key again.`.replace(/\n/g, eol);
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(source, { sourceMode });
+        assert.equal(r.stats.ignoredRegions, 1, `${JSON.stringify(block)} ${JSON.stringify(eol)} ${sourceMode}`);
+      }
+    }
+  }
+});
+
+// #619: a backtick in a heading or before a list fence must not pair with one
+// inside the next block.
+test('ignore markers: a backtick does not pair across a block boundary', () => {
+  const dashes = 'We moved \u2014 slowly \u2014 to the new host. Then the disks failed \u2014 twice \u2014 in one week.';
+  const fenced = `Use \`x\n- ~~~\n  y\`z\n  ${IGNORE_START}\n  ~~~\n\n${dashes}`;
+  assert.equal(AIDetector.analyzeText(fenced).stats.ignoredRegions, 0, 'a marker inside a list fence is code');
+  const heading = `# Use \`x\ny <!-- z\` w -->\n\n${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}`;
+  assert.equal(AIDetector.analyzeText(heading).stats.ignoredRegions, 1, 'a heading ends on its own line');
+  const quoted = `> Use \`x\ny <!-- z\` w -->\n\n${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}`;
+  assert.equal(AIDetector.analyzeText(quoted).stats.ignoredRegions, 1, 'a change of quote depth ends the text');
+});
+
 test('ignore markers: HTML code containers and frontmatter hold no directives', () => {
   const after = `\n\n${SPECIMEN}`;
   const cases = {
