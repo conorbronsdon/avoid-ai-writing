@@ -1,5 +1,5 @@
 // Study H, step 2: paired intervals from the per-document counts.
-// Usage: HAPE_DIR=/cache node study-h.js <primary|terms|published> [out.json]
+// Usage: HAPE_DIR=/cache node study-h.js <primary|terms|published|types> [out.json]
 const fs = require('node:fs');
 const path = require('node:path');
 const L = require('./lib.js');
@@ -216,10 +216,15 @@ function humanAlerts(docs) {
   return out;
 }
 
+/** Not in the plan (see its Deviations): documents on which each detector type fires, every class. */
+const typeMeasures = (data) => [...new Set(Object.values(data).flatMap((docs) => docs.flatMap((d) => d.types)))].sort()
+  .map((name) => ({ name, num: (d) => +d.types.includes(name), den: one }));
+
 const PARTS = {
   primary: (data, M, draws, seed) => ({ primary: countIntervals(data, M.primary, draws.counts, seed), byRegister: countIntervals(data, M.registers, draws.counts, seed + 1), humanAlerts: humanAlerts(data.human) }),
   terms: (data, M, draws, seed) => { const terms = countIntervals(data, M.terms, draws.counts, seed + 2); return { terms, weakTerms: weakTerms(terms, Object.keys(terms)) }; },
   published: (data, M, draws, seed) => ({ published: countIntervals(data, M.published, draws.counts, seed + 3), ranks: rankIntervals(data, draws.ranks, seed + 4) }),
+  types: (data, M, draws, seed) => ({ postHoc: true, types: countIntervals(data, typeMeasures(data), draws.counts, seed + 5) }),
 };
 const analyze = (part, raw, rows, draws = DRAWS, seed = SEED) => PARTS[part](align(raw), measuresFor(rows), draws, seed);
 
@@ -245,4 +250,4 @@ function main(part, file) {
 }
 
 if (require.main === module) main(...process.argv.slice(2));
-module.exports = { align, analyze, countIntervals, rangeVerdict, oneVerdict, weightedAuc, weightedQuantile, ranked, requirePublished, rankOnce, weakTerms, MODELS };
+module.exports = { align, analyze, countIntervals, rangeVerdict, oneVerdict, weightedAuc, weightedQuantile, ranked, requirePublished, rankOnce, weakTerms, typeMeasures, MODELS };
