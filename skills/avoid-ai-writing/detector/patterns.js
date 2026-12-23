@@ -835,9 +835,10 @@ const AIDetector = (() => {
   // "Embedded systems play a vital role in daily life." Only "vital" and
   // "crucial" are listed: "key", "important", "significant" and "major" are
   // the plain way to rank a cause or a contributor. The article must be
-  // singular "a", so "plays the crucial role of Iago" stays clean.
+  // singular "a", so "plays the crucial role of Iago" stays clean. A hyphen after the
+  // noun means a longer word ("a crucial role-playing character").
   const ROLE_INFLATION = [
-    /\bplay(?:s|ed|ing)?\s+a\s+(?:vital|crucial)\s+(?:role|part)\b/gi,
+    /\bplay(?:s|ed|ing)?\s+a\s+(?:vital|crucial)\s+(?:role|part)\b(?!-)/gi,
   ];
 
   // ─── Vague attributions ────────────────────────────────────────────

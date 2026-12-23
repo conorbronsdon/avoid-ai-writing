@@ -5429,6 +5429,7 @@ test('#529: role-inflation stays clean on plain ranking, casting and named roles
     'Understudy Ana Ruiz plays the crucial role of the ferryman in every matinee this spring.',
     'The vital role of the night clerk is to lock the cash drawer before the last bus leaves.',
     'She played a part in the school production and then spent the summer repairing boats.',
+    'She plays a crucial role-playing character in the campaign that the club runs on Fridays.',
   ];
   for (const text of clean) {
     const r = AIDetector.analyzeText(text);
