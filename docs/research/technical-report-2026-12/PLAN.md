@@ -186,3 +186,10 @@ sizes and hashes.
 - The recount above was run before the check against the published HAP-E values,
   which the plan places first. It uses separate code, fed no result file, and
   changed nothing in the analysis scripts.
+- The stop rule for declined documents fired. The detector declines two of the
+  41,450 documents: `blog_0317` in GPT-4o mini and `blog_0329` in Llama 3 70B.
+  Each is one line that opens with `>`, so the detector treats all of it as a
+  quotation and finds fewer than ten words to score. Both are now kept and
+  counted as score 0 with no finding, which is how the published score table
+  counted them. Any other declined document still stops the run. The output
+  gives H1 again with those two pairs left out.

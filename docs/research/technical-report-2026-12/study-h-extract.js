@@ -14,6 +14,15 @@ const CLASSES = {
   'llama-3-8B-Instruct': 'llama-3-8B-Instruct',
 };
 
+// One line each, opening with ">". The detector masks the whole text as a quotation and declines it.
+const KNOWN_DECLINED = { 'gpt-4o-mini': ['blog_0317'], 'llama-3-70B-Instruct': ['blog_0329'] };
+/** A declined document stops the run unless it is one of the two logged in PLAN.md, which count as no finding. */
+function isDeclined(r, cls, id) {
+  const declined = !Number.isFinite(r.score) || !!r.tooShort || !!r.tooLong || r.document_classification === 'UNSCORED';
+  if (declined && !(KNOWN_DECLINED[cls] || []).includes(id)) throw new Error(`unscored document in ${cls}: ${id}`);
+  return declined;
+}
+
 /** The Tier 1A table as published. One row is not contiguous and is left out. */
 function tier1aRows(markdown) {
   const section = markdown.replace(/\r\n/g, '\n').split('##### Tier 1A')[1]?.split('##### Tier 1B')[0];
@@ -93,13 +102,13 @@ function run(cls) {
   const count = literalCounter(rows);
   const docs = readPinned(dir, cls, require('../hape-2026-11/provenance-2026-11-03.json')).map(({ id, text }) => {
     const r = detector.analyzeText(text, { contextMode: 'general', sourceMode: 'plain' });
-    if (!Number.isFinite(r.score) || r.tooShort || r.tooLong || r.document_classification === 'UNSCORED') throw new Error('unscored document in ' + cls);
-    const issues = r.issues || [];
-    return { id, register: id.split('_')[0], ...proxies(text), literal: count(text), score: r.score, raw: issues.reduce((s, i) => s + (weights[i.type] ?? 2), 0), detectorWords: r.stats?.wordCount || 0, types: [...new Set(issues.map((i) => i.type))] };
+    const declined = isDeclined(r, cls, id);
+    const issues = declined ? [] : r.issues || [];
+    return { id, register: id.split('_')[0], ...proxies(text), literal: count(text), declined, score: declined ? 0 : r.score, raw: issues.reduce((s, i) => s + (weights[i.type] ?? 2), 0), detectorWords: r.stats?.wordCount || 0, types: [...new Set(issues.map((i) => i.type))] };
   });
   fs.writeFileSync(path.join(dir, cls + '.counts.json'), JSON.stringify({ cls, pins, rows, proxies: PROXIES, docs }));
   console.log(cls, docs.length, 'documents');
 }
 
 if (require.main === module) run(process.argv[2]);
-module.exports = { CLASSES, PROXIES, tier1aRows, literalCounter, proxies, readPinned };
+module.exports = { CLASSES, PROXIES, tier1aRows, literalCounter, proxies, readPinned, isDeclined };

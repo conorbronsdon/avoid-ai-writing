@@ -89,6 +89,17 @@ test('study H: altered bytes and swapped IDs are refused', () => {
   assert.throws(() => e.readPinned(tmp, 'human', { files: [pin] }), /hash mismatch/);
 });
 
+test('study H: only the two logged declined documents pass', () => {
+  const short = { score: 0, tooShort: true, document_classification: 'UNSCORED' };
+  assert.equal(e.isDeclined(short, 'gpt-4o-mini', 'blog_0317'), true);
+  assert.equal(e.isDeclined({ score: 4 }, 'gpt-4o-mini', 'blog_0001'), false);
+  for (const [cls, id] of [['gpt-4o-mini', 'blog_0318'], ['human', 'blog_0317'], ['gpt-4o', 'blog_0329']]) assert.throws(() => e.isDeclined(short, cls, id), /unscored document/);
+  assert.throws(() => e.isDeclined({ score: NaN }, 'human', 'x'), /unscored document/);
+  const doc = (t, declined = false) => ({ id: 'a', types: t ? ['tier1'] : [], declined });
+  const r = h.withoutDeclined({ human: [doc(1), doc(0), doc(1), doc(0)], m: [doc(1), doc(1), doc(0, true), doc(1)] });
+  assert.deepEqual([r.pairsLeftOut, r.h1Ratio.m], [1, 3]);
+});
+
 const fake = (n, rate, seed, shared) => { const r = L.rng(seed); return Array.from({ length: n }, (_, i) => ({ id: 'acad_' + i, x: +((shared ? (shared[i] + r()) / 2 : r()) < rate) })); };
 const share = [{ name: 'x', num: (d) => d.x, den: () => 1, primary: 'range' }];
 test('study H: unpaired, repeated and reordered documents', () => {

@@ -216,12 +216,20 @@ function humanAlerts(docs) {
   return out;
 }
 
+/** Declined documents count as no finding. This gives H1 again with their pairs left out. */
+function withoutDeclined(data) {
+  const drop = new Set(Object.values(data).flatMap((docs) => docs.flatMap((d, i) => (d.declined ? [i] : []))));
+  const share1 = (docs) => { const kept = docs.filter((_, i) => !drop.has(i)); return kept.filter((d) => d.types.includes('tier1')).length / kept.length; };
+  const ids = Object.fromEntries(Object.entries(data).map(([c, docs]) => [c, docs.filter((d) => d.declined).map((d) => d.id)]));
+  return { ids, pairsLeftOut: drop.size, h1Ratio: Object.fromEntries(Object.keys(data).filter((c) => c !== 'human').map((c) => [c, L.round(share1(data[c]) / share1(data.human), 3)])) };
+}
+
 /** Not in the plan (see its Deviations): documents on which each detector type fires, every class. */
 const typeMeasures = (data) => [...new Set(Object.values(data).flatMap((docs) => docs.flatMap((d) => d.types)))].sort()
   .map((name) => ({ name, num: (d) => +d.types.includes(name), den: one }));
 
 const PARTS = {
-  primary: (data, M, draws, seed) => ({ primary: countIntervals(data, M.primary, draws.counts, seed), byRegister: countIntervals(data, M.registers, draws.counts, seed + 1), humanAlerts: humanAlerts(data.human) }),
+  primary: (data, M, draws, seed) => ({ primary: countIntervals(data, M.primary, draws.counts, seed), byRegister: countIntervals(data, M.registers, draws.counts, seed + 1), humanAlerts: humanAlerts(data.human), declined: withoutDeclined(data) }),
   terms: (data, M, draws, seed) => { const terms = countIntervals(data, M.terms, draws.counts, seed + 2); return { terms, weakTerms: weakTerms(terms, Object.keys(terms)) }; },
   published: (data, M, draws, seed) => ({ published: countIntervals(data, M.published, draws.counts, seed + 3), ranks: rankIntervals(data, draws.ranks, seed + 4) }),
   types: (data, M, draws, seed) => ({ postHoc: true, types: countIntervals(data, typeMeasures(data), draws.counts, seed + 5) }),
@@ -250,4 +258,4 @@ function main(part, file) {
 }
 
 if (require.main === module) main(...process.argv.slice(2));
-module.exports = { align, analyze, countIntervals, rangeVerdict, oneVerdict, weightedAuc, weightedQuantile, ranked, requirePublished, rankOnce, weakTerms, typeMeasures, MODELS };
+module.exports = { align, analyze, countIntervals, rangeVerdict, oneVerdict, weightedAuc, weightedQuantile, ranked, requirePublished, rankOnce, weakTerms, typeMeasures, withoutDeclined, MODELS };
