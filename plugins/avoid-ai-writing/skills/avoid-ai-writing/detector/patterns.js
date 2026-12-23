@@ -840,7 +840,7 @@ const AIDetector = (() => {
   // Each gap may hold one line wrap but not a blank line, so a match never
   // spans two paragraphs.
   const ROLE_INFLATION = [
-    /\bplay(?:s|ed|ing)?(?:[^\S\n]+(?:\n[^\S\n]*)?|\n[^\S\n]*)a(?:[^\S\n]+(?:\n[^\S\n]*)?|\n[^\S\n]*)(?:vital|crucial)(?:[^\S\n]+(?:\n[^\S\n]*)?|\n[^\S\n]*)(?:role|part)\b(?!-)/gi,
+    /\bplay(?:s|ed|ing)?(?:[^\S\r\n]+(?:(?:\r\n?|\n)[^\S\r\n]*)?|(?:\r\n?|\n)[^\S\r\n]*)a(?:[^\S\r\n]+(?:(?:\r\n?|\n)[^\S\r\n]*)?|(?:\r\n?|\n)[^\S\r\n]*)(?:vital|crucial)(?:[^\S\r\n]+(?:(?:\r\n?|\n)[^\S\r\n]*)?|(?:\r\n?|\n)[^\S\r\n]*)(?:role|part)\b(?!-)/gi,
   ];
 
   // ─── Vague attributions ────────────────────────────────────────────

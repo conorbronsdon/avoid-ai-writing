@@ -5414,6 +5414,7 @@ test('#529: role-inflation fires on a vital or crucial role in every verb form',
     ['Drainage ditches play a crucial part in how the lower fields recover after a storm.', 'play a crucial part'],
     ['The harbor board played a crucial role in shaping the town over the next decade.', 'played a crucial role'],
     ['Volunteers were playing a vital\nrole in the shelter long before the county stepped in.', 'playing a vital\nrole'],
+    ['Volunteers were playing a vital\rrole in the shelter long before the county stepped in.', 'playing a vital\rrole'],
   ];
   for (const [text, match] of cases) {
     const hits = AIDetector.analyzeText(text).issues.filter((i) => i.type === 'role-inflation');
@@ -5432,6 +5433,7 @@ test('#529: role-inflation stays clean on plain ranking, casting and named roles
     'She plays a crucial role-playing character in the campaign that the club runs on Fridays.',
     'The theater stages several plays\n\nA vital role in the festival is reserved for local artists.',
     'The theater stages several plays\r\n\r\nA vital role in the festival is reserved for local artists.',
+    'The theater stages several plays\r\rA vital role in the festival is reserved for local artists.',
   ];
   for (const text of clean) {
     const r = AIDetector.analyzeText(text);
