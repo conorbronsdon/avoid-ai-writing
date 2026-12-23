@@ -6,14 +6,14 @@ the skill, decide here whether it's regex-detectable (give it a detector `type`)
 or LLM-only judgment (mark it so). When you add a detector `type`, point it back
 at the skill section it enforces.
 
-The engine exposes 58 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
+The engine exposes 59 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
 skill has more `###` sections than that — the gap is **not** missing coverage,
 it's rules that are judgment calls a regex can't make. Sections A to C account
 for every type; section D maps every `###` heading and tolerance-matrix row.
 
 Three counts coexist on purpose and should not be forced to match: the README's
 **pattern-category count** (the human-facing prose catalog, derived from references/patterns.md
-and guarded in CI), the engine's **58 `type`s** (which split the vocabulary tiers
+and guarded in CI), the engine's **59 `type`s** (which split the vocabulary tiers
 and add stylometric signals), and references/patterns.md's `###` sections (which also include
 writer-side tests with no detectable form). `categories.test.js` enforces the
 engine ↔ this-file mapping and section D's catalog coverage, and checks every
@@ -38,6 +38,7 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `lets-construction` | "Let's" opener | "Let's" constructions |
 | `reasoning-artifact` | Reasoning artifact | Reasoning chain artifacts |
 | `significance-inflation` | Significance inflation | Significance inflation — *partial; the evolution-of shape requires an immediately preceding inflating word (such as "chapter", "milestone", "role", "turning point"); bare and neutral uses stay clean regardless of the following object; see references/patterns.md* |
+| `role-inflation` | Role inflation | Significance inflation — *partial: "play / plays / played / playing a vital / crucial role / part" only; other adjectives ("key", "important", "significant") and "the crucial role of" need reading; see references/patterns.md* |
 | `novelty-inflation` | Novelty inflation | Novelty inflation *(the invented-labels sub-rule, including descriptive compound labels, is LLM-judgment only — open-ended coinages aren't regex-matchable; see §C)* |
 | `real-actual-inflation` | "Real/actual" inflation | "Real/actual" adjective inflation |
 | `vague-attribution` | Vague attribution | Vague attributions |
@@ -205,7 +206,7 @@ the rule applies.
 | Template phrases (avoid) | | `template-phrase` | detector |
 | Transition phrases to remove or rewrite | | `transition` | detector |
 | Structural issues | | `formulaic-opener`, `uniformity` | detector |
-| Significance inflation | | `significance-inflation`, `tier1` | detector |
+| Significance inflation | | `role-inflation`, `significance-inflation`, `tier1` | detector |
 | Aphorism formulas | | | judgment |
 | Mannered prose | | | judgment |
 | Generic future-narrative closers | | `future-narrative` | detector |

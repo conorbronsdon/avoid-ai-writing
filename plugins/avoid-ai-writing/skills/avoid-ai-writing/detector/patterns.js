@@ -626,6 +626,10 @@ const AIDetector = (() => {
     'lets-construction': 2,
     'reasoning-artifact': 6,
     'significance-inflation': 4,
+    // "plays a vital role" / "played a crucial role". Academic and medical
+    // prose uses it legitimately, so it carries the lowest nonzero weight
+    // (#529).
+    'role-inflation': 2,
     'vague-attribution': 5,
     'hollow-intensifier': 2,
     // Issue #82 evidence boundary: this style pattern produced no detector hits
@@ -825,6 +829,18 @@ const AIDetector = (() => {
     // vertebrate eye"). See issue #212.
     /\b(?:moment|milestone|chapter|era|turning\s+point|watershed|inflection\s+point|leap|role|new\s+phase)\s+in\s+the\s+evolution\s+of\b/gi,
     /\ba\s+(?:pivotal|defining)\s+moment\s+in\b/gi,
+  ];
+
+  // ─── Role inflation (#529) ─────────────────────────────────────────
+  // "Embedded systems play a vital role in daily life." Only "vital" and
+  // "crucial" are listed: "key", "important", "significant" and "major" are
+  // the plain way to rank a cause or a contributor. The article must be
+  // singular "a", so "plays the crucial role of Iago" stays clean. A hyphen after the
+  // noun means a longer word ("a crucial role-playing character").
+  // Each gap may hold one line wrap but not a blank line, so a match never
+  // spans two paragraphs.
+  const ROLE_INFLATION = [
+    /\bplay(?:s|ed|ing)?(?:[^\S\r\n]+(?:(?:\r\n?|\n)[^\S\r\n]*)?|(?:\r\n?|\n)[^\S\r\n]*)a(?:[^\S\r\n]+(?:(?:\r\n?|\n)[^\S\r\n]*)?|(?:\r\n?|\n)[^\S\r\n]*)(?:vital|crucial)(?:[^\S\r\n]+(?:(?:\r\n?|\n)[^\S\r\n]*)?|(?:\r\n?|\n)[^\S\r\n]*)(?:role|part)\b(?!-)/gi,
   ];
 
   // ─── Vague attributions ────────────────────────────────────────────
@@ -3416,6 +3432,7 @@ const AIDetector = (() => {
     issues.push(...matchPatterns(text, LETS_PATTERNS, 'lets-construction', 'medium'));
     issues.push(...matchPatterns(text, REASONING_ARTIFACTS, 'reasoning-artifact', 'critical'));
     issues.push(...matchPatterns(text, SIGNIFICANCE_INFLATION, 'significance-inflation', 'high'));
+    issues.push(...matchPatterns(text, ROLE_INFLATION, 'role-inflation', 'medium'));
     issues.push(...matchPatterns(text, VAGUE_ATTRIBUTIONS, 'vague-attribution', 'critical'));
     issues.push(...matchPatterns(text, HOLLOW_INTENSIFIERS, 'hollow-intensifier', 'medium'));
     issues.push(...matchPatterns(text, EMOTIONAL_FLATLINE, 'emotional-flatline', 'low'));
@@ -4772,6 +4789,7 @@ const AIDetector = (() => {
     'lets-construction': '"Let\'s" opener',
     'reasoning-artifact': 'Reasoning artifact',
     'significance-inflation': 'Significance inflation',
+    'role-inflation': 'Role inflation',
     'vague-attribution': 'Vague attribution',
     'hollow-intensifier': 'Hollow intensifier',
     // Keep the public type stable for API consumers; the user-facing name now
@@ -4883,6 +4901,7 @@ const AIDetector = (() => {
         'lets-construction': { patterns: list(LETS_PATTERNS) },
         'reasoning-artifact': { patterns: list(REASONING_ARTIFACTS) },
         'significance-inflation': { patterns: list(SIGNIFICANCE_INFLATION) },
+        'role-inflation': { patterns: list(ROLE_INFLATION) },
         'vague-attribution': { patterns: list(VAGUE_ATTRIBUTIONS) },
         'hollow-intensifier': { patterns: list(HOLLOW_INTENSIFIERS) },
         'emotional-flatline': { patterns: list(EMOTIONAL_FLATLINE) },
