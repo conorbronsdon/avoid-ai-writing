@@ -68,18 +68,28 @@ function createPacer({
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
   const nextAllowed = new Map();
+  const closedUntil = new Map();
   let budget = budgetMs;
   return {
-    /** Wait until this host may be asked again. */
+    /** Wait until this host may be asked again. False means it asked for a pause that isn't over. */
     async turn(host) {
+      if ((closedUntil.get(host) ?? 0) > now()) return false;
       const wait = (nextAllowed.get(host) ?? 0) - now();
       if (wait > 0) await sleep(wait);
       nextAllowed.set(host, now() + intervalMs);
+      return true;
     },
-    /** Hold the host for the wait the server asked for. False means give up. */
+    /**
+     * Hold the host for the wait the server asked for. False means give up, and
+     * then the pause it asked for also covers the later pages on that host.
+     */
     retry(host, attempt, retryAfter) {
-      const wait = Math.max(retryAfterMs(retryAfter, now()) ?? RETRY_BASE_MS * 2 ** attempt, intervalMs);
-      if (attempt >= MAX_RETRIES || wait > MAX_RETRY_WAIT_MS || wait > budget) return false;
+      const asked = retryAfterMs(retryAfter, now());
+      const wait = Math.max(asked ?? RETRY_BASE_MS * 2 ** attempt, intervalMs);
+      if (attempt >= MAX_RETRIES || wait > MAX_RETRY_WAIT_MS || wait > budget) {
+        if (asked !== null) closedUntil.set(host, now() + wait);
+        return false;
+      }
       budget -= wait;
       nextAllowed.set(host, now() + wait);
       return true;
@@ -324,7 +334,7 @@ async function fetchDoc(doc, force, opts = {}) {
   const host = fetchHost(url);
   let text;
   for (let attempt = 0; text === undefined; attempt++) {
-    await pacer.turn(host);
+    if (!(await pacer.turn(host))) return { id: doc.id, status: `not requested: ${host} asked for a pause` };
     // The timeout covers one attempt, not the waits between attempts.
     const signal = AbortSignal.timeout(timeoutMs);
     try {

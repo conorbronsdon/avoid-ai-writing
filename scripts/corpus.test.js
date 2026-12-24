@@ -503,14 +503,14 @@ async function asyncTest(name, fn) {
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const made = [];
-    const get = (id, host = '127.0.0.1') => {
+    const get = (id) => {
       const file = path.join(__dirname, '..', 'corpus', 'cache', `${id}.txt`);
       made.push(file);
-      const url = `http://${host}:${server.address().port}/`;
+      const url = `http://127.0.0.1:${server.address().port}/`;
       return fetchDoc({ id, source: { type: 'url', url } }, true, { pacer }).then((r) => ({ ...r, file }));
     };
     try {
-      await run({ get, hits, waits });
+      await run({ get, hits, waits, pacer, elapse: (ms) => { clock += ms; } });
     } finally {
       server.close();
       for (const file of made) fs.rmSync(file, { force: true });
@@ -554,13 +554,26 @@ async function asyncTest(name, fn) {
   ));
 
   await asyncTest('retry waits stop at the budget for the whole run', () => paced(
-    [[429, { 'retry-after': '120' }]],
+    [[429]],
     async ({ get, hits }) => {
-      for (const id of ['corpus-budget-a', 'corpus-budget-b', 'corpus-budget-c']) {
-        assert.equal((await get(id)).status, 'HTTP 429');
-      }
-      // Three first tries plus five 120s retries, which use up the ten minutes.
-      assert.equal(hits.length, 8);
+      for (const n of [1, 2, 3, 4, 5, 6]) assert.equal((await get(`corpus-budget-${n}`)).status, 'HTTP 429');
+      // Five pages use 105s of retries each. The sixth has 75s left: 15s, 30s, then no room for 60s.
+      assert.equal(hits.length, 5 * 4 + 3);
+    },
+  ));
+
+  await asyncTest('after giving up, a host is left alone for the pause it asked for', () => paced(
+    [[429, { 'retry-after': '3600' }], [200]],
+    async ({ get, hits, elapse, pacer }) => {
+      assert.equal((await get('corpus-pause-a')).status, 'HTTP 429');
+      const skipped = await get('corpus-pause-b');
+      assert.match(skipped.status, /^not requested: .* asked for a pause$/);
+      assert.equal(fs.existsSync(skipped.file), false);
+      assert.equal(hits.length, 1);
+      // Another host is not held back, and this one opens again when the pause is over.
+      assert.equal(await pacer.turn('other.example'), true);
+      elapse(3600000);
+      assert.equal((await get('corpus-pause-c')).status, 'fetched');
     },
   ));
 
