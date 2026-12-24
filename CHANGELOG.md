@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.43.0] — 2026-12-23
+
 ### Added
 
 - New catalog entry, "Vague connection": a person or organization tied to a role, institution or movement by "associated with", "connected with" or "to", "in connection with" or "in association with", with the actual relationship left out. The entry is guidance only, with no detector rule, because the phrase is common in scientific, medical and legal writing. It cites Wikipedia's "Signs of AI writing" (editorial, no model family named) (#543).
