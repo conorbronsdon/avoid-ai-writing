@@ -19,6 +19,8 @@ const {
   sha256,
   cmdList,
   fetchDoc,
+  createPacer,
+  retryAfterMs,
   writeCacheFile,
   FETCH_TIMEOUT_MS,
   rowsFromText,
@@ -474,6 +476,139 @@ async function asyncTest(name, fn) {
     } finally {
       server.close();
       if (fs.existsSync(cacheFile)) fs.unlinkSync(cacheFile);
+    }
+  });
+
+  // ── pacing and retries ───────────────────────────────────────────────
+
+  test('Retry-After reads seconds and HTTP dates, and rejects anything else', () => {
+    const now = Date.parse('2026-01-05T15:00:00Z');
+    assert.equal(retryAfterMs('30', now), 30000);
+    assert.equal(retryAfterMs('Mon, 05 Jan 2026 15:00:20 GMT', now), 20000);
+    assert.equal(retryAfterMs('Mon, 05 Jan 2026 14:00:00 GMT', now), 0);
+    for (const bad of [null, undefined, '', '-1', 'soon']) assert.equal(retryAfterMs(bad, now), null);
+  });
+
+  // A real local server with a fake clock: `replies` are served in order, the last one repeating.
+  async function paced(replies, run) {
+    const hits = [];
+    const waits = [];
+    let clock = 1000000;
+    const pacer = createPacer({ now: () => clock, sleep: async (ms) => { waits.push(ms); clock += ms; } });
+    const server = http.createServer((_req, res) => {
+      const [status, headers] = replies[Math.min(hits.length, replies.length - 1)];
+      hits.push(clock);
+      res.writeHead(status, headers);
+      res.end('page text');
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const made = [];
+    const get = (id) => {
+      const file = path.join(__dirname, '..', 'corpus', 'cache', `${id}.txt`);
+      made.push(file);
+      const url = `http://127.0.0.1:${server.address().port}/`;
+      return fetchDoc({ id, source: { type: 'url', url } }, true, { pacer }).then((r) => ({ ...r, file }));
+    };
+    try {
+      await run({ get, hits, waits, pacer, elapse: (ms) => { clock += ms; } });
+    } finally {
+      server.close();
+      for (const file of made) fs.rmSync(file, { force: true });
+    }
+  }
+
+  await asyncTest('requests to one host are spaced out', () => paced([[200]], async ({ get, waits }) => {
+    for (const id of ['corpus-pace-a', 'corpus-pace-b', 'corpus-pace-c']) {
+      assert.equal((await get(id)).status, 'fetched');
+    }
+    assert.deepEqual(waits, [5000, 5000]);
+  }));
+
+  await asyncTest('a 429 waits as long as Retry-After asks, then succeeds', () => paced(
+    [[429, { 'retry-after': '30' }], [200]],
+    async ({ get, waits, hits }) => {
+      assert.equal((await get('corpus-retry')).status, 'fetched');
+      assert.deepEqual(waits, [30000]);
+      assert.equal(hits.length, 2);
+    },
+  ));
+
+  await asyncTest('a page that stays refused is a failure with nothing cached', () => paced(
+    [[429]],
+    async ({ get, waits, hits }) => {
+      const r = await get('corpus-refused');
+      assert.equal(r.status, 'HTTP 429');
+      assert.equal(fs.existsSync(r.file), false);
+      assert.deepEqual(waits, [15000, 30000, 60000]);
+      assert.equal(hits.length, 4);
+    },
+  ));
+
+  await asyncTest('a Retry-After beyond the limit fails without waiting', () => paced(
+    [[503, { 'retry-after': '3600' }]],
+    async ({ get, waits, hits }) => {
+      assert.equal((await get('corpus-too-long')).status, 'HTTP 503');
+      assert.deepEqual(waits, []);
+      assert.equal(hits.length, 1);
+    },
+  ));
+
+  await asyncTest('retry waits stop at the budget for the whole run', () => paced(
+    [[429]],
+    async ({ get, hits }) => {
+      for (const n of [1, 2, 3, 4, 5, 6]) assert.equal((await get(`corpus-budget-${n}`)).status, 'HTTP 429');
+      // Five pages use 105s of retries each. The sixth has 75s left: 15s, 30s, then no room for 60s.
+      assert.equal(hits.length, 5 * 4 + 3);
+    },
+  ));
+
+  await asyncTest('after giving up, a host is left alone for the pause it asked for', () => paced(
+    [[429, { 'retry-after': '3600' }], [200]],
+    async ({ get, hits, elapse, pacer }) => {
+      assert.equal((await get('corpus-pause-a')).status, 'HTTP 429');
+      const skipped = await get('corpus-pause-b');
+      assert.match(skipped.status, /^not requested: .* asked for a pause$/);
+      assert.equal(fs.existsSync(skipped.file), false);
+      assert.equal(hits.length, 1);
+      // Another host is not held back, and this one opens again when the pause is over.
+      assert.equal(await pacer.turn('other.example'), true);
+      elapse(3600000);
+      assert.equal((await get('corpus-pause-c')).status, 'fetched');
+    },
+  ));
+
+  await asyncTest('other errors are not retried', () => paced([[404]], async ({ get, hits }) => {
+    assert.equal((await get('corpus-gone')).status, 'HTTP 404');
+    assert.equal(hits.length, 1);
+  }));
+
+  await asyncTest('a refused page fails the fetch command and is never reported as ok', async () => {
+    const { spawn } = require('node:child_process');
+    const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'corpus-cli-'));
+    const server = http.createServer((_req, res) => { res.writeHead(429, { 'retry-after': '3600' }); res.end(); });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      fs.cpSync(__dirname, path.join(root, 'scripts'), { recursive: true });
+      fs.mkdirSync(path.join(root, 'corpus'));
+      const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'corpus', 'manifest.json'), 'utf8'));
+      const doc = manifest.documents.find((d) => d.source.type === 'url' && !d.source.gutenberg);
+      doc.source.url = `http://127.0.0.1:${server.address().port}/`;
+      fs.writeFileSync(path.join(root, 'corpus', 'manifest.json'), JSON.stringify({ ...manifest, documents: [doc] }));
+      const run = (cmd) => new Promise((resolve) => {
+        let out = '';
+        const child = spawn(process.execPath, [path.join(root, 'scripts', 'corpus.js'), cmd]);
+        child.stdout.on('data', (d) => { out += d; });
+        child.on('close', (code) => resolve({ code, out }));
+      });
+      const fetched = await run('fetch');
+      assert.equal(fetched.code, 1);
+      assert.match(fetched.out, /HTTP 429/);
+      const verified = await run('verify');
+      assert.match(verified.out, /MISSING/);
+      assert.doesNotMatch(verified.out, /\bok\b/);
+    } finally {
+      server.close();
+      fs.rmSync(root, { recursive: true, force: true });
     }
   });
 

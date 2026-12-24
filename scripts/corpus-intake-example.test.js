@@ -47,6 +47,8 @@ async function run(args, expected = 0) {
     process: { argv: ['node', filename, ...args], exit: finish },
     console: { log, error: log }, AbortSignal, URL,
     Buffer, Int32Array, SharedArrayBuffer, Atomics,
+    // Offline, so the gap between requests to one host is skipped.
+    setTimeout: (fn) => setTimeout(fn, 0),
     fetch: async (url) => {
       const current = JSON.parse(fs.readFileSync(responsesPath, 'utf8'));
       if (!Object.hasOwn(current, url)) throw new Error('offline fixture rejects URL: ' + url);
