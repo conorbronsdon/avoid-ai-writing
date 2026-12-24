@@ -148,6 +148,18 @@ t('emDash:never treats named references as case-sensitive and numeric references
   }
 });
 
+// --- spellNumbersUpTo (advisory) ---
+t('spellNumbersUpTo skips digit groups and catches a number before a full stop', () => {
+  const nums = (text) => check(text, { spellNumbersUpTo: 9 }).advisory.map((x) => x.detail);
+  assert.deepStrictEqual(nums('The survey reached 1,500 households in 2,005 towns.'), []);
+  assert.deepStrictEqual(nums('In the end we kept 5.'), ['5']);
+  assert.deepStrictEqual(nums('Pick 1, 2, or 3.'), ['1, 2, 3']);
+  assert.deepStrictEqual(nums('We kept 5, then 7, then 12 of them.'), ['5, 7']);
+  for (const text of ['We tested 3.5 versions.', 'Install 1.2.3 or Python 3.x first.', 'It costs $5 now.', 'Growth hit 5% today.']) {
+    assert.deepStrictEqual(nums(text), [], text);
+  }
+});
+
 // --- heading case is ADVISORY now (proper nouns make it undecidable) ---
 t('a title-case heading is advisory under headings:sentence, never hard', () => {
   const r = check('# Configure Your Retries\n\ntext', { headings: 'sentence' });

@@ -165,7 +165,9 @@ function check(text, mechanics) {
   if (typeof m.spellNumbersUpTo === 'number') {
     prose.forEach((l, i) => {
       if (/^\s*([-*]|\d+\.)\s/.test(l)) return;
-      const nums = (l.match(/(?<![\w.$:])\d{1,3}(?![\w.%:])/g) || []).filter((n) => +n <= m.spellNumbersUpTo);
+      // A comma between digits groups thousands (1,500), and a dot only joins a
+      // decimal or version when a character follows it, so 5. ends a sentence.
+      const nums = (l.match(/(?<![\w.$:]|\d,)\d{1,3}(?![\w%:]|,\d|\.\w)/g) || []).filter((n) => +n <= m.spellNumbersUpTo);
       if (nums.length) advisory.push({ line: i + 1, rule: 'number-may-need-spelling', detail: nums.join(', ') });
     });
   }
