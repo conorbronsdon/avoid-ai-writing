@@ -62,16 +62,20 @@ leave the list.
 
 ## Public statements these results do not support
 
-None of the files below was edited.
+The statements are as they stood at the fixed revision, `6679e1b0`, and their
+links go to it. This study did not edit those files. [Pull request
+638](https://github.com/conorbronsdon/avoid-ai-writing/pull/638) later
+corrected them on `main`: it limits the statements to the data behind them and
+fixes the script.
 
-| Statement | What HAP-E shows |
+| Statement at the fixed revision | What HAP-E shows |
 |---|---|
-| [`corpus/README.md`](../../../corpus/README.md): "The signal that exists is structural, not lexical", and the structural detectors "are carrying the discriminative load" | Fits HC3 and RAID only. On HAP-E `tier1` fires on 82.9% of GPT-4o documents and `uniformity` on 6.5%. `uniformity` has the larger ratio, 53.9x (32.4–129.5), because it fired on 10 of 8,290 human documents, but it fires on few documents of any class |
+| [`corpus/README.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/6679e1b080239169b13b238ac6e9e43477754a2c/corpus/README.md): "The signal that exists is structural, not lexical", and the structural detectors "are carrying the discriminative load" | Fits HC3 and RAID only. On HAP-E `tier1` fires on 82.9% of GPT-4o documents and `uniformity` on 6.5%. `uniformity` has the larger ratio, 53.9x (32.4–129.5), because it fired on 10 of 8,290 human documents, but it fires on few documents of any class |
 | `corpus/README.md`: `filler` has a lift of 3.4x | The direction reverses. `filler` fires less often on all four models than on human text, from 0.55x (0.45–0.67) to 0.59x (0.49–0.71) |
-| [`PROOF.md`](../../../PROOF.md): no threshold on the score "buys a useful true-positive rate at a tolerable false-positive cost" | Written about HC3 and RAID, from the older paragraph table. The section on those corpora below shows weak separation there at the fixed revision. On HAP-E a score of 3 or more flags 71.4% of GPT-4o documents and 2.5% of human ones, as [`../score-range-70`](../score-range-70/README.md) already reported. For Llama 3 8B it flags 24.3% |
+| [`PROOF.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/6679e1b080239169b13b238ac6e9e43477754a2c/PROOF.md): no threshold on the score "buys a useful true-positive rate at a tolerable false-positive cost" | Written about HC3 and RAID, from the older paragraph table. The section on those corpora below shows weak separation there at the fixed revision. On HAP-E a score of 3 or more flags 71.4% of GPT-4o documents and 2.5% of human ones, as [`../score-range-70`](../score-range-70/README.md) already reported. For Llama 3 8B it flags 24.3% |
 | `PROOF.md`: a rate on 2022–2024 assistant prose "is an upper bound on performance against current models" | Assumed, not measured. The score separates GPT-4o (2024) on HAP-E better than it separates HC3's ChatGPT (2022). The corpora differ, so this does not prove a trend, but it gives no support to an upper bound |
-| `../score-range-70`: the HAP-E table can be rebuilt with `score70-hape.js` | The command now stops with an error. The detector declines 2 of the 41,450 documents, and the script was changed to stop on any. The table itself is right |
-| [`references/patterns.md`](../../../references/patterns.md): hyphen stacks at 32–43 per million in the models against 53.1 in human text | The counts are right. The lower rate is clear for the GPT-4o models only. For Llama 3 the intervals reach 1: 0.81x (0.65–1.00) and 0.81x (0.63–1.03) |
+| `../score-range-70`: the HAP-E table can be rebuilt with `score70-hape.js` | At that revision the command stops with an error. The detector declines 2 of the 41,450 documents, and the script had been changed to stop on any. The table itself is right |
+| [`references/patterns.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/6679e1b080239169b13b238ac6e9e43477754a2c/references/patterns.md): hyphen stacks at 32–43 per million in the models against 53.1 in human text | The counts are right. The lower rate is clear for the GPT-4o models only. For Llama 3 the intervals reach 1: 0.81x (0.65–1.00) and 0.81x (0.63–1.03) |
 
 The catalog's other pooled HAP-E figures reproduce, and the intervals support
 the direction stated. Stranded auxiliaries in all four models, and calibration
@@ -111,8 +115,9 @@ At v3.22.0 the paragraph AUC was 0.502 (0.468–0.552), so "does not separate" w
 right for that release at paragraph level and is no longer right. The document
 AUC excluded 0.5 even then: 0.623 (0.574–0.668).
 
-Two sentences in [`corpus/README.md`](../../../corpus/README.md) say more than
-the data does:
+Two sentences in [`corpus/README.md`](https://github.com/conorbronsdon/avoid-ai-writing/blob/6679e1b080239169b13b238ac6e9e43477754a2c/corpus/README.md)
+at the fixed revision say more than the data does. Pull request 638 replaced
+both:
 
 - `uniformity` is best "by an order of magnitude". At v3.22.0 the ratio is 11.7x
   and the interval starts at 6.5x.

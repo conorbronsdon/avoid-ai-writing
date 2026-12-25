@@ -178,11 +178,12 @@ December 23, 2026, after the HAP-E files arrived. All five matched their pinned
 sizes and hashes.
 
 - Added, not planned: `study-h.js types`, which gives the human and model rates
-  and the ratio for every detector type. `corpus/README.md` says the signal is
-  "structural, not lexical", and H1 alone cannot test that sentence. When this
-  was added the authors had seen pooled Tier 1A literal counts and ratios on
-  HAP-E from a separate recount, but no detector rate per type on the model
-  classes. It is exploratory and has no verdict rule.
+  and the ratio for every detector type. At the fixed revision
+  `corpus/README.md` says the signal is "structural, not lexical", and H1 alone
+  cannot test that sentence. When this was added the authors had seen pooled
+  Tier 1A literal counts and ratios on HAP-E from a separate recount, but no
+  detector rate per type on the model classes. It is exploratory and has no
+  verdict rule.
 - The recount above was run before the check against the published HAP-E values,
   which the plan places first. It uses separate code, fed no result file, and
   changed nothing in the analysis scripts.
