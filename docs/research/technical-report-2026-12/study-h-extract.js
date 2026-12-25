@@ -109,7 +109,7 @@ function run(cls) {
     const issues = declined ? [] : r.issues || [];
     return { id, register: id.split('_')[0], ...proxies(text), literal: count(text), encoding: encoding(text), declined, score: declined ? 0 : r.score, raw: issues.reduce((s, i) => s + (weights[i.type] ?? 2), 0), detectorWords: r.stats?.wordCount || 0, types: [...new Set(issues.map((i) => i.type))] };
   });
-  fs.writeFileSync(path.join(dir, cls + '.counts.json'), JSON.stringify({ cls, pins, rows, proxies: PROXIES, docs }));
+  fs.writeFileSync(path.join(dir, cls + '.counts.json'), JSON.stringify({ cls, pins, rows, proxies: PROXIES, docs }), { flag: 'wx' });
   console.log(cls, docs.length, 'documents');
 }
 

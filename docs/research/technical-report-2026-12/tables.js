@@ -40,23 +40,26 @@ function renderHape(H) {
   const ratio = (r) => (r.ratio95 ? `${two(r.ratio)}x (${span(r.ratio95, two)})` : r.status || 'withheld');
   // One line per measure: the human rate, then each model's rate and ratio.
   const lines = (byModel, f, keep = () => true) => Object.keys(byModel[models[0]]).filter(keep)
-    .map((k) => `| \`${k}\` | ${f(byModel[models[0]][k].human)} | ${models.map((m) => `${f(byModel[m][k].model)} · ${ratio(byModel[m][k])}`).join(' | ')} |`);
-  const one = (x) => x.toFixed(1); const three = (x) => x.toFixed(3);
+    .map((k) => `| \`${k}\` | ${f(byModel[models[0]][k], 'human', 'human')} | ${models.map((m) => `${f(byModel[m][k], 'model', m)} · ${ratio(byModel[m][k])}`).join(' | ')} |`);
+  const three = (x) => x.toFixed(3);
+  const share = (r, side) => pct(r[side]);
+  // From the counts: the stored rate is already rounded, and rounding it again can move the last digit.
+  const perMillion = (r, side, cls) => (r[side + 'Count'] / H.primary.words[cls] * 1e6).toFixed(1);
   const p = H.primary;
   const out = ['# Generated HAP-E tables', '', 'Written by `node tables.js hape`. Do not edit. Method and reading: [README.md](README.md).', '',
     `${p.documents} matched documents in each of five classes. Each cell is the model rate, then the ratio to the human rate with its paired 95% interval.`, '',
     '## H1 and H2, primary', '', '| Measure | Model | Human | Model rate | Ratio | 95% | 98.75% | Against 1 | Against 5–20 |', '|---|---|---:|---:|---:|---:|---:|---|---|'];
   for (const k of Object.keys(p.primary[models[0]])) {
     for (const m of models) {
-      const r = p.primary[m][k]; const f = /per million/.test(k) ? one : pct;
-      out.push(`| ${k} | ${NAMES[m]} | ${f(r.human)} | ${f(r.model)} | ${two(r.ratio)}x | ${span(r.ratio95, two)} | ${span(r.ratio9875, two)} | ${r.versusOne || ''} | ${r.versus5to20 || ''} |`);
+      const r = p.primary[m][k]; const f = /per million/.test(k) ? perMillion : share;
+      out.push(`| ${k} | ${NAMES[m]} | ${f(r, 'human', 'human')} | ${f(r, 'model', m)} | ${two(r.ratio)}x | ${span(r.ratio95, two)} | ${span(r.ratio9875, two)} | ${r.versusOne || ''} | ${r.versus5to20 || ''} |`);
     }
   }
-  out.push('', '## H3, documents with a `tier1` finding, by register', '', ...head('Register'), ...lines(p.byRegister, pct),
-    '', '## H4, Tier 1A terms per million words', '', ...head('Term'), ...lines(H.terms.terms, one),
+  out.push('', '## H3, documents with a `tier1` finding, by register', '', ...head('Register'), ...lines(p.byRegister, share),
+    '', '## H4, Tier 1A terms per million words', '', ...head('Term'), ...lines(H.terms.terms, perMillion),
     '', `Terms whose difference interval reaches 0 or below in two or more models: ${H.terms.weakTerms.map((t) => `\`${t.name}\` (${t.models.length})`).join(', ') || 'none'}.`,
-    '', '## H5, published rates per million words', '', ...head('Proxy'), ...lines(H.published.published, one, (k) => !/score|finding/.test(k)),
-    '', '## H5, published document shares', '', ...head('Measure'), ...lines(H.published.published, pct, (k) => /score|finding/.test(k)),
+    '', '## H5, published rates per million words', '', ...head('Proxy'), ...lines(H.published.published, perMillion, (k) => !/score|finding/.test(k)),
+    '', '## H5, published document shares', '', ...head('Measure'), ...lines(H.published.published, share, (k) => /score|finding/.test(k)),
     '', '## H5, quantiles, shares and AUCs', '', ...head('Measure'));
   const ranks = H.published.ranks; const cell = (k) => (ranks[k] ? `${three(ranks[k].value)} (${span(ranks[k].ci95, three)})` : '');
   for (const s of [...new Set(Object.keys(ranks).map((k) => k.slice(k.indexOf('|') + 1)))]) out.push(`| ${s} | ${cell('human|' + s)} | ${models.map((m) => cell(`${m}|${s}`)).join(' | ')} |`);
@@ -64,7 +67,7 @@ function renderHape(H) {
   out.push('', '## H6, human alert rate by register', '', 'Share of human documents with the finding, Wilson 95% intervals.', '', `| Rule | ${regs.map((r) => `${r} (${p.humanAlerts[r].n})`).join(' | ')} |`, `|---|${regs.map(() => '---:|').join('')}`,
     `| any finding | ${regs.map((r) => alert(p.humanAlerts[r].anyFinding)).join(' | ')} |`,
     ...Object.keys(p.humanAlerts.all.byType).map((t) => `| \`${t}\` | ${regs.map((r) => alert(p.humanAlerts[r].byType[t])).join(' | ')} |`),
-    '', '## Every detector rule, documents (post hoc)', '', 'Added after the plan was frozen. Exploratory, with no verdict rule.', '', ...head('Rule'), ...lines(H.types.types, pct),
+    '', '## Every detector rule, documents (post hoc)', '', 'Added after the plan was frozen. Exploratory, with no verdict rule.', '', ...head('Rule'), ...lines(H.types.types, share),
     '', '## What the HAP-E files can show', '', 'Characters in all documents of a class.', '', `| Character | Human | ${models.map((m) => NAMES[m]).join(' | ')} |`, `|---|---:|${models.map(() => '---:|').join('')}`,
     ...[['nonAscii', 'any non-ASCII character'], ['lineBreaks', 'line break'], ['emDash', 'em dash'], ['doubleHyphen', 'double hyphen']].map(([k, n]) => `| ${n} | ${['human', ...models].map((c) => H.types.limits.characters[c][k]).join(' | ')} |`),
     '', `Human documents with a finding other than \`em-dash\`: ${H.types.limits.humanAlertsWithoutEmDash.documents}, ${pct(H.types.limits.humanAlertsWithoutEmDash.rate)} (${span(H.types.limits.humanAlertsWithoutEmDash.wilson, pct)}).`, '');

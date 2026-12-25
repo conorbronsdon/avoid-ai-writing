@@ -48,9 +48,9 @@ Written by `node tables.js hape`. Do not edit. Method and reading: [README.md](R
 | `comprehensive` | 24.9 | 177.2 · 7.12x (5.75–9.05) | 153.4 · 6.16x (4.97–7.84) | 146.5 · 5.88x (4.72–7.53) | 119.5 · 4.80x (3.78–6.23) |
 | `cutting-edge` | 0.3 | 38.4 · too few firings | 16.1 · too few firings | 4.7 · too few firings | 2.0 · too few firings |
 | `leverage` | 4.5 | 40.2 · 8.89x (5.46–17.58) | 37.6 · 8.29x (5.07–16.83) | 9.2 · 2.03x (1.09–4.27) | 6.2 · 1.38x (0.68–3.06) |
-| `pivotal` | 3.8 | 235.7 · 62.47x (39.64–124.09) | 201.8 · 53.48x (33.99–106.36) | 3.1 · 0.83x (0.35–1.90) | 3.4 · 0.90x (0.35–2.05) |
+| `pivotal` | 3.8 | 235.7 · 62.47x (39.64–124.09) | 201.8 · 53.48x (33.99–106.36) | 3.2 · 0.83x (0.35–1.90) | 3.4 · 0.90x (0.35–2.05) |
 | `underscores` | 0.0 | 107.9 · machine only | 77.4 · machine only | 4.5 · machine only | 5.1 · machine only |
-| `meticulous / meticulously` | 4.0 | 129.2 · 32.09x (20.98–61.40) | 84.3 · 20.95x (13.72–39.27) | 12.1 · 3.00x (1.75–5.96) | 4.3 · 1.05x (0.47–2.25) |
+| `meticulous / meticulously` | 4.0 | 129.2 · 32.09x (20.98–61.40) | 84.3 · 20.95x (13.72–39.27) | 12.1 · 3.00x (1.75–5.96) | 4.2 · 1.05x (0.47–2.25) |
 | `seamless / seamlessly` | 3.3 | 126.4 · 38.66x (23.54–82.80) | 82.0 · 25.08x (15.08–54.30) | 17.9 · 5.46x (3.14–12.01) | 12.2 · 3.72x (1.99–8.46) |
 | `game-changer / game-changing` | 1.0 | 12.1 · too few firings | 14.4 · too few firings | 57.8 · too few firings | 51.0 · too few firings |
 | `hit differently / hits different` | 0.0 | 0.7 · machine only | 1.3 · machine only | 0.0 · unobserved | 0.0 · unobserved |
@@ -61,28 +61,28 @@ Written by `node tables.js hape`. Do not edit. Method and reading: [README.md](R
 | `nestled` | 3.3 | 63.3 · 19.36x (12.20–39.97) | 50.5 · 15.44x (9.72–31.78) | 11.0 · 3.37x (1.88–7.30) | 7.4 · 2.25x (1.18–4.97) |
 | `vibrant` | 3.8 | 260.9 · 69.13x (43.47–134.48) | 350.6 · 92.91x (58.64–180.00) | 55.9 · 14.82x (9.17–29.32) | 49.3 · 13.05x (7.92–26.03) |
 | `thriving` | 1.5 | 33.4 · 22.11x (11.40–70.99) | 35.3 · 23.36x (12.20–74.32) | 19.7 · 13.04x (6.58–43.34) | 24.3 · 16.13x (8.10–52.78) |
-| `showcasing` | 1.8 | 25.1 · 14.28x (7.14–51.13) | 48.0 · 27.25x (13.80–97.41) | 6.8 · 3.88x (1.76–14.11) | 5.1 · 2.89x (1.13–11.22) |
+| `showcasing` | 1.8 | 25.2 · 14.28x (7.14–51.13) | 48.0 · 27.25x (13.80–97.41) | 6.8 · 3.88x (1.76–14.11) | 5.1 · 2.89x (1.13–11.22) |
 | `deep dive / dive into` | 9.1 | 91.9 · 10.15x (7.28–15.81) | 77.2 · 8.53x (6.07–13.33) | 50.9 · 5.62x (3.92–8.92) | 59.7 · 6.59x (4.67–10.27) |
 | `unpack / unpacking` | 3.8 | 14.4 · 3.82x (2.32–7.27) | 23.0 · 6.08x (3.84–11.62) | 6.6 · 1.74x (0.94–3.46) | 5.7 · 1.50x (0.69–3.25) |
-| `bustling` | 4.0 | 161.9 · 40.22x (25.77–77.89) | 104.5 · 25.97x (16.61–50.12) | 43.8 · 10.89x (6.80–20.95) | 43.9 · 10.90x (6.75–21.34) |
+| `bustling` | 4.0 | 161.9 · 40.22x (25.77–77.89) | 104.6 · 25.97x (16.61–50.12) | 43.8 · 10.89x (6.80–20.95) | 43.9 · 10.90x (6.75–21.34) |
 | `intricate / intricacies` | 3.0 | 355.3 · 117.70x (73.92–239.00) | 387.1 · 128.23x (80.69–259.01) | 83.5 · 27.65x (17.20–56.91) | 64.0 · 21.19x (13.06–43.78) |
 | `complexities` | 1.8 | 167.1 · 94.91x (52.37–320.48) | 206.6 · 117.32x (64.92–398.48) | 71.1 · 40.40x (22.11–129.37) | 69.9 · 39.70x (21.50–130.72) |
-| `ever-evolving` | 0.0 | 33.1 · machine only | 33.8 · machine only | 1.1 · machine only | 0.3 · machine only |
+| `ever-evolving` | 0.0 | 33.2 · machine only | 33.8 · machine only | 1.1 · machine only | 0.3 · machine only |
 | `enduring` | 5.3 | 150.4 · 28.48x (19.54–47.54) | 49.7 · 9.40x (6.33–15.84) | 16.3 · 3.08x (1.89–5.42) | 24.6 · 4.66x (2.93–8.15) |
 | `daunting` | 3.3 | 87.6 · 26.78x (16.78–54.84) | 71.4 · 21.82x (13.66–44.48) | 27.6 · 8.43x (5.09–17.48) | 35.7 · 10.91x (6.66–22.67) |
 | `holistic / holistically` | 5.5 | 86.7 · 15.66x (10.45–27.09) | 101.4 · 18.32x (12.19–31.65) | 18.9 · 3.42x (2.09–6.11) | 9.6 · 1.74x (0.96–3.27) |
-| `actionable` | 0.8 | 25.8 · too few firings | 27.6 · too few firings | 2.1 · too few firings | 5.1 · too few firings |
+| `actionable` | 0.8 | 25.8 · too few firings | 27.5 · too few firings | 2.1 · too few firings | 5.1 · too few firings |
 | `impactful` | 0.8 | 19.4 · too few firings | 16.1 · too few firings | 1.8 · too few firings | 1.4 · too few firings |
 | `learnings` | 0.5 | 1.1 · too few firings | 1.0 · too few firings | 0.3 · too few firings | 0.8 · too few firings |
 | `thought leader / thought leadership` | 0.3 | 0.9 · too few firings | 1.3 · too few firings | 0.5 · too few firings | 0.3 · too few firings |
 | `best practices` | 1.8 | 11.9 · 6.75x (3.26–24.09) | 14.4 · 8.18x (4.04–29.86) | 3.4 · 1.94x (0.75–7.32) | 6.5 · 3.70x (1.53–13.97) |
 | `at its core` | 0.5 | 11.2 · too few firings | 6.9 · too few firings | 0.5 · too few firings | 0.8 · too few firings |
-| `synergy / synergies` | 2.8 | 44.8 · 16.19x (9.40–38.44) | 50.7 · 18.32x (10.61–43.45) | 3.1 · 1.14x (0.35–3.13) | 1.4 · 0.51x (0.13–1.51) |
+| `synergy / synergies` | 2.8 | 44.8 · 16.19x (9.40–38.44) | 50.7 · 18.32x (10.61–43.45) | 3.2 · 1.14x (0.35–3.13) | 1.4 · 0.51x (0.13–1.51) |
 | `interplay` | 2.3 | 140.8 · 62.20x (35.05–180.57) | 201.6 · 89.03x (49.90–260.02) | 45.4 · 20.06x (11.30–55.43) | 50.7 · 22.38x (12.45–61.32) |
 | `keen` | 25.9 | 70.2 · 2.71x (2.15–3.48) | 49.3 · 1.90x (1.49–2.46) | 30.7 · 1.19x (0.89–1.56) | 25.5 · 0.98x (0.71–1.35) |
 | `genuinely / genuine` | 22.6 | 229.3 · 10.13x (8.21–12.95) | 189.3 · 8.36x (6.76–10.68) | 46.5 · 2.05x (1.58–2.72) | 37.4 · 1.65x (1.24–2.21) |
 | `symphony` | 2.5 | 168.5 · 66.98x (38.74–172.15) | 98.3 · 39.07x (22.58–100.76) | 14.2 · 5.63x (3.02–15.37) | 16.1 · 6.41x (3.38–17.65) |
-| `embrace` | 16.1 | 363.8 · 22.59x (17.60–30.45) | 450.4 · 27.97x (21.75–37.56) | 16.3 · 1.01x (0.68–1.49) | 6.2 · 0.39x (0.21–0.64) |
+| `embrace` | 16.1 | 363.8 · 22.59x (17.60–30.45) | 450.3 · 27.97x (21.75–37.56) | 16.3 · 1.01x (0.68–1.49) | 6.2 · 0.39x (0.21–0.64) |
 | `load-bearing` | 0.3 | 0.2 · too few firings | 0.8 · too few firings | 0.0 · human only | 0.0 · human only |
 
 Terms whose difference interval reaches 0 or below in two or more models: `paradigm` (2), `pivotal` (2), `hit differently / hits different` (3), `marking a pivotal moment` (4), `the future looks bright` (4), `unpack / unpacking` (2), `impactful` (2), `learnings` (4), `thought leader / thought leadership` (4), `at its core` (2), `synergy / synergies` (2), `keen` (2), `embrace` (2), `load-bearing` (4).
@@ -91,13 +91,13 @@ Terms whose difference interval reaches 0 or below in two or more models: `parad
 
 | Proxy | Human | GPT-4o | GPT-4o mini | Llama 3 70B | Llama 3 8B |
 |---|---:|---:|---:|---:|---:|
-| `colonTriple` | 12.3 | 25.8 · 2.10x (1.50–3.02) | 27.1 · 2.20x (1.61–3.16) | 25.5 · 2.07x (1.47–3.06) | 19.3 · 1.56x (1.06–2.36) |
+| `colonTriple` | 12.3 | 25.8 · 2.10x (1.50–3.02) | 27.1 · 2.20x (1.61–3.16) | 25.5 · 2.07x (1.47–3.06) | 19.2 · 1.56x (1.06–2.36) |
 | `strandedAux` | 9.1 | 0.7 · too few firings | 0.6 · too few firings | 1.1 · too few firings | 0.3 · too few firings |
 | `copulaSwap` | 36.2 | 276.9 · 7.64x (6.42–9.28) | 306.6 · 8.46x (7.11–10.22) | 65.4 · 1.80x (1.44–2.27) | 51.2 · 1.41x (1.10–1.81) |
 | `hyphenStack` | 53.1 | 42.5 · 0.80x (0.66–0.98) | 31.9 · 0.60x (0.49–0.74) | 42.8 · 0.81x (0.65–1.00) | 43.0 · 0.81x (0.63–1.03) |
 | `calibration` | 23.4 | 53.5 · 2.29x (1.79–2.97) | 62.0 · 2.65x (2.11–3.40) | 4.7 · 0.20x (0.11–0.32) | 0.6 · too few firings |
 | `sameOpenerRun3` | 499.4 | 113.6 · 0.23x (0.20–0.25) | 132.5 · 0.27x (0.24–0.29) | 831.1 · 1.66x (1.56–1.77) | 1073.4 · 2.15x (2.02–2.29) |
-| `sameOpenerRun3NonFunction` | 151.4 | 21.3 · 0.14x (0.10–0.19) | 17.3 · 0.11x (0.08–0.15) | 187.4 · 1.24x (1.09–1.40) | 250.2 · 1.65x (1.44–1.89) |
+| `sameOpenerRun3NonFunction` | 151.5 | 21.3 · 0.14x (0.10–0.19) | 17.3 · 0.11x (0.08–0.15) | 187.4 · 1.24x (1.09–1.40) | 250.2 · 1.65x (1.44–1.89) |
 
 ## H5, published document shares
 
