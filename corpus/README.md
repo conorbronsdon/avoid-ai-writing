@@ -291,8 +291,10 @@ weights in `ISSUE_WEIGHTS` run 2–15, and `rawScore` is divided by
 200-word paragraph has its total halved. This is a calibration defect, not a
 detection failure, and it is the most fixable thing on this page.
 
-**2. On HC3 and RAID, the strongest signal is structural, not lexical.**
-Per-category firing rates, document level:
+**2. In this corpus, the strongest signal is structural, not lexical.** The
+machine class is HC3 and RAID. The human class pools the human rows of both with
+public-domain books and the maintainer's posts. Per-category firing rates,
+document level:
 
 | Category | Human | Machine | Lift |
 |---|---:|---:|---:|
@@ -311,11 +313,12 @@ thing that took the most work — has a lift of **0.9**. The
 [later audit](../evals/fp-by-rule/2026-11-29/README.md) gives 0.95 with an
 interval of 0.60–1.50, so the data do not say which class it favors, if either.
 
-Both results belong to these two corpora, and mostly to HC3. In that audit 39
-of the 44 machine documents with a `filler` finding are HC3, and RAID has too
-few human findings for an interval on `uniformity` or `filler`. Do not carry
-these lifts over to other models. How well the detector separates the classes
-depends on the model: on four 2024 models the
+Both results belong to this corpus. The later audit also compares the classes
+within each source. Within HC3, `uniformity` has a lift of 14.29 (6.34–32.18)
+and `filler` 6.48 (2.78–15.07). Within RAID both have too few human findings for
+an interval, and 39 of the 44 machine documents with a `filler` finding are HC3.
+Do not carry these lifts over to other models. How well the detector separates
+the classes depends on the model: on four 2024 models the
 [composite score](../docs/research/score-range-70/README.md) has a document
 ROC-AUC from 0.675 to 0.908, against 0.623 here.
 
@@ -370,11 +373,10 @@ It does not license a rewrite of the pattern list either. A lift near 1.0 says
 a category does not separate *these* classes on *these* corpora; `delve` is
 still worth replacing.
 
-What it does license is a change of emphasis: on these two corpora
-`uniformity`, a stylometric check, separates the classes and `tier1` is not
-shown to.
-The structural and stylometric detectors are also the least developed part of
-the engine.
+What it does license is a change of emphasis: in this corpus `uniformity`, a
+stylometric check, separates the classes and `tier1` is not shown to. The
+structural and stylometric detectors are also the least developed part of the
+engine.
 
 ## What this does not measure
 
