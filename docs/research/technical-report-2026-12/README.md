@@ -94,8 +94,10 @@ of human documents, and on 28.2% when the `em-dash` rule is set aside.
 
 ## What the intervals change on HC3 and RAID
 
-The corpus is the 36 sources of v3.22.0. Brackets are 95% intervals from a
-bootstrap that keeps each HC3 question's two answers together and counts the 25
+The corpus is the 36 sources of v3.22.0. The machine text is HC3 and RAID. The
+human text is HC3 and RAID plus books and the maintainer's posts, so pooled
+figures are not matched comparisons. Brackets are 95% intervals from a bootstrap
+that keeps each HC3 question's two answers together and counts the 25
 maintainer posts as one author.
 
 | Claim | Fixed revision, documents | Verdict under the plan |
