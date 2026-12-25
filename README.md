@@ -44,7 +44,7 @@ For your own voice, give the agent a [Write Like Me](https://github.com/conorbro
 
 These options belong to the agent skill. The detector CLI does not read your writing samples. [How personal voice works](SKILL.md#personal-voice-in-rewrite-and-edit)
 
-**[Try the writing playground](https://avoid-ai-writing.cmbronsdon.chatgpt.site)** or [run it offline](playground/). Explore a sample or compare a revision with its original. Text stays in the browser. Exported reports contain excerpts.
+**[Check a draft in your browser](https://chainofthought.show/ai-writing/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)**, no install needed. To compare a revision with its original, [run the playground offline](playground/). Text stays in the browser. Exported reports contain excerpts.
 
 For a record of each edit, request [an edit receipt](docs/edit-receipts.md) with `--receipt` or `--receipt json`. To look for repeated passages across sections, run the [experimental repetition review](docs/repetition.md) separately.
 
@@ -220,7 +220,7 @@ In **structure mode** (`--mode structure`), the skill returns the numbered **Ske
 
 ## Pattern reference
 
-> Representative examples from the catalog — not the exhaustive list (that's [`references/patterns.md`](./references/patterns.md)). The skill's human-facing prose catalog and the [detector engine](./detector/) use **different counts on purpose**: the engine implements 58 `type` categories because it splits the vocabulary tiers and adds stylometric/fingerprint signals (punctuation distribution, function-word entropy, bypass-trick detection) that work as math over a document rather than as a rule you'd look up. The two are mapped in [`detector/CATEGORIES.md`](./detector/CATEGORIES.md); don't "fix" one count to match the other.
+> Representative examples from the catalog — not the exhaustive list (that's [`references/patterns.md`](./references/patterns.md)). The skill's human-facing prose catalog and the [detector engine](./detector/) use **different counts on purpose**: the engine implements 59 `type` categories because it splits the vocabulary tiers and adds stylometric/fingerprint signals (punctuation distribution, function-word entropy, bypass-trick detection) that work as math over a document rather than as a rule you'd look up. The two are mapped in [`detector/CATEGORIES.md`](./detector/CATEGORIES.md); don't "fix" one count to match the other.
 
 ### Content Patterns
 

@@ -626,6 +626,10 @@ const AIDetector = (() => {
     'lets-construction': 2,
     'reasoning-artifact': 6,
     'significance-inflation': 4,
+    // "plays a vital role" / "played a crucial role". Academic and medical
+    // prose uses it legitimately, so it carries the lowest nonzero weight
+    // (#529).
+    'role-inflation': 2,
     'vague-attribution': 5,
     'hollow-intensifier': 2,
     // Issue #82 evidence boundary: this style pattern produced no detector hits
@@ -825,6 +829,18 @@ const AIDetector = (() => {
     // vertebrate eye"). See issue #212.
     /\b(?:moment|milestone|chapter|era|turning\s+point|watershed|inflection\s+point|leap|role|new\s+phase)\s+in\s+the\s+evolution\s+of\b/gi,
     /\ba\s+(?:pivotal|defining)\s+moment\s+in\b/gi,
+  ];
+
+  // ─── Role inflation (#529) ─────────────────────────────────────────
+  // "Embedded systems play a vital role in daily life." Only "vital" and
+  // "crucial" are listed: "key", "important", "significant" and "major" are
+  // the plain way to rank a cause or a contributor. The article must be
+  // singular "a", so "plays the crucial role of Iago" stays clean. A hyphen after the
+  // noun means a longer word ("a crucial role-playing character").
+  // Each gap may hold one line wrap but not a blank line, so a match never
+  // spans two paragraphs.
+  const ROLE_INFLATION = [
+    /\bplay(?:s|ed|ing)?(?:[^\S\r\n]+(?:(?:\r\n?|\n)[^\S\r\n]*)?|(?:\r\n?|\n)[^\S\r\n]*)a(?:[^\S\r\n]+(?:(?:\r\n?|\n)[^\S\r\n]*)?|(?:\r\n?|\n)[^\S\r\n]*)(?:vital|crucial)(?:[^\S\r\n]+(?:(?:\r\n?|\n)[^\S\r\n]*)?|(?:\r\n?|\n)[^\S\r\n]*)(?:role|part)\b(?!-)/gi,
   ];
 
   // ─── Vague attributions ────────────────────────────────────────────
@@ -1491,7 +1507,9 @@ const AIDetector = (() => {
   // another item line of the same simple list: the same indent and
   // the same marker (bullet character, or ordered delimiter), in a run of
   // item lines that itself began at the start of the text or after a blank
-  // line, follows an ATX heading (0-3 spaces, 1-6 "#" characters, then a
+  // line (a deeply nested item-shaped line, four or more columns of spaces
+  // inside an open parent item and 0-3 columns past that parent's content
+  // column, stays in the parent list rather than breaking its run), follows an ATX heading (0-3 spaces, 1-6 "#" characters, then a
   // space or line end; CommonMark terminates an ATX heading on its own line,
   // so a list on the next line interrupts nothing), follows indented code:
   // a line of four or more columns of spaces
@@ -1552,6 +1570,9 @@ const AIDetector = (() => {
   // cannot disagree about where a list-item fence is.
   const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})([\s\S]*)$/;
   const SIMPLE_ITEM_RE = /^( {0,3})([-*+]|\d{1,9}[.)])(?: |$)/;
+  // An item-shaped line indented four or more columns: checked against the
+  // open parent item's content column below (a deeply nested item).
+  const DEEP_ITEM_RE = /^( {4,})([-*+]|\d{1,9}[.)])(?: |$)/;
   const TOP_FENCE_RE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
   // A line that looks like a fence line: list markers and spaces, if any,
   // before a fence run, at any indent.
@@ -1821,7 +1842,13 @@ const AIDetector = (() => {
           openItemContent = item[0].length;
         }
       } else {
-        run = null;
+        const nested = blank ? null : DEEP_ITEM_RE.exec(l);
+        if (nested && openItemContent > 0
+          && nested[1].length >= openItemContent && nested[1].length < openItemContent + 4) {
+          itemStartsBlock = true;
+        } else {
+          run = null;
+        }
       }
       // An indented code line: four or more columns of spaces, then text, in a
       // run that starts at the start of the text or after a blank line. A run
@@ -2267,6 +2294,14 @@ const AIDetector = (() => {
   // number of times.
   // IGNORE_MARKER_LINE_RE is declared alongside the list-fence scanner above.
   const MARKER_FENCE_RE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
+  // Lines that end the inline text before them, at any indent: a blank line,
+  // HTML, a heading or its underline, a thematic break, a deeper or shallower
+  // block quote, a list item, a table row and a fence. Some of these only continue a paragraph in
+  // CommonMark; they still end it here, which keeps the narrower reading.
+  const INLINE_TEXT_BREAK_RE = /^\s*(?:$|[<>|]|#{1,6}(?:\s|$)|[-*+](?:\s|$)|\d{1,9}[.)](?:\s|$)|[-=*_](?:[ \t]*[-=*_])*[ \t]*$|`{3,}[^`]*$|~{3,})/;
+  const QUOTE_PREFIX_RE = /^(?:[ \t]*>)*/;
+  // Lines whose inline text never wraps: a heading and a table row.
+  const ONE_LINE_TEXT_RE = /^\s*(?:(?:[-*+>]|\d{1,9}[.)])\s*)*(?:#{1,6}(?:\s|$)|\|)/;
   const HTML_CODE_OPEN_RE = /<(pre|code|script|style)\b[^>]*>/iy;
   const HTML_CODE_CLOSE_RE = {
     pre: /<\/pre/gi,
@@ -2286,12 +2321,31 @@ const AIDetector = (() => {
     const nextLineAt = (end) => (text[end] === '\r' && text[end + 1] === '\n' ? end + 2 : end + 1);
     const isLineStart = (i) => i === 0 || text[i - 1] === '\n' || (text[i - 1] === '\r' && text[i] !== '\n');
 
+    // Where the inline text of the line ending at `lineStop` ends: a code span may wrap onto the next
+    // lines of its paragraph (CommonMark 6.1) but never into another block
+    // (#619). A line that starts a block, or might, ends the text here, so an
+    // unclear shape pairs only within its own line. An ignore marker on its
+    // own line is such a line: an HTML block interrupts a paragraph, so the
+    // marker acts even between two backticks.
+    const quoteDepth = (prefix) => prefix.split('>').length - 1;
+    const inlineEnd = (lineStop, wraps, depth) => {
+      let end = lineStop;
+      while (wraps && end < n) {
+        const next = nextLineAt(end);
+        const stop = lineEndAt(next);
+        const line = text.slice(next, stop);
+        const quote = QUOTE_PREFIX_RE.exec(line)[0];
+        if (quoteDepth(quote) !== depth || INLINE_TEXT_BREAK_RE.test(line.slice(quote.length))) break;
+        end = stop;
+      }
+      return end;
+    };
     // Backtick runs in [from, to), keyed by start, each with the end of the
-    // next run of the same length on the line (-1 when unmatched). Built at
-    // most once per line segment and never rebuilt after a comment or HTML
-    // element closes mid-line: rebuilding made a long line that alternates
-    // code spans and <code> elements quadratic. Runs inside a construct the
-    // scan jumps over are simply never visited.
+    // next run of the same length in that text (-1 when unmatched). Built at
+    // most once per stretch of inline text and never rebuilt after a comment
+    // or HTML element closes inside it: rebuilding made a long line that
+    // alternates code spans and <code> elements quadratic. Runs inside a
+    // construct the scan jumps over are simply never visited.
     const backtickRuns = (from, to) => {
       const list = [];
       for (let i = from; i < to;) {
@@ -2315,6 +2369,11 @@ const AIDetector = (() => {
 
     let lineEnd = -1;
     let runs = null;
+    let runsEnd = -1;
+    // Whether a code span on the current line may wrap onto the next one.
+    let wraps = false;
+    let depth = 0;
+    let inHtmlBlock = false;
     let prevBlank = true;
     let inIndented = false;
     let listContext = false;
@@ -2326,7 +2385,6 @@ const AIDetector = (() => {
         // Entering a new line, or resuming mid-line after a construct that
         // spanned lines. Only a true line start gets the line-level checks.
         lineEnd = lineEndAt(pos);
-        runs = null;
         if (isLineStart(pos)) {
           while (listIndex < lists.length && lists[listIndex].end < pos) listIndex += 1;
           const list = lists[listIndex];
@@ -2377,6 +2435,17 @@ const AIDetector = (() => {
             else if (/^\S/.test(line)) listContext = false;
           }
           prevBlank = blank;
+          // Backticks in an HTML block, a heading or a table row do not pair
+          // with those on the next line.
+          // A comment, <pre>, <script> or <style> ends at its own close, which
+          // the scan jumps to; other HTML runs to a blank line.
+          const quote = QUOTE_PREFIX_RE.exec(line)[0];
+          const content = line.slice(quote.length);
+          const html = /^[ \t]*</.test(content);
+          depth = quoteDepth(quote);
+          if (content.trim() === '') inHtmlBlock = false;
+          else if (html && !/^[ \t]*<(?:!--|(?:pre|script|style)\b)/i.test(content)) inHtmlBlock = true;
+          wraps = !html && !inHtmlBlock && !ONE_LINE_TEXT_RE.test(content);
           const marker = IGNORE_MARKER_LINE_RE.exec(line);
           if (marker) {
             markers.push({ kind: marker[1].toLowerCase(), start: pos, end: lineEnd });
@@ -2403,7 +2472,10 @@ const AIDetector = (() => {
           continue;
         }
       } else if (ch === '`') {
-        if (!runs) runs = backtickRuns(pos, lineEnd);
+        if (pos >= runsEnd) {
+          runsEnd = inlineEnd(lineEnd, wraps, depth);
+          runs = backtickRuns(pos, runsEnd);
+        }
         const run = runs.get(pos);
         if (run && run.closeEnd !== -1) {
           pos = run.closeEnd;
@@ -3405,6 +3477,7 @@ const AIDetector = (() => {
     issues.push(...matchPatterns(text, LETS_PATTERNS, 'lets-construction', 'medium'));
     issues.push(...matchPatterns(text, REASONING_ARTIFACTS, 'reasoning-artifact', 'critical'));
     issues.push(...matchPatterns(text, SIGNIFICANCE_INFLATION, 'significance-inflation', 'high'));
+    issues.push(...matchPatterns(text, ROLE_INFLATION, 'role-inflation', 'medium'));
     issues.push(...matchPatterns(text, VAGUE_ATTRIBUTIONS, 'vague-attribution', 'critical'));
     issues.push(...matchPatterns(text, HOLLOW_INTENSIFIERS, 'hollow-intensifier', 'medium'));
     issues.push(...matchPatterns(text, EMOTIONAL_FLATLINE, 'emotional-flatline', 'low'));
@@ -4761,6 +4834,7 @@ const AIDetector = (() => {
     'lets-construction': '"Let\'s" opener',
     'reasoning-artifact': 'Reasoning artifact',
     'significance-inflation': 'Significance inflation',
+    'role-inflation': 'Role inflation',
     'vague-attribution': 'Vague attribution',
     'hollow-intensifier': 'Hollow intensifier',
     // Keep the public type stable for API consumers; the user-facing name now
@@ -4872,6 +4946,7 @@ const AIDetector = (() => {
         'lets-construction': { patterns: list(LETS_PATTERNS) },
         'reasoning-artifact': { patterns: list(REASONING_ARTIFACTS) },
         'significance-inflation': { patterns: list(SIGNIFICANCE_INFLATION) },
+        'role-inflation': { patterns: list(ROLE_INFLATION) },
         'vague-attribution': { patterns: list(VAGUE_ATTRIBUTIONS) },
         'hollow-intensifier': { patterns: list(HOLLOW_INTENSIFIERS) },
         'emotional-flatline': { patterns: list(EMOTIONAL_FLATLINE) },

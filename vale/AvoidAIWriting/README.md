@@ -7,8 +7,8 @@ tokens. Do not edit these files by hand.
 
 ## What this is and is not
 
-The detector exposes 58 issue types. `manifest.json` gives each one a status, and these
-counts come from it: 36 verified, 8 approximation, 14 unsupported, 0 unassessed.
+The detector exposes 59 issue types. `manifest.json` gives each one a status, and these
+counts come from it: 37 verified, 8 approximation, 14 unsupported, 0 unassessed.
 
 - **verified**: the detector reports every match of the type's table, with no gating beyond
   the document-wide masking and de-duplication listed under "How alerts differ", and the rule
@@ -18,7 +18,7 @@ counts come from it: 36 verified, 8 approximation, 14 unsupported, 0 unassessed.
 - **unsupported**: not ported. Structural, stylometric, or gated on counts no built-in Vale
   check computes; listed below so the gap is visible.
 
-Ported types ship as 322 patterns across 75 rule files. `manifest.json` also records
+Ported types ship as 323 patterns across 76 rule files. `manifest.json` also records
 the schema version and a SHA-256 of the exported pattern data this style was built from.
 
 The false-positive rates published for the JS detector were measured on the JS
@@ -79,6 +79,7 @@ disclaimers, placeholders) are errors, P1 is a warning, P2 and P3 are suggestion
 | `lets-construction` | `AvoidAIWriting.LetsOpeners` | existence | suggestion | 5 |  |
 | `reasoning-artifact` | `AvoidAIWriting.ReasoningArtifacts` | existence | error | 6 |  |
 | `significance-inflation` | `AvoidAIWriting.SignificanceInflation` | existence | warning | 4 |  |
+| `role-inflation` | `AvoidAIWriting.RoleInflation` | existence | suggestion | 1 |  |
 | `vague-attribution` | `AvoidAIWriting.VagueAttribution` | existence | error | 5 |  |
 | `hollow-intensifier` | `AvoidAIWriting.HollowIntensifiers` | existence | suggestion | 5 |  |
 | `emotional-flatline` | `AvoidAIWriting.StockReactions` | existence | suggestion | 6 |  |

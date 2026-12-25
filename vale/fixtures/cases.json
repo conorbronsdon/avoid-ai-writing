@@ -156,6 +156,20 @@
         "detector": false
       }
     ],
+    "RoleInflation": [
+      {
+        "id": "fire",
+        "text": "Community radio plays a vital role in the cultural life of the northern valley.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "near-miss",
+        "text": "Understudy Ana Ruiz plays the crucial role of the ferryman in every matinee this spring.",
+        "vale": false,
+        "detector": false
+      }
+    ],
     "VagueAttribution": [
       {
         "id": "fire",

@@ -1,10 +1,10 @@
 {
   "name": "avoid-ai-writing-detector",
-  "version": "3.42.0",
+  "version": "3.43.0",
   "description": "Deterministic detection engine for the Avoid AI Writing skill \u2014 pattern + stylometric analysis of AI-generated text.",
   "license": "MIT",
   "keywords": ["writing", "editing", "ai-detection", "humanize"],
-  "homepage": "https://github.com/conorbronsdon/avoid-ai-writing",
+  "homepage": "https://chainofthought.show/ai-writing/?utm_source=npm&utm_medium=referral&utm_campaign=package-homepage&utm_content=avoid-ai-writing-detector",
   "bugs": {
     "url": "https://github.com/conorbronsdon/avoid-ai-writing/issues"
   },

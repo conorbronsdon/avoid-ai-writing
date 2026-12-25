@@ -4193,6 +4193,52 @@ test('ignore markers: code, inline mentions, quotations, and stray ends do not a
   }
 });
 
+// #619: a code span may wrap onto the next line of its paragraph, so a "<!--"
+// or "<pre>" inside one is code and must not hide a real marker further down.
+test('ignore markers: a wrapped code span holding <!-- or <pre> does not hide a later marker', () => {
+  const region = [IGNORE_START, SPECIMEN, IGNORE_END].join('\n');
+  const spans = ['Use `a\nb <!-- c` here.', 'Use `a\nb <pre> c` here.', 'Use ``a\nb ` <!-- c\nd`` here.', '- Use `a\n  b <!-- c` here.',
+    '<!-- note -->\nUse `a\nb <!-- c` here.', '<!-- a\nnote -->\nUse `a\nb <!-- c` here.', '<pre>x</pre>\nUse `a\nb <!-- c` here.',
+    '> Use `a\n> b <!-- c` here.', '> > Use `a\n> > b <pre> c` here.'];
+  for (const span of spans) {
+    for (const eol of ['\n', '\r\n', '\r']) {
+      const source = `${span}\n\n${region}`.replace(/\n/g, eol);
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(source, { sourceMode });
+        assert.equal(r.stats.ignoredRegions, 1, `${JSON.stringify(source.slice(0, 40))} ${sourceMode}`);
+      }
+    }
+  }
+});
+
+// #619: CommonMark lets an HTML comment line interrupt a paragraph, so a marker
+// on its own line is a real one even between two backticks. The same holds
+// across any other block boundary.
+test('ignore markers: a marker line between two backticks still acts', () => {
+  const between = ['', '# Heading\n', '```\ncode\n```\n', '- item\n', '> quote\n', '***\n', '\n'];
+  for (const block of between) {
+    for (const eol of ['\n', '\r\n', '\r']) {
+      const source = `Press the \` key.\n${block}${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}\nThen the \` key again.`.replace(/\n/g, eol);
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(source, { sourceMode });
+        assert.equal(r.stats.ignoredRegions, 1, `${JSON.stringify(block)} ${JSON.stringify(eol)} ${sourceMode}`);
+      }
+    }
+  }
+});
+
+// #619: a backtick in a heading or before a list fence must not pair with one
+// inside the next block.
+test('ignore markers: a backtick does not pair across a block boundary', () => {
+  const dashes = 'We moved \u2014 slowly \u2014 to the new host. Then the disks failed \u2014 twice \u2014 in one week.';
+  const fenced = `Use \`x\n- ~~~\n  y\`z\n  ${IGNORE_START}\n  ~~~\n\n${dashes}`;
+  assert.equal(AIDetector.analyzeText(fenced).stats.ignoredRegions, 0, 'a marker inside a list fence is code');
+  const heading = `# Use \`x\ny <!-- z\` w -->\n\n${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}`;
+  assert.equal(AIDetector.analyzeText(heading).stats.ignoredRegions, 1, 'a heading ends on its own line');
+  const quoted = `> Use \`x\ny <!-- z\` w -->\n\n${IGNORE_START}\n${SPECIMEN}\n${IGNORE_END}`;
+  assert.equal(AIDetector.analyzeText(quoted).stats.ignoredRegions, 1, 'a change of quote depth ends the text');
+});
+
 test('ignore markers: HTML code containers and frontmatter hold no directives', () => {
   const after = `\n\n${SPECIMEN}`;
   const cases = {
@@ -5401,6 +5447,62 @@ test('#529: industry-attribution pattern scales linearly on long whitespace runs
     const build = (n) => `${ordinary} ${'industry '.repeat(n / 8)}industry${' '.repeat(n)}analysts${' '.repeat(n)}${tail}`;
     if (tail === 'say') {
       assert.ok(AIDetector.analyzeText(build(400)).issues.some((i) => i.type === 'vague-attribution'), 'the verb tail must be a full match');
+    }
+    const { small, large } = timeScaling(build, 4000);
+    assert.ok(large < small * 8, `tail "${tail}": 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+  }
+});
+
+// #529: "plays a vital role" / "played a crucial role".
+test('#529: role-inflation fires on a vital or crucial role in every verb form', () => {
+  const cases = [
+    ['Community radio plays a vital role in the cultural life of the northern valley.', 'plays a vital role'],
+    ['Drainage ditches play a crucial part in how the lower fields recover after a storm.', 'play a crucial part'],
+    ['The harbor board played a crucial role in shaping the town over the next decade.', 'played a crucial role'],
+    ['Volunteers were playing a vital\nrole in the shelter long before the county stepped in.', 'playing a vital\nrole'],
+    ['Volunteers were playing a vital\rrole in the shelter long before the county stepped in.', 'playing a vital\rrole'],
+  ];
+  for (const [text, match] of cases) {
+    const hits = AIDetector.analyzeText(text).issues.filter((i) => i.type === 'role-inflation');
+    assert.deepEqual(hits.map((i) => i.text.toLowerCase()), [match], `role-inflation must fire once on: ${text}`);
+    assert.equal(hits[0].severity, 'medium');
+  }
+});
+
+test('#529: role-inflation stays clean on plain ranking, casting and named roles', () => {
+  const clean = [
+    'Soil acidity plays a key role in root rot, and the 2019 trial measured it at eleven sites.',
+    'Sleep plays an important role in memory, according to the trial that followed ninety nurses.',
+    'Understudy Ana Ruiz plays the crucial role of the ferryman in every matinee this spring.',
+    'The vital role of the night clerk is to lock the cash drawer before the last bus leaves.',
+    'She played a part in the school production and then spent the summer repairing boats.',
+    'She plays a crucial role-playing character in the campaign that the club runs on Fridays.',
+    'The theater stages several plays\n\nA vital role in the festival is reserved for local artists.',
+    'The theater stages several plays\r\n\r\nA vital role in the festival is reserved for local artists.',
+    'The theater stages several plays\r\rA vital role in the festival is reserved for local artists.',
+  ];
+  for (const text of clean) {
+    const r = AIDetector.analyzeText(text);
+    assert.ok(!r.tooShort, 'must-not-fire fixture must clear the length gate');
+    assert.ok(!r.issues.some((i) => i.type === 'role-inflation'), `role-inflation must not fire on: ${text}`);
+  }
+});
+
+// The phrase is ordinary in medical writing, and the detector cannot see the
+// mechanism that follows it. This pins that known false positive, and that
+// one hit alone stays in the lowest nonzero label.
+test('#529: role-inflation still flags a supported medical use, at the lowest nonzero label', () => {
+  const r = AIDetector.analyzeText('Vitamin K plays a vital role in clotting: without it, the liver makes prothrombin that barely binds calcium, and small cuts bleed for longer than they should.');
+  assert.deepEqual(r.issues.map((i) => i.type), ['role-inflation']);
+  assert.equal(r.label, 'Minimal AI signals');
+});
+
+test('#529: role-inflation pattern scales linearly on long whitespace runs', () => {
+  const ordinary = 'one two three four five six seven eight nine ten';
+  for (const tail of ['x', 'role']) {
+    const build = (n) => `${ordinary} ${'plays a '.repeat(n / 8)}plays${' '.repeat(n)}a${' '.repeat(n)}vital${' '.repeat(n)}${tail}`;
+    if (tail === 'role') {
+      assert.ok(AIDetector.analyzeText(build(400)).issues.some((i) => i.type === 'role-inflation'), 'the "role" tail must be a full match');
     }
     const { small, large } = timeScaling(build, 4000);
     assert.ok(large < small * 8, `tail "${tail}": 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
@@ -7016,6 +7118,9 @@ const ACCEPTED_481 = {
   // verdicts.
   'an opener after paragraph text': [4],
   'g13 bare CR rendered': [4],
+  // #501: the deeply nested item sits inside the open ordered parent item,
+  // so "11. ~~~" is a sibling fence opener in that parent list.
+  'c1 nested item before 11.': [4],
 };
 
 // The class the Codex confirm of 693232e found in 140 variants: an opener
@@ -8247,6 +8352,54 @@ test('#501: a simple list-item fence interrupting a top-level paragraph is read 
     for (const [eolName, doc] of [['LF', lf], ['CRLF', lf.replace(/\n/g, '\r\n')]]) {
       for (const sourceMode of ['plain', 'rendered-markdown']) {
         assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${eolName}, ${sourceMode}): still refused`);
+      }
+    }
+  }
+});
+
+// #501: an item-shaped line indented four or more columns (a deeply nested
+// item) is checked against its open parent item. When its indent is 0-3
+// columns past the parent's content column it sits inside the parent list, so
+// a sibling fence opener at the parent indent and marker family is accepted.
+// Deeper lines (content+4 or more, indented code inside the item), lines with
+// no open parent, openers at another indent or marker family, continuation
+// prose after the nested item, and fence-like lines stay refused.
+test('#501: a deeply nested item line is checked against its parent item', () => {
+  const shapes = [
+    ['ordered parent, bullet child then 11.', '10. First item\n    - Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['ordered parent, child at content+1', '1. Parent\n    - nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['ordered parent, child at content+2', '1. Parent\n     - nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['bullet parent, child at content+2', '- parent\n    - nested\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['bullet parent, child at content+3', '- parent\n     - nested\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE],
+    ['other child bullet family', '10. First item\n    * Nested item\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['two nested levels', '10. First item\n    - Nested item\n       - deeper\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE],
+    ['nested ordered 2 continues parent paragraph', '1. Parent\n    2. nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+    ['empty nested item', '1. parent\n    -\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE],
+  ];
+  for (const [name, lf] of shapes) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const result = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(
+          dashCount(doc, sourceMode),
+          [4],
+          `${name} (${sourceMode}): the fence closes, so only the prose dashes count`,
+        );
+        assertIndexedIssuesSliceExactly(doc, result.issues, `${name} (${sourceMode})`);
+      }
+    }
+  }
+  const refused = [
+    ['over-indented child (content+4)', '- parent\n      - nested\n- ~~~\n  x — y\n  ~~~\n\n' + DASH_PROSE, [1]],
+    ['fence-like nested line', '- outer\n  - inner\n    - ~~~\n      x — y\n      ~~~\n\n' + DASH_PROSE, [5]],
+    ['opener at another indent', '10. First item\n    - Nested item\n  11. ~~~\n     x — y\n     ~~~\n\n' + DASH_PROSE, [5]],
+    ['opener of another marker family', '- parent\n    - nested\n2. ~~~\n   x — y\n   ~~~\n\n' + DASH_PROSE, [1]],
+    ['continuation prose after the child', '10. First item\n    - Nested item\n    more\n11. ~~~\n    x — y\n    ~~~\n\n' + DASH_PROSE, [5]],
+  ];
+  for (const [name, lf, expected] of refused) {
+    for (const doc of [lf, lf.replace(/\n/g, '\r\n')]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${sourceMode}): still refused`);
       }
     }
   }
