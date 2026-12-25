@@ -2846,7 +2846,7 @@ const AIDetector = (() => {
   // The start of a link to a heading on the same page, up to its `#`:
   // `[Usage](#usage)` or `<a href="#usage">`. A table of contents has one per
   // section, which used to read as a tag block.
-  const ANCHOR_LINK_START = /(?:\]\(<?|\bhref=["']?)$/i;
+  const ANCHOR_LINK_START = /(?:\]\(\s*<?|\bhref\s*=\s*["']?)$/i;
 
   function isSocialTag(tag) {
     return !/^\d+$/.test(tag) && !HEX_COLOUR.test(tag) && !CPP_DIRECTIVE.test(tag);
@@ -3880,12 +3880,13 @@ const AIDetector = (() => {
     // missed hashtags after sentence punctuation; an interim `[\s]` fix
     // on origin only caught whitespace-preceded tags.
     // Code is masked, and non-tag `#` forms and links to a heading are
-    // subtracted first — see maskCode, isSocialTag and ANCHOR_LINK_START. Without them a changelog paragraph citing six issue
-    // numbers, or a palette listing six hex colours, scored as a tag block.
+    // subtracted first — see maskCode, isSocialTag and ANCHOR_LINK_START.
+    // Without them a changelog paragraph citing six issue numbers, or a
+    // palette listing six hex colours, scored as a tag block.
     const hashtagText = maskCode(text);
     const hashtagMatches = [...hashtagText.matchAll(/(?:^|\W)#(\w[\w-]*)/g)]
       .filter((m) => isSocialTag(m[1])
-        && !ANCHOR_LINK_START.test(hashtagText.slice(Math.max(0, m.index - 6), m.index + 1)));
+        && !ANCHOR_LINK_START.test(hashtagText.slice(Math.max(0, m.index - 12), m.index + 1)));
     if (hashtagMatches.length >= 6) {
       issues.push({
         type: 'hashtag-stuff',

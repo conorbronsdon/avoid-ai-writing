@@ -1602,7 +1602,9 @@ test('hashtag-stuff excludes links to headings from the count', () => {
   const cases = {
     'Markdown table of contents': sections.map((s) => `- [The ${s} section](#${s})`).join('\n'),
     'angle-bracket targets': sections.map((s) => `- [The ${s} section](<#${s}>)`).join('\n'),
+    'spaced targets': sections.map((s) => `- [The ${s} section]( #${s} )`).join('\n'),
     'HTML links': sections.map((s) => `<a href="#${s}">The ${s} section</a>`).join(' '),
+    'HTML links with spaces': sections.map((s) => `<a href = "#${s}">The ${s} section</a>`).join(' '),
   };
   for (const [label, text] of Object.entries(cases)) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
