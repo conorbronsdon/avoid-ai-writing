@@ -1,0 +1,159 @@
+{
+ "study": "G",
+ "commit": "2dc826f7b9aea762f5557e56ba88a3e515bd2fed",
+ "draws": 10000,
+ "seed": 20261015,
+ "clusters": {
+  "single-author": 12,
+  "raid-en": 40,
+  "hc3-en": 300
+ },
+ "at0": {
+  "rejected": 100,
+  "documents": 376,
+  "rate": 0.266,
+  "wilson": [
+   0.2238,
+   0.3128
+  ],
+  "clusterInterval": [
+   0.196,
+   0.3467
+  ]
+ },
+ "at6": {
+  "rejected": 5,
+  "documents": 376,
+  "rate": 0.0133,
+  "wilson": [
+   0.0057,
+   0.0307
+  ],
+  "clusterInterval": [
+   0,
+   0.0275
+  ]
+ },
+ "byRegister": {
+  "academic": {
+   "documents": 73,
+   "clusters": 73,
+   "at0": {
+    "rejected": 10,
+    "rate": 0.137,
+    "wilson": [
+     0.0761,
+     0.2341
+    ]
+   },
+   "at6": {
+    "rejected": 2,
+    "rate": 0.0274,
+    "wilson": [
+     0.0075,
+     0.0945
+    ]
+   }
+  },
+  "blog": {
+   "documents": 86,
+   "clusters": 62,
+   "at0": {
+    "rejected": 33,
+    "rate": 0.3837,
+    "wilson": [
+     0.288,
+     0.4894
+    ]
+   },
+   "at6": {
+    "rejected": 3,
+    "rate": 0.0349,
+    "wilson": [
+     0.0119,
+     0.0976
+    ]
+   }
+  },
+  "conversational": {
+   "documents": 131,
+   "clusters": 131,
+   "at0": {
+    "rejected": 26,
+    "rate": 0.1985,
+    "wilson": [
+     0.1392,
+     0.2749
+    ]
+   },
+   "at6": {
+    "rejected": 0,
+    "rate": 0,
+    "wilson": [
+     0,
+     0.0285
+    ]
+   }
+  },
+  "docs": {
+   "documents": 61,
+   "clusters": 61,
+   "at0": {
+    "rejected": 20,
+    "rate": 0.3279,
+    "wilson": [
+     0.2233,
+     0.4528
+    ]
+   },
+   "at6": {
+    "rejected": 0,
+    "rate": 0,
+    "wilson": [
+     0,
+     0.0592
+    ]
+   }
+  },
+  "essay-literary": {
+   "documents": 24,
+   "clusters": 24,
+   "at0": {
+    "rejected": 10,
+    "rate": 0.4167,
+    "wilson": [
+     0.2447,
+     0.6117
+    ]
+   },
+   "at6": {
+    "rejected": 0,
+    "rate": 0,
+    "wilson": [
+     0,
+     0.138
+    ]
+   }
+  },
+  "technical-blog": {
+   "documents": 1,
+   "clusters": 1,
+   "at0": {
+    "rejected": 1,
+    "rate": 1,
+    "wilson": [
+     0.2065,
+     1
+    ]
+   },
+   "at6": {
+    "rejected": 0,
+    "rate": 0,
+    "wilson": [
+     0,
+     0.7935
+    ]
+   }
+  }
+ }
+}

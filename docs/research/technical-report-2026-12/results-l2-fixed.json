@@ -1,0 +1,2861 @@
+{
+ "study": "L",
+ "revision": "fixed",
+ "detectorBlob": "1cef532c240195a1cb832b52843228915f5029c0",
+ "draws": 10000,
+ "seed": 20261221,
+ "sources": 36,
+ "results": {
+  "document": {
+   "sourcesWithoutUnits": [],
+   "notScored": {
+    "raid-en | machine | detector-too-short": 13,
+    "hc3-en | human | detector-too-short": 1
+   },
+   "pooled": {
+    "units": {
+     "human": 373,
+     "machine": 517
+    },
+    "clusters": {
+     "single-author": 10,
+     "raid-machine": 217,
+     "raid-human": 40,
+     "hc3": 300
+    },
+    "auc": {
+     "score": 0.681,
+     "clusterInterval": [
+      0.6459,
+      0.7153
+     ]
+    },
+    "rows": {
+     "bullet-np-list": {
+      "human": 0,
+      "machine": 9,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0174,
+      "machineWilson": [
+       0.0092,
+       0.0328
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "chatbot": {
+      "human": 0,
+      "machine": 6,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0116,
+      "machineWilson": [
+       0.0053,
+       0.0251
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "confidence-calibration": {
+      "human": 5,
+      "machine": 0,
+      "humanRate": 0.0134,
+      "humanWilson": [
+       0.0057,
+       0.031
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0074
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "cross-para-burstiness": {
+      "human": 0,
+      "machine": 11,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0213,
+      "machineWilson": [
+       0.0119,
+       0.0377
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "dev-blog-boilerplate": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0027,
+      "humanWilson": [
+       0.0005,
+       0.015
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0074
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "em-dash": {
+      "human": 37,
+      "machine": 8,
+      "humanRate": 0.0992,
+      "humanWilson": [
+       0.0728,
+       0.1337
+      ],
+      "machineRate": 0.0155,
+      "machineWilson": [
+       0.0079,
+       0.0302
+      ],
+      "ratio": 0.156,
+      "status": null,
+      "clusterInterval": [
+       0.055,
+       0.357
+      ],
+      "droppedDraws": 2,
+      "katz": [
+       0.074,
+       0.331
+      ]
+     },
+     "filler": {
+      "human": 9,
+      "machine": 44,
+      "humanRate": 0.0241,
+      "humanWilson": [
+       0.0127,
+       0.0452
+      ],
+      "machineRate": 0.0851,
+      "machineWilson": [
+       0.064,
+       0.1123
+      ],
+      "ratio": 3.527,
+      "status": null,
+      "clusterInterval": [
+       1.886,
+       8.957
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       1.744,
+       7.135
+      ]
+     },
+     "fnword-trigram-entropy": {
+      "human": 0,
+      "machine": 6,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0116,
+      "machineWilson": [
+       0.0053,
+       0.0251
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "generic-conclusion": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0019,
+      "machineWilson": [
+       0.0003,
+       0.0109
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "hedge-stack": {
+      "human": 2,
+      "machine": 4,
+      "humanRate": 0.0054,
+      "humanWilson": [
+       0.0015,
+       0.0193
+      ],
+      "machineRate": 0.0077,
+      "machineWilson": [
+       0.003,
+       0.0197
+      ],
+      "ratio": 1.443,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "hollow-intensifier": {
+      "human": 12,
+      "machine": 13,
+      "humanRate": 0.0322,
+      "humanWilson": [
+       0.0185,
+       0.0554
+      ],
+      "machineRate": 0.0251,
+      "machineWilson": [
+       0.0148,
+       0.0425
+      ],
+      "ratio": 0.782,
+      "status": null,
+      "clusterInterval": [
+       0.36,
+       1.616
+      ],
+      "droppedDraws": 1,
+      "katz": [
+       0.361,
+       1.694
+      ]
+     },
+     "lingering-attention": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0019,
+      "machineWilson": [
+       0.0003,
+       0.0109
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "low-ttr": {
+      "human": 0,
+      "machine": 26,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0503,
+      "machineWilson": [
+       0.0345,
+       0.0727
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "parenthetical-hedge": {
+      "human": 1,
+      "machine": 1,
+      "humanRate": 0.0027,
+      "humanWilson": [
+       0.0005,
+       0.015
+      ],
+      "machineRate": 0.0019,
+      "machineWilson": [
+       0.0003,
+       0.0109
+      ],
+      "ratio": 0.721,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "punct-distribution": {
+      "human": 0,
+      "machine": 24,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0464,
+      "machineWilson": [
+       0.0314,
+       0.0681
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "smart-punct-signature": {
+      "human": 13,
+      "machine": 1,
+      "humanRate": 0.0349,
+      "humanWilson": [
+       0.0205,
+       0.0587
+      ],
+      "machineRate": 0.0019,
+      "machineWilson": [
+       0.0003,
+       0.0109
+      ],
+      "ratio": 0.055,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "speculative-opener": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0019,
+      "machineWilson": [
+       0.0003,
+       0.0109
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "template-phrase": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0039,
+      "machineWilson": [
+       0.0011,
+       0.014
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier1": {
+      "human": 30,
+      "machine": 39,
+      "humanRate": 0.0804,
+      "humanWilson": [
+       0.0569,
+       0.1125
+      ],
+      "machineRate": 0.0754,
+      "machineWilson": [
+       0.0557,
+       0.1015
+      ],
+      "ratio": 0.938,
+      "status": null,
+      "clusterInterval": [
+       0.511,
+       2.25
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       0.594,
+       1.481
+      ]
+     },
+     "tier1-clarity": {
+      "human": 23,
+      "machine": 40,
+      "humanRate": 0.0617,
+      "humanWilson": [
+       0.0414,
+       0.0908
+      ],
+      "machineRate": 0.0774,
+      "machineWilson": [
+       0.0573,
+       0.1036
+      ],
+      "ratio": 1.255,
+      "status": null,
+      "clusterInterval": [
+       0.747,
+       2.412
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       0.765,
+       2.059
+      ]
+     },
+     "tier2": {
+      "human": 3,
+      "machine": 1,
+      "humanRate": 0.008,
+      "humanWilson": [
+       0.0027,
+       0.0234
+      ],
+      "machineRate": 0.0019,
+      "machineWilson": [
+       0.0003,
+       0.0109
+      ],
+      "ratio": 0.24,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier3-phrase": {
+      "human": 1,
+      "machine": 1,
+      "humanRate": 0.0027,
+      "humanWilson": [
+       0.0005,
+       0.015
+      ],
+      "machineRate": 0.0019,
+      "machineWilson": [
+       0.0003,
+       0.0109
+      ],
+      "ratio": 0.721,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "title-case-header": {
+      "human": 0,
+      "machine": 3,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0058,
+      "machineWilson": [
+       0.002,
+       0.0169
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "trailing-significance-participle": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0039,
+      "machineWilson": [
+       0.0011,
+       0.014
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "transition": {
+      "human": 22,
+      "machine": 29,
+      "humanRate": 0.059,
+      "humanWilson": [
+       0.0393,
+       0.0877
+      ],
+      "machineRate": 0.0561,
+      "machineWilson": [
+       0.0393,
+       0.0794
+      ],
+      "ratio": 0.951,
+      "status": null,
+      "clusterInterval": [
+       0.53,
+       1.975
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       0.555,
+       1.629
+      ]
+     },
+     "uniformity": {
+      "human": 8,
+      "machine": 137,
+      "humanRate": 0.0214,
+      "humanWilson": [
+       0.0109,
+       0.0417
+      ],
+      "machineRate": 0.265,
+      "machineWilson": [
+       0.2288,
+       0.3047
+      ],
+      "ratio": 12.355,
+      "status": null,
+      "clusterInterval": [
+       6.872,
+       33.439
+      ],
+      "droppedDraws": 4,
+      "katz": [
+       6.133,
+       24.889
+      ]
+     },
+     "unnecessary-hyphenation": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0102
+      ],
+      "machineRate": 0.0039,
+      "machineWilson": [
+       0.0011,
+       0.014
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "vague-attribution": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0027,
+      "humanWilson": [
+       0.0005,
+       0.015
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0074
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "score>=3": {
+      "human": 25,
+      "machine": 160,
+      "humanRate": 0.067,
+      "humanWilson": [
+       0.0458,
+       0.0971
+      ],
+      "machineRate": 0.3095,
+      "machineWilson": [
+       0.2712,
+       0.3506
+      ],
+      "ratio": 4.617,
+      "status": null,
+      "clusterInterval": [
+       3.143,
+       8.169
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       3.095,
+       6.888
+      ]
+     },
+     "score>=5": {
+      "human": 4,
+      "machine": 54,
+      "humanRate": 0.0107,
+      "humanWilson": [
+       0.0042,
+       0.0272
+      ],
+      "machineRate": 0.1044,
+      "machineWilson": [
+       0.0809,
+       0.1338
+      ],
+      "ratio": 9.74,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     }
+    }
+   },
+   "hc3": {
+    "units": {
+     "human": 299,
+     "machine": 300
+    },
+    "clusters": {
+     "hc3": 300
+    },
+    "auc": {
+     "score": 0.6857,
+     "clusterInterval": [
+      0.6529,
+      0.7186
+     ]
+    },
+    "rows": {
+     "chatbot": {
+      "human": 0,
+      "machine": 6,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0127
+      ],
+      "machineRate": 0.02,
+      "machineWilson": [
+       0.0092,
+       0.0429
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "confidence-calibration": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0033,
+      "humanWilson": [
+       0.0006,
+       0.0187
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0126
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "dev-blog-boilerplate": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0033,
+      "humanWilson": [
+       0.0006,
+       0.0187
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0126
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "em-dash": {
+      "human": 17,
+      "machine": 0,
+      "humanRate": 0.0569,
+      "humanWilson": [
+       0.0358,
+       0.0892
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0126
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "filler": {
+      "human": 6,
+      "machine": 39,
+      "humanRate": 0.0201,
+      "humanWilson": [
+       0.0092,
+       0.0431
+      ],
+      "machineRate": 0.13,
+      "machineWilson": [
+       0.0966,
+       0.1728
+      ],
+      "ratio": 6.478,
+      "status": null,
+      "clusterInterval": [
+       3.211,
+       21.927
+      ],
+      "droppedDraws": 25,
+      "katz": [
+       2.784,
+       15.073
+      ]
+     },
+     "hedge-stack": {
+      "human": 0,
+      "machine": 4,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0127
+      ],
+      "machineRate": 0.0133,
+      "machineWilson": [
+       0.0052,
+       0.0338
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "hollow-intensifier": {
+      "human": 3,
+      "machine": 3,
+      "humanRate": 0.01,
+      "humanWilson": [
+       0.0034,
+       0.0291
+      ],
+      "machineRate": 0.01,
+      "machineWilson": [
+       0.0034,
+       0.029
+      ],
+      "ratio": 0.997,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "low-ttr": {
+      "human": 0,
+      "machine": 5,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0127
+      ],
+      "machineRate": 0.0167,
+      "machineWilson": [
+       0.0071,
+       0.0384
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "parenthetical-hedge": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0033,
+      "humanWilson": [
+       0.0006,
+       0.0187
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0126
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "punct-distribution": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0127
+      ],
+      "machineRate": 0.0067,
+      "machineWilson": [
+       0.0018,
+       0.024
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier1": {
+      "human": 6,
+      "machine": 4,
+      "humanRate": 0.0201,
+      "humanWilson": [
+       0.0092,
+       0.0431
+      ],
+      "machineRate": 0.0133,
+      "machineWilson": [
+       0.0052,
+       0.0338
+      ],
+      "ratio": 0.664,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier1-clarity": {
+      "human": 8,
+      "machine": 22,
+      "humanRate": 0.0268,
+      "humanWilson": [
+       0.0136,
+       0.0519
+      ],
+      "machineRate": 0.0733,
+      "machineWilson": [
+       0.0489,
+       0.1085
+      ],
+      "ratio": 2.741,
+      "status": null,
+      "clusterInterval": [
+       1.323,
+       7.475
+      ],
+      "droppedDraws": 5,
+      "katz": [
+       1.24,
+       6.058
+      ]
+     },
+     "tier2": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0033,
+      "humanWilson": [
+       0.0006,
+       0.0187
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0126
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "transition": {
+      "human": 10,
+      "machine": 14,
+      "humanRate": 0.0334,
+      "humanWilson": [
+       0.0183,
+       0.0605
+      ],
+      "machineRate": 0.0467,
+      "machineWilson": [
+       0.028,
+       0.0768
+      ],
+      "ratio": 1.395,
+      "status": null,
+      "clusterInterval": [
+       0.636,
+       3.389
+      ],
+      "droppedDraws": 1,
+      "katz": [
+       0.63,
+       3.092
+      ]
+     },
+     "uniformity": {
+      "human": 6,
+      "machine": 86,
+      "humanRate": 0.0201,
+      "humanWilson": [
+       0.0092,
+       0.0431
+      ],
+      "machineRate": 0.2867,
+      "machineWilson": [
+       0.2384,
+       0.3403
+      ],
+      "ratio": 14.286,
+      "status": null,
+      "clusterInterval": [
+       7.365,
+       46
+      ],
+      "droppedDraws": 28,
+      "katz": [
+       6.343,
+       32.176
+      ]
+     },
+     "unnecessary-hyphenation": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0127
+      ],
+      "machineRate": 0.0033,
+      "machineWilson": [
+       0.0006,
+       0.0186
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "score>=3": {
+      "human": 12,
+      "machine": 73,
+      "humanRate": 0.0401,
+      "humanWilson": [
+       0.0231,
+       0.0688
+      ],
+      "machineRate": 0.2433,
+      "machineWilson": [
+       0.1982,
+       0.2949
+      ],
+      "ratio": 6.063,
+      "status": null,
+      "clusterInterval": [
+       3.626,
+       12.667
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       3.364,
+       10.928
+      ]
+     },
+     "score>=5": {
+      "human": 3,
+      "machine": 17,
+      "humanRate": 0.01,
+      "humanWilson": [
+       0.0034,
+       0.0291
+      ],
+      "machineRate": 0.0567,
+      "machineWilson": [
+       0.0357,
+       0.0889
+      ],
+      "ratio": 5.648,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     }
+    }
+   },
+   "raid": {
+    "units": {
+     "human": 40,
+     "machine": 217
+    },
+    "clusters": {
+     "raid-machine": 217,
+     "raid-human": 40
+    },
+    "auc": {
+     "score": 0.6786,
+     "clusterInterval": [
+      0.6085,
+      0.7444
+     ]
+    },
+    "rows": {
+     "bullet-np-list": {
+      "human": 0,
+      "machine": 9,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0415,
+      "machineWilson": [
+       0.022,
+       0.0769
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "cross-para-burstiness": {
+      "human": 0,
+      "machine": 11,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0507,
+      "machineWilson": [
+       0.0285,
+       0.0885
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "em-dash": {
+      "human": 3,
+      "machine": 8,
+      "humanRate": 0.075,
+      "humanWilson": [
+       0.0258,
+       0.1986
+      ],
+      "machineRate": 0.0369,
+      "machineWilson": [
+       0.0188,
+       0.071
+      ],
+      "ratio": 0.492,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "filler": {
+      "human": 2,
+      "machine": 5,
+      "humanRate": 0.05,
+      "humanWilson": [
+       0.0138,
+       0.165
+      ],
+      "machineRate": 0.023,
+      "machineWilson": [
+       0.0099,
+       0.0528
+      ],
+      "ratio": 0.461,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "fnword-trigram-entropy": {
+      "human": 0,
+      "machine": 6,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0276,
+      "machineWilson": [
+       0.0127,
+       0.059
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "generic-conclusion": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0046,
+      "machineWilson": [
+       0.0008,
+       0.0256
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "hollow-intensifier": {
+      "human": 2,
+      "machine": 10,
+      "humanRate": 0.05,
+      "humanWilson": [
+       0.0138,
+       0.165
+      ],
+      "machineRate": 0.0461,
+      "machineWilson": [
+       0.0252,
+       0.0827
+      ],
+      "ratio": 0.922,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "lingering-attention": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0046,
+      "machineWilson": [
+       0.0008,
+       0.0256
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "low-ttr": {
+      "human": 0,
+      "machine": 21,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0968,
+      "machineWilson": [
+       0.0642,
+       0.1434
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "parenthetical-hedge": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0046,
+      "machineWilson": [
+       0.0008,
+       0.0256
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "punct-distribution": {
+      "human": 0,
+      "machine": 22,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.1014,
+      "machineWilson": [
+       0.0679,
+       0.1487
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "smart-punct-signature": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0046,
+      "machineWilson": [
+       0.0008,
+       0.0256
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "speculative-opener": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0046,
+      "machineWilson": [
+       0.0008,
+       0.0256
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "template-phrase": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0092,
+      "machineWilson": [
+       0.0025,
+       0.033
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier1": {
+      "human": 6,
+      "machine": 35,
+      "humanRate": 0.15,
+      "humanWilson": [
+       0.0706,
+       0.2907
+      ],
+      "machineRate": 0.1613,
+      "machineWilson": [
+       0.1183,
+       0.216
+      ],
+      "ratio": 1.075,
+      "status": null,
+      "clusterInterval": [
+       0.547,
+       3.226
+      ],
+      "droppedDraws": 17,
+      "katz": [
+       0.484,
+       2.387
+      ]
+     },
+     "tier1-clarity": {
+      "human": 2,
+      "machine": 18,
+      "humanRate": 0.05,
+      "humanWilson": [
+       0.0138,
+       0.165
+      ],
+      "machineRate": 0.0829,
+      "machineWilson": [
+       0.0531,
+       0.1273
+      ],
+      "ratio": 1.659,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier2": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0046,
+      "machineWilson": [
+       0.0008,
+       0.0256
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier3-phrase": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0046,
+      "machineWilson": [
+       0.0008,
+       0.0256
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "title-case-header": {
+      "human": 0,
+      "machine": 3,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0138,
+      "machineWilson": [
+       0.0047,
+       0.0399
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "trailing-significance-participle": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0092,
+      "machineWilson": [
+       0.0025,
+       0.033
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "transition": {
+      "human": 1,
+      "machine": 15,
+      "humanRate": 0.025,
+      "humanWilson": [
+       0.0044,
+       0.1288
+      ],
+      "machineRate": 0.0691,
+      "machineWilson": [
+       0.0423,
+       0.1109
+      ],
+      "ratio": 2.765,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "uniformity": {
+      "human": 2,
+      "machine": 51,
+      "humanRate": 0.05,
+      "humanWilson": [
+       0.0138,
+       0.165
+      ],
+      "machineRate": 0.235,
+      "machineWilson": [
+       0.1835,
+       0.2957
+      ],
+      "ratio": 4.7,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "unnecessary-hyphenation": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.0046,
+      "machineWilson": [
+       0.0008,
+       0.0256
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "score>=3": {
+      "human": 3,
+      "machine": 87,
+      "humanRate": 0.075,
+      "humanWilson": [
+       0.0258,
+       0.1986
+      ],
+      "machineRate": 0.4009,
+      "machineWilson": [
+       0.338,
+       0.4673
+      ],
+      "ratio": 5.346,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "score>=5": {
+      "human": 0,
+      "machine": 37,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0876
+      ],
+      "machineRate": 0.1705,
+      "machineWilson": [
+       0.1263,
+       0.2262
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     }
+    }
+   }
+  },
+  "paragraph": {
+   "sourcesWithoutUnits": [
+    "cb-october-2020-update-mass-timber-psbj-podcast-and-patreon"
+   ],
+   "notScored": {
+    "raid-en | machine | detector-too-short": 18
+   },
+   "pooled": {
+    "units": {
+     "human": 877,
+     "machine": 775
+    },
+    "clusters": {
+     "single-author": 10,
+     "raid-machine": 168,
+     "raid-human": 37,
+     "hc3": 300
+    },
+    "auc": {
+     "score": 0.5522,
+     "clusterInterval": [
+      0.5291,
+      0.5817
+     ]
+    },
+    "rows": {
+     "bullet-np-list": {
+      "human": 0,
+      "machine": 7,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0044
+      ],
+      "machineRate": 0.009,
+      "machineWilson": [
+       0.0044,
+       0.0185
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "chatbot": {
+      "human": 0,
+      "machine": 6,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0044
+      ],
+      "machineRate": 0.0077,
+      "machineWilson": [
+       0.0036,
+       0.0168
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "confidence-calibration": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0011,
+      "humanWilson": [
+       0.0002,
+       0.0064
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0049
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "dev-blog-boilerplate": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0011,
+      "humanWilson": [
+       0.0002,
+       0.0064
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0049
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "em-dash": {
+      "human": 120,
+      "machine": 10,
+      "humanRate": 0.1368,
+      "humanWilson": [
+       0.1157,
+       0.1612
+      ],
+      "machineRate": 0.0129,
+      "machineWilson": [
+       0.007,
+       0.0236
+      ],
+      "ratio": 0.094,
+      "status": null,
+      "clusterInterval": [
+       0.033,
+       0.218
+      ],
+      "droppedDraws": 5,
+      "katz": [
+       0.05,
+       0.178
+      ]
+     },
+     "filler": {
+      "human": 8,
+      "machine": 44,
+      "humanRate": 0.0091,
+      "humanWilson": [
+       0.0046,
+       0.0179
+      ],
+      "machineRate": 0.0568,
+      "machineWilson": [
+       0.0426,
+       0.0754
+      ],
+      "ratio": 6.224,
+      "status": null,
+      "clusterInterval": [
+       2.747,
+       18.127
+      ],
+      "droppedDraws": 2,
+      "katz": [
+       2.948,
+       13.138
+      ]
+     },
+     "fnword-trigram-entropy": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0044
+      ],
+      "machineRate": 0.0026,
+      "machineWilson": [
+       0.0007,
+       0.0094
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "generic-conclusion": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0044
+      ],
+      "machineRate": 0.0013,
+      "machineWilson": [
+       0.0002,
+       0.0073
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "hedge-stack": {
+      "human": 2,
+      "machine": 4,
+      "humanRate": 0.0023,
+      "humanWilson": [
+       0.0006,
+       0.0083
+      ],
+      "machineRate": 0.0052,
+      "machineWilson": [
+       0.002,
+       0.0132
+      ],
+      "ratio": 2.263,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "hollow-intensifier": {
+      "human": 13,
+      "machine": 10,
+      "humanRate": 0.0148,
+      "humanWilson": [
+       0.0087,
+       0.0252
+      ],
+      "machineRate": 0.0129,
+      "machineWilson": [
+       0.007,
+       0.0236
+      ],
+      "ratio": 0.87,
+      "status": null,
+      "clusterInterval": [
+       0.334,
+       1.898
+      ],
+      "droppedDraws": 1,
+      "katz": [
+       0.384,
+       1.974
+      ]
+     },
+     "lingering-attention": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0044
+      ],
+      "machineRate": 0.0013,
+      "machineWilson": [
+       0.0002,
+       0.0073
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "low-ttr": {
+      "human": 0,
+      "machine": 10,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0044
+      ],
+      "machineRate": 0.0129,
+      "machineWilson": [
+       0.007,
+       0.0236
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "parenthetical-hedge": {
+      "human": 1,
+      "machine": 1,
+      "humanRate": 0.0011,
+      "humanWilson": [
+       0.0002,
+       0.0064
+      ],
+      "machineRate": 0.0013,
+      "machineWilson": [
+       0.0002,
+       0.0073
+      ],
+      "ratio": 1.132,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "smart-punct-signature": {
+      "human": 6,
+      "machine": 0,
+      "humanRate": 0.0068,
+      "humanWilson": [
+       0.0031,
+       0.0148
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0049
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "template-phrase": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0044
+      ],
+      "machineRate": 0.0026,
+      "machineWilson": [
+       0.0007,
+       0.0094
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier1": {
+      "human": 36,
+      "machine": 30,
+      "humanRate": 0.041,
+      "humanWilson": [
+       0.0298,
+       0.0563
+      ],
+      "machineRate": 0.0387,
+      "machineWilson": [
+       0.0272,
+       0.0547
+      ],
+      "ratio": 0.943,
+      "status": null,
+      "clusterInterval": [
+       0.502,
+       3.255
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       0.587,
+       1.516
+      ]
+     },
+     "tier1-clarity": {
+      "human": 27,
+      "machine": 33,
+      "humanRate": 0.0308,
+      "humanWilson": [
+       0.0212,
+       0.0444
+      ],
+      "machineRate": 0.0426,
+      "machineWilson": [
+       0.0305,
+       0.0592
+      ],
+      "ratio": 1.383,
+      "status": null,
+      "clusterInterval": [
+       0.79,
+       2.423
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       0.839,
+       2.279
+      ]
+     },
+     "tier2": {
+      "human": 3,
+      "machine": 0,
+      "humanRate": 0.0034,
+      "humanWilson": [
+       0.0012,
+       0.01
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0049
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier3": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0011,
+      "humanWilson": [
+       0.0002,
+       0.0064
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0049
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "trailing-significance-participle": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0044
+      ],
+      "machineRate": 0.0013,
+      "machineWilson": [
+       0.0002,
+       0.0073
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "transition": {
+      "human": 24,
+      "machine": 22,
+      "humanRate": 0.0274,
+      "humanWilson": [
+       0.0185,
+       0.0404
+      ],
+      "machineRate": 0.0284,
+      "machineWilson": [
+       0.0188,
+       0.0426
+      ],
+      "ratio": 1.037,
+      "status": null,
+      "clusterInterval": [
+       0.582,
+       2.391
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       0.586,
+       1.835
+      ]
+     },
+     "uniformity": {
+      "human": 18,
+      "machine": 59,
+      "humanRate": 0.0205,
+      "humanWilson": [
+       0.013,
+       0.0322
+      ],
+      "machineRate": 0.0761,
+      "machineWilson": [
+       0.0595,
+       0.097
+      ],
+      "ratio": 3.709,
+      "status": null,
+      "clusterInterval": [
+       2.398,
+       7.945
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       2.208,
+       6.232
+      ]
+     },
+     "unnecessary-hyphenation": {
+      "human": 0,
+      "machine": 3,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0044
+      ],
+      "machineRate": 0.0039,
+      "machineWilson": [
+       0.0013,
+       0.0113
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "vague-attribution": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0011,
+      "humanWilson": [
+       0.0002,
+       0.0064
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0049
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "score>=3": {
+      "human": 64,
+      "machine": 110,
+      "humanRate": 0.073,
+      "humanWilson": [
+       0.0576,
+       0.0921
+      ],
+      "machineRate": 0.1419,
+      "machineWilson": [
+       0.1191,
+       0.1683
+      ],
+      "ratio": 1.945,
+      "status": null,
+      "clusterInterval": [
+       1.249,
+       4.839
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       1.452,
+       2.606
+      ]
+     },
+     "score>=5": {
+      "human": 29,
+      "machine": 58,
+      "humanRate": 0.0331,
+      "humanWilson": [
+       0.0231,
+       0.0471
+      ],
+      "machineRate": 0.0748,
+      "machineWilson": [
+       0.0583,
+       0.0955
+      ],
+      "ratio": 2.263,
+      "status": null,
+      "clusterInterval": [
+       1.264,
+       10.682
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       1.465,
+       3.497
+      ]
+     }
+    }
+   },
+   "hc3": {
+    "units": {
+     "human": 278,
+     "machine": 410
+    },
+    "clusters": {
+     "hc3": 300
+    },
+    "auc": {
+     "score": 0.5736,
+     "clusterInterval": [
+      0.545,
+      0.6029
+     ]
+    },
+    "rows": {
+     "chatbot": {
+      "human": 0,
+      "machine": 6,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0136
+      ],
+      "machineRate": 0.0146,
+      "machineWilson": [
+       0.0067,
+       0.0316
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "confidence-calibration": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0036,
+      "humanWilson": [
+       0.0006,
+       0.0201
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0093
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "dev-blog-boilerplate": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0036,
+      "humanWilson": [
+       0.0006,
+       0.0201
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0093
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "em-dash": {
+      "human": 13,
+      "machine": 0,
+      "humanRate": 0.0468,
+      "humanWilson": [
+       0.0275,
+       0.0784
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0093
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "filler": {
+      "human": 5,
+      "machine": 38,
+      "humanRate": 0.018,
+      "humanWilson": [
+       0.0077,
+       0.0414
+      ],
+      "machineRate": 0.0927,
+      "machineWilson": [
+       0.0683,
+       0.1247
+      ],
+      "ratio": 5.153,
+      "status": null,
+      "clusterInterval": [
+       2.417,
+       22.74
+      ],
+      "droppedDraws": 68,
+      "katz": [
+       2.054,
+       12.93
+      ]
+     },
+     "hedge-stack": {
+      "human": 0,
+      "machine": 4,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0136
+      ],
+      "machineRate": 0.0098,
+      "machineWilson": [
+       0.0038,
+       0.0248
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "hollow-intensifier": {
+      "human": 2,
+      "machine": 3,
+      "humanRate": 0.0072,
+      "humanWilson": [
+       0.002,
+       0.0258
+      ],
+      "machineRate": 0.0073,
+      "machineWilson": [
+       0.0025,
+       0.0213
+      ],
+      "ratio": 1.017,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "low-ttr": {
+      "human": 0,
+      "machine": 5,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0136
+      ],
+      "machineRate": 0.0122,
+      "machineWilson": [
+       0.0052,
+       0.0282
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "parenthetical-hedge": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0036,
+      "humanWilson": [
+       0.0006,
+       0.0201
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0093
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier1": {
+      "human": 4,
+      "machine": 4,
+      "humanRate": 0.0144,
+      "humanWilson": [
+       0.0056,
+       0.0364
+      ],
+      "machineRate": 0.0098,
+      "machineWilson": [
+       0.0038,
+       0.0248
+      ],
+      "ratio": 0.678,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier1-clarity": {
+      "human": 6,
+      "machine": 18,
+      "humanRate": 0.0216,
+      "humanWilson": [
+       0.0099,
+       0.0463
+      ],
+      "machineRate": 0.0439,
+      "machineWilson": [
+       0.0279,
+       0.0683
+      ],
+      "ratio": 2.034,
+      "status": null,
+      "clusterInterval": [
+       0.901,
+       7.279
+      ],
+      "droppedDraws": 25,
+      "katz": [
+       0.818,
+       5.06
+      ]
+     },
+     "tier2": {
+      "human": 1,
+      "machine": 0,
+      "humanRate": 0.0036,
+      "humanWilson": [
+       0.0006,
+       0.0201
+      ],
+      "machineRate": 0,
+      "machineWilson": [
+       0,
+       0.0093
+      ],
+      "ratio": null,
+      "status": "human only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "transition": {
+      "human": 7,
+      "machine": 11,
+      "humanRate": 0.0252,
+      "humanWilson": [
+       0.0122,
+       0.0511
+      ],
+      "machineRate": 0.0268,
+      "machineWilson": [
+       0.015,
+       0.0474
+      ],
+      "ratio": 1.066,
+      "status": null,
+      "clusterInterval": [
+       0.427,
+       3.318
+      ],
+      "droppedDraws": 7,
+      "katz": [
+       0.418,
+       2.715
+      ]
+     },
+     "uniformity": {
+      "human": 6,
+      "machine": 46,
+      "humanRate": 0.0216,
+      "humanWilson": [
+       0.0099,
+       0.0463
+      ],
+      "machineRate": 0.1122,
+      "machineWilson": [
+       0.0852,
+       0.1464
+      ],
+      "ratio": 5.198,
+      "status": null,
+      "clusterInterval": [
+       2.578,
+       17.047
+      ],
+      "droppedDraws": 24,
+      "katz": [
+       2.251,
+       12.005
+      ]
+     },
+     "unnecessary-hyphenation": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0136
+      ],
+      "machineRate": 0.0024,
+      "machineWilson": [
+       0.0004,
+       0.0137
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "score>=3": {
+      "human": 11,
+      "machine": 51,
+      "humanRate": 0.0396,
+      "humanWilson": [
+       0.0222,
+       0.0695
+      ],
+      "machineRate": 0.1244,
+      "machineWilson": [
+       0.0959,
+       0.1599
+      ],
+      "ratio": 3.144,
+      "status": null,
+      "clusterInterval": [
+       1.79,
+       6.749
+      ],
+      "droppedDraws": 0,
+      "katz": [
+       1.668,
+       5.924
+      ]
+     },
+     "score>=5": {
+      "human": 3,
+      "machine": 16,
+      "humanRate": 0.0108,
+      "humanWilson": [
+       0.0037,
+       0.0312
+      ],
+      "machineRate": 0.039,
+      "machineWilson": [
+       0.0242,
+       0.0624
+      ],
+      "ratio": 3.616,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     }
+    }
+   },
+   "raid": {
+    "units": {
+     "human": 37,
+     "machine": 365
+    },
+    "clusters": {
+     "raid-machine": 168,
+     "raid-human": 37
+    },
+    "auc": {
+     "score": 0.4647,
+     "clusterInterval": [
+      0.3917,
+      0.5353
+     ]
+    },
+    "rows": {
+     "bullet-np-list": {
+      "human": 0,
+      "machine": 7,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.0192,
+      "machineWilson": [
+       0.0093,
+       0.0391
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "em-dash": {
+      "human": 3,
+      "machine": 10,
+      "humanRate": 0.0811,
+      "humanWilson": [
+       0.028,
+       0.213
+      ],
+      "machineRate": 0.0274,
+      "machineWilson": [
+       0.0149,
+       0.0497
+      ],
+      "ratio": 0.338,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "filler": {
+      "human": 2,
+      "machine": 6,
+      "humanRate": 0.0541,
+      "humanWilson": [
+       0.015,
+       0.177
+      ],
+      "machineRate": 0.0164,
+      "machineWilson": [
+       0.0076,
+       0.0354
+      ],
+      "ratio": 0.304,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "fnword-trigram-entropy": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.0055,
+      "machineWilson": [
+       0.0015,
+       0.0198
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "generic-conclusion": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.0027,
+      "machineWilson": [
+       0.0005,
+       0.0154
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "hollow-intensifier": {
+      "human": 2,
+      "machine": 7,
+      "humanRate": 0.0541,
+      "humanWilson": [
+       0.015,
+       0.177
+      ],
+      "machineRate": 0.0192,
+      "machineWilson": [
+       0.0093,
+       0.0391
+      ],
+      "ratio": 0.355,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "lingering-attention": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.0027,
+      "machineWilson": [
+       0.0005,
+       0.0154
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "low-ttr": {
+      "human": 0,
+      "machine": 5,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.0137,
+      "machineWilson": [
+       0.0059,
+       0.0317
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "parenthetical-hedge": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.0027,
+      "machineWilson": [
+       0.0005,
+       0.0154
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "template-phrase": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.0055,
+      "machineWilson": [
+       0.0015,
+       0.0198
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "tier1": {
+      "human": 5,
+      "machine": 26,
+      "humanRate": 0.1351,
+      "humanWilson": [
+       0.0591,
+       0.2798
+      ],
+      "machineRate": 0.0712,
+      "machineWilson": [
+       0.0491,
+       0.1023
+      ],
+      "ratio": 0.527,
+      "status": null,
+      "clusterInterval": [
+       0.234,
+       1.929
+      ],
+      "droppedDraws": 33,
+      "katz": [
+       0.215,
+       1.291
+      ]
+     },
+     "tier1-clarity": {
+      "human": 2,
+      "machine": 15,
+      "humanRate": 0.0541,
+      "humanWilson": [
+       0.015,
+       0.177
+      ],
+      "machineRate": 0.0411,
+      "machineWilson": [
+       0.0251,
+       0.0667
+      ],
+      "ratio": 0.76,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "trailing-significance-participle": {
+      "human": 0,
+      "machine": 1,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.0027,
+      "machineWilson": [
+       0.0005,
+       0.0154
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "transition": {
+      "human": 1,
+      "machine": 11,
+      "humanRate": 0.027,
+      "humanWilson": [
+       0.0048,
+       0.1382
+      ],
+      "machineRate": 0.0301,
+      "machineWilson": [
+       0.0169,
+       0.0532
+      ],
+      "ratio": 1.115,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "uniformity": {
+      "human": 2,
+      "machine": 13,
+      "humanRate": 0.0541,
+      "humanWilson": [
+       0.015,
+       0.177
+      ],
+      "machineRate": 0.0356,
+      "machineWilson": [
+       0.0209,
+       0.06
+      ],
+      "ratio": 0.659,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "unnecessary-hyphenation": {
+      "human": 0,
+      "machine": 2,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.0055,
+      "machineWilson": [
+       0.0015,
+       0.0198
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "score>=3": {
+      "human": 3,
+      "machine": 59,
+      "humanRate": 0.0811,
+      "humanWilson": [
+       0.028,
+       0.213
+      ],
+      "machineRate": 0.1616,
+      "machineWilson": [
+       0.1274,
+       0.2029
+      ],
+      "ratio": 1.994,
+      "status": "too few firings",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     },
+     "score>=5": {
+      "human": 0,
+      "machine": 42,
+      "humanRate": 0,
+      "humanWilson": [
+       0,
+       0.0941
+      ],
+      "machineRate": 0.1151,
+      "machineWilson": [
+       0.0863,
+       0.1519
+      ],
+      "ratio": null,
+      "status": "machine only",
+      "clusterInterval": null,
+      "droppedDraws": null,
+      "katz": null
+     }
+    }
+   }
+  }
+ }
+}
