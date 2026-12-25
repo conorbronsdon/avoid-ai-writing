@@ -42,8 +42,9 @@ size of the [Blog Authorship Corpus](https://u.cs.biu.ac.il/~koppel/BlogCorpus.h
 (19,320 bloggers, gathered August 2004), whose page allows non-commercial
 research only, while the HAP-E card says MIT.
 
-It can report human alert rates by register on many authors. It does not meet
-the repository's provenance rule until its authors share an ID map.
+It can report human alert rates by register, but not across a known number of
+authors. It does not meet the repository's provenance rule until its creators
+share an ID map.
 
 ## Candidates
 

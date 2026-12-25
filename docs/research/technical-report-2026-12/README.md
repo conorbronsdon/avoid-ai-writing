@@ -1,10 +1,21 @@
 # Rule-level audit, December 2026
 
-Working measurements for a technical report on the deterministic detector. The
-[plan](PLAN.md) was committed before any script here ran. It was not blind, and
-it says what the authors had already seen.
+A research note dated December 24, 2026, on how often the deterministic
+detector's rules fire on three public corpora. It is not an accuracy claim for
+the detector. The [plan](PLAN.md) was committed before any script here ran. It
+was not blind, and it says what the authors had already seen.
 
-| Part | State on December 23, 2026 |
+Two limits apply to every HAP-E result below:
+
+- **Author diversity is unverified in every register.** HAP-E does not name
+  authors. The intervals treat each matched document set as independent, so they
+  are too narrow if a few people wrote many of the documents.
+- **This is not an outside replication.** An earlier unpublished analysis by this
+  project measured some of the same quantities, and the results agree. The
+  scripts here were written with Claude, and the earlier analysis with Claude and
+  Codex.
+
+| Part | State on December 24, 2026 |
 |---|---|
 | Lift tables with intervals (study L) | Done |
 | Gate calibration with intervals (study G) | Done |
@@ -136,8 +147,6 @@ The cause was not traced. None of them changes a verdict above.
 - HAP-E models continued a human text. That is not how most people prompt a
   model.
 - Literal counts check no word sense, so `landscape` includes scenery.
-- HAP-E intervals treat matched document sets as independent. Several documents
-  by one author would make them too narrow.
 - The pooled classes differ in source as well as in author type. At the fixed
   revision 299 of 373 human documents are HC3 answers, but 562 of 877 human
   paragraphs are from books and the maintainer's posts, which have no machine

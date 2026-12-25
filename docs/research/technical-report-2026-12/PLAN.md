@@ -208,3 +208,11 @@ December 24, 2026, after an independent review.
   length, the eligible counts, and the medians by register. `study-h.js` now
   checks those too. They all reproduce. This part of the check ran after the
   results were read, and no result changed.
+- "What was already known" described the unpublished December 12 run too
+  narrowly. Besides the literal Tier 1A counts, that run had measured the rate of
+  each term in every class, the share of documents with any term, the human
+  documents each detector rule fires on, by register, and difference intervals for
+  the term rates, the seven published rates and the two medians. So the human half
+  of H1 and H3, all of H6's counts, and the difference intervals under H4 and H5
+  repeat known results. The ratios, the detector's rates on model text and the
+  score intervals do not.
