@@ -307,10 +307,9 @@ Per-category firing rates, document level:
 
 Rhythm uniformity has the highest lift of any category that fires in both
 classes. The 112-entry vocabulary table — the thing the README leads with, the
-thing that took the most work — has a lift of **0.9**, which shows no
-separation in either direction. The
-[later audit](../evals/fp-by-rule/2026-11-29/README.md) puts the interval at
-0.60–1.50.
+thing that took the most work — has a lift of **0.9**. The
+[later audit](../evals/fp-by-rule/2026-11-29/README.md) gives 0.95 with an
+interval of 0.60–1.50, so the data do not say which class it favors, if either.
 
 Both results belong to these two corpora, and mostly to HC3. In that audit 39
 of the 44 machine documents with a `filler` finding are HC3, and RAID has too
@@ -372,7 +371,8 @@ a category does not separate *these* classes on *these* corpora; `delve` is
 still worth replacing.
 
 What it does license is a change of emphasis: on these two corpora
-`uniformity`, a stylometric check, separates the classes and `tier1` does not.
+`uniformity`, a stylometric check, separates the classes and `tier1` is not
+shown to.
 The structural and stylometric detectors are also the least developed part of
 the engine.
 

@@ -40,7 +40,8 @@ for (const [cls, f] of Object.entries(files)) {
     const r = AIDetector.analyzeText(text, { contextMode: 'general', sourceMode: 'plain' });
     const unscored = !Number.isFinite(r.score) || r.tooShort || r.tooLong || r.document_classification === 'UNSCORED' ||
         ['Empty', 'Too short', 'Text too long'].includes(r.label);
-    if (unscored && !(r.score === 0 && KNOWN_UNSCORED[cls]?.includes(key))) {
+    const known = r.label === 'Too short' && r.score === 0 && KNOWN_UNSCORED[cls]?.includes(key);
+    if (unscored && !known) {
       throw new Error('Unscored HAP-E document in ' + cls + '. Cannot compare complete pairs.');
     }
     const issues = r.issues || [];

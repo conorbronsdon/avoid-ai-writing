@@ -120,12 +120,13 @@ human text, and no threshold on it buys a useful true-positive rate at a
 tolerable false-positive cost. The result depends on the model. On matched
 continuations by four 2024 models, [a score of 3 or
 more](docs/research/score-range-70/README.md) flags 71.4% of GPT-4o documents
-but 24.3% of Llama 3 8B documents, and 2.5% of the human ones.
+but 24.3% of Llama 3 8B documents, and 2.5% of the human ones. That report gives
+no confidence intervals.
 
-Those numbers stay in the corpus write-up rather than becoming a headline
+The corpus numbers stay in the corpus write-up rather than becoming a headline
 because they do not clear this repo's own publication gate. The gate requires
 each claim cell to carry n >= 100, a confidence interval, and more than one
-register people actually write in today. The current run satisfies the first
+register people actually write in today. The corpus run satisfies the first
 two and **fails the register test outright**: HC3 is ChatGPT only, RAID is a
 different task shape, and nothing in either is a modern instruction-tuned model
 writing a LinkedIn post. A rate measured on 2022–2024 assistant prose does not
