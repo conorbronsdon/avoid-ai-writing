@@ -193,3 +193,9 @@ sizes and hashes.
   counted as score 0 with no finding, which is how the published score table
   counted them. Any other declined document still stops the run. The output
   gives H1 again with those two pairs left out.
+- Added after seeing the `types` result: counts of non-ASCII characters, line
+  breaks, em dashes and double hyphens in each class, and the human alert rate
+  without the `em-dash` rule. The files are pure ASCII with no line breaks.
+  Human dashes survive as `--`, which the rule counts, and the model text has
+  no em dash at all. The HAP-E `em-dash` ratio is therefore not reported as a
+  finding.

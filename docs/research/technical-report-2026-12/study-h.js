@@ -228,11 +228,21 @@ function withoutDeclined(data) {
 const typeMeasures = (data) => [...new Set(Object.values(data).flatMap((docs) => docs.flatMap((d) => d.types)))].sort()
   .map((name) => ({ name, num: (d) => +d.types.includes(name), den: one }));
 
+/** Characters present in each class, and human alerts with the em-dash rule set aside. */
+function sourceLimits(data) {
+  const total = (docs, i) => docs.reduce((a, d) => a + d.encoding[i], 0);
+  const human = data.human; const other = human.filter((d) => d.types.some((t) => t !== 'em-dash')).length;
+  return {
+    characters: Object.fromEntries(Object.entries(data).map(([c, docs]) => [c, { nonAscii: total(docs, 0), lineBreaks: total(docs, 1), emDash: total(docs, 2), doubleHyphen: total(docs, 3) }])),
+    humanAlertsWithoutEmDash: { documents: other, rate: L.round(other / human.length), wilson: L.roundAll(L.wilson(other, human.length)) },
+  };
+}
+
 const PARTS = {
   primary: (data, M, draws, seed) => ({ primary: countIntervals(data, M.primary, draws.counts, seed), byRegister: countIntervals(data, M.registers, draws.counts, seed + 1), humanAlerts: humanAlerts(data.human), declined: withoutDeclined(data) }),
   terms: (data, M, draws, seed) => { const terms = countIntervals(data, M.terms, draws.counts, seed + 2); return { terms, weakTerms: weakTerms(terms, Object.keys(terms)) }; },
   published: (data, M, draws, seed) => ({ published: countIntervals(data, M.published, draws.counts, seed + 3), ranks: rankIntervals(data, draws.ranks, seed + 4) }),
-  types: (data, M, draws, seed) => ({ postHoc: true, types: countIntervals(data, typeMeasures(data), draws.counts, seed + 5) }),
+  types: (data, M, draws, seed) => ({ postHoc: true, limits: sourceLimits(data), types: countIntervals(data, typeMeasures(data), draws.counts, seed + 5) }),
 };
 const analyze = (part, raw, rows, draws = DRAWS, seed = SEED) => PARTS[part](align(raw), measuresFor(rows), draws, seed);
 
@@ -258,4 +268,4 @@ function main(part, file) {
 }
 
 if (require.main === module) main(...process.argv.slice(2));
-module.exports = { align, analyze, countIntervals, rangeVerdict, oneVerdict, weightedAuc, weightedQuantile, ranked, requirePublished, rankOnce, weakTerms, typeMeasures, withoutDeclined, MODELS };
+module.exports = { align, analyze, countIntervals, rangeVerdict, oneVerdict, weightedAuc, weightedQuantile, ranked, requirePublished, rankOnce, weakTerms, typeMeasures, withoutDeclined, sourceLimits, MODELS };

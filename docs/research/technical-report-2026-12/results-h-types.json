@@ -1,0 +1,2769 @@
+{
+ "study": "H",
+ "part": "types",
+ "pins": {
+  "detector": "1cef532c240195a1cb832b52843228915f5029c0",
+  "patterns": "0d047716d16ffe5f17ad8f2d9213676d8647abb0"
+ },
+ "draws": {
+  "counts": 10000,
+  "ranks": 2000
+ },
+ "seed": 20261222,
+ "documents": 8290,
+ "words": {
+  "human": 3974889,
+  "gpt-4o": 4373556,
+  "gpt-4o-mini": 4791862,
+  "llama-3-70B-Instruct": 3809397,
+  "llama-3-8B-Instruct": 3532560
+ },
+ "publishedValuesReproduced": true,
+ "postHoc": true,
+ "limits": {
+  "characters": {
+   "human": {
+    "nonAscii": 0,
+    "lineBreaks": 0,
+    "emDash": 0,
+    "doubleHyphen": 8658
+   },
+   "gpt-4o": {
+    "nonAscii": 0,
+    "lineBreaks": 0,
+    "emDash": 0,
+    "doubleHyphen": 299
+   },
+   "gpt-4o-mini": {
+    "nonAscii": 0,
+    "lineBreaks": 0,
+    "emDash": 0,
+    "doubleHyphen": 275
+   },
+   "llama-3-70B-Instruct": {
+    "nonAscii": 0,
+    "lineBreaks": 0,
+    "emDash": 0,
+    "doubleHyphen": 262
+   },
+   "llama-3-8B-Instruct": {
+    "nonAscii": 0,
+    "lineBreaks": 0,
+    "emDash": 0,
+    "doubleHyphen": 120
+   }
+  },
+  "humanAlertsWithoutEmDash": {
+   "documents": 2335,
+   "rate": 0.2817,
+   "wilson": [
+    0.2721,
+    0.2914
+   ]
+  }
+ },
+ "types": {
+  "gpt-4o": {
+   "ai-placeholder": {
+    "humanCount": 3,
+    "modelCount": 2,
+    "human": 0.0004,
+    "model": 0.0002,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0007,
+     0.0004
+    ],
+    "ratio": 0.667,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "chatbot": {
+    "humanCount": 2,
+    "modelCount": 23,
+    "human": 0.0002,
+    "model": 0.0028,
+    "difference": 0.0025,
+    "difference95": [
+     0.0014,
+     0.0037
+    ],
+    "ratio": 11.5,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "confidence-calibration": {
+    "humanCount": 16,
+    "modelCount": 21,
+    "human": 0.0019,
+    "model": 0.0025,
+    "difference": 0.0006,
+    "difference95": [
+     -0.0008,
+     0.0021
+    ],
+    "ratio": 1.313,
+    "status": null,
+    "ratio95": [
+     0.682,
+     2.727
+    ]
+   },
+   "dev-blog-boilerplate": {
+    "humanCount": 0,
+    "modelCount": 2,
+    "human": 0,
+    "model": 0.0002,
+    "difference": 0.0002,
+    "difference95": [
+     0,
+     0.0006
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "em-dash": {
+    "humanCount": 1967,
+    "modelCount": 90,
+    "human": 0.2373,
+    "model": 0.0109,
+    "difference": -0.2264,
+    "difference95": [
+     -0.2357,
+     -0.2174
+    ],
+    "ratio": 0.046,
+    "status": null,
+    "ratio95": [
+     0.036,
+     0.055
+    ]
+   },
+   "emotional-flatline": {
+    "humanCount": 5,
+    "modelCount": 1,
+    "human": 0.0006,
+    "model": 0.0001,
+    "difference": -0.0005,
+    "difference95": [
+     -0.0011,
+     0
+    ],
+    "ratio": 0.2,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "fake-casual-prop": {
+    "humanCount": 1,
+    "modelCount": 0,
+    "human": 0.0001,
+    "model": 0,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0004,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "filler": {
+    "humanCount": 254,
+    "modelCount": 140,
+    "human": 0.0306,
+    "model": 0.0169,
+    "difference": -0.0138,
+    "difference95": [
+     -0.0183,
+     -0.0093
+    ],
+    "ratio": 0.551,
+    "status": null,
+    "ratio95": [
+     0.45,
+     0.667
+    ]
+   },
+   "fnword-trigram-entropy": {
+    "humanCount": 2,
+    "modelCount": 1,
+    "human": 0.0002,
+    "model": 0.0001,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0004,
+     0
+    ],
+    "ratio": 0.5,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "formatting": {
+    "humanCount": 1,
+    "modelCount": 6,
+    "human": 0.0001,
+    "model": 0.0007,
+    "difference": 0.0006,
+    "difference95": [
+     0.0001,
+     0.0012
+    ],
+    "ratio": 6,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "formulaic-opener": {
+    "humanCount": 7,
+    "modelCount": 108,
+    "human": 0.0008,
+    "model": 0.013,
+    "difference": 0.0122,
+    "difference95": [
+     0.0098,
+     0.0147
+    ],
+    "ratio": 15.429,
+    "status": null,
+    "ratio95": [
+     8.247,
+     48
+    ]
+   },
+   "future-narrative": {
+    "humanCount": 1,
+    "modelCount": 1,
+    "human": 0.0001,
+    "model": 0.0001,
+    "difference": 0,
+    "difference95": [
+     -0.0004,
+     0.0004
+    ],
+    "ratio": 1,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "generic-conclusion": {
+    "humanCount": 4,
+    "modelCount": 59,
+    "human": 0.0005,
+    "model": 0.0071,
+    "difference": 0.0066,
+    "difference95": [
+     0.0048,
+     0.0086
+    ],
+    "ratio": 14.75,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "hashtag-stuff": {
+    "humanCount": 2,
+    "modelCount": 0,
+    "human": 0.0002,
+    "model": 0,
+    "difference": -0.0002,
+    "difference95": [
+     -0.0006,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "hedge-stack": {
+    "humanCount": 75,
+    "modelCount": 141,
+    "human": 0.009,
+    "model": 0.017,
+    "difference": 0.008,
+    "difference95": [
+     0.0046,
+     0.0115
+    ],
+    "ratio": 1.88,
+    "status": null,
+    "ratio95": [
+     1.433,
+     2.525
+    ]
+   },
+   "hollow-intensifier": {
+    "humanCount": 340,
+    "modelCount": 1646,
+    "human": 0.041,
+    "model": 0.1986,
+    "difference": 0.1575,
+    "difference95": [
+     0.1481,
+     0.167
+    ],
+    "ratio": 4.841,
+    "status": null,
+    "ratio95": [
+     4.339,
+     5.442
+    ]
+   },
+   "less-more-reframe": {
+    "humanCount": 1,
+    "modelCount": 87,
+    "human": 0.0001,
+    "model": 0.0105,
+    "difference": 0.0104,
+    "difference95": [
+     0.0082,
+     0.0127
+    ],
+    "ratio": 87,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "lets-construction": {
+    "humanCount": 11,
+    "modelCount": 126,
+    "human": 0.0013,
+    "model": 0.0152,
+    "difference": 0.0139,
+    "difference95": [
+     0.0112,
+     0.0166
+    ],
+    "ratio": 11.455,
+    "status": null,
+    "ratio95": [
+     6.722,
+     25.502
+    ]
+   },
+   "lingering-attention": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "low-ttr": {
+    "humanCount": 2,
+    "modelCount": 0,
+    "human": 0.0002,
+    "model": 0,
+    "difference": -0.0002,
+    "difference95": [
+     -0.0006,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "negation-chain": {
+    "humanCount": 3,
+    "modelCount": 2,
+    "human": 0.0004,
+    "model": 0.0002,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0006,
+     0.0004
+    ],
+    "ratio": 0.667,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "negative-parallelism": {
+    "humanCount": 8,
+    "modelCount": 522,
+    "human": 0.001,
+    "model": 0.063,
+    "difference": 0.062,
+    "difference95": [
+     0.0568,
+     0.0672
+    ],
+    "ratio": 65.25,
+    "status": null,
+    "ratio95": [
+     37.571,
+     176.667
+    ]
+   },
+   "normalization-flag": {
+    "humanCount": 1,
+    "modelCount": 3,
+    "human": 0.0001,
+    "model": 0.0004,
+    "difference": 0.0002,
+    "difference95": [
+     -0.0002,
+     0.0007
+    ],
+    "ratio": 3,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "parenthetical-hedge": {
+    "humanCount": 6,
+    "modelCount": 2,
+    "human": 0.0007,
+    "model": 0.0002,
+    "difference": -0.0005,
+    "difference95": [
+     -0.0012,
+     0.0001
+    ],
+    "ratio": 0.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "performed-insight": {
+    "humanCount": 20,
+    "modelCount": 17,
+    "human": 0.0024,
+    "model": 0.0021,
+    "difference": -0.0004,
+    "difference95": [
+     -0.0018,
+     0.0011
+    ],
+    "ratio": 0.85,
+    "status": null,
+    "ratio95": [
+     0.429,
+     1.667
+    ]
+   },
+   "real-actual-inflation": {
+    "humanCount": 9,
+    "modelCount": 32,
+    "human": 0.0011,
+    "model": 0.0039,
+    "difference": 0.0028,
+    "difference95": [
+     0.0013,
+     0.0043
+    ],
+    "ratio": 3.556,
+    "status": null,
+    "ratio95": [
+     1.818,
+     9.25
+    ]
+   },
+   "reasoning-artifact": {
+    "humanCount": 0,
+    "modelCount": 1,
+    "human": 0,
+    "model": 0.0001,
+    "difference": 0.0001,
+    "difference95": [
+     0,
+     0.0004
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "rhetorical-question": {
+    "humanCount": 3,
+    "modelCount": 6,
+    "human": 0.0004,
+    "model": 0.0007,
+    "difference": 0.0004,
+    "difference95": [
+     -0.0004,
+     0.0011
+    ],
+    "ratio": 2,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "significance-inflation": {
+    "humanCount": 0,
+    "modelCount": 21,
+    "human": 0,
+    "model": 0.0025,
+    "difference": 0.0025,
+    "difference95": [
+     0.0016,
+     0.0036
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "social-cta-closer": {
+    "humanCount": 1,
+    "modelCount": 7,
+    "human": 0.0001,
+    "model": 0.0008,
+    "difference": 0.0007,
+    "difference95": [
+     0.0001,
+     0.0014
+    ],
+    "ratio": 7,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "speculative-opener": {
+    "humanCount": 0,
+    "modelCount": 26,
+    "human": 0,
+    "model": 0.0031,
+    "difference": 0.0031,
+    "difference95": [
+     0.0021,
+     0.0043
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "sycophantic": {
+    "humanCount": 3,
+    "modelCount": 18,
+    "human": 0.0004,
+    "model": 0.0022,
+    "difference": 0.0018,
+    "difference95": [
+     0.0007,
+     0.0029
+    ],
+    "ratio": 6,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "template-phrase": {
+    "humanCount": 7,
+    "modelCount": 37,
+    "human": 0.0008,
+    "model": 0.0045,
+    "difference": 0.0036,
+    "difference95": [
+     0.0021,
+     0.0052
+    ],
+    "ratio": 5.286,
+    "status": null,
+    "ratio95": [
+     2.6,
+     16
+    ]
+   },
+   "tier1": {
+    "humanCount": 674,
+    "modelCount": 6876,
+    "human": 0.0813,
+    "model": 0.8294,
+    "difference": 0.7481,
+    "difference95": [
+     0.7385,
+     0.7577
+    ],
+    "ratio": 10.202,
+    "status": null,
+    "ratio95": [
+     9.514,
+     10.981
+    ]
+   },
+   "tier1-clarity": {
+    "humanCount": 599,
+    "modelCount": 1389,
+    "human": 0.0723,
+    "model": 0.1676,
+    "difference": 0.0953,
+    "difference95": [
+     0.0859,
+     0.1046
+    ],
+    "ratio": 2.319,
+    "status": null,
+    "ratio95": [
+     2.125,
+     2.528
+    ]
+   },
+   "tier2": {
+    "humanCount": 62,
+    "modelCount": 2997,
+    "human": 0.0075,
+    "model": 0.3615,
+    "difference": 0.354,
+    "difference95": [
+     0.3433,
+     0.3643
+    ],
+    "ratio": 48.339,
+    "status": null,
+    "ratio95": [
+     38.253,
+     63.667
+    ]
+   },
+   "tier3": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "tier3-phrase": {
+    "humanCount": 3,
+    "modelCount": 52,
+    "human": 0.0004,
+    "model": 0.0063,
+    "difference": 0.0059,
+    "difference95": [
+     0.0042,
+     0.0077
+    ],
+    "ratio": 17.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "tier3-phrase-cluster": {
+    "humanCount": 0,
+    "modelCount": 1,
+    "human": 0,
+    "model": 0.0001,
+    "difference": 0.0001,
+    "difference95": [
+     0,
+     0.0004
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "tradeoff-free-promise": {
+    "humanCount": 0,
+    "modelCount": 10,
+    "human": 0,
+    "model": 0.0012,
+    "difference": 0.0012,
+    "difference95": [
+     0.0005,
+     0.0021
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "trailing-significance-participle": {
+    "humanCount": 3,
+    "modelCount": 107,
+    "human": 0.0004,
+    "model": 0.0129,
+    "difference": 0.0125,
+    "difference95": [
+     0.0101,
+     0.0152
+    ],
+    "ratio": 35.667,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "transition": {
+    "humanCount": 702,
+    "modelCount": 1864,
+    "human": 0.0847,
+    "model": 0.2248,
+    "difference": 0.1402,
+    "difference95": [
+     0.131,
+     0.1497
+    ],
+    "ratio": 2.655,
+    "status": null,
+    "ratio95": [
+     2.477,
+     2.856
+    ]
+   },
+   "uniformity": {
+    "humanCount": 10,
+    "modelCount": 539,
+    "human": 0.0012,
+    "model": 0.065,
+    "difference": 0.0638,
+    "difference95": [
+     0.0585,
+     0.0692
+    ],
+    "ratio": 53.9,
+    "status": null,
+    "ratio95": [
+     32.412,
+     129.5
+    ]
+   },
+   "unnecessary-hyphenation": {
+    "humanCount": 1,
+    "modelCount": 50,
+    "human": 0.0001,
+    "model": 0.006,
+    "difference": 0.0059,
+    "difference95": [
+     0.0043,
+     0.0077
+    ],
+    "ratio": 50,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "vague-attribution": {
+    "humanCount": 65,
+    "modelCount": 79,
+    "human": 0.0078,
+    "model": 0.0095,
+    "difference": 0.0017,
+    "difference95": [
+     -0.001,
+     0.0045
+    ],
+    "ratio": 1.215,
+    "status": null,
+    "ratio95": [
+     0.889,
+     1.685
+    ]
+   }
+  },
+  "gpt-4o-mini": {
+   "ai-placeholder": {
+    "humanCount": 3,
+    "modelCount": 2,
+    "human": 0.0004,
+    "model": 0.0002,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0006,
+     0.0004
+    ],
+    "ratio": 0.667,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "chatbot": {
+    "humanCount": 2,
+    "modelCount": 17,
+    "human": 0.0002,
+    "model": 0.0021,
+    "difference": 0.0018,
+    "difference95": [
+     0.0008,
+     0.0029
+    ],
+    "ratio": 8.5,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "confidence-calibration": {
+    "humanCount": 16,
+    "modelCount": 34,
+    "human": 0.0019,
+    "model": 0.0041,
+    "difference": 0.0022,
+    "difference95": [
+     0.0005,
+     0.0039
+    ],
+    "ratio": 2.125,
+    "status": null,
+    "ratio95": [
+     1.208,
+     4.2
+    ]
+   },
+   "dev-blog-boilerplate": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "em-dash": {
+    "humanCount": 1967,
+    "modelCount": 91,
+    "human": 0.2373,
+    "model": 0.011,
+    "difference": -0.2263,
+    "difference95": [
+     -0.2353,
+     -0.2172
+    ],
+    "ratio": 0.046,
+    "status": null,
+    "ratio95": [
+     0.037,
+     0.056
+    ]
+   },
+   "emotional-flatline": {
+    "humanCount": 5,
+    "modelCount": 7,
+    "human": 0.0006,
+    "model": 0.0008,
+    "difference": 0.0002,
+    "difference95": [
+     -0.0006,
+     0.0011
+    ],
+    "ratio": 1.4,
+    "status": null,
+    "ratio95": [
+     0.4,
+     6
+    ]
+   },
+   "fake-casual-prop": {
+    "humanCount": 1,
+    "modelCount": 2,
+    "human": 0.0001,
+    "model": 0.0002,
+    "difference": 0.0001,
+    "difference95": [
+     -0.0002,
+     0.0005
+    ],
+    "ratio": 2,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "filler": {
+    "humanCount": 254,
+    "modelCount": 148,
+    "human": 0.0306,
+    "model": 0.0179,
+    "difference": -0.0128,
+    "difference95": [
+     -0.0174,
+     -0.0083
+    ],
+    "ratio": 0.583,
+    "status": null,
+    "ratio95": [
+     0.478,
+     0.704
+    ]
+   },
+   "fnword-trigram-entropy": {
+    "humanCount": 2,
+    "modelCount": 0,
+    "human": 0.0002,
+    "model": 0,
+    "difference": -0.0002,
+    "difference95": [
+     -0.0006,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "formatting": {
+    "humanCount": 1,
+    "modelCount": 27,
+    "human": 0.0001,
+    "model": 0.0033,
+    "difference": 0.0031,
+    "difference95": [
+     0.0019,
+     0.0043
+    ],
+    "ratio": 27,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "formulaic-opener": {
+    "humanCount": 7,
+    "modelCount": 205,
+    "human": 0.0008,
+    "model": 0.0247,
+    "difference": 0.0239,
+    "difference95": [
+     0.0205,
+     0.0274
+    ],
+    "ratio": 29.286,
+    "status": null,
+    "ratio95": [
+     15.923,
+     94
+    ]
+   },
+   "future-narrative": {
+    "humanCount": 1,
+    "modelCount": 0,
+    "human": 0.0001,
+    "model": 0,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0004,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "generic-conclusion": {
+    "humanCount": 4,
+    "modelCount": 81,
+    "human": 0.0005,
+    "model": 0.0098,
+    "difference": 0.0093,
+    "difference95": [
+     0.0071,
+     0.0116
+    ],
+    "ratio": 20.25,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "hashtag-stuff": {
+    "humanCount": 2,
+    "modelCount": 0,
+    "human": 0.0002,
+    "model": 0,
+    "difference": -0.0002,
+    "difference95": [
+     -0.0006,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "hedge-stack": {
+    "humanCount": 75,
+    "modelCount": 190,
+    "human": 0.009,
+    "model": 0.0229,
+    "difference": 0.0139,
+    "difference95": [
+     0.0101,
+     0.0177
+    ],
+    "ratio": 2.533,
+    "status": null,
+    "ratio95": [
+     1.973,
+     3.339
+    ]
+   },
+   "hollow-intensifier": {
+    "humanCount": 340,
+    "modelCount": 1641,
+    "human": 0.041,
+    "model": 0.1979,
+    "difference": 0.1569,
+    "difference95": [
+     0.1475,
+     0.1666
+    ],
+    "ratio": 4.826,
+    "status": null,
+    "ratio95": [
+     4.335,
+     5.417
+    ]
+   },
+   "less-more-reframe": {
+    "humanCount": 1,
+    "modelCount": 72,
+    "human": 0.0001,
+    "model": 0.0087,
+    "difference": 0.0086,
+    "difference95": [
+     0.0066,
+     0.0106
+    ],
+    "ratio": 72,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "lets-construction": {
+    "humanCount": 11,
+    "modelCount": 167,
+    "human": 0.0013,
+    "model": 0.0201,
+    "difference": 0.0188,
+    "difference95": [
+     0.0158,
+     0.022
+    ],
+    "ratio": 15.182,
+    "status": null,
+    "ratio95": [
+     9,
+     33.4
+    ]
+   },
+   "lingering-attention": {
+    "humanCount": 0,
+    "modelCount": 3,
+    "human": 0,
+    "model": 0.0004,
+    "difference": 0.0004,
+    "difference95": [
+     0,
+     0.0008
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "low-ttr": {
+    "humanCount": 2,
+    "modelCount": 0,
+    "human": 0.0002,
+    "model": 0,
+    "difference": -0.0002,
+    "difference95": [
+     -0.0006,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "negation-chain": {
+    "humanCount": 3,
+    "modelCount": 2,
+    "human": 0.0004,
+    "model": 0.0002,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0007,
+     0.0004
+    ],
+    "ratio": 0.667,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "negative-parallelism": {
+    "humanCount": 8,
+    "modelCount": 985,
+    "human": 0.001,
+    "model": 0.1188,
+    "difference": 0.1179,
+    "difference95": [
+     0.1109,
+     0.125
+    ],
+    "ratio": 123.125,
+    "status": null,
+    "ratio95": [
+     70.143,
+     332.333
+    ]
+   },
+   "normalization-flag": {
+    "humanCount": 1,
+    "modelCount": 4,
+    "human": 0.0001,
+    "model": 0.0005,
+    "difference": 0.0004,
+    "difference95": [
+     -0.0001,
+     0.001
+    ],
+    "ratio": 4,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "parenthetical-hedge": {
+    "humanCount": 6,
+    "modelCount": 0,
+    "human": 0.0007,
+    "model": 0,
+    "difference": -0.0007,
+    "difference95": [
+     -0.0013,
+     -0.0002
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "performed-insight": {
+    "humanCount": 20,
+    "modelCount": 18,
+    "human": 0.0024,
+    "model": 0.0022,
+    "difference": -0.0002,
+    "difference95": [
+     -0.0017,
+     0.0012
+    ],
+    "ratio": 0.9,
+    "status": null,
+    "ratio95": [
+     0.455,
+     1.714
+    ]
+   },
+   "real-actual-inflation": {
+    "humanCount": 9,
+    "modelCount": 23,
+    "human": 0.0011,
+    "model": 0.0028,
+    "difference": 0.0017,
+    "difference95": [
+     0.0004,
+     0.003
+    ],
+    "ratio": 2.556,
+    "status": null,
+    "ratio95": [
+     1.222,
+     6.671
+    ]
+   },
+   "reasoning-artifact": {
+    "humanCount": 0,
+    "modelCount": 1,
+    "human": 0,
+    "model": 0.0001,
+    "difference": 0.0001,
+    "difference95": [
+     0,
+     0.0004
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "rhetorical-question": {
+    "humanCount": 3,
+    "modelCount": 21,
+    "human": 0.0004,
+    "model": 0.0025,
+    "difference": 0.0022,
+    "difference95": [
+     0.0011,
+     0.0034
+    ],
+    "ratio": 7,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "significance-inflation": {
+    "humanCount": 0,
+    "modelCount": 26,
+    "human": 0,
+    "model": 0.0031,
+    "difference": 0.0031,
+    "difference95": [
+     0.0019,
+     0.0043
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "social-cta-closer": {
+    "humanCount": 1,
+    "modelCount": 7,
+    "human": 0.0001,
+    "model": 0.0008,
+    "difference": 0.0007,
+    "difference95": [
+     0.0001,
+     0.0014
+    ],
+    "ratio": 7,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "speculative-opener": {
+    "humanCount": 0,
+    "modelCount": 34,
+    "human": 0,
+    "model": 0.0041,
+    "difference": 0.0041,
+    "difference95": [
+     0.0028,
+     0.0055
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "sycophantic": {
+    "humanCount": 3,
+    "modelCount": 19,
+    "human": 0.0004,
+    "model": 0.0023,
+    "difference": 0.0019,
+    "difference95": [
+     0.0008,
+     0.003
+    ],
+    "ratio": 6.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "template-phrase": {
+    "humanCount": 7,
+    "modelCount": 28,
+    "human": 0.0008,
+    "model": 0.0034,
+    "difference": 0.0025,
+    "difference95": [
+     0.0012,
+     0.004
+    ],
+    "ratio": 4,
+    "status": null,
+    "ratio95": [
+     1.917,
+     12
+    ]
+   },
+   "tier1": {
+    "humanCount": 674,
+    "modelCount": 6746,
+    "human": 0.0813,
+    "model": 0.8138,
+    "difference": 0.7324,
+    "difference95": [
+     0.7227,
+     0.7423
+    ],
+    "ratio": 10.009,
+    "status": null,
+    "ratio95": [
+     9.339,
+     10.775
+    ]
+   },
+   "tier1-clarity": {
+    "humanCount": 599,
+    "modelCount": 1502,
+    "human": 0.0723,
+    "model": 0.1812,
+    "difference": 0.1089,
+    "difference95": [
+     0.0993,
+     0.1182
+    ],
+    "ratio": 2.508,
+    "status": null,
+    "ratio95": [
+     2.304,
+     2.733
+    ]
+   },
+   "tier2": {
+    "humanCount": 62,
+    "modelCount": 3279,
+    "human": 0.0075,
+    "model": 0.3955,
+    "difference": 0.3881,
+    "difference95": [
+     0.3777,
+     0.3988
+    ],
+    "ratio": 52.887,
+    "status": null,
+    "ratio95": [
+     41.883,
+     69.48
+    ]
+   },
+   "tier3": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "tier3-phrase": {
+    "humanCount": 3,
+    "modelCount": 67,
+    "human": 0.0004,
+    "model": 0.0081,
+    "difference": 0.0077,
+    "difference95": [
+     0.0058,
+     0.0098
+    ],
+    "ratio": 22.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "tier3-phrase-cluster": {
+    "humanCount": 0,
+    "modelCount": 2,
+    "human": 0,
+    "model": 0.0002,
+    "difference": 0.0002,
+    "difference95": [
+     0,
+     0.0006
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "tradeoff-free-promise": {
+    "humanCount": 0,
+    "modelCount": 8,
+    "human": 0,
+    "model": 0.001,
+    "difference": 0.001,
+    "difference95": [
+     0.0004,
+     0.0017
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "trailing-significance-participle": {
+    "humanCount": 3,
+    "modelCount": 93,
+    "human": 0.0004,
+    "model": 0.0112,
+    "difference": 0.0109,
+    "difference95": [
+     0.0087,
+     0.0131
+    ],
+    "ratio": 31,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "transition": {
+    "humanCount": 702,
+    "modelCount": 2171,
+    "human": 0.0847,
+    "model": 0.2619,
+    "difference": 0.1772,
+    "difference95": [
+     0.1676,
+     0.1871
+    ],
+    "ratio": 3.093,
+    "status": null,
+    "ratio95": [
+     2.888,
+     3.326
+    ]
+   },
+   "uniformity": {
+    "humanCount": 10,
+    "modelCount": 393,
+    "human": 0.0012,
+    "model": 0.0474,
+    "difference": 0.0462,
+    "difference95": [
+     0.0416,
+     0.0509
+    ],
+    "ratio": 39.3,
+    "status": null,
+    "ratio95": [
+     23.529,
+     94.75
+    ]
+   },
+   "unnecessary-hyphenation": {
+    "humanCount": 1,
+    "modelCount": 70,
+    "human": 0.0001,
+    "model": 0.0084,
+    "difference": 0.0083,
+    "difference95": [
+     0.0064,
+     0.0104
+    ],
+    "ratio": 70,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "vague-attribution": {
+    "humanCount": 65,
+    "modelCount": 155,
+    "human": 0.0078,
+    "model": 0.0187,
+    "difference": 0.0109,
+    "difference95": [
+     0.0076,
+     0.0142
+    ],
+    "ratio": 2.385,
+    "status": null,
+    "ratio95": [
+     1.84,
+     3.196
+    ]
+   }
+  },
+  "llama-3-70B-Instruct": {
+   "ai-placeholder": {
+    "humanCount": 3,
+    "modelCount": 19,
+    "human": 0.0004,
+    "model": 0.0023,
+    "difference": 0.0019,
+    "difference95": [
+     0.001,
+     0.003
+    ],
+    "ratio": 6.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "chatbot": {
+    "humanCount": 2,
+    "modelCount": 33,
+    "human": 0.0002,
+    "model": 0.004,
+    "difference": 0.0037,
+    "difference95": [
+     0.0024,
+     0.0052
+    ],
+    "ratio": 16.5,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "confidence-calibration": {
+    "humanCount": 16,
+    "modelCount": 13,
+    "human": 0.0019,
+    "model": 0.0016,
+    "difference": -0.0004,
+    "difference95": [
+     -0.0017,
+     0.001
+    ],
+    "ratio": 0.813,
+    "status": null,
+    "ratio95": [
+     0.364,
+     1.75
+    ]
+   },
+   "dev-blog-boilerplate": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "em-dash": {
+    "humanCount": 1967,
+    "modelCount": 55,
+    "human": 0.2373,
+    "model": 0.0066,
+    "difference": -0.2306,
+    "difference95": [
+     -0.2399,
+     -0.2216
+    ],
+    "ratio": 0.028,
+    "status": null,
+    "ratio95": [
+     0.021,
+     0.036
+    ]
+   },
+   "emotional-flatline": {
+    "humanCount": 5,
+    "modelCount": 3,
+    "human": 0.0006,
+    "model": 0.0004,
+    "difference": -0.0002,
+    "difference95": [
+     -0.001,
+     0.0004
+    ],
+    "ratio": 0.6,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "fake-casual-prop": {
+    "humanCount": 1,
+    "modelCount": 0,
+    "human": 0.0001,
+    "model": 0,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0004,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "filler": {
+    "humanCount": 254,
+    "modelCount": 150,
+    "human": 0.0306,
+    "model": 0.0181,
+    "difference": -0.0125,
+    "difference95": [
+     -0.017,
+     -0.008
+    ],
+    "ratio": 0.591,
+    "status": null,
+    "ratio95": [
+     0.486,
+     0.715
+    ]
+   },
+   "fnword-trigram-entropy": {
+    "humanCount": 2,
+    "modelCount": 7,
+    "human": 0.0002,
+    "model": 0.0008,
+    "difference": 0.0006,
+    "difference95": [
+     0,
+     0.0012
+    ],
+    "ratio": 3.5,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "formatting": {
+    "humanCount": 1,
+    "modelCount": 7,
+    "human": 0.0001,
+    "model": 0.0008,
+    "difference": 0.0007,
+    "difference95": [
+     0.0002,
+     0.0013
+    ],
+    "ratio": 7,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "formulaic-opener": {
+    "humanCount": 7,
+    "modelCount": 56,
+    "human": 0.0008,
+    "model": 0.0068,
+    "difference": 0.0059,
+    "difference95": [
+     0.0041,
+     0.0077
+    ],
+    "ratio": 8,
+    "status": null,
+    "ratio95": [
+     4.143,
+     23.717
+    ]
+   },
+   "future-narrative": {
+    "humanCount": 1,
+    "modelCount": 1,
+    "human": 0.0001,
+    "model": 0.0001,
+    "difference": 0,
+    "difference95": [
+     -0.0004,
+     0.0004
+    ],
+    "ratio": 1,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "generic-conclusion": {
+    "humanCount": 4,
+    "modelCount": 282,
+    "human": 0.0005,
+    "model": 0.034,
+    "difference": 0.0335,
+    "difference95": [
+     0.0297,
+     0.0376
+    ],
+    "ratio": 70.5,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "hashtag-stuff": {
+    "humanCount": 2,
+    "modelCount": 1,
+    "human": 0.0002,
+    "model": 0.0001,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0005,
+     0.0002
+    ],
+    "ratio": 0.5,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "hedge-stack": {
+    "humanCount": 75,
+    "modelCount": 55,
+    "human": 0.009,
+    "model": 0.0066,
+    "difference": -0.0024,
+    "difference95": [
+     -0.0051,
+     0.0002
+    ],
+    "ratio": 0.733,
+    "status": null,
+    "ratio95": [
+     0.518,
+     1.033
+    ]
+   },
+   "hollow-intensifier": {
+    "humanCount": 340,
+    "modelCount": 675,
+    "human": 0.041,
+    "model": 0.0814,
+    "difference": 0.0404,
+    "difference95": [
+     0.0333,
+     0.0475
+    ],
+    "ratio": 1.985,
+    "status": null,
+    "ratio95": [
+     1.758,
+     2.252
+    ]
+   },
+   "less-more-reframe": {
+    "humanCount": 1,
+    "modelCount": 2,
+    "human": 0.0001,
+    "model": 0.0002,
+    "difference": 0.0001,
+    "difference95": [
+     -0.0002,
+     0.0006
+    ],
+    "ratio": 2,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "lets-construction": {
+    "humanCount": 11,
+    "modelCount": 26,
+    "human": 0.0013,
+    "model": 0.0031,
+    "difference": 0.0018,
+    "difference95": [
+     0.0005,
+     0.0031
+    ],
+    "ratio": 2.364,
+    "status": null,
+    "ratio95": [
+     1.25,
+     5.251
+    ]
+   },
+   "lingering-attention": {
+    "humanCount": 0,
+    "modelCount": 2,
+    "human": 0,
+    "model": 0.0002,
+    "difference": 0.0002,
+    "difference95": [
+     0,
+     0.0006
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "low-ttr": {
+    "humanCount": 2,
+    "modelCount": 40,
+    "human": 0.0002,
+    "model": 0.0048,
+    "difference": 0.0046,
+    "difference95": [
+     0.0031,
+     0.0062
+    ],
+    "ratio": 20,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "negation-chain": {
+    "humanCount": 3,
+    "modelCount": 24,
+    "human": 0.0004,
+    "model": 0.0029,
+    "difference": 0.0025,
+    "difference95": [
+     0.0013,
+     0.0039
+    ],
+    "ratio": 8,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "negative-parallelism": {
+    "humanCount": 8,
+    "modelCount": 515,
+    "human": 0.001,
+    "model": 0.0621,
+    "difference": 0.0612,
+    "difference95": [
+     0.056,
+     0.0662
+    ],
+    "ratio": 64.375,
+    "status": null,
+    "ratio95": [
+     36.764,
+     173.333
+    ]
+   },
+   "normalization-flag": {
+    "humanCount": 1,
+    "modelCount": 16,
+    "human": 0.0001,
+    "model": 0.0019,
+    "difference": 0.0018,
+    "difference95": [
+     0.0008,
+     0.0029
+    ],
+    "ratio": 16,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "parenthetical-hedge": {
+    "humanCount": 6,
+    "modelCount": 0,
+    "human": 0.0007,
+    "model": 0,
+    "difference": -0.0007,
+    "difference95": [
+     -0.0013,
+     -0.0002
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "performed-insight": {
+    "humanCount": 20,
+    "modelCount": 7,
+    "human": 0.0024,
+    "model": 0.0008,
+    "difference": -0.0016,
+    "difference95": [
+     -0.0028,
+     -0.0004
+    ],
+    "ratio": 0.35,
+    "status": null,
+    "ratio95": [
+     0.111,
+     0.786
+    ]
+   },
+   "real-actual-inflation": {
+    "humanCount": 9,
+    "modelCount": 25,
+    "human": 0.0011,
+    "model": 0.003,
+    "difference": 0.0019,
+    "difference95": [
+     0.0006,
+     0.0034
+    ],
+    "ratio": 2.778,
+    "status": null,
+    "ratio95": [
+     1.357,
+     7.337
+    ]
+   },
+   "reasoning-artifact": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "rhetorical-question": {
+    "humanCount": 3,
+    "modelCount": 37,
+    "human": 0.0004,
+    "model": 0.0045,
+    "difference": 0.0041,
+    "difference95": [
+     0.0027,
+     0.0057
+    ],
+    "ratio": 12.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "significance-inflation": {
+    "humanCount": 0,
+    "modelCount": 14,
+    "human": 0,
+    "model": 0.0017,
+    "difference": 0.0017,
+    "difference95": [
+     0.0008,
+     0.0027
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "social-cta-closer": {
+    "humanCount": 1,
+    "modelCount": 3,
+    "human": 0.0001,
+    "model": 0.0004,
+    "difference": 0.0002,
+    "difference95": [
+     -0.0002,
+     0.0007
+    ],
+    "ratio": 3,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "speculative-opener": {
+    "humanCount": 0,
+    "modelCount": 5,
+    "human": 0,
+    "model": 0.0006,
+    "difference": 0.0006,
+    "difference95": [
+     0.0001,
+     0.0012
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "sycophantic": {
+    "humanCount": 3,
+    "modelCount": 67,
+    "human": 0.0004,
+    "model": 0.0081,
+    "difference": 0.0077,
+    "difference95": [
+     0.0058,
+     0.0097
+    ],
+    "ratio": 22.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "template-phrase": {
+    "humanCount": 7,
+    "modelCount": 55,
+    "human": 0.0008,
+    "model": 0.0066,
+    "difference": 0.0058,
+    "difference95": [
+     0.004,
+     0.0077
+    ],
+    "ratio": 7.857,
+    "status": null,
+    "ratio95": [
+     4.1,
+     23
+    ]
+   },
+   "tier1": {
+    "humanCount": 674,
+    "modelCount": 2882,
+    "human": 0.0813,
+    "model": 0.3476,
+    "difference": 0.2663,
+    "difference95": [
+     0.2551,
+     0.2776
+    ],
+    "ratio": 4.276,
+    "status": null,
+    "ratio95": [
+     3.968,
+     4.615
+    ]
+   },
+   "tier1-clarity": {
+    "humanCount": 599,
+    "modelCount": 318,
+    "human": 0.0723,
+    "model": 0.0384,
+    "difference": -0.0339,
+    "difference95": [
+     -0.0407,
+     -0.027
+    ],
+    "ratio": 0.531,
+    "status": null,
+    "ratio95": [
+     0.465,
+     0.605
+    ]
+   },
+   "tier2": {
+    "humanCount": 62,
+    "modelCount": 580,
+    "human": 0.0075,
+    "model": 0.07,
+    "difference": 0.0625,
+    "difference95": [
+     0.0569,
+     0.0682
+    ],
+    "ratio": 9.355,
+    "status": null,
+    "ratio95": [
+     7.372,
+     12.348
+    ]
+   },
+   "tier3": {
+    "humanCount": 0,
+    "modelCount": 3,
+    "human": 0,
+    "model": 0.0004,
+    "difference": 0.0004,
+    "difference95": [
+     0,
+     0.0008
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "tier3-phrase": {
+    "humanCount": 3,
+    "modelCount": 85,
+    "human": 0.0004,
+    "model": 0.0103,
+    "difference": 0.0099,
+    "difference95": [
+     0.0077,
+     0.0122
+    ],
+    "ratio": 28.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "tier3-phrase-cluster": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "tradeoff-free-promise": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "trailing-significance-participle": {
+    "humanCount": 3,
+    "modelCount": 31,
+    "human": 0.0004,
+    "model": 0.0037,
+    "difference": 0.0034,
+    "difference95": [
+     0.0021,
+     0.0048
+    ],
+    "ratio": 10.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "transition": {
+    "humanCount": 702,
+    "modelCount": 1593,
+    "human": 0.0847,
+    "model": 0.1922,
+    "difference": 0.1075,
+    "difference95": [
+     0.0986,
+     0.1164
+    ],
+    "ratio": 2.269,
+    "status": null,
+    "ratio95": [
+     2.114,
+     2.442
+    ]
+   },
+   "uniformity": {
+    "humanCount": 10,
+    "modelCount": 757,
+    "human": 0.0012,
+    "model": 0.0913,
+    "difference": 0.0901,
+    "difference95": [
+     0.084,
+     0.0964
+    ],
+    "ratio": 75.7,
+    "status": null,
+    "ratio95": [
+     45.437,
+     183.5
+    ]
+   },
+   "unnecessary-hyphenation": {
+    "humanCount": 1,
+    "modelCount": 54,
+    "human": 0.0001,
+    "model": 0.0065,
+    "difference": 0.0064,
+    "difference95": [
+     0.0047,
+     0.0082
+    ],
+    "ratio": 54,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "vague-attribution": {
+    "humanCount": 65,
+    "modelCount": 35,
+    "human": 0.0078,
+    "model": 0.0042,
+    "difference": -0.0036,
+    "difference95": [
+     -0.0059,
+     -0.0014
+    ],
+    "ratio": 0.538,
+    "status": null,
+    "ratio95": [
+     0.356,
+     0.786
+    ]
+   }
+  },
+  "llama-3-8B-Instruct": {
+   "ai-placeholder": {
+    "humanCount": 3,
+    "modelCount": 23,
+    "human": 0.0004,
+    "model": 0.0028,
+    "difference": 0.0024,
+    "difference95": [
+     0.0012,
+     0.0036
+    ],
+    "ratio": 7.667,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "chatbot": {
+    "humanCount": 2,
+    "modelCount": 54,
+    "human": 0.0002,
+    "model": 0.0065,
+    "difference": 0.0063,
+    "difference95": [
+     0.0046,
+     0.0081
+    ],
+    "ratio": 27,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "confidence-calibration": {
+    "humanCount": 16,
+    "modelCount": 8,
+    "human": 0.0019,
+    "model": 0.001,
+    "difference": -0.001,
+    "difference95": [
+     -0.0022,
+     0.0001
+    ],
+    "ratio": 0.5,
+    "status": null,
+    "ratio95": [
+     0.174,
+     1.125
+    ]
+   },
+   "dev-blog-boilerplate": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "em-dash": {
+    "humanCount": 1967,
+    "modelCount": 24,
+    "human": 0.2373,
+    "model": 0.0029,
+    "difference": -0.2344,
+    "difference95": [
+     -0.2437,
+     -0.2253
+    ],
+    "ratio": 0.012,
+    "status": null,
+    "ratio95": [
+     0.008,
+     0.017
+    ]
+   },
+   "emotional-flatline": {
+    "humanCount": 5,
+    "modelCount": 6,
+    "human": 0.0006,
+    "model": 0.0007,
+    "difference": 0.0001,
+    "difference95": [
+     -0.0006,
+     0.001
+    ],
+    "ratio": 1.2,
+    "status": null,
+    "ratio95": [
+     0.333,
+     5
+    ]
+   },
+   "fake-casual-prop": {
+    "humanCount": 1,
+    "modelCount": 1,
+    "human": 0.0001,
+    "model": 0.0001,
+    "difference": 0,
+    "difference95": [
+     -0.0004,
+     0.0004
+    ],
+    "ratio": 1,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "filler": {
+    "humanCount": 254,
+    "modelCount": 143,
+    "human": 0.0306,
+    "model": 0.0172,
+    "difference": -0.0134,
+    "difference95": [
+     -0.0177,
+     -0.009
+    ],
+    "ratio": 0.563,
+    "status": null,
+    "ratio95": [
+     0.463,
+     0.677
+    ]
+   },
+   "fnword-trigram-entropy": {
+    "humanCount": 2,
+    "modelCount": 24,
+    "human": 0.0002,
+    "model": 0.0029,
+    "difference": 0.0027,
+    "difference95": [
+     0.0016,
+     0.0039
+    ],
+    "ratio": 12,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "formatting": {
+    "humanCount": 1,
+    "modelCount": 8,
+    "human": 0.0001,
+    "model": 0.001,
+    "difference": 0.0008,
+    "difference95": [
+     0.0002,
+     0.0016
+    ],
+    "ratio": 8,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "formulaic-opener": {
+    "humanCount": 7,
+    "modelCount": 48,
+    "human": 0.0008,
+    "model": 0.0058,
+    "difference": 0.0049,
+    "difference95": [
+     0.0033,
+     0.0068
+    ],
+    "ratio": 6.857,
+    "status": null,
+    "ratio95": [
+     3.5,
+     20.358
+    ]
+   },
+   "future-narrative": {
+    "humanCount": 1,
+    "modelCount": 0,
+    "human": 0.0001,
+    "model": 0,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0004,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "generic-conclusion": {
+    "humanCount": 4,
+    "modelCount": 184,
+    "human": 0.0005,
+    "model": 0.0222,
+    "difference": 0.0217,
+    "difference95": [
+     0.0185,
+     0.025
+    ],
+    "ratio": 46,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "hashtag-stuff": {
+    "humanCount": 2,
+    "modelCount": 0,
+    "human": 0.0002,
+    "model": 0,
+    "difference": -0.0002,
+    "difference95": [
+     -0.0006,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "hedge-stack": {
+    "humanCount": 75,
+    "modelCount": 53,
+    "human": 0.009,
+    "model": 0.0064,
+    "difference": -0.0027,
+    "difference95": [
+     -0.0053,
+     -0.0001
+    ],
+    "ratio": 0.707,
+    "status": null,
+    "ratio95": [
+     0.488,
+     0.986
+    ]
+   },
+   "hollow-intensifier": {
+    "humanCount": 340,
+    "modelCount": 532,
+    "human": 0.041,
+    "model": 0.0642,
+    "difference": 0.0232,
+    "difference95": [
+     0.0165,
+     0.0299
+    ],
+    "ratio": 1.565,
+    "status": null,
+    "ratio95": [
+     1.373,
+     1.786
+    ]
+   },
+   "less-more-reframe": {
+    "humanCount": 1,
+    "modelCount": 0,
+    "human": 0.0001,
+    "model": 0,
+    "difference": -0.0001,
+    "difference95": [
+     -0.0004,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "lets-construction": {
+    "humanCount": 11,
+    "modelCount": 23,
+    "human": 0.0013,
+    "model": 0.0028,
+    "difference": 0.0014,
+    "difference95": [
+     0.0001,
+     0.0028
+    ],
+    "ratio": 2.091,
+    "status": null,
+    "ratio95": [
+     1.067,
+     4.8
+    ]
+   },
+   "lingering-attention": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "low-ttr": {
+    "humanCount": 2,
+    "modelCount": 219,
+    "human": 0.0002,
+    "model": 0.0264,
+    "difference": 0.0262,
+    "difference95": [
+     0.0228,
+     0.0297
+    ],
+    "ratio": 109.5,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "negation-chain": {
+    "humanCount": 3,
+    "modelCount": 26,
+    "human": 0.0004,
+    "model": 0.0031,
+    "difference": 0.0028,
+    "difference95": [
+     0.0016,
+     0.0041
+    ],
+    "ratio": 8.667,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "negative-parallelism": {
+    "humanCount": 8,
+    "modelCount": 383,
+    "human": 0.001,
+    "model": 0.0462,
+    "difference": 0.0452,
+    "difference95": [
+     0.0407,
+     0.0498
+    ],
+    "ratio": 47.875,
+    "status": null,
+    "ratio95": [
+     27.284,
+     130
+    ]
+   },
+   "normalization-flag": {
+    "humanCount": 1,
+    "modelCount": 14,
+    "human": 0.0001,
+    "model": 0.0017,
+    "difference": 0.0016,
+    "difference95": [
+     0.0007,
+     0.0025
+    ],
+    "ratio": 14,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "parenthetical-hedge": {
+    "humanCount": 6,
+    "modelCount": 0,
+    "human": 0.0007,
+    "model": 0,
+    "difference": -0.0007,
+    "difference95": [
+     -0.0013,
+     -0.0002
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   },
+   "performed-insight": {
+    "humanCount": 20,
+    "modelCount": 13,
+    "human": 0.0024,
+    "model": 0.0016,
+    "difference": -0.0008,
+    "difference95": [
+     -0.0022,
+     0.0005
+    ],
+    "ratio": 0.65,
+    "status": null,
+    "ratio95": [
+     0.296,
+     1.308
+    ]
+   },
+   "real-actual-inflation": {
+    "humanCount": 9,
+    "modelCount": 20,
+    "human": 0.0011,
+    "model": 0.0024,
+    "difference": 0.0013,
+    "difference95": [
+     0,
+     0.0027
+    ],
+    "ratio": 2.222,
+    "status": null,
+    "ratio95": [
+     1,
+     6
+    ]
+   },
+   "reasoning-artifact": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "rhetorical-question": {
+    "humanCount": 3,
+    "modelCount": 21,
+    "human": 0.0004,
+    "model": 0.0025,
+    "difference": 0.0022,
+    "difference95": [
+     0.0011,
+     0.0034
+    ],
+    "ratio": 7,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "significance-inflation": {
+    "humanCount": 0,
+    "modelCount": 10,
+    "human": 0,
+    "model": 0.0012,
+    "difference": 0.0012,
+    "difference95": [
+     0.0005,
+     0.0021
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "social-cta-closer": {
+    "humanCount": 1,
+    "modelCount": 2,
+    "human": 0.0001,
+    "model": 0.0002,
+    "difference": 0.0001,
+    "difference95": [
+     -0.0002,
+     0.0006
+    ],
+    "ratio": 2,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "speculative-opener": {
+    "humanCount": 0,
+    "modelCount": 3,
+    "human": 0,
+    "model": 0.0004,
+    "difference": 0.0004,
+    "difference95": [
+     0,
+     0.0008
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "sycophantic": {
+    "humanCount": 3,
+    "modelCount": 46,
+    "human": 0.0004,
+    "model": 0.0055,
+    "difference": 0.0052,
+    "difference95": [
+     0.0036,
+     0.0069
+    ],
+    "ratio": 15.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "template-phrase": {
+    "humanCount": 7,
+    "modelCount": 62,
+    "human": 0.0008,
+    "model": 0.0075,
+    "difference": 0.0066,
+    "difference95": [
+     0.0047,
+     0.0087
+    ],
+    "ratio": 8.857,
+    "status": null,
+    "ratio95": [
+     4.583,
+     26
+    ]
+   },
+   "tier1": {
+    "humanCount": 674,
+    "modelCount": 2450,
+    "human": 0.0813,
+    "model": 0.2955,
+    "difference": 0.2142,
+    "difference95": [
+     0.2035,
+     0.2252
+    ],
+    "ratio": 3.635,
+    "status": null,
+    "ratio95": [
+     3.374,
+     3.933
+    ]
+   },
+   "tier1-clarity": {
+    "humanCount": 599,
+    "modelCount": 297,
+    "human": 0.0723,
+    "model": 0.0358,
+    "difference": -0.0364,
+    "difference95": [
+     -0.0429,
+     -0.0298
+    ],
+    "ratio": 0.496,
+    "status": null,
+    "ratio95": [
+     0.434,
+     0.565
+    ]
+   },
+   "tier2": {
+    "humanCount": 62,
+    "modelCount": 430,
+    "human": 0.0075,
+    "model": 0.0519,
+    "difference": 0.0444,
+    "difference95": [
+     0.0394,
+     0.0495
+    ],
+    "ratio": 6.935,
+    "status": null,
+    "ratio95": [
+     5.423,
+     9.227
+    ]
+   },
+   "tier3": {
+    "humanCount": 0,
+    "modelCount": 6,
+    "human": 0,
+    "model": 0.0007,
+    "difference": 0.0007,
+    "difference95": [
+     0.0002,
+     0.0013
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "tier3-phrase": {
+    "humanCount": 3,
+    "modelCount": 85,
+    "human": 0.0004,
+    "model": 0.0103,
+    "difference": 0.0099,
+    "difference95": [
+     0.0077,
+     0.0122
+    ],
+    "ratio": 28.333,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "tier3-phrase-cluster": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "tradeoff-free-promise": {
+    "humanCount": 0,
+    "modelCount": 1,
+    "human": 0,
+    "model": 0.0001,
+    "difference": 0.0001,
+    "difference95": [
+     0,
+     0.0004
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "trailing-significance-participle": {
+    "humanCount": 3,
+    "modelCount": 24,
+    "human": 0.0004,
+    "model": 0.0029,
+    "difference": 0.0025,
+    "difference95": [
+     0.0013,
+     0.0039
+    ],
+    "ratio": 8,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "transition": {
+    "humanCount": 702,
+    "modelCount": 1374,
+    "human": 0.0847,
+    "model": 0.1657,
+    "difference": 0.0811,
+    "difference95": [
+     0.0724,
+     0.0895
+    ],
+    "ratio": 1.957,
+    "status": null,
+    "ratio95": [
+     1.82,
+     2.108
+    ]
+   },
+   "uniformity": {
+    "humanCount": 10,
+    "modelCount": 1026,
+    "human": 0.0012,
+    "model": 0.1238,
+    "difference": 0.1226,
+    "difference95": [
+     0.1157,
+     0.1297
+    ],
+    "ratio": 102.6,
+    "status": null,
+    "ratio95": [
+     61.587,
+     249.006
+    ]
+   },
+   "unnecessary-hyphenation": {
+    "humanCount": 1,
+    "modelCount": 27,
+    "human": 0.0001,
+    "model": 0.0033,
+    "difference": 0.0031,
+    "difference95": [
+     0.0019,
+     0.0045
+    ],
+    "ratio": 27,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "vague-attribution": {
+    "humanCount": 65,
+    "modelCount": 32,
+    "human": 0.0078,
+    "model": 0.0039,
+    "difference": -0.004,
+    "difference95": [
+     -0.0064,
+     -0.0017
+    ],
+    "ratio": 0.492,
+    "status": null,
+    "ratio95": [
+     0.312,
+     0.733
+    ]
+   }
+  }
+ }
+}

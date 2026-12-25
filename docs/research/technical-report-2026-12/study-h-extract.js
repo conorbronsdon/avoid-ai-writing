@@ -79,6 +79,9 @@ function proxies(text) {
   return { words: tokens.length, cv, ttr, proxies: [...Object.values(RX).map((r) => (text.match(r) || []).length), all, content] };
 }
 
+/** What the source files can show at all: rules that need these characters are blind without them. */
+const encoding = (text) => [/[^\x00-\x7f]/gu, /\n/g, /—/g, /--/g].map((r) => (text.match(r) || []).length);
+
 function readPinned(dir, cls, provenance) {
   const pin = provenance.files.find((p) => p.file === `hape-text_${CLASSES[cls]}.parquet`);
   if (!pin) throw new Error('unknown class ' + cls);
@@ -104,11 +107,11 @@ function run(cls) {
     const r = detector.analyzeText(text, { contextMode: 'general', sourceMode: 'plain' });
     const declined = isDeclined(r, cls, id);
     const issues = declined ? [] : r.issues || [];
-    return { id, register: id.split('_')[0], ...proxies(text), literal: count(text), declined, score: declined ? 0 : r.score, raw: issues.reduce((s, i) => s + (weights[i.type] ?? 2), 0), detectorWords: r.stats?.wordCount || 0, types: [...new Set(issues.map((i) => i.type))] };
+    return { id, register: id.split('_')[0], ...proxies(text), literal: count(text), encoding: encoding(text), declined, score: declined ? 0 : r.score, raw: issues.reduce((s, i) => s + (weights[i.type] ?? 2), 0), detectorWords: r.stats?.wordCount || 0, types: [...new Set(issues.map((i) => i.type))] };
   });
   fs.writeFileSync(path.join(dir, cls + '.counts.json'), JSON.stringify({ cls, pins, rows, proxies: PROXIES, docs }));
   console.log(cls, docs.length, 'documents');
 }
 
 if (require.main === module) run(process.argv[2]);
-module.exports = { CLASSES, PROXIES, tier1aRows, literalCounter, proxies, readPinned, isDeclined };
+module.exports = { CLASSES, PROXIES, tier1aRows, literalCounter, proxies, encoding, readPinned, isDeclined };

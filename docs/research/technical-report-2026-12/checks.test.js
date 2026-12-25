@@ -89,6 +89,12 @@ test('study H: altered bytes and swapped IDs are refused', () => {
   assert.throws(() => e.readPinned(tmp, 'human', { files: [pin] }), /hash mismatch/);
 });
 
+test('study H: stripped characters are visible in the counts', () => {
+  assert.deepEqual(e.encoding('a — b -- c\nd'), [1, 1, 1, 1]);
+  assert.deepEqual(e.encoding('a b c d'), [0, 0, 0, 0]);
+  const r = h.sourceLimits({ human: [{ types: ['em-dash'], encoding: [0, 0, 0, 2] }, { types: ['em-dash', 'tier1'], encoding: [0, 0, 0, 1] }] });
+  assert.deepEqual([r.characters.human.doubleHyphen, r.humanAlertsWithoutEmDash.documents], [3, 1]);
+});
 test('study H: only the two logged declined documents pass', () => {
   const short = { score: 0, tooShort: true, document_classification: 'UNSCORED' };
   assert.equal(e.isDeclined(short, 'gpt-4o-mini', 'blog_0317'), true);
@@ -176,13 +182,18 @@ test('study H: agrees with claims249.js and rocAuc on real paired text (HC3), an
   assert.throws(() => h.requirePublished(checks, words, claims, badScore), /not reproduced/);
 });
 
-test('tables: TABLES.md is the rendered JSON, and a changed count shows up', () => {
+test('tables: both files are the rendered JSON, and a changed count shows up', () => {
   const t = require('./tables.js');
   const file = fs.readFileSync(path.join(__dirname, 'TABLES.md'), 'utf8').replace(/\r\n/g, '\n');
   const [lift, gate] = structuredClone(t.load());
   assert.equal(t.render(lift, gate), file);
   gate.at0.rejected++;
   assert.notEqual(t.render(lift, gate), file);
+  const hape = fs.readFileSync(path.join(__dirname, 'TABLES-HAPE.md'), 'utf8').replace(/\r\n/g, '\n');
+  const H = structuredClone(t.loadHape());
+  assert.equal(t.renderHape(H), hape);
+  H.types.types['gpt-4o'].tier1.model += 0.01;
+  assert.notEqual(t.renderHape(H), hape);
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });
