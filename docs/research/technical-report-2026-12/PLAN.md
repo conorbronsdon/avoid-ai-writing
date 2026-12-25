@@ -197,5 +197,5 @@ sizes and hashes.
   breaks, em dashes and double hyphens in each class, and the human alert rate
   without the `em-dash` rule. The files are pure ASCII with no line breaks.
   Human dashes survive as `--`, which the rule counts, and the model text has
-  no em dash at all. The HAP-E `em-dash` ratio is therefore not reported as a
-  finding.
+  no em dash at all. The files do not show whether the models' dashes were lost
+  in conversion, so the HAP-E `em-dash` ratio is not reported as a finding.

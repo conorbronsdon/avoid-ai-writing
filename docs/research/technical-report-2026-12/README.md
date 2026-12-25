@@ -55,22 +55,24 @@ None of the files below was edited.
 
 | Statement | What HAP-E shows |
 |---|---|
-| [`corpus/README.md`](../../../corpus/README.md): "The signal that exists is structural, not lexical", and the structural detectors "are carrying the discriminative load" | True of HC3 and RAID only. On HAP-E `tier1` fires on 82.9% of GPT-4o documents and `uniformity` on 6.5%. `uniformity` has the larger ratio, 53.9x (32.4–129.5), because it fired on 10 of 8,290 human documents, but it misses most model text |
+| [`corpus/README.md`](../../../corpus/README.md): "The signal that exists is structural, not lexical", and the structural detectors "are carrying the discriminative load" | Fits HC3 and RAID only. On HAP-E `tier1` fires on 82.9% of GPT-4o documents and `uniformity` on 6.5%. `uniformity` has the larger ratio, 53.9x (32.4–129.5), because it fired on 10 of 8,290 human documents, but it fires on few documents of any class |
 | `corpus/README.md`: `filler` has a lift of 3.4x | The direction reverses. `filler` fires less often on all four models than on human text, from 0.55x (0.45–0.67) to 0.59x (0.49–0.71) |
-| [`PROOF.md`](../../../PROOF.md): no threshold on the score "buys a useful true-positive rate at a tolerable false-positive cost" | Written about HC3 and RAID, where it stands. On HAP-E a score of 3 or more flags 71.4% of GPT-4o documents and 2.5% of human ones, as [`../score-range-70`](../score-range-70/README.md) already reported. For Llama 3 8B it flags 24.3% |
+| [`PROOF.md`](../../../PROOF.md): no threshold on the score "buys a useful true-positive rate at a tolerable false-positive cost" | Written about HC3 and RAID, from the older paragraph table. The section on those corpora below shows weak separation there at the fixed revision. On HAP-E a score of 3 or more flags 71.4% of GPT-4o documents and 2.5% of human ones, as [`../score-range-70`](../score-range-70/README.md) already reported. For Llama 3 8B it flags 24.3% |
 | `PROOF.md`: a rate on 2022–2024 assistant prose "is an upper bound on performance against current models" | Assumed, not measured. The score separates GPT-4o (2024) on HAP-E better than it separates HC3's ChatGPT (2022). The corpora differ, so this does not prove a trend, but it gives no support to an upper bound |
 | `../score-range-70`: the HAP-E table can be rebuilt with `score70-hape.js` | The command now stops with an error. The detector declines 2 of the 41,450 documents, and the script was changed to stop on any. The table itself is right |
 | [`references/patterns.md`](../../../references/patterns.md): hyphen stacks at 32–43 per million in the models against 53.1 in human text | The counts are right. The lower rate is clear for the GPT-4o models only. For Llama 3 the intervals reach 1: 0.81x (0.65–1.00) and 0.81x (0.63–1.03) |
 
-The other HAP-E figures in the catalog reproduce, and their intervals support
-the direction stated.
+The catalog's other pooled HAP-E figures reproduce, and their intervals support
+the direction stated. Its sentence that sentence-length variation is lower in
+all six registers was not checked here.
 
 ## What HAP-E cannot show
 
 The files are pure ASCII with no line breaks in any class. Human dashes survive
 as `--`, which the `em-dash` rule counts. The model text has no em dash and
-almost no `--`. So the HAP-E `em-dash` ratio, 0.05x or lower, reflects how the
-files were prepared, and this report draws nothing from it. Rules that need line
+almost no `--`. Whether the models rarely used dashes or lost them in the
+conversion to ASCII cannot be told from the files. This report therefore draws
+nothing from the HAP-E `em-dash` ratio, 0.05x or lower. Rules that need line
 breaks, lists, headings, curly quotes or emoji cannot fire either.
 
 This also touches the human alert rate. A finding of some kind appears on 47.2%
@@ -147,7 +149,9 @@ The cause was not traced. None of them changes a verdict above.
 ## Reproduce
 
 Node only. Each script checks its pinned inputs and refuses to overwrite an
-output file, so give a new file name.
+output file, so give a new file name. Later commits change the detector and the
+catalog, and the scripts then stop. Run them from a checkout of `6679e1b0` with
+this folder copied into it.
 
 ```sh
 node scripts/corpus.js fetch    # in this checkout and in one of v3.22.0 and 2dc826f7
