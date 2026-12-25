@@ -247,8 +247,9 @@ detector measures their prompting as much as the detector.
 
 **The caveat that governs every number below.** HC3 is December 2022 ChatGPT,
 the exact era whose habits this genre was built to catch, and RAID is 2024. A
-true-positive rate measured here is an **upper bound** on performance against
-current models, not an estimate of it. Nothing here has seen a 2026 model.
+true-positive rate measured here does not estimate performance against current
+models, and whether it is too high or too low for them has not been measured.
+Nothing here has seen a 2026 model.
 
 ## Results (v3.22.0, 2026-07-31)
 
@@ -290,8 +291,8 @@ weights in `ISSUE_WEIGHTS` run 2–15, and `rawScore` is divided by
 200-word paragraph has its total halved. This is a calibration defect, not a
 detection failure, and it is the most fixable thing on this page.
 
-**2. The signal that exists is structural, not lexical.** Per-category firing
-rates, document level:
+**2. On HC3 and RAID, the strongest signal is structural, not lexical.**
+Per-category firing rates, document level:
 
 | Category | Human | Machine | Lift |
 |---|---:|---:|---:|
@@ -304,10 +305,20 @@ rates, document level:
 | `tier1` | 8.0% | 7.4% | **0.9x** |
 | `em-dash` | 9.9% | 1.9% | **0.2x** |
 
-Rhythm uniformity is the single best discriminator in the whole engine, by an
-order of magnitude. The 112-entry vocabulary table — the thing the README
-leads with, the thing that took the most work — has a lift of **0.9**. It
-fires slightly *more often on human writing than on machine writing.*
+Rhythm uniformity has the highest lift of any category that fires in both
+classes. The 112-entry vocabulary table — the thing the README leads with, the
+thing that took the most work — has a lift of **0.9**, which shows no
+separation in either direction. The
+[later audit](../evals/fp-by-rule/2026-11-29/README.md) puts the interval at
+0.60–1.50.
+
+Both results belong to these two corpora, and mostly to HC3. In that audit 39
+of the 44 machine documents with a `filler` finding are HC3, and RAID has too
+few human findings for an interval on `uniformity` or `filler`. Do not carry
+these lifts over to other models. How well the detector separates the classes
+depends on the model: on four 2024 models the
+[composite score](../docs/research/score-range-70/README.md) has a document
+ROC-AUC from 0.675 to 0.908, against 0.623 here.
 
 This is what `NulightJens/humanizer-stack` argues from StoryScope (discourse
 features alone reach 93.2% F1 while professional surface rewriting moves
@@ -360,9 +371,10 @@ It does not license a rewrite of the pattern list either. A lift near 1.0 says
 a category does not separate *these* classes on *these* corpora; `delve` is
 still worth replacing.
 
-What it does license is a change of emphasis: the structural and stylometric
-detectors are carrying the discriminative load, and they are the least
-developed part of the engine.
+What it does license is a change of emphasis: on these two corpora
+`uniformity`, a stylometric check, separates the classes and `tier1` does not.
+The structural and stylometric detectors are also the least developed part of
+the engine.
 
 ## What this does not measure
 

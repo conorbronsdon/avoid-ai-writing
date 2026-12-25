@@ -17,6 +17,10 @@ const files = {
   'llama-3-70B-Instruct': 'llama-3-70B-Instruct',
   'llama-3-8B-Instruct': 'llama-3-8B-Instruct',
 };
+// The detector declines these two documents as too short: each is one line that
+// opens with ">", so all of it is masked as a quotation. The frozen run counted
+// them as score 0. Any other unscored document stops the run.
+const KNOWN_UNSCORED = { 'gpt-4o-mini': ['blog_0317'], 'llama-3-70B-Instruct': ['blog_0329'] };
 const REGISTERS = ['acad', 'blog', 'fic', 'news', 'spok', 'tvm'];
 const { files: pins } = require('../hape-2026-11/provenance-2026-11-03.json');
 const scores = {};
@@ -34,8 +38,9 @@ for (const [cls, f] of Object.entries(files)) {
     if (!key || keys.has(key) || (humanKeys && !humanKeys.has(key))) throw new Error('Invalid pair in ' + cls);
     keys.add(key);
     const r = AIDetector.analyzeText(text, { contextMode: 'general', sourceMode: 'plain' });
-    if (!Number.isFinite(r.score) || r.tooShort || r.tooLong || r.document_classification === 'UNSCORED' ||
-        ['Empty', 'Too short', 'Text too long'].includes(r.label)) {
+    const unscored = !Number.isFinite(r.score) || r.tooShort || r.tooLong || r.document_classification === 'UNSCORED' ||
+        ['Empty', 'Too short', 'Text too long'].includes(r.label);
+    if (unscored && !(r.score === 0 && KNOWN_UNSCORED[cls]?.includes(key))) {
       throw new Error('Unscored HAP-E document in ' + cls + '. Cannot compare complete pairs.');
     }
     const issues = r.issues || [];

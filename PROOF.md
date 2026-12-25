@@ -115,9 +115,12 @@ against 875 human and 779 machine paragraphs: at `score >= 5`, 4.2% FPR (95% CI
 — and 0.623 at document level. The legacy and repaired paths were compared
 with a pinned detector in the immutable [#290 comparison
 evidence](https://github.com/conorbronsdon/avoid-ai-writing/tree/39accce14131723c796ee640d88c3fe1b0223815/corpus/reports/fp-preprocessing-86ef5ab3).
-Read plainly, the composite score cannot reliably separate machine text from
+On that corpus, the composite score cannot reliably separate machine text from
 human text, and no threshold on it buys a useful true-positive rate at a
-tolerable false-positive cost.
+tolerable false-positive cost. The result depends on the model. On matched
+continuations by four 2024 models, [a score of 3 or
+more](docs/research/score-range-70/README.md) flags 71.4% of GPT-4o documents
+but 24.3% of Llama 3 8B documents, and 2.5% of the human ones.
 
 Those numbers stay in the corpus write-up rather than becoming a headline
 because they do not clear this repo's own publication gate. The gate requires
@@ -125,8 +128,9 @@ each claim cell to carry n >= 100, a confidence interval, and more than one
 register people actually write in today. The current run satisfies the first
 two and **fails the register test outright**: HC3 is ChatGPT only, RAID is a
 different task shape, and nothing in either is a modern instruction-tuned model
-writing a LinkedIn post. A rate measured on 2022–2024 assistant prose is an
-upper bound on performance against current models, not an estimate of it.
+writing a LinkedIn post. A rate measured on 2022–2024 assistant prose does not
+estimate performance against current models, and nobody has measured whether it
+is too high or too low for them.
 
 The intake to fix that is open: if a rule fires on writing a person wrote, the
 [false-positive report](https://github.com/conorbronsdon/avoid-ai-writing/issues/new?template=false_positive.yml)

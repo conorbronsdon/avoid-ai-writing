@@ -109,8 +109,10 @@ HAPE_DIR=/path/to/hape-jsonl node docs/research/score-range-70/score70-hape.js  
 sources are reachable; compare `unavailableSources` and `n` with the frozen
 files before comparing rates. Revision and local file hashes can differ across
 checkouts. The frozen HAP-E run counted missing scores as zero without
-logging how often this happened. The script now stops on any unscored
-document so a rerun can verify complete coverage. The five-fold split
+logging how often this happened. It happened twice in 41,450 documents:
+`blog_0317` in GPT-4o-mini and `blog_0329` in Llama 3 70B. Each is one line that
+opens with `>`, so the detector masks it as a quotation. The script counts those
+two as zero and stops on any other unscored document. The five-fold split
 retains the original floating-point ordering for comparability. The two repository results originally stored
 a null detector hash. We recovered the SHA-256 from the recorded Git revision
 (LF line endings). The reconstruction check compares the documented length
