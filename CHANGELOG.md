@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 ### Fixed
 
 - `scripts/check-style.js` no longer splits a grouped number under `spellNumbersUpTo`: `1,500` and `2,005` used to report `1`, `2` and `005`. A number before a sentence-ending period (`we kept 5.`) is now reported too. Decimals and versions (`3.5`, `1.2.3`, `3.x`) still stay clean.
+- The detector no longer reads Markdown links as leftovers of an AI tool. A table of contents with six or more links to headings (`[Usage](#usage)`) counted as `hashtag-stuff`, and link text such as `[add a new language definition](https://…)` as an unfilled `ai-placeholder`. A stub target (`[Insert source](URL)`) still flags.
 
 ## [3.43.0] — 2026-12-23
 

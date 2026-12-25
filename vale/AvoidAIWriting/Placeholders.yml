@@ -6,9 +6,9 @@ level: error
 ignorecase: false
 nonword: true
 tokens:
-  - '(?i:\[(?:Your|Insert|Add|Enter|Describe|Specify|Choose|Pick)[^\]\n]{1,80}\])'
-  - '(?i:\[(?:Recipient|Sender|Topic|Subject|Salutation|Closing|Position|Department|Project Name|Company Name|Date)(?:\s+[^\]\n]{0,60})?\])'
-  - '\[(?:INSERT|FILL\s+IN|ADD|TODO|TBD|PLACEHOLDER)[^\]\n]{0,80}\]'
+  - '(?i:\[(?:Your|Insert|Add|Enter|Describe|Specify|Choose|Pick)[^\]\n]{1,80}\](?!\([^)\s]*[./:#]\w))'
+  - '(?i:\[(?:Recipient|Sender|Topic|Subject|Salutation|Closing|Position|Department|Project Name|Company Name|Date)(?:\s+[^\]\n]{0,60})?\](?!\([^)\s]*[./:#]\w))'
+  - '\[(?:INSERT|FILL\s+IN|ADD|TODO|TBD|PLACEHOLDER)[^\]\n]{0,80}\](?!\([^)\s]*[./:#]\w)'
   - '\b(?:19|20)\d{2}-XX-XX\b'
   - '\bXX/XX/(?:19|20)\d{2}\b'
   - '(?i:<!--\s*(?:add|fill\s+in|insert|todo|placeholder)[^>]{0,120}-->)'
