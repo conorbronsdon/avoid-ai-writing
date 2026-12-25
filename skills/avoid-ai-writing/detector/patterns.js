@@ -945,21 +945,25 @@ const AIDetector = (() => {
 
   // Unfilled slot-fill placeholders. Catches the canonical "[Your Name]"
   // family plus dated stubs and HTML/MD comments with placeholder verbs.
+  // The text of a Markdown link ("[Add a plugin](docs/plugins.md)") is real
+  // content, so the bracket forms skip a bracket followed by a link target.
+  // A target that is itself a stub ("[Insert source](URL)") or a bare dummy
+  // address ("[Your Name](https://example.com)") still flags.
   const AI_PLACEHOLDERS = [
     // Directive stubs ("[Your Name]", "[INSERT SOURCE URL]",
     // "[Describe the specific section]") — verb-led, the user was
     // told to fill in.
-    /\[(?:Your|Insert|Add|Enter|Describe|Specify|Choose|Pick)[^\]\n]{1,80}\]/gi,
+    /\[(?:Your|Insert|Add|Enter|Describe|Specify|Choose|Pick)[^\]\n]{1,80}\](?!\((?!(?:https?:\/\/|mailto:)?[^)\s\/]*\b(?:example\.(?:com|org|net)|your[\w-]*\.\w+)\/?\))[^)\s]*[./:#]\w)/gi,
     // Noun-only template variables common in AI-generated email or
     // letter boilerplate. Match the bare noun OR noun + qualifier.
     // Conservative list: only nouns that almost never appear as
     // bracketed real content (citation refs, code identifiers, etc.
     // are excluded because they typically contain dots, slashes,
     // hyphens, or version numbers).
-    /\[(?:Recipient|Sender|Topic|Subject|Salutation|Closing|Position|Department|Project Name|Company Name|Date)(?:\s+[^\]\n]{0,60})?\]/gi,
+    /\[(?:Recipient|Sender|Topic|Subject|Salutation|Closing|Position|Department|Project Name|Company Name|Date)(?:\s+[^\]\n]{0,60})?\](?!\((?!(?:https?:\/\/|mailto:)?[^)\s\/]*\b(?:example\.(?:com|org|net)|your[\w-]*\.\w+)\/?\))[^)\s]*[./:#]\w)/gi,
     // All-caps directive forms ("[INSERT X]", "[FILL IN]") — the
     // uppercase tells you it's a slot, not real content.
-    /\[(?:INSERT|FILL\s+IN|ADD|TODO|TBD|PLACEHOLDER)[^\]\n]{0,80}\]/g,
+    /\[(?:INSERT|FILL\s+IN|ADD|TODO|TBD|PLACEHOLDER)[^\]\n]{0,80}\](?!\((?!(?:https?:\/\/|mailto:)?[^)\s\/]*\b(?:example\.(?:com|org|net)|your[\w-]*\.\w+)\/?\))[^)\s]*[./:#]\w)/g,
     // Date stubs.
     /\b(?:19|20)\d{2}-XX-XX\b/g,
     /\bXX\/XX\/(?:19|20)\d{2}\b/g,
@@ -2840,6 +2844,11 @@ const AIDetector = (() => {
   const HEX_COLOUR = /^(?=[0-9a-f]*\d)(?:[0-9a-f]{6}|[0-9a-f]{8})$/i;
   const CPP_DIRECTIVE = /^(?:include|define|undef|if|ifdef|ifndef|elif|else|endif|pragma|error|warning|line)$/;
 
+  // The start of a link to a heading on the same page, up to its `#`:
+  // `[Usage](#usage)` or `<a href="#usage">`. A table of contents has one per
+  // section, which used to read as a tag block.
+  const ANCHOR_LINK_START = /(?:\]\(\s*<?|\bhref\s*=\s*["']?)$/i;
+
   function isSocialTag(tag) {
     return !/^\d+$/.test(tag) && !HEX_COLOUR.test(tag) && !CPP_DIRECTIVE.test(tag);
   }
@@ -3871,11 +3880,14 @@ const AIDetector = (() => {
     // Earlier char class `[\s\\]` had a literal backslash and silently
     // missed hashtags after sentence punctuation; an interim `[\s]` fix
     // on origin only caught whitespace-preceded tags.
-    // Code is masked and non-tag `#` forms are subtracted first — see maskCode
-    // and isSocialTag. Without them a changelog paragraph citing six issue
-    // numbers, or a palette listing six hex colours, scored as a tag block.
-    const hashtagMatches = [...maskCode(text).matchAll(/(?:^|\W)#(\w[\w-]*)/g)]
-      .filter((m) => isSocialTag(m[1]));
+    // Code is masked, and non-tag `#` forms and links to a heading are
+    // subtracted first — see maskCode, isSocialTag and ANCHOR_LINK_START.
+    // Without them a changelog paragraph citing six issue numbers, or a
+    // palette listing six hex colours, scored as a tag block.
+    const hashtagText = maskCode(text);
+    const hashtagMatches = [...hashtagText.matchAll(/(?:^|\W)#(\w[\w-]*)/g)]
+      .filter((m) => isSocialTag(m[1])
+        && !ANCHOR_LINK_START.test(hashtagText.slice(Math.max(0, m.index - 12), m.index + 1)));
     if (hashtagMatches.length >= 6) {
       issues.push({
         type: 'hashtag-stuff',

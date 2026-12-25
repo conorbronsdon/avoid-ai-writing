@@ -1592,6 +1592,30 @@ test('hashtag-stuff excludes URL fragments from the count', () => {
   assert.ok(!types.has('hashtag-stuff'), 'URL fragments should not count as hashtags');
 });
 
+test('hashtag-stuff excludes links to headings from the count', () => {
+  // The extra sentence keeps short cases above the minimum length.
+  const typesFor = (text, options) => new Set(
+    AIDetector.analyzeText(`${text}\n\nThis sentence only makes the text long enough to analyze.`, options)
+      .issues.map((i) => i.type),
+  );
+  const sections = ['install', 'usage', 'options', 'plugins', 'testing', 'license', 'faq'];
+  const cases = {
+    'Markdown table of contents': sections.map((s) => `- [The ${s} section](#${s})`).join('\n'),
+    'angle-bracket targets': sections.map((s) => `- [The ${s} section](<#${s}>)`).join('\n'),
+    'spaced targets': sections.map((s) => `- [The ${s} section]( #${s} )`).join('\n'),
+    'HTML links': sections.map((s) => `<a href="#${s}">The ${s} section</a>`).join(' '),
+    'HTML links with spaces': sections.map((s) => `<a href = "#${s}">The ${s} section</a>`).join(' '),
+  };
+  for (const [label, text] of Object.entries(cases)) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const types = typesFor(text, { sourceMode });
+      assert.ok(!types.has('hashtag-stuff'), `${label} (${sourceMode}) should not count as hashtags`);
+    }
+  }
+  const linkedTags = sections.map((s) => `[#${s}](https://example.com/tag/${s})`).join(' ');
+  assert.ok(typesFor(linkedTags).has('hashtag-stuff'), 'a block of linked tags should still flag');
+});
+
 test('hashtag-stuff excludes issue and PR references from the count', () => {
   // `#88` in prose is a GitHub issue reference, not a tag. A changelog
   // paragraph routinely cites six of them, and every such paragraph scored
@@ -2022,6 +2046,34 @@ test('ai-placeholder fires on common slot-fill bracket patterns', () => {
     const r = AIDetector.analyzeText(text + ' Additional padding text to clear the word-count gate. '.repeat(2));
     const types = new Set(r.issues.map((i) => i.type));
     assert.ok(types.has('ai-placeholder'), `expected ai-placeholder for: ${text}`);
+  }
+});
+
+test('ai-placeholder skips the text of a Markdown link, unless its target is a stub too', () => {
+  // The extra sentence keeps short cases above the minimum length.
+  const typesFor = (text) => new Set(
+    AIDetector.analyzeText(`${text} This sentence only makes the text long enough to analyze.`)
+      .issues.map((i) => i.type),
+  );
+  for (const text of [
+    'If you [add a new language definition](https://example.com/extending.html), rebuild the project.',
+    'See [Adding Custom Guards](#adding-custom-guards) for the details.',
+    'The parser handles [Date and Time](docs/date.md) values.',
+    'The open items are in [TODO](TODO.md).',
+  ]) {
+    assert.ok(!typesFor(text).has('ai-placeholder'), `expected no ai-placeholder for: ${text}`);
+  }
+  for (const text of [
+    'The survey [Insert source](URL) covers three years.',
+    'The survey [Insert source](#) covers three years.',
+    'Best regards, [Your Name] (Acme Inc.)',
+    'Best regards, [Your Name](...)',
+    'Best regards, [Your Name](https://example.com)',
+    'The survey [Insert source](https://example.com) covers three years.',
+    'Best regards, [Your Company](https://www.yourcompany.com)',
+    'Best regards, [Your Name](mailto:your.email@example.com)',
+  ]) {
+    assert.ok(typesFor(text).has('ai-placeholder'), `expected ai-placeholder for: ${text}`);
   }
 });
 
