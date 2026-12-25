@@ -8,7 +8,7 @@ it says what the authors had already seen.
 |---|---|
 | Lift tables with intervals (study L) | Done |
 | Gate calibration with intervals (study G) | Done |
-| Tier 1A and the published HAP-E tables (study H) | Done. Every published value was reproduced first |
+| Tier 1A and the published HAP-E tables (study H) | Done. Every published value is reproduced. A separate Tier 1A recount and part of that check came out of the planned order ([deviations](PLAN.md#deviations)) |
 | Human corpus | [Inventory and candidates](HUMAN-CORPUS.md). Nothing added |
 
 Tables, generated from the JSON: [TABLES.md](TABLES.md) for studies L and G,
@@ -62,9 +62,12 @@ None of the files below was edited.
 | `../score-range-70`: the HAP-E table can be rebuilt with `score70-hape.js` | The command now stops with an error. The detector declines 2 of the 41,450 documents, and the script was changed to stop on any. The table itself is right |
 | [`references/patterns.md`](../../../references/patterns.md): hyphen stacks at 32–43 per million in the models against 53.1 in human text | The counts are right. The lower rate is clear for the GPT-4o models only. For Llama 3 the intervals reach 1: 0.81x (0.65–1.00) and 0.81x (0.63–1.03) |
 
-The catalog's other pooled HAP-E figures reproduce, and their intervals support
-the direction stated. Its sentence that sentence-length variation is lower in
-all six registers was not checked here.
+The catalog's other pooled HAP-E figures reproduce, and the intervals support
+the direction stated. Stranded auxiliaries in all four models, and calibration
+openers in Llama 3 8B, occur too rarely in the model text for a ratio interval.
+Their difference intervals lie below zero. The sentence that sentence-length
+variation is lower in all six registers has no interval here; its medians
+reproduce.
 
 ## What HAP-E cannot show
 
@@ -154,15 +157,19 @@ catalog, and the scripts then stop. Run them from a checkout of `6679e1b0` with
 this folder copied into it.
 
 ```sh
-node scripts/corpus.js fetch    # in this checkout and in one of v3.22.0 and 2dc826f7
+node scripts/corpus.js fetch    # run in three checkouts: 6679e1b0, v3.22.0 and 2dc826f7
 cd docs/research/technical-report-2026-12
 node checks.test.js                                     # known-bad inputs must fail
 node study-l.js v3.22.0 /path/to/v3.22.0 l1.json
 node study-l.js fixed ../../.. l2.json
 node study-g.js /path/to/2dc826f7 g.json                # compares with the October receipt
-node tables.js > tables.md
-node tables.js hape > tables-hape.md
+for x in l1:l1-v3.22.0 l2:l2-fixed g:g; do    # a rerun must match the committed results
+  git diff --no-index --ignore-cr-at-eol "results-${x#*:}.json" "${x%%:*}.json" && echo "${x%%:*} matches"
+done
 ```
+
+`tables.js` renders the committed results, not a rerun: `node tables.js` prints
+TABLES.md and `node tables.js hape` prints TABLES-HAPE.md.
 
 Study H needs the five HAP-E files as JSONL in one directory, converted as in
 [`../hape-2026-11`](../hape-2026-11/README.md):
@@ -172,5 +179,8 @@ export HAPE_DIR=/path/to/jsonl
 for c in human gpt-4o gpt-4o-mini llama-3-70B-Instruct llama-3-8B-Instruct; do
   node study-h-extract.js "$c"
 done
-for p in primary terms published types; do node study-h.js "$p" "h-$p.json"; done
+for p in primary terms published types; do
+  node study-h.js "$p" "h-$p.json"
+  git diff --no-index --ignore-cr-at-eol "results-h-$p.json" "h-$p.json" && echo "$p matches"
+done
 ```

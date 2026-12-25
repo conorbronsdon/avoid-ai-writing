@@ -182,6 +182,30 @@ function requirePublished(h5, words, claims, score) {
   if (bad.length) throw new Error(`${bad.length} published values not reproduced: ` + bad.slice(0, 5).join('; '));
 }
 
+/** The published values requirePublished leaves out: score spread, eligible counts and medians by register. */
+function requireDescriptives(data, claims, score) {
+  const bad = [];
+  const at = (v, p) => { const s = [...v].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+  const eq = (name, got, want, digits) => { if (!(Math.abs(got - want) <= 0.5 * 10 ** -digits + 1e-9)) bad.push(`${name}: ${got} against ${want}`); };
+  const alias = { human: 'human', 'gpt-4o': 'gpt-4o', 'gpt-4o-mini': 'gpt-4o-mini', 'llama-3-70B-Instruct': 'llama-70B-I', 'llama-3-8B-Instruct': 'llama-8B-I' };
+  const have = (cls, k, reg) => data[cls].filter((d) => d[k] !== null && (!reg || d.register === reg)).map((d) => d[k]);
+  eq('human p95', at(data.human.map((d) => d.score), 0.95), score.humanP95, 0);
+  for (const [cls, a] of Object.entries(alias)) {
+    const c = claims[a]; const s = score.classes[cls]; const v = data[cls].map((d) => d.score);
+    const share = (f) => v.filter(f).length / v.length;
+    eq(cls + ' cv n', have(cls, 'cv').length, c.sentenceLengthCV.n, 0); eq(cls + ' ttr n', have(cls, 'ttr').length, c.ttr200.n, 0);
+    eq(cls + ' documents', v.length, s.documents, 0); eq(cls + ' max', at(v, 1), s.max, 0);
+    eq(cls + ' zero', share((x) => !x), s.zeroShare, 3); eq(cls + ' above 15', share((x) => x > 15), s.shareAbove15, 4);
+    for (const [k, p] of [['p50', 0.5], ['p90', 0.9], ['p99', 0.99]]) eq(`${cls} score ${k}`, at(v, p), s[k], 0);
+    eq(cls + ' median words', at(data[cls].map((d) => d.detectorWords), 0.5), s.medianWords, 0);
+    if (cls === 'human') continue;
+    for (const [k, table] of [['cv', c.cvMedianByRegister], ['ttr', c.ttrMedianByRegister]]) {
+      for (const [reg, pair] of Object.entries(table)) ['human', cls].forEach((x, i) => eq(`${cls} ${k} ${reg} ${i}`, at(have(x, k, reg), 0.5), pair[i], 3));
+    }
+  }
+  if (bad.length) throw new Error(`${bad.length} published values not reproduced: ` + bad.slice(0, 5).join('; '));
+}
+
 const one = () => 1;
 const words = (d) => d.words;
 function measuresFor(rows) {
@@ -262,10 +286,12 @@ function main(part, file) {
     flag3: Object.fromEntries(Object.entries(raw).map(([c, docs]) => [c, sum(docs, (d) => +(d.score >= 3)) / docs.length])),
     ranks: rankOnce(raw),
   };
-  requirePublished(checks, total, require('../hape-2026-11/results-2026-11-03.json'), require('../score-range-70/results-hape.json'));
+  const published = [require('../hape-2026-11/results-2026-11-03.json'), require('../score-range-70/results-hape.json')];
+  requirePublished(checks, total, ...published);
+  requireDescriptives(raw, ...published);
   const out = { study: 'H', part, pins, draws: DRAWS, seed: SEED, documents: raw.human.length, words: total, publishedValuesReproduced: true, ...analyze(part, raw, rows) };
   if (file) L.writeNew(file, out); else console.log(JSON.stringify(out, null, 1));
 }
 
 if (require.main === module) main(...process.argv.slice(2));
-module.exports = { align, analyze, countIntervals, rangeVerdict, oneVerdict, weightedAuc, weightedQuantile, ranked, requirePublished, rankOnce, weakTerms, typeMeasures, withoutDeclined, sourceLimits, MODELS };
+module.exports = { align, analyze, countIntervals, rangeVerdict, oneVerdict, weightedAuc, weightedQuantile, ranked, requirePublished, requireDescriptives, rankOnce, weakTerms, typeMeasures, withoutDeclined, sourceLimits, MODELS };

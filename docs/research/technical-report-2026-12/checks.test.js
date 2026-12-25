@@ -180,6 +180,20 @@ test('study H: agrees with claims249.js and rocAuc on real paired text (HC3), an
   }
   const badScore = structuredClone(score); badScore.classes['gpt-4o'].aucByRegister.tvm += 0.002;
   assert.throws(() => h.requirePublished(checks, words, claims, badScore), /not reproduced/);
+  const { quantile } = require('../score-range-70/lib');
+  score.humanP95 = quantile(raw.human.map((d) => d.score), 0.95);
+  for (const cls of Object.keys(raw)) {
+    const v = raw[cls].map((d) => d.score); const share = (f) => v.filter(f).length / v.length;
+    score.classes[cls] = { ...score.classes[cls], documents: v.length, max: Math.max(...v), zeroShare: share((x) => !x), shareAbove15: share((x) => x > 15), p50: quantile(v, 0.5), p90: quantile(v, 0.9), p99: quantile(v, 0.99), medianWords: 100 };
+  }
+  h.requireDescriptives(raw, claims, score);
+  for (const key of ['documents', 'max', 'zeroShare', 'shareAbove15', 'p50', 'p90', 'p99', 'medianWords']) {
+    const bad = structuredClone(score); bad.classes['gpt-4o'][key] += 1; assert.throws(() => h.requireDescriptives(raw, claims, bad), /not reproduced/, key);
+  }
+  assert.throws(() => h.requireDescriptives(raw, claims, { ...score, humanP95: score.humanP95 + 1 }), /not reproduced/);
+  for (const change of [(c) => { c.human.ttr200.n++; }, (c) => { c['gpt-4o'].sentenceLengthCV.n--; }, (c) => { c['llama-8B-I'].cvMedianByRegister.tvm[1] += 0.002; }, (c) => { c['gpt-4o'].ttrMedianByRegister.acad[0] += 0.002; }]) {
+    const bad = structuredClone(claims); change(bad); assert.throws(() => h.requireDescriptives(raw, bad, score), /not reproduced/);
+  }
 });
 
 test('tables: both files are the rendered JSON, and a changed count shows up', () => {

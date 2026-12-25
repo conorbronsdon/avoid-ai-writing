@@ -199,3 +199,12 @@ sizes and hashes.
   Human dashes survive as `--`, which the rule counts, and the model text has
   no em dash at all. The files do not show whether the models' dashes were lost
   in conversion, so the HAP-E `em-dash` ratio is not reported as a finding.
+
+December 24, 2026, after an independent review.
+
+- The check against published HAP-E values covered the rates, quantiles, AUCs,
+  pair shares and the rate at score 3, but not every published value. It left
+  out the score maximum, percentiles and shares at 0 and above 15, the median
+  length, the eligible counts, and the medians by register. `study-h.js` now
+  checks those too. They all reproduce. This part of the check ran after the
+  results were read, and no result changed.
