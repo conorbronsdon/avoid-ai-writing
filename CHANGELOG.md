@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- `scripts/check-style.js` no longer splits a grouped number under `spellNumbersUpTo`: `1,500` and `2,005` used to report `1`, `2` and `005`. A number before a sentence-ending period (`we kept 5.`) is now reported too. Decimals and versions (`3.5`, `1.2.3`, `3.x`) still stay clean.
+
 ## [3.43.0] — 2026-12-23
 
 ### Added
