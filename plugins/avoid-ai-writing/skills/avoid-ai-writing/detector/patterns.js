@@ -947,22 +947,23 @@ const AIDetector = (() => {
   // family plus dated stubs and HTML/MD comments with placeholder verbs.
   // The text of a Markdown link ("[Add a plugin](docs/plugins.md)") is real
   // content, so the bracket forms skip a bracket followed by a link target.
-  // A target that is itself a stub ("[Insert source](URL)") still flags.
+  // A target that is itself a stub ("[Insert source](URL)") or a bare dummy
+  // address ("[Your Name](https://example.com)") still flags.
   const AI_PLACEHOLDERS = [
     // Directive stubs ("[Your Name]", "[INSERT SOURCE URL]",
     // "[Describe the specific section]") — verb-led, the user was
     // told to fill in.
-    /\[(?:Your|Insert|Add|Enter|Describe|Specify|Choose|Pick)[^\]\n]{1,80}\](?!\([^)\s]*[./:#]\w)/gi,
+    /\[(?:Your|Insert|Add|Enter|Describe|Specify|Choose|Pick)[^\]\n]{1,80}\](?!\((?!(?:https?:\/\/|mailto:)?[^)\s\/]*\b(?:example\.(?:com|org|net)|your[\w-]*\.\w+)\/?\))[^)\s]*[./:#]\w)/gi,
     // Noun-only template variables common in AI-generated email or
     // letter boilerplate. Match the bare noun OR noun + qualifier.
     // Conservative list: only nouns that almost never appear as
     // bracketed real content (citation refs, code identifiers, etc.
     // are excluded because they typically contain dots, slashes,
     // hyphens, or version numbers).
-    /\[(?:Recipient|Sender|Topic|Subject|Salutation|Closing|Position|Department|Project Name|Company Name|Date)(?:\s+[^\]\n]{0,60})?\](?!\([^)\s]*[./:#]\w)/gi,
+    /\[(?:Recipient|Sender|Topic|Subject|Salutation|Closing|Position|Department|Project Name|Company Name|Date)(?:\s+[^\]\n]{0,60})?\](?!\((?!(?:https?:\/\/|mailto:)?[^)\s\/]*\b(?:example\.(?:com|org|net)|your[\w-]*\.\w+)\/?\))[^)\s]*[./:#]\w)/gi,
     // All-caps directive forms ("[INSERT X]", "[FILL IN]") — the
     // uppercase tells you it's a slot, not real content.
-    /\[(?:INSERT|FILL\s+IN|ADD|TODO|TBD|PLACEHOLDER)[^\]\n]{0,80}\](?!\([^)\s]*[./:#]\w)/g,
+    /\[(?:INSERT|FILL\s+IN|ADD|TODO|TBD|PLACEHOLDER)[^\]\n]{0,80}\](?!\((?!(?:https?:\/\/|mailto:)?[^)\s\/]*\b(?:example\.(?:com|org|net)|your[\w-]*\.\w+)\/?\))[^)\s]*[./:#]\w)/g,
     // Date stubs.
     /\b(?:19|20)\d{2}-XX-XX\b/g,
     /\bXX\/XX\/(?:19|20)\d{2}\b/g,

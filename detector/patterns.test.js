@@ -2068,6 +2068,10 @@ test('ai-placeholder skips the text of a Markdown link, unless its target is a s
     'The survey [Insert source](#) covers three years.',
     'Best regards, [Your Name] (Acme Inc.)',
     'Best regards, [Your Name](...)',
+    'Best regards, [Your Name](https://example.com)',
+    'The survey [Insert source](https://example.com) covers three years.',
+    'Best regards, [Your Company](https://www.yourcompany.com)',
+    'Best regards, [Your Name](mailto:your.email@example.com)',
   ]) {
     assert.ok(typesFor(text).has('ai-placeholder'), `expected ai-placeholder for: ${text}`);
   }
