@@ -2065,6 +2065,7 @@ test('ai-placeholder skips the text of a Markdown link, unless its target is a s
     'See [Add section](#überblick) for the details.',
     'See [Add a plugin](<docs/plugins.md>) for the details.',
     'Open [Add a plugin](http://localhost:3000/plugins) to start.',
+    'Open [Add a plugin](http://localhost) to start.',
     `See [Add guide](https://docs.acme.io/a 'A "great" guide') for the details.`,
   ]) {
     assert.ok(!typesFor(text).has('ai-placeholder'), `expected no ai-placeholder for: ${text}`);
@@ -2086,6 +2087,7 @@ test('ai-placeholder skips the text of a Markdown link, unless its target is a s
     'The survey [Insert source](https://URL) covers three years.',
     'Best regards, [Your Name](https://link-here)',
     'The open items are in [TODO](https://URL).',
+    'The open items are in [TODO](HtTpS://URL).',
   ]) {
     assert.ok(typesFor(text).has('ai-placeholder'), `expected ai-placeholder for: ${text}`);
   }
