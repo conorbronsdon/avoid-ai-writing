@@ -1,0 +1,3203 @@
+{
+ "study": "H",
+ "part": "terms",
+ "pins": {
+  "detector": "1cef532c240195a1cb832b52843228915f5029c0",
+  "patterns": "0d047716d16ffe5f17ad8f2d9213676d8647abb0"
+ },
+ "draws": {
+  "counts": 10000,
+  "ranks": 2000
+ },
+ "seed": 20261222,
+ "documents": 8290,
+ "words": {
+  "human": 3974889,
+  "gpt-4o": 4373556,
+  "gpt-4o-mini": 4791862,
+  "llama-3-70B-Instruct": 3809397,
+  "llama-3-8B-Instruct": 3532560
+ },
+ "publishedValuesReproduced": true,
+ "terms": {
+  "gpt-4o": {
+   "delve / delve into": {
+    "humanCount": 13,
+    "modelCount": 480,
+    "human": 3.27,
+    "model": 109.75,
+    "difference": 106.48,
+    "difference95": [
+     96.68,
+     116.62
+    ],
+    "ratio": 33.557,
+    "status": null,
+    "ratio95": [
+     21.241,
+     68.978
+    ]
+   },
+   "landscape": {
+    "humanCount": 112,
+    "modelCount": 1526,
+    "human": 28.18,
+    "model": 348.92,
+    "difference": 320.74,
+    "difference95": [
+     301.17,
+     340.92
+    ],
+    "ratio": 12.383,
+    "status": null,
+    "ratio95": [
+     9.549,
+     16.674
+    ]
+   },
+   "tapestry": {
+    "humanCount": 9,
+    "modelCount": 1827,
+    "human": 2.26,
+    "model": 417.74,
+    "difference": 415.47,
+    "difference95": [
+     395.98,
+     434.16
+    ],
+    "ratio": 184.496,
+    "status": null,
+    "ratio95": [
+     103.323,
+     549.694
+    ]
+   },
+   "realm": {
+    "humanCount": 32,
+    "modelCount": 592,
+    "human": 8.05,
+    "model": 135.36,
+    "difference": 127.31,
+    "difference95": [
+     115.72,
+     139.24
+    ],
+    "ratio": 16.814,
+    "status": null,
+    "ratio95": [
+     11.719,
+     26.625
+    ]
+   },
+   "paradigm": {
+    "humanCount": 50,
+    "modelCount": 186,
+    "human": 12.58,
+    "model": 42.53,
+    "difference": 29.95,
+    "difference95": [
+     22.88,
+     37.17
+    ],
+    "ratio": 3.381,
+    "status": null,
+    "ratio95": [
+     2.431,
+     5.016
+    ]
+   },
+   "embark": {
+    "humanCount": 7,
+    "modelCount": 165,
+    "human": 1.76,
+    "model": 37.73,
+    "difference": 35.97,
+    "difference95": [
+     29.94,
+     42.19
+    ],
+    "ratio": 21.423,
+    "status": null,
+    "ratio95": [
+     11.62,
+     69.736
+    ]
+   },
+   "beacon": {
+    "humanCount": 6,
+    "modelCount": 558,
+    "human": 1.51,
+    "model": 127.58,
+    "difference": 126.08,
+    "difference95": [
+     115.75,
+     136.63
+    ],
+    "ratio": 84.523,
+    "status": null,
+    "ratio95": [
+     45.25,
+     263.634
+    ]
+   },
+   "testament to": {
+    "humanCount": 8,
+    "modelCount": 1502,
+    "human": 2.01,
+    "model": 343.43,
+    "difference": 341.42,
+    "difference95": [
+     323.63,
+     359.48
+    ],
+    "ratio": 170.636,
+    "status": null,
+    "ratio95": [
+     97.538,
+     456.885
+    ]
+   },
+   "robust": {
+    "humanCount": 90,
+    "modelCount": 773,
+    "human": 22.64,
+    "model": 176.74,
+    "difference": 154.1,
+    "difference95": [
+     140.89,
+     167.81
+    ],
+    "ratio": 7.806,
+    "status": null,
+    "ratio95": [
+     6.323,
+     9.973
+    ]
+   },
+   "comprehensive": {
+    "humanCount": 99,
+    "modelCount": 775,
+    "human": 24.91,
+    "model": 177.2,
+    "difference": 152.29,
+    "difference95": [
+     138.43,
+     166.57
+    ],
+    "ratio": 7.115,
+    "status": null,
+    "ratio95": [
+     5.754,
+     9.053
+    ]
+   },
+   "cutting-edge": {
+    "humanCount": 1,
+    "modelCount": 168,
+    "human": 0.25,
+    "model": 38.41,
+    "difference": 38.16,
+    "difference95": [
+     32.39,
+     44.15
+    ],
+    "ratio": 152.686,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "leverage": {
+    "humanCount": 18,
+    "modelCount": 176,
+    "human": 4.53,
+    "model": 40.24,
+    "difference": 35.71,
+    "difference95": [
+     29.35,
+     42.13
+    ],
+    "ratio": 8.886,
+    "status": null,
+    "ratio95": [
+     5.461,
+     17.576
+    ]
+   },
+   "pivotal": {
+    "humanCount": 15,
+    "modelCount": 1031,
+    "human": 3.77,
+    "model": 235.73,
+    "difference": 231.96,
+    "difference95": [
+     217.39,
+     246.96
+    ],
+    "ratio": 62.468,
+    "status": null,
+    "ratio95": [
+     39.636,
+     124.09
+    ]
+   },
+   "underscores": {
+    "humanCount": 0,
+    "modelCount": 472,
+    "human": 0,
+    "model": 107.92,
+    "difference": 107.92,
+    "difference95": [
+     98.11,
+     117.86
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "meticulous / meticulously": {
+    "humanCount": 16,
+    "modelCount": 565,
+    "human": 4.03,
+    "model": 129.19,
+    "difference": 125.16,
+    "difference95": [
+     114.03,
+     136.39
+    ],
+    "ratio": 32.094,
+    "status": null,
+    "ratio95": [
+     20.981,
+     61.403
+    ]
+   },
+   "seamless / seamlessly": {
+    "humanCount": 13,
+    "modelCount": 553,
+    "human": 3.27,
+    "model": 126.44,
+    "difference": 123.17,
+    "difference95": [
+     112.15,
+     134.19
+    ],
+    "ratio": 38.661,
+    "status": null,
+    "ratio95": [
+     23.543,
+     82.802
+    ]
+   },
+   "game-changer / game-changing": {
+    "humanCount": 4,
+    "modelCount": 53,
+    "human": 1.01,
+    "model": 12.12,
+    "difference": 11.11,
+    "difference95": [
+     7.85,
+     14.58
+    ],
+    "ratio": 12.042,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "hit differently / hits different": {
+    "humanCount": 0,
+    "modelCount": 3,
+    "human": 0,
+    "model": 0.69,
+    "difference": 0.69,
+    "difference95": [
+     0,
+     1.6
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "watershed moment": {
+    "humanCount": 0,
+    "modelCount": 7,
+    "human": 0,
+    "model": 1.6,
+    "difference": 1.6,
+    "difference95": [
+     0.46,
+     2.97
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "marking a pivotal moment": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "the future looks bright": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "only time will tell": {
+    "humanCount": 2,
+    "modelCount": 19,
+    "human": 0.5,
+    "model": 4.34,
+    "difference": 3.84,
+    "difference95": [
+     1.79,
+     5.95
+    ],
+    "ratio": 8.634,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "nestled": {
+    "humanCount": 13,
+    "modelCount": 277,
+    "human": 3.27,
+    "model": 63.34,
+    "difference": 60.06,
+    "difference95": [
+     52.49,
+     67.76
+    ],
+    "ratio": 19.365,
+    "status": null,
+    "ratio95": [
+     12.2,
+     39.973
+    ]
+   },
+   "vibrant": {
+    "humanCount": 15,
+    "modelCount": 1141,
+    "human": 3.77,
+    "model": 260.89,
+    "difference": 257.11,
+    "difference95": [
+     241.1,
+     273.68
+    ],
+    "ratio": 69.133,
+    "status": null,
+    "ratio95": [
+     43.469,
+     134.477
+    ]
+   },
+   "thriving": {
+    "humanCount": 6,
+    "modelCount": 146,
+    "human": 1.51,
+    "model": 33.38,
+    "difference": 31.87,
+    "difference95": [
+     26.52,
+     37.55
+    ],
+    "ratio": 22.115,
+    "status": null,
+    "ratio95": [
+     11.403,
+     70.992
+    ]
+   },
+   "showcasing": {
+    "humanCount": 7,
+    "modelCount": 110,
+    "human": 1.76,
+    "model": 25.15,
+    "difference": 23.39,
+    "difference95": [
+     18.31,
+     28.6
+    ],
+    "ratio": 14.282,
+    "status": null,
+    "ratio95": [
+     7.145,
+     51.125
+    ]
+   },
+   "deep dive / dive into": {
+    "humanCount": 36,
+    "modelCount": 402,
+    "human": 9.06,
+    "model": 91.92,
+    "difference": 82.86,
+    "difference95": [
+     72.62,
+     93.24
+    ],
+    "ratio": 10.149,
+    "status": null,
+    "ratio95": [
+     7.275,
+     15.806
+    ]
+   },
+   "unpack / unpacking": {
+    "humanCount": 15,
+    "modelCount": 63,
+    "human": 3.77,
+    "model": 14.4,
+    "difference": 10.63,
+    "difference95": [
+     6.8,
+     14.55
+    ],
+    "ratio": 3.817,
+    "status": null,
+    "ratio95": [
+     2.317,
+     7.272
+    ]
+   },
+   "bustling": {
+    "humanCount": 16,
+    "modelCount": 708,
+    "human": 4.03,
+    "model": 161.88,
+    "difference": 157.86,
+    "difference95": [
+     145,
+     170.85
+    ],
+    "ratio": 40.216,
+    "status": null,
+    "ratio95": [
+     25.771,
+     77.892
+    ]
+   },
+   "intricate / intricacies": {
+    "humanCount": 12,
+    "modelCount": 1554,
+    "human": 3.02,
+    "model": 355.32,
+    "difference": 352.3,
+    "difference95": [
+     333.62,
+     372.02
+    ],
+    "ratio": 117.696,
+    "status": null,
+    "ratio95": [
+     73.922,
+     238.998
+    ]
+   },
+   "complexities": {
+    "humanCount": 7,
+    "modelCount": 731,
+    "human": 1.76,
+    "model": 167.14,
+    "difference": 165.38,
+    "difference95": [
+     153.28,
+     178.03
+    ],
+    "ratio": 94.909,
+    "status": null,
+    "ratio95": [
+     52.37,
+     320.479
+    ]
+   },
+   "ever-evolving": {
+    "humanCount": 0,
+    "modelCount": 145,
+    "human": 0,
+    "model": 33.15,
+    "difference": 33.15,
+    "difference95": [
+     27.89,
+     38.65
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "enduring": {
+    "humanCount": 21,
+    "modelCount": 658,
+    "human": 5.28,
+    "model": 150.45,
+    "difference": 145.17,
+    "difference95": [
+     133.08,
+     157.36
+    ],
+    "ratio": 28.477,
+    "status": null,
+    "ratio95": [
+     19.537,
+     47.541
+    ]
+   },
+   "daunting": {
+    "humanCount": 13,
+    "modelCount": 383,
+    "human": 3.27,
+    "model": 87.57,
+    "difference": 84.3,
+    "difference95": [
+     75.47,
+     93.48
+    ],
+    "ratio": 26.776,
+    "status": null,
+    "ratio95": [
+     16.78,
+     54.839
+    ]
+   },
+   "holistic / holistically": {
+    "humanCount": 22,
+    "modelCount": 379,
+    "human": 5.53,
+    "model": 86.66,
+    "difference": 81.12,
+    "difference95": [
+     72.39,
+     90.4
+    ],
+    "ratio": 15.657,
+    "status": null,
+    "ratio95": [
+     10.451,
+     27.093
+    ]
+   },
+   "actionable": {
+    "humanCount": 3,
+    "modelCount": 113,
+    "human": 0.75,
+    "model": 25.84,
+    "difference": 25.08,
+    "difference95": [
+     20.05,
+     30.34
+    ],
+    "ratio": 34.233,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "impactful": {
+    "humanCount": 3,
+    "modelCount": 85,
+    "human": 0.75,
+    "model": 19.43,
+    "difference": 18.68,
+    "difference95": [
+     14.53,
+     23.06
+    ],
+    "ratio": 25.751,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "learnings": {
+    "humanCount": 2,
+    "modelCount": 5,
+    "human": 0.5,
+    "model": 1.14,
+    "difference": 0.64,
+    "difference95": [
+     -0.55,
+     1.83
+    ],
+    "ratio": 2.272,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "thought leader / thought leadership": {
+    "humanCount": 1,
+    "modelCount": 4,
+    "human": 0.25,
+    "model": 0.91,
+    "difference": 0.66,
+    "difference95": [
+     -0.3,
+     1.81
+    ],
+    "ratio": 3.635,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "best practices": {
+    "humanCount": 7,
+    "modelCount": 52,
+    "human": 1.76,
+    "model": 11.89,
+    "difference": 10.13,
+    "difference95": [
+     6.66,
+     13.64
+    ],
+    "ratio": 6.751,
+    "status": null,
+    "ratio95": [
+     3.263,
+     24.091
+    ]
+   },
+   "at its core": {
+    "humanCount": 2,
+    "modelCount": 49,
+    "human": 0.5,
+    "model": 11.2,
+    "difference": 10.7,
+    "difference95": [
+     7.5,
+     14.11
+    ],
+    "ratio": 22.267,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "synergy / synergies": {
+    "humanCount": 11,
+    "modelCount": 196,
+    "human": 2.77,
+    "model": 44.81,
+    "difference": 42.05,
+    "difference95": [
+     35.57,
+     48.86
+    ],
+    "ratio": 16.194,
+    "status": null,
+    "ratio95": [
+     9.4,
+     38.435
+    ]
+   },
+   "interplay": {
+    "humanCount": 9,
+    "modelCount": 616,
+    "human": 2.26,
+    "model": 140.85,
+    "difference": 138.58,
+    "difference95": [
+     126.78,
+     150.87
+    ],
+    "ratio": 62.205,
+    "status": null,
+    "ratio95": [
+     35.053,
+     180.572
+    ]
+   },
+   "keen": {
+    "humanCount": 103,
+    "modelCount": 307,
+    "human": 25.91,
+    "model": 70.19,
+    "difference": 44.28,
+    "difference95": [
+     35.05,
+     53.69
+    ],
+    "ratio": 2.709,
+    "status": null,
+    "ratio95": [
+     2.153,
+     3.483
+    ]
+   },
+   "genuinely / genuine": {
+    "humanCount": 90,
+    "modelCount": 1003,
+    "human": 22.64,
+    "model": 229.33,
+    "difference": 206.69,
+    "difference95": [
+     190.1,
+     223.94
+    ],
+    "ratio": 10.129,
+    "status": null,
+    "ratio95": [
+     8.215,
+     12.951
+    ]
+   },
+   "symphony": {
+    "humanCount": 10,
+    "modelCount": 737,
+    "human": 2.52,
+    "model": 168.51,
+    "difference": 166,
+    "difference95": [
+     153.5,
+     178.57
+    ],
+    "ratio": 66.982,
+    "status": null,
+    "ratio95": [
+     38.739,
+     172.15
+    ]
+   },
+   "embrace": {
+    "humanCount": 64,
+    "modelCount": 1591,
+    "human": 16.1,
+    "model": 363.78,
+    "difference": 347.68,
+    "difference95": [
+     328.11,
+     366.93
+    ],
+    "ratio": 22.593,
+    "status": null,
+    "ratio95": [
+     17.602,
+     30.449
+    ]
+   },
+   "load-bearing": {
+    "humanCount": 1,
+    "modelCount": 1,
+    "human": 0.25,
+    "model": 0.23,
+    "difference": -0.02,
+    "difference95": [
+     -0.75,
+     0.69
+    ],
+    "ratio": 0.909,
+    "status": "too few firings",
+    "ratio95": null
+   }
+  },
+  "gpt-4o-mini": {
+   "delve / delve into": {
+    "humanCount": 13,
+    "modelCount": 576,
+    "human": 3.27,
+    "model": 120.2,
+    "difference": 116.93,
+    "difference95": [
+     107.11,
+     126.85
+    ],
+    "ratio": 36.754,
+    "status": null,
+    "ratio95": [
+     23.152,
+     75.492
+    ]
+   },
+   "landscape": {
+    "humanCount": 112,
+    "modelCount": 2257,
+    "human": 28.18,
+    "model": 471.01,
+    "difference": 442.83,
+    "difference95": [
+     420.96,
+     465.33
+    ],
+    "ratio": 16.716,
+    "status": null,
+    "ratio95": [
+     12.905,
+     22.461
+    ]
+   },
+   "tapestry": {
+    "humanCount": 9,
+    "modelCount": 1931,
+    "human": 2.26,
+    "model": 402.97,
+    "difference": 400.71,
+    "difference95": [
+     383.14,
+     418.46
+    ],
+    "ratio": 177.976,
+    "status": null,
+    "ratio95": [
+     99.695,
+     531.742
+    ]
+   },
+   "realm": {
+    "humanCount": 32,
+    "modelCount": 843,
+    "human": 8.05,
+    "model": 175.92,
+    "difference": 167.87,
+    "difference95": [
+     155.52,
+     180.55
+    ],
+    "ratio": 21.852,
+    "status": null,
+    "ratio95": [
+     15.365,
+     34.676
+    ]
+   },
+   "paradigm": {
+    "humanCount": 50,
+    "modelCount": 290,
+    "human": 12.58,
+    "model": 60.52,
+    "difference": 47.94,
+    "difference95": [
+     39.27,
+     56.58
+    ],
+    "ratio": 4.811,
+    "status": null,
+    "ratio95": [
+     3.44,
+     7.222
+    ]
+   },
+   "embark": {
+    "humanCount": 7,
+    "modelCount": 247,
+    "human": 1.76,
+    "model": 51.55,
+    "difference": 49.78,
+    "difference95": [
+     43.11,
+     56.37
+    ],
+    "ratio": 29.27,
+    "status": null,
+    "ratio95": [
+     15.909,
+     96.241
+    ]
+   },
+   "beacon": {
+    "humanCount": 6,
+    "modelCount": 400,
+    "human": 1.51,
+    "model": 83.47,
+    "difference": 81.97,
+    "difference95": [
+     73.78,
+     90.05
+    ],
+    "ratio": 55.301,
+    "status": null,
+    "ratio95": [
+     29.62,
+     172.935
+    ]
+   },
+   "testament to": {
+    "humanCount": 8,
+    "modelCount": 727,
+    "human": 2.01,
+    "model": 151.72,
+    "difference": 149.7,
+    "difference95": [
+     138.95,
+     160.7
+    ],
+    "ratio": 75.382,
+    "status": null,
+    "ratio95": [
+     43.02,
+     201.361
+    ]
+   },
+   "robust": {
+    "humanCount": 90,
+    "modelCount": 728,
+    "human": 22.64,
+    "model": 151.92,
+    "difference": 129.28,
+    "difference95": [
+     117.23,
+     141.82
+    ],
+    "ratio": 6.71,
+    "status": null,
+    "ratio95": [
+     5.392,
+     8.595
+    ]
+   },
+   "comprehensive": {
+    "humanCount": 99,
+    "modelCount": 735,
+    "human": 24.91,
+    "model": 153.39,
+    "difference": 128.48,
+    "difference95": [
+     115.86,
+     141.36
+    ],
+    "ratio": 6.158,
+    "status": null,
+    "ratio95": [
+     4.972,
+     7.837
+    ]
+   },
+   "cutting-edge": {
+    "humanCount": 1,
+    "modelCount": 77,
+    "human": 0.25,
+    "model": 16.07,
+    "difference": 15.82,
+    "difference95": [
+     12.14,
+     19.56
+    ],
+    "ratio": 63.872,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "leverage": {
+    "humanCount": 18,
+    "modelCount": 180,
+    "human": 4.53,
+    "model": 37.56,
+    "difference": 33.04,
+    "difference95": [
+     27.05,
+     39.28
+    ],
+    "ratio": 8.295,
+    "status": null,
+    "ratio95": [
+     5.074,
+     16.834
+    ]
+   },
+   "pivotal": {
+    "humanCount": 15,
+    "modelCount": 967,
+    "human": 3.77,
+    "model": 201.8,
+    "difference": 198.03,
+    "difference95": [
+     185.37,
+     211.21
+    ],
+    "ratio": 53.476,
+    "status": null,
+    "ratio95": [
+     33.988,
+     106.364
+    ]
+   },
+   "underscores": {
+    "humanCount": 0,
+    "modelCount": 371,
+    "human": 0,
+    "model": 77.42,
+    "difference": 77.42,
+    "difference95": [
+     69.48,
+     85.72
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "meticulous / meticulously": {
+    "humanCount": 16,
+    "modelCount": 404,
+    "human": 4.03,
+    "model": 84.31,
+    "difference": 80.28,
+    "difference95": [
+     71.71,
+     89.46
+    ],
+    "ratio": 20.945,
+    "status": null,
+    "ratio95": [
+     13.718,
+     39.269
+    ]
+   },
+   "seamless / seamlessly": {
+    "humanCount": 13,
+    "modelCount": 393,
+    "human": 3.27,
+    "model": 82.01,
+    "difference": 78.74,
+    "difference95": [
+     70.19,
+     87.39
+    ],
+    "ratio": 25.077,
+    "status": null,
+    "ratio95": [
+     15.079,
+     54.3
+    ]
+   },
+   "game-changer / game-changing": {
+    "humanCount": 4,
+    "modelCount": 69,
+    "human": 1.01,
+    "model": 14.4,
+    "difference": 13.39,
+    "difference95": [
+     9.93,
+     16.99
+    ],
+    "ratio": 14.309,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "hit differently / hits different": {
+    "humanCount": 0,
+    "modelCount": 6,
+    "human": 0,
+    "model": 1.25,
+    "difference": 1.25,
+    "difference95": [
+     0.42,
+     2.3
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "watershed moment": {
+    "humanCount": 0,
+    "modelCount": 12,
+    "human": 0,
+    "model": 2.5,
+    "difference": 2.5,
+    "difference95": [
+     1.25,
+     3.97
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "marking a pivotal moment": {
+    "humanCount": 0,
+    "modelCount": 1,
+    "human": 0,
+    "model": 0.21,
+    "difference": 0.21,
+    "difference95": [
+     0,
+     0.63
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "the future looks bright": {
+    "humanCount": 0,
+    "modelCount": 2,
+    "human": 0,
+    "model": 0.42,
+    "difference": 0.42,
+    "difference95": [
+     0,
+     1.04
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "only time will tell": {
+    "humanCount": 2,
+    "modelCount": 30,
+    "human": 0.5,
+    "model": 6.26,
+    "difference": 5.76,
+    "difference95": [
+     3.54,
+     8.14
+    ],
+    "ratio": 12.443,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "nestled": {
+    "humanCount": 13,
+    "modelCount": 242,
+    "human": 3.27,
+    "model": 50.5,
+    "difference": 47.23,
+    "difference95": [
+     40.56,
+     53.99
+    ],
+    "ratio": 15.442,
+    "status": null,
+    "ratio95": [
+     9.722,
+     31.776
+    ]
+   },
+   "vibrant": {
+    "humanCount": 15,
+    "modelCount": 1680,
+    "human": 3.77,
+    "model": 350.59,
+    "difference": 346.82,
+    "difference95": [
+     328.34,
+     365.26
+    ],
+    "ratio": 92.905,
+    "status": null,
+    "ratio95": [
+     58.638,
+     179.996
+    ]
+   },
+   "thriving": {
+    "humanCount": 6,
+    "modelCount": 169,
+    "human": 1.51,
+    "model": 35.27,
+    "difference": 33.76,
+    "difference95": [
+     28.4,
+     39.49
+    ],
+    "ratio": 23.364,
+    "status": null,
+    "ratio95": [
+     12.197,
+     74.321
+    ]
+   },
+   "showcasing": {
+    "humanCount": 7,
+    "modelCount": 230,
+    "human": 1.76,
+    "model": 48,
+    "difference": 46.24,
+    "difference95": [
+     40.01,
+     52.6
+    ],
+    "ratio": 27.255,
+    "status": null,
+    "ratio95": [
+     13.803,
+     97.411
+    ]
+   },
+   "deep dive / dive into": {
+    "humanCount": 36,
+    "modelCount": 370,
+    "human": 9.06,
+    "model": 77.21,
+    "difference": 68.16,
+    "difference95": [
+     59.14,
+     77.15
+    ],
+    "ratio": 8.526,
+    "status": null,
+    "ratio95": [
+     6.065,
+     13.331
+    ]
+   },
+   "unpack / unpacking": {
+    "humanCount": 15,
+    "modelCount": 110,
+    "human": 3.77,
+    "model": 22.96,
+    "difference": 19.18,
+    "difference95": [
+     14.69,
+     23.88
+    ],
+    "ratio": 6.083,
+    "status": null,
+    "ratio95": [
+     3.844,
+     11.616
+    ]
+   },
+   "bustling": {
+    "humanCount": 16,
+    "modelCount": 501,
+    "human": 4.03,
+    "model": 104.55,
+    "difference": 100.53,
+    "difference95": [
+     90.48,
+     110.52
+    ],
+    "ratio": 25.974,
+    "status": null,
+    "ratio95": [
+     16.611,
+     50.119
+    ]
+   },
+   "intricate / intricacies": {
+    "humanCount": 12,
+    "modelCount": 1855,
+    "human": 3.02,
+    "model": 387.11,
+    "difference": 384.1,
+    "difference95": [
+     364.98,
+     403.62
+    ],
+    "ratio": 128.228,
+    "status": null,
+    "ratio95": [
+     80.691,
+     259.015
+    ]
+   },
+   "complexities": {
+    "humanCount": 7,
+    "modelCount": 990,
+    "human": 1.76,
+    "model": 206.6,
+    "difference": 204.84,
+    "difference95": [
+     192.07,
+     218.24
+    ],
+    "ratio": 117.316,
+    "status": null,
+    "ratio95": [
+     64.917,
+     398.482
+    ]
+   },
+   "ever-evolving": {
+    "humanCount": 0,
+    "modelCount": 162,
+    "human": 0,
+    "model": 33.81,
+    "difference": 33.81,
+    "difference95": [
+     28.8,
+     39.03
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "enduring": {
+    "humanCount": 21,
+    "modelCount": 238,
+    "human": 5.28,
+    "model": 49.67,
+    "difference": 44.38,
+    "difference95": [
+     37.55,
+     51.2
+    ],
+    "ratio": 9.401,
+    "status": null,
+    "ratio95": [
+     6.335,
+     15.837
+    ]
+   },
+   "daunting": {
+    "humanCount": 13,
+    "modelCount": 342,
+    "human": 3.27,
+    "model": 71.37,
+    "difference": 68.1,
+    "difference95": [
+     60.36,
+     76.08
+    ],
+    "ratio": 21.822,
+    "status": null,
+    "ratio95": [
+     13.66,
+     44.483
+    ]
+   },
+   "holistic / holistically": {
+    "humanCount": 22,
+    "modelCount": 486,
+    "human": 5.53,
+    "model": 101.42,
+    "difference": 95.89,
+    "difference95": [
+     86.16,
+     105.7
+    ],
+    "ratio": 18.325,
+    "status": null,
+    "ratio95": [
+     12.185,
+     31.648
+    ]
+   },
+   "actionable": {
+    "humanCount": 3,
+    "modelCount": 132,
+    "human": 0.75,
+    "model": 27.55,
+    "difference": 26.79,
+    "difference95": [
+     21.99,
+     31.85
+    ],
+    "ratio": 36.498,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "impactful": {
+    "humanCount": 3,
+    "modelCount": 77,
+    "human": 0.75,
+    "model": 16.07,
+    "difference": 15.31,
+    "difference95": [
+     11.81,
+     19.09
+    ],
+    "ratio": 21.291,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "learnings": {
+    "humanCount": 2,
+    "modelCount": 5,
+    "human": 0.5,
+    "model": 1.04,
+    "difference": 0.54,
+    "difference95": [
+     -0.59,
+     1.67
+    ],
+    "ratio": 2.074,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "thought leader / thought leadership": {
+    "humanCount": 1,
+    "modelCount": 6,
+    "human": 0.25,
+    "model": 1.25,
+    "difference": 1,
+    "difference95": [
+     -0.09,
+     2.25
+    ],
+    "ratio": 4.977,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "best practices": {
+    "humanCount": 7,
+    "modelCount": 69,
+    "human": 1.76,
+    "model": 14.4,
+    "difference": 12.64,
+    "difference95": [
+     8.95,
+     16.44
+    ],
+    "ratio": 8.177,
+    "status": null,
+    "ratio95": [
+     4.043,
+     29.862
+    ]
+   },
+   "at its core": {
+    "humanCount": 2,
+    "modelCount": 33,
+    "human": 0.5,
+    "model": 6.89,
+    "difference": 6.38,
+    "difference95": [
+     4.04,
+     8.89
+    ],
+    "ratio": 13.687,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "synergy / synergies": {
+    "humanCount": 11,
+    "modelCount": 243,
+    "human": 2.77,
+    "model": 50.71,
+    "difference": 47.94,
+    "difference95": [
+     41.3,
+     54.82
+    ],
+    "ratio": 18.325,
+    "status": null,
+    "ratio95": [
+     10.606,
+     43.45
+    ]
+   },
+   "interplay": {
+    "humanCount": 9,
+    "modelCount": 966,
+    "human": 2.26,
+    "model": 201.59,
+    "difference": 199.33,
+    "difference95": [
+     185.39,
+     213.7
+    ],
+    "ratio": 89.034,
+    "status": null,
+    "ratio95": [
+     49.895,
+     260.016
+    ]
+   },
+   "keen": {
+    "humanCount": 103,
+    "modelCount": 236,
+    "human": 25.91,
+    "model": 49.25,
+    "difference": 23.34,
+    "difference95": [
+     14.96,
+     31.54
+    ],
+    "ratio": 1.901,
+    "status": null,
+    "ratio95": [
+     1.492,
+     2.463
+    ]
+   },
+   "genuinely / genuine": {
+    "humanCount": 90,
+    "modelCount": 907,
+    "human": 22.64,
+    "model": 189.28,
+    "difference": 166.64,
+    "difference95": [
+     152.11,
+     181.08
+    ],
+    "ratio": 8.36,
+    "status": null,
+    "ratio95": [
+     6.762,
+     10.676
+    ]
+   },
+   "symphony": {
+    "humanCount": 10,
+    "modelCount": 471,
+    "human": 2.52,
+    "model": 98.29,
+    "difference": 95.78,
+    "difference95": [
+     86.86,
+     104.94
+    ],
+    "ratio": 39.07,
+    "status": null,
+    "ratio95": [
+     22.58,
+     100.76
+    ]
+   },
+   "embrace": {
+    "humanCount": 64,
+    "modelCount": 2158,
+    "human": 16.1,
+    "model": 450.35,
+    "difference": 434.25,
+    "difference95": [
+     413.03,
+     455.5
+    ],
+    "ratio": 27.97,
+    "status": null,
+    "ratio95": [
+     21.751,
+     37.564
+    ]
+   },
+   "load-bearing": {
+    "humanCount": 1,
+    "modelCount": 4,
+    "human": 0.25,
+    "model": 0.83,
+    "difference": 0.58,
+    "difference95": [
+     -0.34,
+     1.62
+    ],
+    "ratio": 3.318,
+    "status": "too few firings",
+    "ratio95": null
+   }
+  },
+  "llama-3-70B-Instruct": {
+   "delve / delve into": {
+    "humanCount": 13,
+    "modelCount": 119,
+    "human": 3.27,
+    "model": 31.24,
+    "difference": 27.97,
+    "difference95": [
+     21.99,
+     34.11
+    ],
+    "ratio": 9.552,
+    "status": null,
+    "ratio95": [
+     5.869,
+     19.666
+    ]
+   },
+   "landscape": {
+    "humanCount": 112,
+    "modelCount": 545,
+    "human": 28.18,
+    "model": 143.07,
+    "difference": 114.89,
+    "difference95": [
+     98.76,
+     131.06
+    ],
+    "ratio": 5.077,
+    "status": null,
+    "ratio95": [
+     3.889,
+     6.847
+    ]
+   },
+   "tapestry": {
+    "humanCount": 9,
+    "modelCount": 134,
+    "human": 2.26,
+    "model": 35.18,
+    "difference": 32.91,
+    "difference95": [
+     26.29,
+     39.69
+    ],
+    "ratio": 15.536,
+    "status": null,
+    "ratio95": [
+     8.463,
+     45.381
+    ]
+   },
+   "realm": {
+    "humanCount": 32,
+    "modelCount": 138,
+    "human": 8.05,
+    "model": 36.23,
+    "difference": 28.18,
+    "difference95": [
+     19.43,
+     37.96
+    ],
+    "ratio": 4.5,
+    "status": null,
+    "ratio95": [
+     2.95,
+     7.387
+    ]
+   },
+   "paradigm": {
+    "humanCount": 50,
+    "modelCount": 32,
+    "human": 12.58,
+    "model": 8.4,
+    "difference": -4.18,
+    "difference95": [
+     -9.26,
+     0.86
+    ],
+    "ratio": 0.668,
+    "status": null,
+    "ratio95": [
+     0.392,
+     1.088
+    ]
+   },
+   "embark": {
+    "humanCount": 7,
+    "modelCount": 63,
+    "human": 1.76,
+    "model": 16.54,
+    "difference": 14.78,
+    "difference95": [
+     10.55,
+     19.25
+    ],
+    "ratio": 9.391,
+    "status": null,
+    "ratio95": [
+     4.853,
+     29.271
+    ]
+   },
+   "beacon": {
+    "humanCount": 6,
+    "modelCount": 194,
+    "human": 1.51,
+    "model": 50.93,
+    "difference": 49.42,
+    "difference95": [
+     41.72,
+     57.33
+    ],
+    "ratio": 33.738,
+    "status": null,
+    "ratio95": [
+     17.751,
+     107.352
+    ]
+   },
+   "testament to": {
+    "humanCount": 8,
+    "modelCount": 536,
+    "human": 2.01,
+    "model": 140.7,
+    "difference": 138.69,
+    "difference95": [
+     124.77,
+     153.37
+    ],
+    "ratio": 69.911,
+    "status": null,
+    "ratio95": [
+     39.726,
+     187.038
+    ]
+   },
+   "robust": {
+    "humanCount": 90,
+    "modelCount": 218,
+    "human": 22.64,
+    "model": 57.23,
+    "difference": 34.58,
+    "difference95": [
+     23.26,
+     45.96
+    ],
+    "ratio": 2.527,
+    "status": null,
+    "ratio95": [
+     1.913,
+     3.361
+    ]
+   },
+   "comprehensive": {
+    "humanCount": 99,
+    "modelCount": 558,
+    "human": 24.91,
+    "model": 146.48,
+    "difference": 121.57,
+    "difference95": [
+     105.54,
+     137.99
+    ],
+    "ratio": 5.881,
+    "status": null,
+    "ratio95": [
+     4.719,
+     7.534
+    ]
+   },
+   "cutting-edge": {
+    "humanCount": 1,
+    "modelCount": 18,
+    "human": 0.25,
+    "model": 4.73,
+    "difference": 4.47,
+    "difference95": [
+     2.36,
+     6.85
+    ],
+    "ratio": 18.782,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "leverage": {
+    "humanCount": 18,
+    "modelCount": 35,
+    "human": 4.53,
+    "model": 9.19,
+    "difference": 4.66,
+    "difference95": [
+     0.54,
+     8.89
+    ],
+    "ratio": 2.029,
+    "status": null,
+    "ratio95": [
+     1.086,
+     4.267
+    ]
+   },
+   "pivotal": {
+    "humanCount": 15,
+    "modelCount": 12,
+    "human": 3.77,
+    "model": 3.15,
+    "difference": -0.62,
+    "difference95": [
+     -3.21,
+     1.96
+    ],
+    "ratio": 0.835,
+    "status": null,
+    "ratio95": [
+     0.349,
+     1.898
+    ]
+   },
+   "underscores": {
+    "humanCount": 0,
+    "modelCount": 17,
+    "human": 0,
+    "model": 4.46,
+    "difference": 4.46,
+    "difference95": [
+     2.37,
+     6.6
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "meticulous / meticulously": {
+    "humanCount": 16,
+    "modelCount": 46,
+    "human": 4.03,
+    "model": 12.08,
+    "difference": 8.05,
+    "difference95": [
+     3.95,
+     12.24
+    ],
+    "ratio": 3,
+    "status": null,
+    "ratio95": [
+     1.753,
+     5.955
+    ]
+   },
+   "seamless / seamlessly": {
+    "humanCount": 13,
+    "modelCount": 68,
+    "human": 3.27,
+    "model": 17.85,
+    "difference": 14.58,
+    "difference95": [
+     9.86,
+     19.55
+    ],
+    "ratio": 5.458,
+    "status": null,
+    "ratio95": [
+     3.136,
+     12.005
+    ]
+   },
+   "game-changer / game-changing": {
+    "humanCount": 4,
+    "modelCount": 220,
+    "human": 1.01,
+    "model": 57.75,
+    "difference": 56.75,
+    "difference95": [
+     49.06,
+     64.89
+    ],
+    "ratio": 57.389,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "hit differently / hits different": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "watershed moment": {
+    "humanCount": 0,
+    "modelCount": 4,
+    "human": 0,
+    "model": 1.05,
+    "difference": 1.05,
+    "difference95": [
+     0.26,
+     2.1
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "marking a pivotal moment": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "the future looks bright": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "only time will tell": {
+    "humanCount": 2,
+    "modelCount": 102,
+    "human": 0.5,
+    "model": 26.78,
+    "difference": 26.27,
+    "difference95": [
+     21.08,
+     31.54
+    ],
+    "ratio": 53.216,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "nestled": {
+    "humanCount": 13,
+    "modelCount": 42,
+    "human": 3.27,
+    "model": 11.03,
+    "difference": 7.75,
+    "difference95": [
+     3.85,
+     11.93
+    ],
+    "ratio": 3.371,
+    "status": null,
+    "ratio95": [
+     1.882,
+     7.3
+    ]
+   },
+   "vibrant": {
+    "humanCount": 15,
+    "modelCount": 213,
+    "human": 3.77,
+    "model": 55.91,
+    "difference": 52.14,
+    "difference95": [
+     43.87,
+     60.56
+    ],
+    "ratio": 14.817,
+    "status": null,
+    "ratio95": [
+     9.166,
+     29.318
+    ]
+   },
+   "thriving": {
+    "humanCount": 6,
+    "modelCount": 75,
+    "human": 1.51,
+    "model": 19.69,
+    "difference": 18.18,
+    "difference95": [
+     13.25,
+     23.45
+    ],
+    "ratio": 13.043,
+    "status": null,
+    "ratio95": [
+     6.584,
+     43.338
+    ]
+   },
+   "showcasing": {
+    "humanCount": 7,
+    "modelCount": 26,
+    "human": 1.76,
+    "model": 6.83,
+    "difference": 5.06,
+    "difference95": [
+     2.02,
+     8.18
+    ],
+    "ratio": 3.876,
+    "status": null,
+    "ratio95": [
+     1.757,
+     14.107
+    ]
+   },
+   "deep dive / dive into": {
+    "humanCount": 36,
+    "modelCount": 194,
+    "human": 9.06,
+    "model": 50.93,
+    "difference": 41.87,
+    "difference95": [
+     33.7,
+     50.27
+    ],
+    "ratio": 5.623,
+    "status": null,
+    "ratio95": [
+     3.919,
+     8.918
+    ]
+   },
+   "unpack / unpacking": {
+    "humanCount": 15,
+    "modelCount": 25,
+    "human": 3.77,
+    "model": 6.56,
+    "difference": 2.79,
+    "difference95": [
+     -0.31,
+     6.14
+    ],
+    "ratio": 1.739,
+    "status": null,
+    "ratio95": [
+     0.939,
+     3.456
+    ]
+   },
+   "bustling": {
+    "humanCount": 16,
+    "modelCount": 167,
+    "human": 4.03,
+    "model": 43.84,
+    "difference": 39.81,
+    "difference95": [
+     32.74,
+     47.07
+    ],
+    "ratio": 10.891,
+    "status": null,
+    "ratio95": [
+     6.798,
+     20.945
+    ]
+   },
+   "intricate / intricacies": {
+    "humanCount": 12,
+    "modelCount": 318,
+    "human": 3.02,
+    "model": 83.48,
+    "difference": 80.46,
+    "difference95": [
+     70.6,
+     90.71
+    ],
+    "ratio": 27.651,
+    "status": null,
+    "ratio95": [
+     17.203,
+     56.905
+    ]
+   },
+   "complexities": {
+    "humanCount": 7,
+    "modelCount": 271,
+    "human": 1.76,
+    "model": 71.14,
+    "difference": 69.38,
+    "difference95": [
+     59.14,
+     79.73
+    ],
+    "ratio": 40.396,
+    "status": null,
+    "ratio95": [
+     22.107,
+     129.369
+    ]
+   },
+   "ever-evolving": {
+    "humanCount": 0,
+    "modelCount": 4,
+    "human": 0,
+    "model": 1.05,
+    "difference": 1.05,
+    "difference95": [
+     0.26,
+     2.1
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "enduring": {
+    "humanCount": 21,
+    "modelCount": 62,
+    "human": 5.28,
+    "model": 16.28,
+    "difference": 10.99,
+    "difference95": [
+     5.87,
+     16.35
+    ],
+    "ratio": 3.081,
+    "status": null,
+    "ratio95": [
+     1.889,
+     5.416
+    ]
+   },
+   "daunting": {
+    "humanCount": 13,
+    "modelCount": 105,
+    "human": 3.27,
+    "model": 27.56,
+    "difference": 24.29,
+    "difference95": [
+     18.6,
+     30.02
+    ],
+    "ratio": 8.428,
+    "status": null,
+    "ratio95": [
+     5.093,
+     17.478
+    ]
+   },
+   "holistic / holistically": {
+    "humanCount": 22,
+    "modelCount": 72,
+    "human": 5.53,
+    "model": 18.9,
+    "difference": 13.37,
+    "difference95": [
+     7.97,
+     18.81
+    ],
+    "ratio": 3.415,
+    "status": null,
+    "ratio95": [
+     2.092,
+     6.108
+    ]
+   },
+   "actionable": {
+    "humanCount": 3,
+    "modelCount": 8,
+    "human": 0.75,
+    "model": 2.1,
+    "difference": 1.35,
+    "difference95": [
+     -0.22,
+     3.16
+    ],
+    "ratio": 2.783,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "impactful": {
+    "humanCount": 3,
+    "modelCount": 7,
+    "human": 0.75,
+    "model": 1.84,
+    "difference": 1.08,
+    "difference95": [
+     -0.47,
+     2.68
+    ],
+    "ratio": 2.435,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "learnings": {
+    "humanCount": 2,
+    "modelCount": 1,
+    "human": 0.5,
+    "model": 0.26,
+    "difference": -0.24,
+    "difference95": [
+     -1.25,
+     0.54
+    ],
+    "ratio": 0.522,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "thought leader / thought leadership": {
+    "humanCount": 1,
+    "modelCount": 2,
+    "human": 0.25,
+    "model": 0.53,
+    "difference": 0.27,
+    "difference95": [
+     -0.5,
+     1.31
+    ],
+    "ratio": 2.087,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "best practices": {
+    "humanCount": 7,
+    "modelCount": 13,
+    "human": 1.76,
+    "model": 3.41,
+    "difference": 1.65,
+    "difference95": [
+     -0.67,
+     3.99
+    ],
+    "ratio": 1.938,
+    "status": null,
+    "ratio95": [
+     0.747,
+     7.315
+    ]
+   },
+   "at its core": {
+    "humanCount": 2,
+    "modelCount": 2,
+    "human": 0.5,
+    "model": 0.53,
+    "difference": 0.02,
+    "difference95": [
+     -1.01,
+     1.06
+    ],
+    "ratio": 1.043,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "synergy / synergies": {
+    "humanCount": 11,
+    "modelCount": 12,
+    "human": 2.77,
+    "model": 3.15,
+    "difference": 0.38,
+    "difference95": [
+     -2.45,
+     3.28
+    ],
+    "ratio": 1.138,
+    "status": null,
+    "ratio95": [
+     0.349,
+     3.135
+    ]
+   },
+   "interplay": {
+    "humanCount": 9,
+    "modelCount": 173,
+    "human": 2.26,
+    "model": 45.41,
+    "difference": 43.15,
+    "difference95": [
+     34.9,
+     51.87
+    ],
+    "ratio": 20.057,
+    "status": null,
+    "ratio95": [
+     11.296,
+     55.433
+    ]
+   },
+   "keen": {
+    "humanCount": 103,
+    "modelCount": 117,
+    "human": 25.91,
+    "model": 30.71,
+    "difference": 4.8,
+    "difference95": [
+     -3.18,
+     12.61
+    ],
+    "ratio": 1.185,
+    "status": null,
+    "ratio95": [
+     0.892,
+     1.564
+    ]
+   },
+   "genuinely / genuine": {
+    "humanCount": 90,
+    "modelCount": 177,
+    "human": 22.64,
+    "model": 46.46,
+    "difference": 23.82,
+    "difference95": [
+     15.04,
+     32.76
+    ],
+    "ratio": 2.052,
+    "status": null,
+    "ratio95": [
+     1.577,
+     2.716
+    ]
+   },
+   "symphony": {
+    "humanCount": 10,
+    "modelCount": 54,
+    "human": 2.52,
+    "model": 14.18,
+    "difference": 11.66,
+    "difference95": [
+     7.5,
+     15.85
+    ],
+    "ratio": 5.635,
+    "status": null,
+    "ratio95": [
+     3.018,
+     15.368
+    ]
+   },
+   "embrace": {
+    "humanCount": 64,
+    "modelCount": 62,
+    "human": 16.1,
+    "model": 16.28,
+    "difference": 0.17,
+    "difference95": [
+     -6.05,
+     6.4
+    ],
+    "ratio": 1.011,
+    "status": null,
+    "ratio95": [
+     0.679,
+     1.49
+    ]
+   },
+   "load-bearing": {
+    "humanCount": 1,
+    "modelCount": 0,
+    "human": 0.25,
+    "model": 0,
+    "difference": -0.25,
+    "difference95": [
+     -0.76,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   }
+  },
+  "llama-3-8B-Instruct": {
+   "delve / delve into": {
+    "humanCount": 13,
+    "modelCount": 98,
+    "human": 3.27,
+    "model": 27.74,
+    "difference": 24.47,
+    "difference95": [
+     18.45,
+     30.8
+    ],
+    "ratio": 8.482,
+    "status": null,
+    "ratio95": [
+     5.175,
+     17.582
+    ]
+   },
+   "landscape": {
+    "humanCount": 112,
+    "modelCount": 515,
+    "human": 28.18,
+    "model": 145.79,
+    "difference": 117.61,
+    "difference95": [
+     100.62,
+     134.67
+    ],
+    "ratio": 5.174,
+    "status": null,
+    "ratio95": [
+     3.986,
+     6.925
+    ]
+   },
+   "tapestry": {
+    "humanCount": 9,
+    "modelCount": 124,
+    "human": 2.26,
+    "model": 35.1,
+    "difference": 32.84,
+    "difference95": [
+     25.92,
+     40.04
+    ],
+    "ratio": 15.503,
+    "status": null,
+    "ratio95": [
+     8.404,
+     45.138
+    ]
+   },
+   "realm": {
+    "humanCount": 32,
+    "modelCount": 102,
+    "human": 8.05,
+    "model": 28.87,
+    "difference": 20.82,
+    "difference95": [
+     12.7,
+     29.31
+    ],
+    "ratio": 3.587,
+    "status": null,
+    "ratio95": [
+     2.262,
+     6.011
+    ]
+   },
+   "paradigm": {
+    "humanCount": 50,
+    "modelCount": 24,
+    "human": 12.58,
+    "model": 6.79,
+    "difference": -5.79,
+    "difference95": [
+     -11.33,
+     0.24
+    ],
+    "ratio": 0.54,
+    "status": null,
+    "ratio95": [
+     0.234,
+     1.027
+    ]
+   },
+   "embark": {
+    "humanCount": 7,
+    "modelCount": 50,
+    "human": 1.76,
+    "model": 14.15,
+    "difference": 12.39,
+    "difference95": [
+     8.12,
+     16.76
+    ],
+    "ratio": 8.037,
+    "status": null,
+    "ratio95": [
+     4.143,
+     24.744
+    ]
+   },
+   "beacon": {
+    "humanCount": 6,
+    "modelCount": 135,
+    "human": 1.51,
+    "model": 38.22,
+    "difference": 36.71,
+    "difference95": [
+     29.44,
+     44.28
+    ],
+    "ratio": 25.317,
+    "status": null,
+    "ratio95": [
+     13.458,
+     82.098
+    ]
+   },
+   "testament to": {
+    "humanCount": 8,
+    "modelCount": 475,
+    "human": 2.01,
+    "model": 134.46,
+    "difference": 132.45,
+    "difference95": [
+     117.25,
+     148.24
+    ],
+    "ratio": 66.81,
+    "status": null,
+    "ratio95": [
+     37.904,
+     180.863
+    ]
+   },
+   "robust": {
+    "humanCount": 90,
+    "modelCount": 174,
+    "human": 22.64,
+    "model": 49.26,
+    "difference": 26.61,
+    "difference95": [
+     15.52,
+     38.23
+    ],
+    "ratio": 2.175,
+    "status": null,
+    "ratio95": [
+     1.615,
+     2.941
+    ]
+   },
+   "comprehensive": {
+    "humanCount": 99,
+    "modelCount": 422,
+    "human": 24.91,
+    "model": 119.46,
+    "difference": 94.55,
+    "difference95": [
+     78.22,
+     112.56
+    ],
+    "ratio": 4.796,
+    "status": null,
+    "ratio95": [
+     3.784,
+     6.226
+    ]
+   },
+   "cutting-edge": {
+    "humanCount": 1,
+    "modelCount": 7,
+    "human": 0.25,
+    "model": 1.98,
+    "difference": 1.73,
+    "difference95": [
+     0.31,
+     3.4
+    ],
+    "ratio": 7.877,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "leverage": {
+    "humanCount": 18,
+    "modelCount": 22,
+    "human": 4.53,
+    "model": 6.23,
+    "difference": 1.7,
+    "difference95": [
+     -1.99,
+     5.36
+    ],
+    "ratio": 1.375,
+    "status": null,
+    "ratio95": [
+     0.684,
+     3.058
+    ]
+   },
+   "pivotal": {
+    "humanCount": 15,
+    "modelCount": 12,
+    "human": 3.77,
+    "model": 3.4,
+    "difference": -0.38,
+    "difference95": [
+     -3.14,
+     2.54
+    ],
+    "ratio": 0.9,
+    "status": null,
+    "ratio95": [
+     0.351,
+     2.05
+    ]
+   },
+   "underscores": {
+    "humanCount": 0,
+    "modelCount": 18,
+    "human": 0,
+    "model": 5.1,
+    "difference": 5.1,
+    "difference95": [
+     2.83,
+     7.65
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "meticulous / meticulously": {
+    "humanCount": 16,
+    "modelCount": 15,
+    "human": 4.03,
+    "model": 4.25,
+    "difference": 0.22,
+    "difference95": [
+     -2.71,
+     3.32
+    ],
+    "ratio": 1.055,
+    "status": null,
+    "ratio95": [
+     0.474,
+     2.253
+    ]
+   },
+   "seamless / seamlessly": {
+    "humanCount": 13,
+    "modelCount": 43,
+    "human": 3.27,
+    "model": 12.17,
+    "difference": 8.9,
+    "difference95": [
+     4.43,
+     13.81
+    ],
+    "ratio": 3.722,
+    "status": null,
+    "ratio95": [
+     1.994,
+     8.456
+    ]
+   },
+   "game-changer / game-changing": {
+    "humanCount": 4,
+    "modelCount": 180,
+    "human": 1.01,
+    "model": 50.95,
+    "difference": 49.95,
+    "difference95": [
+     42.04,
+     58.28
+    ],
+    "ratio": 50.635,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "hit differently / hits different": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "watershed moment": {
+    "humanCount": 0,
+    "modelCount": 1,
+    "human": 0,
+    "model": 0.28,
+    "difference": 0.28,
+    "difference95": [
+     0,
+     0.85
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "marking a pivotal moment": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "the future looks bright": {
+    "humanCount": 0,
+    "modelCount": 0,
+    "human": 0,
+    "model": 0,
+    "difference": 0,
+    "difference95": null,
+    "ratio": null,
+    "status": "unobserved",
+    "ratio95": null
+   },
+   "only time will tell": {
+    "humanCount": 2,
+    "modelCount": 105,
+    "human": 0.5,
+    "model": 29.72,
+    "difference": 29.22,
+    "difference95": [
+     23.44,
+     35.22
+    ],
+    "ratio": 59.074,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "nestled": {
+    "humanCount": 13,
+    "modelCount": 26,
+    "human": 3.27,
+    "model": 7.36,
+    "difference": 4.09,
+    "difference95": [
+     0.75,
+     7.76
+    ],
+    "ratio": 2.25,
+    "status": null,
+    "ratio95": [
+     1.179,
+     4.974
+    ]
+   },
+   "vibrant": {
+    "humanCount": 15,
+    "modelCount": 174,
+    "human": 3.77,
+    "model": 49.26,
+    "difference": 45.48,
+    "difference95": [
+     36.44,
+     55.26
+    ],
+    "ratio": 13.052,
+    "status": null,
+    "ratio95": [
+     7.922,
+     26.031
+    ]
+   },
+   "thriving": {
+    "humanCount": 6,
+    "modelCount": 86,
+    "human": 1.51,
+    "model": 24.34,
+    "difference": 22.84,
+    "difference95": [
+     17.36,
+     28.81
+    ],
+    "ratio": 16.128,
+    "status": null,
+    "ratio95": [
+     8.103,
+     52.782
+    ]
+   },
+   "showcasing": {
+    "humanCount": 7,
+    "modelCount": 18,
+    "human": 1.76,
+    "model": 5.1,
+    "difference": 3.33,
+    "difference95": [
+     0.38,
+     6.39
+    ],
+    "ratio": 2.893,
+    "status": null,
+    "ratio95": [
+     1.126,
+     11.222
+    ]
+   },
+   "deep dive / dive into": {
+    "humanCount": 36,
+    "modelCount": 211,
+    "human": 9.06,
+    "model": 59.73,
+    "difference": 50.67,
+    "difference95": [
+     41.57,
+     60.12
+    ],
+    "ratio": 6.595,
+    "status": null,
+    "ratio95": [
+     4.671,
+     10.265
+    ]
+   },
+   "unpack / unpacking": {
+    "humanCount": 15,
+    "modelCount": 20,
+    "human": 3.77,
+    "model": 5.66,
+    "difference": 1.89,
+    "difference95": [
+     -1.51,
+     5.58
+    ],
+    "ratio": 1.5,
+    "status": null,
+    "ratio95": [
+     0.69,
+     3.252
+    ]
+   },
+   "bustling": {
+    "humanCount": 16,
+    "modelCount": 155,
+    "human": 4.03,
+    "model": 43.88,
+    "difference": 39.85,
+    "difference95": [
+     32.09,
+     48.02
+    ],
+    "ratio": 10.901,
+    "status": null,
+    "ratio95": [
+     6.746,
+     21.338
+    ]
+   },
+   "intricate / intricacies": {
+    "humanCount": 12,
+    "modelCount": 226,
+    "human": 3.02,
+    "model": 63.98,
+    "difference": 60.96,
+    "difference95": [
+     52.28,
+     70.42
+    ],
+    "ratio": 21.192,
+    "status": null,
+    "ratio95": [
+     13.061,
+     43.781
+    ]
+   },
+   "complexities": {
+    "humanCount": 7,
+    "modelCount": 247,
+    "human": 1.76,
+    "model": 69.92,
+    "difference": 68.16,
+    "difference95": [
+     57.85,
+     78.78
+    ],
+    "ratio": 39.704,
+    "status": null,
+    "ratio95": [
+     21.499,
+     130.723
+    ]
+   },
+   "ever-evolving": {
+    "humanCount": 0,
+    "modelCount": 1,
+    "human": 0,
+    "model": 0.28,
+    "difference": 0.28,
+    "difference95": [
+     0,
+     0.85
+    ],
+    "ratio": null,
+    "status": "machine only",
+    "ratio95": null
+   },
+   "enduring": {
+    "humanCount": 21,
+    "modelCount": 87,
+    "human": 5.28,
+    "model": 24.63,
+    "difference": 19.34,
+    "difference95": [
+     12.98,
+     26.22
+    ],
+    "ratio": 4.662,
+    "status": null,
+    "ratio95": [
+     2.931,
+     8.152
+    ]
+   },
+   "daunting": {
+    "humanCount": 13,
+    "modelCount": 126,
+    "human": 3.27,
+    "model": 35.67,
+    "difference": 32.4,
+    "difference95": [
+     25.7,
+     39.31
+    ],
+    "ratio": 10.906,
+    "status": null,
+    "ratio95": [
+     6.661,
+     22.67
+    ]
+   },
+   "holistic / holistically": {
+    "humanCount": 22,
+    "modelCount": 34,
+    "human": 5.53,
+    "model": 9.62,
+    "difference": 4.09,
+    "difference95": [
+     -0.28,
+     8.41
+    ],
+    "ratio": 1.739,
+    "status": null,
+    "ratio95": [
+     0.963,
+     3.275
+    ]
+   },
+   "actionable": {
+    "humanCount": 3,
+    "modelCount": 18,
+    "human": 0.75,
+    "model": 5.1,
+    "difference": 4.34,
+    "difference95": [
+     1.58,
+     7.42
+    ],
+    "ratio": 6.751,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "impactful": {
+    "humanCount": 3,
+    "modelCount": 5,
+    "human": 0.75,
+    "model": 1.42,
+    "difference": 0.66,
+    "difference95": [
+     -0.91,
+     2.58
+    ],
+    "ratio": 1.875,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "learnings": {
+    "humanCount": 2,
+    "modelCount": 3,
+    "human": 0.5,
+    "model": 0.85,
+    "difference": 0.35,
+    "difference95": [
+     -0.98,
+     1.99
+    ],
+    "ratio": 1.688,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "thought leader / thought leadership": {
+    "humanCount": 1,
+    "modelCount": 1,
+    "human": 0.25,
+    "model": 0.28,
+    "difference": 0.03,
+    "difference95": [
+     -0.75,
+     0.85
+    ],
+    "ratio": 1.125,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "best practices": {
+    "humanCount": 7,
+    "modelCount": 23,
+    "human": 1.76,
+    "model": 6.51,
+    "difference": 4.75,
+    "difference95": [
+     1.44,
+     8.64
+    ],
+    "ratio": 3.697,
+    "status": null,
+    "ratio95": [
+     1.528,
+     13.973
+    ]
+   },
+   "at its core": {
+    "humanCount": 2,
+    "modelCount": 3,
+    "human": 0.5,
+    "model": 0.85,
+    "difference": 0.35,
+    "difference95": [
+     -0.97,
+     2.01
+    ],
+    "ratio": 1.688,
+    "status": "too few firings",
+    "ratio95": null
+   },
+   "synergy / synergies": {
+    "humanCount": 11,
+    "modelCount": 5,
+    "human": 2.77,
+    "model": 1.42,
+    "difference": -1.35,
+    "difference95": [
+     -3.64,
+     0.75
+    ],
+    "ratio": 0.511,
+    "status": null,
+    "ratio95": [
+     0.125,
+     1.506
+    ]
+   },
+   "interplay": {
+    "humanCount": 9,
+    "modelCount": 179,
+    "human": 2.26,
+    "model": 50.67,
+    "difference": 48.41,
+    "difference95": [
+     37.96,
+     59.75
+    ],
+    "ratio": 22.379,
+    "status": null,
+    "ratio95": [
+     12.445,
+     61.323
+    ]
+   },
+   "keen": {
+    "humanCount": 103,
+    "modelCount": 90,
+    "human": 25.91,
+    "model": 25.48,
+    "difference": -0.44,
+    "difference95": [
+     -8.85,
+     7.67
+    ],
+    "ratio": 0.983,
+    "status": null,
+    "ratio95": [
+     0.709,
+     1.351
+    ]
+   },
+   "genuinely / genuine": {
+    "humanCount": 90,
+    "modelCount": 132,
+    "human": 22.64,
+    "model": 37.37,
+    "difference": 14.72,
+    "difference95": [
+     6.23,
+     23.56
+    ],
+    "ratio": 1.65,
+    "status": null,
+    "ratio95": [
+     1.241,
+     2.208
+    ]
+   },
+   "symphony": {
+    "humanCount": 10,
+    "modelCount": 57,
+    "human": 2.52,
+    "model": 16.14,
+    "difference": 13.62,
+    "difference95": [
+     9,
+     18.68
+    ],
+    "ratio": 6.414,
+    "status": null,
+    "ratio95": [
+     3.385,
+     17.652
+    ]
+   },
+   "embrace": {
+    "humanCount": 64,
+    "modelCount": 22,
+    "human": 16.1,
+    "model": 6.23,
+    "difference": -9.87,
+    "difference95": [
+     -15.12,
+     -4.79
+    ],
+    "ratio": 0.387,
+    "status": null,
+    "ratio95": [
+     0.209,
+     0.637
+    ]
+   },
+   "load-bearing": {
+    "humanCount": 1,
+    "modelCount": 0,
+    "human": 0.25,
+    "model": 0,
+    "difference": -0.25,
+    "difference95": [
+     -0.76,
+     0
+    ],
+    "ratio": null,
+    "status": "human only",
+    "ratio95": null
+   }
+  }
+ },
+ "weakTerms": [
+  {
+   "name": "paradigm",
+   "models": [
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "pivotal",
+   "models": [
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "hit differently / hits different",
+   "models": [
+    "gpt-4o",
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "marking a pivotal moment",
+   "models": [
+    "gpt-4o",
+    "gpt-4o-mini",
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "the future looks bright",
+   "models": [
+    "gpt-4o",
+    "gpt-4o-mini",
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "unpack / unpacking",
+   "models": [
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "impactful",
+   "models": [
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "learnings",
+   "models": [
+    "gpt-4o",
+    "gpt-4o-mini",
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "thought leader / thought leadership",
+   "models": [
+    "gpt-4o",
+    "gpt-4o-mini",
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "at its core",
+   "models": [
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "synergy / synergies",
+   "models": [
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "keen",
+   "models": [
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "embrace",
+   "models": [
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  },
+  {
+   "name": "load-bearing",
+   "models": [
+    "gpt-4o",
+    "gpt-4o-mini",
+    "llama-3-70B-Instruct",
+    "llama-3-8B-Instruct"
+   ]
+  }
+ ]
+}
