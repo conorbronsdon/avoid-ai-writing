@@ -948,22 +948,22 @@ const AIDetector = (() => {
   // The text of a Markdown link ("[Add a plugin](docs/plugins.md)") is real
   // content, so the bracket forms skip a bracket followed by a link target.
   // A target that is itself a stub ("[Insert source](URL)") or a bare dummy
-  // address ("[Your Name](https://example.com)") still flags.
+  // address ("[Your Name](https://example.com)", "https://URL") still flags.
   const AI_PLACEHOLDERS = [
     // Directive stubs ("[Your Name]", "[INSERT SOURCE URL]",
     // "[Describe the specific section]") — verb-led, the user was
     // told to fill in.
-    /\[(?:Your|Insert|Add|Enter|Describe|Specify|Choose|Pick)[^\]\n]{1,80}\](?!\((?!<?(?:https?:\/\/|mailto:)?[^)\s\/]{0,100}\b(?:example\.(?:com|org|net)|your[\w-]{0,60}\.\w{1,20})\/?>?(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))(?=[^)\s]{0,500}?[./:#][^)\s>./:#])[^)\s]{1,2000}(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))/gi,
+    /\[(?:Your|Insert|Add|Enter|Describe|Specify|Choose|Pick)[^\]\n]{1,80}\](?!\((?!<?(?:https?:\/\/[^)\s\/.:>]{1,100}|(?:https?:\/\/|mailto:)?[^)\s\/]{0,100}\b(?:example\.(?:com|org|net)|your[\w-]{0,60}\.\w{1,20}))\/?>?(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))(?=[^)\s]{0,500}?[./:#][^)\s>./:#])[^)\s]{1,2000}(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))/gi,
     // Noun-only template variables common in AI-generated email or
     // letter boilerplate. Match the bare noun OR noun + qualifier.
     // Conservative list: only nouns that almost never appear as
     // bracketed real content (citation refs, code identifiers, etc.
     // are excluded because they typically contain dots, slashes,
     // hyphens, or version numbers).
-    /\[(?:Recipient|Sender|Topic|Subject|Salutation|Closing|Position|Department|Project Name|Company Name|Date)(?:\s+[^\]\n]{0,60})?\](?!\((?!<?(?:https?:\/\/|mailto:)?[^)\s\/]{0,100}\b(?:example\.(?:com|org|net)|your[\w-]{0,60}\.\w{1,20})\/?>?(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))(?=[^)\s]{0,500}?[./:#][^)\s>./:#])[^)\s]{1,2000}(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))/gi,
+    /\[(?:Recipient|Sender|Topic|Subject|Salutation|Closing|Position|Department|Project Name|Company Name|Date)(?:\s+[^\]\n]{0,60})?\](?!\((?!<?(?:https?:\/\/[^)\s\/.:>]{1,100}|(?:https?:\/\/|mailto:)?[^)\s\/]{0,100}\b(?:example\.(?:com|org|net)|your[\w-]{0,60}\.\w{1,20}))\/?>?(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))(?=[^)\s]{0,500}?[./:#][^)\s>./:#])[^)\s]{1,2000}(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))/gi,
     // All-caps directive forms ("[INSERT X]", "[FILL IN]") — the
     // uppercase tells you it's a slot, not real content.
-    /\[(?:INSERT|FILL\s+IN|ADD|TODO|TBD|PLACEHOLDER)[^\]\n]{0,80}\](?!\((?!<?(?:https?:\/\/|HTTPS?:\/\/|mailto:)?[^)\s\/]{0,100}\b(?:[Ee][Xx][Aa][Mm][Pp][Ll][Ee]\.(?:[Cc][Oo][Mm]|[Oo][Rr][Gg]|[Nn][Ee][Tt])|[Yy][Oo][Uu][Rr][\w-]{0,60}\.\w{1,20})\/?>?(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))(?=[^)\s]{0,500}?[./:#][^)\s>./:#])[^)\s]{1,2000}(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))/g,
+    /\[(?:INSERT|FILL\s+IN|ADD|TODO|TBD|PLACEHOLDER)[^\]\n]{0,80}\](?!\((?!<?(?:(?:https?|HTTPS?):\/\/[^)\s\/.:>]{1,100}|(?:https?:\/\/|HTTPS?:\/\/|mailto:)?[^)\s\/]{0,100}\b(?:[Ee][Xx][Aa][Mm][Pp][Ll][Ee]\.(?:[Cc][Oo][Mm]|[Oo][Rr][Gg]|[Nn][Ee][Tt])|[Yy][Oo][Uu][Rr][\w-]{0,60}\.\w{1,20}))\/?>?(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))(?=[^)\s]{0,500}?[./:#][^)\s>./:#])[^)\s]{1,2000}(?:\s{1,3}(?:"[^"\n]{0,200}"|'[^'\n]{0,200}'))?\))/g,
     // Date stubs.
     /\b(?:19|20)\d{2}-XX-XX\b/g,
     /\bXX\/XX\/(?:19|20)\d{2}\b/g,
