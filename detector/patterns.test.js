@@ -2062,6 +2062,9 @@ test('ai-placeholder skips the text of a Markdown link, unless its target is a s
     'The open items are in [TODO](TODO.md).',
     'See [Add a plugin](https://docs.acme.io/plugins "Plugin guide") for the details.',
     'See [Date and Time](https://en.wikipedia.org/wiki/Date_(disambiguation)) for the details.',
+    'See [Add section](#überblick) for the details.',
+    'See [Add a plugin](<docs/plugins.md>) for the details.',
+    `See [Add guide](https://docs.acme.io/a 'A "great" guide') for the details.`,
   ]) {
     assert.ok(!typesFor(text).has('ai-placeholder'), `expected no ai-placeholder for: ${text}`);
   }
@@ -2077,6 +2080,8 @@ test('ai-placeholder skips the text of a Markdown link, unless its target is a s
     'Best regards, [Your Name](https://example.com "website")',
     'The open items are in [TODO](https://EXAMPLE.COM).',
     'Best regards, [Your Name](e.g. fill in later)',
+    'The open items are in [TODO](https://YourCompany.com).',
+    'Best regards, [Your Name](<https://example.com>)',
   ]) {
     assert.ok(typesFor(text).has('ai-placeholder'), `expected ai-placeholder for: ${text}`);
   }
