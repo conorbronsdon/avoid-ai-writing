@@ -37,14 +37,67 @@ advisory. Inspect the source before accepting or undoing an edit.
 | `condition-reversed` | “Access expires if the grant ends” becomes “Unless the grant ends, access expires”. |
 | `attribution-changed` | “According to Acme, demand fell” becomes “Orbit reported that demand fell”. |
 | `endorsement-added` | The rewrite keeps every original sentence and adds a new statement such as “Customers loved it.” |
+| `commitment-added` | The rewrite adds a first-person promise: “We will refund anyone who is unhappy”, “We guarantee it will work”. |
+| `history-added` | The rewrite adds first-person experience: “I spent ten years building tools like this”, “Last year a customer called me in tears”. |
+| `modal-changed` | “Customers can write to support” becomes “Customers will write to support”. |
+| `progress-changed` | “We are testing it” becomes “We tested it”, or “We plan to ship it” becomes “We shipped it”. |
 
-These checks require matching wording around the change. The numeric checks
+Apart from `commitment-added` and `history-added`, described below, these
+checks require matching wording around the change. The numeric checks
 expect one digit figure per sentence and recognize a limited set of units
 and bounds. They cannot verify conversions. The condition checks recognize
 “if”, “only if”, “unless”, “provided that” and “as long as”. Reversal requires
 a switch to or from “unless”. Attribution covers a single capitalized name
 and a few reporting verbs. Endorsements require a familiar group and verb
 such as “users praised”. Other new claims or omissions can pass silently.
+
+## Added promises and personal history
+
+`commitment-added` and `history-added` work in a reworded draft too. A
+sentence counts as new when no source sentence, or pair of neighbours, holds
+half its content words, so contractions, split or merged sentences and
+reordering stay silent.
+
+`commitment-added` looks for “I” or “we” followed by “promise”, “guarantee”,
+“pledge” or “vow”, or by “will” or “going to” and an action. An explicit
+promise needs a source sentence that already promises the same thing: “We
+will ship in March” becoming “We guarantee we will ship in March” warns. A
+plain “we will” stays silent when it is hedged, when it steers the reader
+(“we'll cover three options”), when it uses “be” or “hear” (“we will not be
+billed”, “we'll hear back Tuesday”), or when a source plan of any wording
+disappeared, since the new sentence may be its paraphrase.
+
+`history-added` looks for “I” with a past-tense verb, or “me” or “my” with a
+past date (“last year”, “two years ago”), in a rewrite of a source that never
+says “I”, “me” or “my”. If the source already has a narrator, only a dated
+claim (“I spent ten years”) warns, and only when the source mentions no
+dates. The same dated check covers “we” and “us”.
+
+`modal-changed` and `progress-changed` compare whole sentences: they warn only
+when the sentence is otherwise word for word the same.
+
+Text inside quotation marks and questions are skipped by the first two.
+
+Known gaps: a promise with another subject (“Acme will refund you”, “Refunds
+are guaranteed”), an offer built on “be” (“We will be available all
+day”, “We will be refunding everyone”), a plain “we will”
+that reverses a refusal kept elsewhere in the source, a promise that takes the place of a dropped plan or promise, a promise
+that reuses words from one part of the source, an undated story added to a
+first-person draft, any added history in a first-person draft that mentions
+dates, and “can” → “will” or a finished plan in a sentence that was also
+reworded.
+
+Known false alarms: the check compares words, not meaning, so a plain “we
+will” that restates the source in different words can still warn. One example
+is an offer drawn from an instruction (“contact support for assistance” →
+“contact support and we'll help”). Read the warning as a prompt to compare the
+two sentences.
+
+Evidence: across 104 distinct source and rewrite pairs extracted from
+`evals/rewrite`, these four codes fire once, correctly, on a case written to
+turn “I can send” into “I will send”. None fires on the reviewer-approved
+outputs asserted in `detector/validate.test.js`. Those are mostly short technical and
+editorial texts, so expect more warnings on marketing copy and support mail.
 
 ## Polarity and certainty
 
