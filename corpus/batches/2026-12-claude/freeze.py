@@ -53,8 +53,11 @@ def main(store):
     prompts = {p["task"]: p for p in run.prompts()}
     pwords = {t: words(p["prompt"]) for t, p in prompts.items()}
     sent = {i: m for x in run.lines(store / "submitted.jsonl") if x["event"] == "sending" for i, m in x["ids"].items()}
-    created = collections.Counter(x["part"] for x in run.lines(store / "submitted.jsonl") if x["event"] == "created")
-    assert set(created.values()) == {1}, "a part has more than one batch"
+    log = run.lines(store / "submitted.jsonl")
+    batch = {x["part"]: x["batch"] for x in log if x["event"] == "created"}
+    assert len(batch) == sum(x["event"] == "created" for x in log), "a part has more than one batch"
+    assert {x["part"] for x in log if x["event"] == "sending"} == set(batch), "a part has no batch"
+    part_of = {i: x["part"] for x in log if x["event"] == "sending" for i in x["ids"]}
     check_plan(prompts, sent)
     rows, exact, cells = [], collections.defaultdict(list), collections.defaultdict(list)
     with open(store / "ledger.jsonl", encoding="utf-8") as f:
@@ -62,6 +65,8 @@ def main(store):
             r = json.loads(line)
             s = sent[r["id"]]
             assert (s["task"], s["model"], s["draw"]) == (r["task"], r["requested_model"], r["draw"]), r["id"]
+            assert (s["register"], s["template"]) == (r["register"], r["template"]) == tuple(prompts[r["task"]][k] for k in ("register", "template")), r["id"]
+            assert r["batch"] == batch[part_of[r["id"]]] and r["id"].startswith(r["arm"] + "-"), r["id"]
             r["flags"] = []
             if "text" not in r:  # errored, expired or cancelled: there is no response to check
                 r["flags"].append("no-response")

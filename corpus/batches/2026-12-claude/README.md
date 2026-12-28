@@ -35,6 +35,8 @@ Departures from the protocol:
   taken in the order they were created, not published, so where those differ the
   pair may not be the last two. Change titles come from one page of GitHub's
   comparison, so a very large release may list only some of its changes.
+- **Some `linkedin` prompts treat a past launch as upcoming.** Templates `t2`,
+  `t3` and `t6` say the company "will" do something on a date years ago.
 - **`investor-update` figures may include later corrections.** The SEC data gives
   each quarter's current value, which a filing after 2022-11-30 may have
   restated.
