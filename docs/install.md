@@ -184,7 +184,7 @@ For a Custom GPT Knowledge upload, add a short instruction directing the GPT to 
 | Installed with | Update | Uninstall |
 |---|---|---|
 | Claude Code or Cowork plugin | `/plugin marketplace update conorbronsdon-skills`, then `/plugin update avoid-ai-writing@conorbronsdon-skills` | `/plugin uninstall avoid-ai-writing@conorbronsdon-skills` |
-| `git clone` | Run `git pull` in the cloned folder | Delete the cloned folder, and `~/.claude/commands/clean-ai-writing.md` if you added that alias |
+| `git clone` | Run `git pull` in the cloned folder | Delete the cloned folder. For the Claude Code clone, also delete `~/.claude/commands/clean-ai-writing.md` if you added that alias |
 | Antigravity CLI | Run `git pull` in the clone, then `agy plugin uninstall avoid-ai-writing` and `agy plugin install ./plugins/avoid-ai-writing` | `agy plugin uninstall avoid-ai-writing`, then delete the clone |
 | Antigravity folder copy | Run `git pull` in the clone and replace the copied folder | Delete `avoid-ai-writing` from `.agents/plugins/` or `~/.gemini/config/plugins/`, then the clone |
 | ClawHub | `npx clawhub update avoid-ai-writing` | `npx clawhub uninstall avoid-ai-writing` |
