@@ -81,9 +81,9 @@ prompt hash. The last two tasks of each register are used only for the pilot.
 
 23,936 requests, 23,936 responses, no API errors. First draws cover all 2,092
 tasks on eight models. Draws 2 to 4 cover 600 tasks on four models. There were
-12 refusals and 26 responses cut off at the token limit. All are kept.
+15 refusals and 26 responses cut off at the token limit. All are kept.
 
-The batches cost $430.32 at list batch prices, and the pilot $2.58.
+The batches cost $430.31 at list batch prices, and the pilot $2.58.
 
 Flags mark rows and remove none. Two need care when reading results:
 
