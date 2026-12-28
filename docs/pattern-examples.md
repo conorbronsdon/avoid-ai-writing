@@ -1,6 +1,6 @@
 # Pattern examples
 
-Before and after examples for 56 patterns. This is a sample, not the full list: [`references/patterns.md`](../references/patterns.md) is the catalog the skill reads, with the rules and exceptions for each pattern. The [README](../README.md#pattern-reference) has a shorter selection.
+Numbered before and after examples. This is a sample, not the full list: [`references/patterns.md`](../references/patterns.md) is the catalog the skill reads, with the rules and exceptions for each pattern. The [README](../README.md#pattern-reference) has a shorter selection.
 
 ## Content Patterns
 

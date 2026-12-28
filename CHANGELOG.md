@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The README leads with what the skill does, a demo, install steps, and tables of the modes and options. The numbered before and after examples moved to [`docs/pattern-examples.md`](docs/pattern-examples.md), and old section links still work.
+- The [install guide](docs/install.md) has Windows clone commands and covers updating and uninstalling.
+
 ## [3.44.0] — 2026-12-28
 
 ### Added

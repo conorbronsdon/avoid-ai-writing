@@ -52,7 +52,7 @@ In PowerShell, use your profile folder in place of `~`:
 git clone https://github.com/conorbronsdon/avoid-ai-writing "$env:USERPROFILE\.claude\skills\avoid-ai-writing"
 ```
 
-The same change works for the other clone commands on this page.
+For [OpenClaw](#openclaw) and [Hermes](#hermes), swap the same way: `"$env:USERPROFILE\.openclaw\skills\avoid-ai-writing"` and `"$env:USERPROFILE\.hermes\skills\writing\avoid-ai-writing"`. The [Codex](#openai-codex) command uses a path inside your repository and works as written.
 
 ## Claude Cowork — install as a plugin
 
@@ -184,7 +184,7 @@ For a Custom GPT Knowledge upload, add a short instruction directing the GPT to 
 | Installed with | Update | Uninstall |
 |---|---|---|
 | Claude Code or Cowork plugin | `/plugin marketplace update conorbronsdon-skills`, then `/plugin update avoid-ai-writing@conorbronsdon-skills` | `/plugin uninstall avoid-ai-writing@conorbronsdon-skills` |
-| `git clone` | Run `git pull` in the cloned folder | Delete the cloned folder |
+| `git clone` | Run `git pull` in the cloned folder | Delete the cloned folder, and `~/.claude/commands/clean-ai-writing.md` if you added that alias |
 | ClawHub | `npx clawhub update avoid-ai-writing` | `npx clawhub uninstall avoid-ai-writing` |
 | Cursor rule or another single file | Download the file again | Delete the file |
 

@@ -201,7 +201,9 @@ A few of the patterns it looks for:
 | **Generic conclusions** | "The future looks bright," "Only time will tell" | Specific closing thought or cut |
 | **Unfilled placeholders** | `[Your Name]`, `[INSERT SOURCE]`, `2025-XX-XX` | Fill in with real content or delete |
 
-[More before and after examples](docs/pattern-examples.md) cover 56 patterns. [`references/patterns.md`](./references/patterns.md) is the full catalog.
+[`references/patterns.md`](./references/patterns.md) is the full catalog. For more before and after examples, see:
+
+[Content patterns](docs/pattern-examples.md#content-patterns) · [Language patterns](docs/pattern-examples.md#language-patterns) · [Structure patterns](docs/pattern-examples.md#structure-patterns) · [Communication patterns](docs/pattern-examples.md#communication-patterns) · [Meta patterns](docs/pattern-examples.md#meta-patterns) · [Structural detection](docs/pattern-examples.md#structural-detection-v34) · [AI-tool fingerprints & later additions](docs/pattern-examples.md#ai-tool-fingerprints--later-additions-v3538) · [Conversational-register patterns](docs/pattern-examples.md#conversational-register-patterns-v315) · [Share-post framing](docs/pattern-examples.md#share-post-framing-v320) · [Narrated candor](docs/pattern-examples.md#narrated-candor-v321) · [Unnecessary hyphenation](docs/pattern-examples.md#unnecessary-hyphenation-v324)
 
 The catalog and the [detector engine](./detector/) use different counts on purpose. The engine implements 59 `type` categories because it splits the vocabulary tiers and adds statistical signals that only work as math over a whole document. [`detector/CATEGORIES.md`](./detector/CATEGORIES.md) maps the two.
 
