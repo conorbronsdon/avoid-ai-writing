@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- The preservation validator (`detector/validate.js`) has four new advisory warnings for claims a rewrite adds or strengthens. `commitment-added` reports a new first-person promise ("We will refund anyone who is unhappy", "We guarantee it will work"). `history-added` reports new first-person experience ("I spent ten years building tools like this"). `modal-changed` reports `can` turned into `will`, and `progress-changed` reports planned or ongoing work rewritten as finished ("We are testing it" to "We tested it"); both need the rest of the sentence unchanged. None of them blocks. [`docs/preservation-validator.md`](docs/preservation-validator.md) lists what they miss.
+
 ### Fixed
 
 - `scripts/check-style.js` no longer splits a grouped number under `spellNumbersUpTo`: `1,500` and `2,005` used to report `1`, `2` and `005`. A number before a sentence-ending period (`we kept 5.`) is now reported too. Decimals and versions (`3.5`, `1.2.3`, `3.x`) still stay clean.
