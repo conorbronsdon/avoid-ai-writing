@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.44.0] — 2026-12-28
+
 ### Added
 
 - The preservation validator (`detector/validate.js`) has four new advisory warnings for claims a rewrite adds or strengthens. `commitment-added` reports a new first-person promise ("We will refund anyone who is unhappy", "We guarantee it will work"). `history-added` reports new first-person experience ("I spent ten years building tools like this"). `modal-changed` reports `can` turned into `will`, and `progress-changed` reports planned or ongoing work rewritten as finished ("We are testing it" to "We tested it"); both need the rest of the sentence unchanged. None of them blocks. [`docs/preservation-validator.md`](docs/preservation-validator.md) lists what they miss.
@@ -15,6 +17,7 @@ All notable changes to this project are documented here.
 - `scripts/check-style.js` no longer splits a grouped number under `spellNumbersUpTo`: `1,500` and `2,005` used to report `1`, `2` and `005`. A number before a sentence-ending period (`we kept 5.`) is now reported too. Decimals and versions (`3.5`, `1.2.3`, `3.x`) still stay clean.
 - The detector no longer reads Markdown links as leftovers of an AI tool. A table of contents with six or more links to headings (`[Usage](#usage)`) counted as `hashtag-stuff`, and link text such as `[add a new language definition](https://…)` as an unfilled `ai-placeholder`. A stub target (`[Insert source](URL)`) or a bare dummy address (`[Your Name](https://example.com)`) still flags.
 - The plugin-directory copy (`plugins/avoid-ai-writing-directory/`) links the files it ships locally. It used to send Claude to GitHub for the structure-mode checks and the detector mode mapping, which the directory's policy doesn't allow. It also no longer points to other tools for a measured voice review or for enforcing a published style guide. It now says never to remove a statement that AI was used, reports any leftover citation tokens it removes, leaves tracking parameters in links unless asked, and says plainly that it includes no detector.
+- The plugin-directory copy's icon shows the "A" mark on white, not cream.
 
 ## [3.43.0] — 2026-12-23
 
@@ -584,7 +587,6 @@ All notable changes to this project are documented here.
 - Reported by a downstream that vendors `detector/patterns.js` byte-identical to a pinned commit, so they filed rather than patching locally. Worth noting as the first externally-reported detection gap.
 - Two fixture groups pin it: the rule fires on `#`, `##` and `######` headings, and stays quiet on a sentence-case heading, on `##Text` with no space (not a heading), and on seven hashes (not a heading). Sentence case is the correct form, so flagging it would invert the rule.
 - **The false-positive claim in the first version of this entry was wrong, and worth recording as such.** It read "no measurable false-positive cost", citing `npm run fp` being byte-identical before and after. It is: `title-case-header` does not appear in that corpus at all, because the corpus is prose with no Markdown headings. An instrument that cannot see a change returning "no change" is not evidence, and the entry stated that limitation and drew the opposite conclusion from it in adjacent sentences. Adversarial review found the regression the measurement could not.
-
 
 ### Fixed (follow-up, same day)
 
