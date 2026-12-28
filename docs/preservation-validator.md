@@ -93,9 +93,10 @@ is an offer drawn from an instruction (“contact support for assistance” →
 “contact support and we'll help”). Read the warning as a prompt to compare the
 two sentences.
 
-Evidence: none of these four codes fires on 101 distinct source and rewrite
-pairs extracted from `evals/rewrite`, or on the reviewer-approved outputs
-asserted in `detector/validate.test.js`. Those are mostly short technical and
+Evidence: across 104 distinct source and rewrite pairs extracted from
+`evals/rewrite`, these four codes fire once, correctly, on a case written to
+turn “I can send” into “I will send”. None fires on the reviewer-approved
+outputs asserted in `detector/validate.test.js`. Those are mostly short technical and
 editorial texts, so expect more warnings on marketing copy and support mail.
 
 ## Polarity and certainty
