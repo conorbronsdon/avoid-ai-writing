@@ -1115,6 +1115,336 @@ const AIDetectorValidate = (() => {
       limits: changedValues(source.limits, target.limits) };
   }
 
+  // ═══ Added commitments and first-person history ═══════════════════
+  /**
+   * The mirror of the checks above: a narrow trigger on the rewritten side and
+   * a broad accept list on the source. A sentence is new only when no source
+   * sentence, or pair of neighbours, holds half its content words, so a
+   * contraction, split, merge or reorder stays silent. Ambiguity costs recall.
+   */
+  const PROMISE = new Set(['promise', 'guarantee', 'pledge', 'vow']);
+  // Source words that already carry a promise.
+  const PROMISE_SOURCE = /^(?:promis|guarant|pledg|vow|commit|assur|ensur|warrant|swear|sworn)/;
+  // Source words that already look ahead, whoever the subject is.
+  const FUTURE_SOURCE = new Set(['will', 'shall', 'going', 'plan', 'plans', 'planning', 'intend', 'intends',
+    'aim', 'aims', 'expect', 'expects', 'hope', 'hopes', 'try', 'tries', 'promise', 'promises', 'guarantee',
+    'guarantees', 'pledge', 'pledges', 'commit', 'commits', 'committed']);
+  const SKIPPED_ADVERBS = new Set(['also', 'always', 'gladly', 'happily', 'personally', 'still', 'then', 'now',
+    'even', 'just', 'once', 'recently', 'first', 'really', 'actually', 'simply', 'never', 'not', 'only', 'absolutely']);
+  // "We'll cover three options" steers the reader and "we'll need a key"
+  // predicts; neither commits the writer to anything. "We will be billed" and
+  // "we'll hear back" are things that happen to the writer. "Be" also covers
+  // "we will be available", a real offer this gives up.
+  const NOT_A_PROMISE = new Set(['cover', 'see', 'look', 'explore', 'discuss', 'walk', 'show', 'explain', 'start',
+    'begin', 'use', 'learn', 'dive', 'examine', 'focus', 'return', 'assume', 'call', 'describe', 'compare', 'admit',
+    'say', 'take', 'go', 'break', 'talk', 'touch', 'skip', 'leave', 'need', 'have', 'know', 'find', 'lose', 'miss',
+    'become', 'end', 'win', 'fail', 'want', 'get', 'turn', 'set', 'consider', 'review', 'outline', 'share', 'list',
+    'be', 'hear']);
+  const OPINION = new Set(['think', 'hope', 'doubt', 'believe', 'expect', 'guess', 'suspect', 'whether', 'wonder']);
+  const NOT_PAST = new Set(['need', 'feed', 'succeed', 'proceed', 'speed', 'exceed', 'embed', 'wanted']);
+  // "As I mentioned", "I've listed the steps": about the text, not a life.
+  const ABOUT_THE_TEXT = new Set(['mentioned', 'noted', 'said', 'described', 'listed', 'included', 'attached',
+    'covered', 'outlined', 'linked', 'added', 'summarized', 'explained', 'got']);
+  const IRREGULAR_PAST = new Set(['was', 'been', 'had', 'did', 'done', 'spent', 'built', 'ran', 'wrote', 'written', 'made',
+    'saw', 'seen', 'went', 'gone', 'took', 'taken', 'got', 'gave', 'given', 'found', 'left', 'led', 'lost', 'met', 'sold',
+    'bought', 'taught', 'thought', 'heard', 'held', 'kept', 'knew', 'known', 'grew', 'began', 'begun', 'broke', 'came', 'felt',
+    'fell', 'sat', 'spoke', 'spoken', 'told', 'won', 'paid', 'sent', 'learnt', 'broken', 'grown', 'shown', 'chose', 'chosen',
+    'drove', 'driven', 'flew', 'flown', 'fought', 'caught', 'stood', 'slept', 'dealt', 'threw', 'thrown', 'quit']);
+  // Past only after "have": "I run a shop" is present, "I've run a shop" is not.
+  const PAST_AFTER_HAVE = new Set(['run', 'read', 'come', 'become', 'put', 'set', 'cut', 'hit']);
+  const NARRATOR = /^(?:i|me|my|mine|myself)$|^i'(?:m|ve|d|ll)$/;
+  const PAST_MOMENT = /\b(?:last (?:year|month|week|summer|winter|spring|fall|autumn|night)|(?:years?|months?|weeks?|decades?) ago|back in|in (?:19|20)\d\d)\b/;
+  const PAST_SPAN = /\b(?:spent|for|over) (?:[\w-]+ ){1,3}(?:years|months|decades|decade)\b/;
+  const TIME_WORD = /^(?:years?|months?|weeks?|decades?|ago|summer|winter|autumn|(?:19|20)\d\d)$/;
+
+  /** For each sentence, a test of whether a token sits inside a quotation. */
+  function quotedTokens(sentences) {
+    const out = new Map();
+    // A quotation can run over a few sentences. The carry is capped so one
+    // stray mark cannot hide the rest of a document.
+    let open = false;
+    let carried = 0;
+    for (const s of sentences) {
+      if (open && carried >= 4) open = false;
+      const flags = [];
+      let t = 0;
+      for (let i = 0; i <= s.body.length && t < s.tokens.length; i += 1) {
+        while (t < s.tokens.length && s.tokens[t].start === i) { flags.push(open); t += 1; }
+        const c = s.body[i];
+        if (c === '“') open = true;
+        else if (c === '”') open = false;
+        // After a digit a straight mark closes a quotation but never opens one (6").
+        else if (c === '"') open = !open && !/\d/.test(s.body[i - 1] || '');
+      }
+      const last = s.tokens.length ? s.tokens[s.tokens.length - 1].end : 0;
+      for (const c of s.body.slice(last)) if (open && (c === '"' || c === '”')) open = false;
+      carried = open ? carried + 1 : 0;
+      out.set(s.index, flags);
+    }
+    return out;
+  }
+
+  const skipAdverbs = (words, i) => {
+    while (SKIPPED_ADVERBS.has(words[i])) i += 1;
+    return i;
+  };
+
+  /**
+   * True when a promise is of not doing something: "never to sell". A negation
+   * after the promised thing ("refunds with no questions") leaves it standing.
+   */
+  function promisesNot(words, from, to) {
+    for (let i = from; i < to && !isContent(words[i]); i += 1) if (NEGATIONS.has(words[i])) return true;
+    return false;
+  }
+
+  /**
+   * First-person commitments in a sentence: "I promise", "we can guarantee",
+   * "we will refund", "we'll never sell". Scope is the content words after it
+   * in its clause.
+   */
+  function commitments(sentence, quoted) {
+    const { words } = sentence;
+    const found = [];
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      const contracted = w === "we'll" || w === "i'll";
+      if (!contracted && !['i', 'we', "i'm", "we're"].includes(w) || quoted[i]) continue;
+      let at = skipAdverbs(words, i + 1);
+      let future = contracted;
+      if (!contracted && ['will', 'shall'].includes(words[at])) { future = true; at += 1; }
+      else if (['going', 'am', 'are'].includes(words[at])) {
+        if (words[at] !== 'going') at = skipAdverbs(words, at + 1);
+        if (words[at] !== 'going' || words[at + 1] !== 'to') continue;
+        future = true;
+        at += 2;
+      } else if (!contracted && ['can', 'do'].includes(words[at])) at += 1;
+      const verb = skipAdverbs(words, at);
+      const negated = words.slice(i, verb).some((x) => x === 'not' || x === 'never');
+      const end = Math.min(sentence.clauseEnd[i], i + SCOPE_WINDOW);
+      if (verb >= end) continue;
+      const explicit = PROMISE.has(words[verb]) && !negated;
+      if (!explicit && (!future || PROMISE.has(words[verb]) || NOT_A_PROMISE.has(words[verb]))) continue;
+      const clause = words.slice(Math.max(sentence.clauseStart[i], i - SCOPE_WINDOW), end);
+      if (!explicit && clause.some((x) => STRONG_HEDGES.has(x) || OPINION.has(x))) continue;
+      let promise = words.slice(explicit ? verb + 1 : verb, end);
+      // "Refunds with no questions asked" still promises refunds.
+      const terms = promise.findIndex((x, k) => (x === 'no' || x === 'without') && promise.slice(0, k).some(isContent));
+      if (explicit && terms !== -1) promise = promise.slice(0, terms);
+      const scope = promise.filter(isContent).map(stem);
+      found.push({ explicit, negated: promisesNot(words, verb + 1, end), scope: [...new Set(scope)] });
+    }
+    return found;
+  }
+
+  /** True when the sentence reports something the writer did or lived through. */
+  function personalPast(sentence, quoted, subjects) {
+    const { words } = sentence;
+    for (let i = 0; i < words.length; i += 1) {
+      const [subject, have] = words[i].split("'");
+      if (!subjects.includes(subject) || quoted[i] || have && !['ve', 'd'].includes(have) || words[i - 1] === 'if') continue;
+      let at = skipAdverbs(words, i + 1);
+      const perfect = have === 've' || words[at] === 'have';
+      if (words[at] === 'have') at = skipAdverbs(words, at + 1);
+      const verb = words[at] || '';
+      if (ABOUT_THE_TEXT.has(verb) || NOT_PAST.has(verb)) continue;
+      // "I was wondering if you could" is a request.
+      if (['was', 'were'].includes(verb) && ['wondering', 'hoping'].includes(words[skipAdverbs(words, at + 1)])) continue;
+      // "I had better call" is advice about now.
+      if (verb === 'had' && words[at + 1] === 'better') continue;
+      if (IRREGULAR_PAST.has(verb) || /..ed$/.test(verb) || perfect && PAST_AFTER_HAVE.has(verb)) return true;
+    }
+    return false;
+  }
+
+  /** Each source sentence joined with the next, so a merged rewrite still matches. */
+  function neighbourIndex(sentences) {
+    const index = clauseIndex();
+    sentences.forEach((s, i) => {
+      indexClause(index, i, new Set([...s.stems, ...(sentences[i + 1] ? sentences[i + 1].stems : [])]));
+    });
+    return index;
+  }
+
+  function addedClaims(before, after, kept, used) {
+    const fresh = after.filter((s) => !used.has(s.index) && !/\?\W*$/.test(s.body));
+    const out = { commitments: [], history: [] };
+    if (before.length === 0 || fresh.length === 0) return out;
+    const quoted = quotedTokens(after);
+    const quotedBefore = quotedTokens(before);
+    let sourceIndex = null;
+    const inSource = (stems) => coversHalf(sourceIndex || (sourceIndex = neighbourIndex(before)), stems);
+
+    const candidates = fresh.map((s) => ({ s, found: commitments(s, quoted.get(s.index)) })).filter((c) => c.found.length);
+    if (candidates.length) {
+      const promised = clauseIndex();
+      const promisedNot = clauseIndex();
+      const sourcePromises = [];
+      for (const s of before) {
+        const flags = quotedBefore.get(s.index);
+        const { words, clauseStart, clauseEnd } = s;
+        for (let i = 0; i < words.length; i += 1) {
+          // "We do not guarantee refunds" and a quoted guarantee promise nothing here.
+          if (!PROMISE_SOURCE.test(words[i]) || flags[i]
+            || words.slice(Math.max(clauseStart[i], i - 4), i).some((x) => NEGATIONS.has(x))) continue;
+          // Only this promise's own clause, on either side ("Refunds are guaranteed").
+          const from = Math.max(clauseStart[i], i - SCOPE_WINDOW);
+          const to = Math.min(clauseEnd[i], i + 1 + SCOPE_WINDOW);
+          const own = new Set();
+          for (let k = from; k < to; k += 1) if (!flags[k] && isContent(words[k])) own.add(stem(words[k]));
+          const id = `${s.index}:${i}`;
+          // "Guarantee never to sell" is no cover for "guarantee to sell".
+          indexClause(promisesNot(words, i + 1, to) ? promisedNot : promised, id, own);
+          if (!kept.has(s.index)) sourcePromises.push([...own]);
+        }
+      }
+      const explicit = new Set();
+      const plain = new Set();
+      for (const { s, found } of candidates) {
+        for (const { explicit: strong, negated, scope } of found) {
+          if (strong) { if (!coversHalf(negated ? promisedNot : promised, scope)) explicit.add(s); }
+          else if (scope.length && !inSource(scope)) plain.add(s);
+        }
+      }
+      if (explicit.size && sourcePromises.length) {
+        // "We guarantee a complete reimbursement" → "We promise a full refund":
+        // a source promise whose words are gone can account for one new one.
+        const target = neighbourIndex(after);
+        if (explicit.size <= sourcePromises.filter((own) => !coversHalf(target, own)).length) explicit.clear();
+      }
+      if (plain.size) {
+        // A source plan whose words are gone was cut or paraphrased ("we will
+        // look at each request" → "we'll answer everyone"). Each one can
+        // account for one new-looking commitment.
+        const target = neighbourIndex(after);
+        let paraphrased = 0;
+        for (const s of before) {
+          if (kept.has(s.index)) continue;
+          const i = s.words.findIndex((w) => FUTURE_SOURCE.has(w) || /'ll$/.test(w));
+          if (i === -1) continue;
+          const scope = [...new Set(s.words.slice(i + 1, Math.min(s.clauseEnd[i], i + SCOPE_WINDOW)).filter(isContent).map(stem))];
+          if (!coversHalf(target, scope)) paraphrased += 1;
+        }
+        if (plain.size <= paraphrased) plain.clear();
+      }
+      out.commitments = fresh.filter((s) => explicit.has(s) || plain.has(s)).map((s) => s.body);
+    }
+
+    // With no "I" in the source, any past-tense "I" is new. Where the source
+    // already has a narrator or a "we", a paraphrase looks the same, so only
+    // a dated claim counts, and only when the source mentions no dates.
+    const narrated = before.some((s) => s.words.some((w, i) => NARRATOR.test(w) && !quotedBefore.get(s.index)[i]));
+    const dated = before.some((s) => s.words.some((w) => TIME_WORD.test(w)));
+    if (narrated && dated) return out;
+    for (const s of fresh) {
+      const flags = quoted.get(s.index);
+      // A date inside a quotation dates the quoted words, not the writer's.
+      const lower = s.body.toLowerCase();
+      let text = '';
+      let at = 0;
+      s.tokens.forEach((t, i) => {
+        if (!flags[i]) return;
+        text += `${lower.slice(at, t.start)}_`;
+        at = Math.max(at, t.end);
+      });
+      text += lower.slice(at);
+      const moment = PAST_MOMENT.test(text);
+      const speaks = (list) => s.words.some((w, i) => list.includes(w) && !flags[i]);
+      const hit = !narrated && (personalPast(s, flags, ['i']) || moment && speaks(['me', 'my']))
+        || !dated && ((moment || PAST_SPAN.test(text)) && personalPast(s, flags, ['i', 'we'])
+          || moment && speaks(['me', 'my', 'us']));
+      if (hit && !inSource([...s.stems])) out.history.push(s.body);
+    }
+    return out;
+  }
+
+  // Base form → past forms, for verbs that don't just take -ed.
+  const IRREGULAR_VERBS = new Map(('make made,send sent,build built,write wrote written,run ran,do did done,give gave given,'
+    + 'take took taken,get got gotten,find found,buy bought,sell sold,pay paid,teach taught,bring brought,think thought,'
+    + 'hold held,keep kept,leave left,lead led,lose lost,meet met,tell told,spend spent,win won,begin began begun,'
+    + 'break broke broken,choose chose chosen,draw drew drawn,drive drove driven,grow grew grown,rebuild rebuilt,'
+    + 'rewrite rewrote rewritten,see saw seen,show showed shown,speak spoke spoken,go went gone,become became become,'
+    + 'come came come,hear heard,feel felt,fight fought,deal dealt,lend lent,catch caught,seek sought,'
+    + 'eat ate eaten,drink drank drunk,know knew known,fly flew flown,hide hid hidden,ride rode ridden,rise rose risen,'
+    + 'stand stood,understand understood,throw threw thrown,wear wore worn,wake woke woken,sleep slept,sit sat,say said,'
+    + 'steal stole stolen,swim swam swum,sing sang sung,forget forgot forgotten,freeze froze frozen,feed fed,bend bent,'
+    + 'bind bound,stick stuck,strike struck,spin spun,lay laid,sweep swept,undergo underwent undergone,'
+    + 'undertake undertook undertaken,overcome overcame overcome,withdraw withdrew withdrawn,hit hit,split split,let let,'
+    + 'cut cut,put put,set set,read read,shut shut').split(',').map((row) => {
+    const [base, ...pasts] = row.split(' ');
+    return [base, pasts];
+  }));
+
+  // "The result is surprising" describes; it reports no work under way.
+  const DESCRIPTIVE_ING = new Set(['surpris', 'interest', 'promis', 'excit', 'amaz', 'disappoint', 'confus', 'mislead',
+    'encourag', 'demand', 'challeng', 'convinc', 'compell', 'bor', 'annoy', 'frustrat', 'worry', 'alarm', 'satisfy', 'tir', 'reward']);
+
+  /** Past forms of the verb behind an "-ing" stem ("mak", "runn") or a base form. */
+  function pastForms(verb, ing) {
+    const doubled = verb.length > 2 && verb[verb.length - 1] === verb[verb.length - 2];
+    const bases = ing ? [verb, `${verb}e`, ...(doubled ? [verb.slice(0, -1)] : [])] : [verb];
+    for (const base of bases) if (IRREGULAR_VERBS.has(base)) return IRREGULAR_VERBS.get(base);
+    return ing ? [`${verb}ed`, ...(verb.endsWith('y') ? [`${verb.slice(0, -1)}ied`] : [])]
+      : [`${verb}ed`, `${verb}d`, `${verb}${verb.slice(-1)}ed`, verb.replace(/y$/, 'ied')];
+  }
+
+  /**
+   * A sentence that is word for word the same except that "can" became "will",
+   * or that work under way or planned ("are testing", "will ship", "plan to
+   * ship") became finished ("tested", "shipped"). Exact frames only: any
+   * other edit to the sentence keeps this silent.
+   */
+  function changedForce(before, after, kept, used) {
+    const normal = (s) => s.body.toLowerCase().replace(/[.!]$/, '').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will')
+      .replace(/'ve\b/g, ' have').replace(/\bi'm\b/g, 'i am');
+    // "can" and "will" share a frame, so one changed "can" among several shows.
+    const MODAL = /\b(?:can|will)\b(?!')/g;
+    const targets = new Map();
+    const frames = new Map();
+    for (const s of after) {
+      if (used.has(s.index)) continue;
+      const text = normal(s);
+      targets.set(text, s.body);
+      if (!/\bwill\b/.test(text)) continue;
+      const frame = text.replace(MODAL, '#');
+      // Sentences can share a frame with different modals. Keep each distinct
+      // one, capped so a crowded frame stays linear.
+      if (!frames.has(frame)) frames.set(frame, new Map());
+      const variants = frames.get(frame);
+      const modals = text.match(MODAL) || [];
+      if (variants.size < 16 && !variants.has(modals.join(' '))) variants.set(modals.join(' '), { modals, body: s.body });
+    }
+    const out = { modals: [], finished: [] };
+    if (targets.size === 0) return out;
+    for (const s of before) {
+      if (kept.has(s.index)) continue;
+      const text = normal(s);
+      const modals = text.match(MODAL) || [];
+      if (modals.includes('can')) {
+        // A swap ("can print and will save" → "will print and can save") is another edit.
+        const next = [...(frames.get(text.replace(MODAL, '#')) || new Map()).values()].find((variant) => {
+          const changed = modals.filter((w, i) => w !== variant.modals[i]);
+          return changed.length && changed.every((w) => w === 'can');
+        });
+        if (next) out.modals.push(`"${s.body}" → "${next.body}"`);
+      }
+      // Each verb is tried on its own. Capped so a run-on sentence stays linear.
+      let tried = 0;
+      let found;
+      for (const m of text.matchAll(/\b(?:(?:am|is|are) ([a-z]{2,})ing|(?:will|(?:plan|plans|intend|intends|are going|is going|am going) to) ([a-z]{2,}))\b/g)) {
+        if (found !== undefined || (tried += 1) > 4) break;
+        if (DESCRIPTIVE_ING.has(m[1])) continue;
+        for (const past of pastForms(m[1] || m[2], Boolean(m[1]))) {
+          for (const lead of ['', 'have ', 'has ']) {
+            if (found === undefined) found = targets.get(text.slice(0, m.index) + lead + past + text.slice(m.index + m[0].length));
+          }
+        }
+      }
+      if (found !== undefined) out.finished.push(`"${s.body}" → "${found}"`);
+    }
+    return out;
+  }
+
   function claimInvariants(original, rewritten) {
     const before = claimSentences(original);
     const after = claimSentences(rewritten);
@@ -1146,7 +1476,8 @@ const AIDetectorValidate = (() => {
         kept.add(sentence.index);
       }
     }
-    const out = { ...claimChanges(before, after, kept, used), flipped: [], dropped: [], hedges: [], approximations: [] };
+    const out = { ...claimChanges(before, after, kept, used), added: addedClaims(before, after, kept, used),
+      force: changedForce(before, after, kept, used), flipped: [], dropped: [], hedges: [], approximations: [] };
     for (const sentence of before) {
       if (sentence.stems.size === 0 || kept.has(sentence.index)) continue;
       const negations = claimNegations(sentence);
@@ -1357,6 +1688,18 @@ const AIDetectorValidate = (() => {
     }
     if (claims.endorsements.length) {
       warn('endorsement-added', `The rewrite adds a possible endorsement. Check for supporting evidence: ${quoteSample(claims.endorsements)}.`);
+    }
+    if (claims.added.commitments.length) {
+      warn('commitment-added', `The rewrite may add a promise the source doesn't make: ${quoteSample(claims.added.commitments)}. Check that the writer agreed to it.`);
+    }
+    if (claims.added.history.length) {
+      warn('history-added', `The rewrite may add first-person history the source doesn't give: ${quoteSample(claims.added.history)}. Check that it happened.`);
+    }
+    if (claims.force.modals.length) {
+      warn('modal-changed', `"can" became "will", which turns an option or ability into a certainty: ${sample(claims.force.modals, 3)}.`);
+    }
+    if (claims.force.finished.length) {
+      warn('progress-changed', `Planned or ongoing work now reads as finished: ${sample(claims.force.finished, 3)}.`);
     }
     if (claims.speakers.length) {
       warn('attribution-changed', `Check who made the claim: ${sample(claims.speakers, 3)}.`);
