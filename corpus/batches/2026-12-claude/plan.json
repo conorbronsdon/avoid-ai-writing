@@ -29,6 +29,21 @@
       "draws": [
         1
       ]
+    },
+    "repeat": {
+      "why": "Draws 2 to 4 on the first 100 tasks of each register, to measure how much one model varies on one task. Never pooled with first draws.",
+      "models": [
+        "claude-fable-5-2",
+        "claude-opus-5-6",
+        "claude-sonnet-5-6",
+        "claude-haiku-5-5"
+      ],
+      "tasks_per_register": 100,
+      "draws": [
+        2,
+        3,
+        4
+      ]
     }
   }
 }
