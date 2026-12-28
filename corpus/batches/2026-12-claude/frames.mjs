@@ -59,7 +59,9 @@ const F = {
     }
     const seen = new Set();
     return seeded(items, (x) => x.html_url).map((x) => {
-      const b = (x.body || '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '').trim();
+      let b = x.body || '';
+      for (let was; was !== b;) { was = b; b = b.replace(/<!--[\s\S]*?-->/g, ''); }
+      b = b.replace(/\r/g, '').trim();
       if (seen.has(x.repository_url)) return drop('second issue from one repository');
       if (b.length < 200 || b.length > 3000) return drop('body under 200 or over 3000 characters');
       if (!english(b) || /!\[|<img/i.test(b)) return drop('not English or has images');
