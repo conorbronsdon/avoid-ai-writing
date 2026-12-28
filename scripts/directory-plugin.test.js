@@ -12,7 +12,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { buildSkill, buildExamplesReadme, commandProblems, replaceOnce } = require('./directory-skill');
+const { buildSkill, buildExamplesReadme, buildPatterns, commandProblems, remoteLinkProblems, replaceOnce } = require('./directory-skill');
 
 const root = path.resolve(__dirname, '..');
 const directoryRoot = path.join(root, 'plugins', 'avoid-ai-writing-directory');
@@ -52,6 +52,7 @@ for (const name of fs.readdirSync(path.join(root, 'examples'))) {
 const BUILT = {
   'skills/avoid-ai-writing/SKILL.md': buildSkill,
   'skills/avoid-ai-writing/examples/README.md': buildExamplesReadme,
+  'skills/avoid-ai-writing/references/patterns.md': buildPatterns,
 };
 
 function walk(dir, prefix = '') {
@@ -194,6 +195,39 @@ check('command check rejects a bundled command added to the skill', () => {
     assert.ok(problems.some((p) => /README\.md:\d+: command text "npm"/.test(p)), JSON.stringify(problems));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// The directory's policy bars a skill from pulling its instructions from an
+// outside address, so a file this copy ships must be linked locally.
+const shippedMarkdown = walk(directoryRoot).filter((rel) => rel.endsWith('.md'));
+check('directory copy links the files it ships locally', () => {
+  for (const rel of shippedMarkdown) {
+    const text = fs.readFileSync(path.join(directoryRoot, rel), 'utf8');
+    assert.deepStrictEqual(remoteLinkProblems(text, rel), []);
+    for (const m of text.matchAll(/\]\((?!https?:|mailto:|#)([^)#\s]+\.md)(?:#([^)\s]+))?\)/g)) {
+      const target = path.join(directoryRoot, path.posix.dirname(rel), m[1]);
+      assert.ok(fs.existsSync(target), `${rel}: ${m[1]} is not shipped`);
+      if (!m[2]) continue;
+      const anchors = [...fs.readFileSync(target, 'utf8').matchAll(/^#{1,6} (.+)$/gm)]
+        .map((h) => h[1].trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-'));
+      assert.ok(anchors.includes(m[2]), `${rel}: no heading for #${m[2]} in ${m[1]}`);
+    }
+  }
+  const skill = fs.readFileSync(path.join(directoryRoot, 'skills/avoid-ai-writing/SKILL.md'), 'utf8');
+  assert.ok(skill.includes('[Structure mode](references/patterns.md#structure-mode)'));
+  assert.ok(!/write.like.me/i.test(skill), 'the skill names another tool to run');
+});
+
+check('remote link check fires on shipped files only', () => {
+  const base = 'https://github.com/conorbronsdon/avoid-ai-writing/';
+  for (const url of [`${base}blob/main/references/patterns.md#x`, `${base}raw/v3/SKILL.md`,
+    'https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/examples/README.md']) {
+    assert.strictEqual(remoteLinkProblems(`See [x](${url}).`, 'f').length, 1, url);
+  }
+  for (const url of [`${base}issues/88`, `${base}blob/main/README.md#house-style-is-a-different-job`,
+    `${base}tree/main/evals/l2-persuade/2026-11-29`, 'references/patterns.md']) {
+    assert.deepStrictEqual(remoteLinkProblems(`See [x](${url}).`, 'f'), [], url);
   }
 });
 

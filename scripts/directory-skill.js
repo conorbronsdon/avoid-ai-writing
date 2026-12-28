@@ -1,6 +1,6 @@
 'use strict';
 
-// Builds the two files of plugins/avoid-ai-writing-directory that differ from
+// Builds the files of plugins/avoid-ai-writing-directory that differ from
 // their canonical sources. The directory copy ships Markdown and JSON only, so
 // the passages that tell the model to run bundled Node commands point at
 // files that are not there. Each one is swapped for its manual fallback.
@@ -11,13 +11,37 @@
 // shipping a stale command. commandProblems() then catches a new command
 // passage that no anchor knows about.
 //
+// Links to files this copy ships are made local. The directory's policy bars a
+// skill from sending Claude to an outside address for its instructions, and the
+// canonical SKILL.md links parts of its own catalog by GitHub URL.
+//
 // scripts/sync-plugin-skill.sh writes the files with this module, and
 // scripts/directory-plugin.test.js compares the shipped copies against it.
 //
-// Usage: node scripts/directory-skill.js skill|examples <source-file> <dest-file>
+// Usage: node scripts/directory-skill.js skill|examples|patterns <source-file> <dest-file>
 // The destination is written only after the build succeeds.
 
 const fs = require('node:fs');
+const path = require('node:path');
+
+const REPO_URL = 'https://github.com/conorbronsdon/avoid-ai-writing/blob/main/';
+const SHIPPED = ['SKILL.md', 'references/patterns.md', 'detector/CATEGORIES.md', 'examples/README.md'];
+
+/** Points GitHub links to files the directory copy ships at the local copy, relative to `from`. */
+function localizeLinks(text, from) {
+  let out = text;
+  for (const file of SHIPPED) {
+    const local = path.posix.relative(path.posix.dirname(from), file);
+    out = out.split(`](${REPO_URL}${file}`).join(`](${file === from ? '' : local}`);
+  }
+  return out;
+}
+
+/** Links that still send the model to GitHub for a file the directory copy ships. */
+function remoteLinkProblems(text, label) {
+  return SHIPPED.filter((file) => new RegExp(`avoid-ai-writing/(?:blob|raw|tree)/[^/\\s)]+/${file.replace(/\./g, '\\.')}|githubusercontent\\.com/[^\\s)]*/${file.replace(/\./g, '\\.')}`).test(text))
+    .map((file) => `${label}: links to ${file} on GitHub, but the file ships in this copy`);
+}
 
 function replaceOnce(text, from, to, label) {
   const count = text.split(from).length - 1;
@@ -74,6 +98,14 @@ This editorial policy keeps mechanical preservation errors blocking and reports 
   ['validator scope',
     'The validator does not know which protected changes the user specifically requested. Retain its actual result and review such differences against the user\'s scope in a separate model-only assessment. Report an authorized difference as requiring that scope review instead of automatically restoring the original or calling the deterministic check a pass.',
     'For protected content the user specifically asked to change, check each difference against that request, and report it as requiring that scope review instead of automatically restoring the original.'],
+  // The canonical skill can hand a measured review to another tool's command.
+  // This copy runs no commands, so it keeps only the voice guidance.
+  ['voice profile link',
+    "reads the writer's [Write Like Me](https://github.com/conorbronsdon/write-like-me) Markdown profile for this register.",
+    "reads the writer's Markdown voice profile for this register."],
+  ['measured voice review',
+    " If the writer also supplies matching measurements and asks for a measured review, use Write Like Me's `compare FINAL --before ORIGINAL --profile voice.json` when available. Review new or worsened drift within the existing pass budget. Label the voice assessment model-only if the script did not run.",
+    ' Label the voice assessment model-only.'],
 ];
 
 const EXAMPLES_REWRITES = [
@@ -132,8 +164,9 @@ function applyExamples(text) {
   return crlf ? out.replace(/\n/g, '\r\n') : out;
 }
 
-const buildSkill = (text) => applyAll(text, SKILL_REWRITES);
-const buildExamplesReadme = applyExamples;
+const buildSkill = (text) => localizeLinks(applyAll(text, SKILL_REWRITES), 'SKILL.md');
+const buildExamplesReadme = (text) => localizeLinks(applyExamples(text), 'examples/README.md');
+const buildPatterns = (text) => localizeLinks(text, 'references/patterns.md');
 
 // Command text that must not reach the directory copy: a runtime or shell
 // invoking a bundled script (flags, quotes, ./ and a line wrap allowed), a
@@ -158,13 +191,13 @@ function commandProblems(text, label, { paths = false } = {}) {
   return problems;
 }
 
-module.exports = { buildSkill, buildExamplesReadme, commandProblems, replaceOnce };
+module.exports = { buildSkill, buildExamplesReadme, buildPatterns, commandProblems, remoteLinkProblems, replaceOnce };
 
 if (require.main === module) {
   const [kind, file, dest] = process.argv.slice(2);
-  const build = { skill: buildSkill, examples: buildExamplesReadme }[kind];
+  const build = { skill: buildSkill, examples: buildExamplesReadme, patterns: buildPatterns }[kind];
   if (!build || !file || !dest) {
-    console.error('usage: node scripts/directory-skill.js skill|examples <source-file> <dest-file>');
+    console.error('usage: node scripts/directory-skill.js skill|examples|patterns <source-file> <dest-file>');
     process.exit(2);
   }
   try {
