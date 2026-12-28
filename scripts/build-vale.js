@@ -434,8 +434,25 @@ function build() {
   return files;
 }
 
+const USAGE = `Usage:
+  node scripts/build-vale.js            write the generated Vale style
+  node scripts/build-vale.js --check    fail if output differs
+  node scripts/build-vale.js --help     this list; no build`;
+
 function main() {
-  const check = process.argv.includes('--check');
+  const args = process.argv.slice(2);
+  const allowed = ['--check', '--help', '-h'];
+  const unknown = args.find((a) => !allowed.includes(a));
+  if (unknown !== undefined) {
+    console.error(`Error: Unknown argument ${JSON.stringify(unknown)}. Use --check or --help.`);
+    process.exitCode = 2;
+    return;
+  }
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(USAGE);
+    return;
+  }
+  const check = args.includes('--check');
   const files = build();
   if (check) {
     let diff = 0;
