@@ -10,13 +10,9 @@ applied by hand. The files here are *examples of that format*; copy one and edit
 
 ## Where encoded guides live
 
-For a real published guide, don't reach for a bare name or expect a bundled config: see the
-README's [**House style is a different job**](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/README.md#house-style-is-a-different-job)
-section, which points at [Vale](https://github.com/vale-cli/vale) (where licensed, attributed
-guide packages live) and records the licensing decision in
-[#88](https://github.com/conorbronsdon/avoid-ai-writing/issues/88). In short: Vale enforces a
-guide's mechanics; this layer adds register/voice and removes AI tells; the config format
-below is for a quick custom house style.
+For a real published guide, don't reach for a bare name or expect a bundled config. This
+layer adds register/voice and removes AI tells; the config format below is for a quick custom
+house style.
 
 **This repo bundles no style guides.** The example files are generic and guide-neutral (no
 guide names or aliases), so nothing here claims to implement a guide or tracks its edition.
@@ -26,8 +22,7 @@ the shipped examples carry no guide names, `--style chicago` resolves to no conf
 back to applying the guide from the model's own knowledge as best-effort, labeled such as
 `Applying Chicago from general knowledge (not verified; no compliance claim).`. `SKILL.md`
 instructs the model to print that status line and not to reproduce the guide's text; both are
-instructions rather than checked rules, so treat that path as unverified. For enforcement, use
-Vale or write a config.
+instructions rather than checked rules, so treat that path as unverified.
 
 ## Schema
 
