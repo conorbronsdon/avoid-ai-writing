@@ -33,7 +33,8 @@ newcomer PRs. Please leave `good first issue`s for new contributors.
 | `references/patterns.md` | Canonical pattern catalog, word tiers, context and voice profiles. |
 | `detector/patterns.js` | The deterministic engine — the executable subset of the rules. |
 | `detector/CATEGORIES.md` | The map between references/patterns.md rules and detector `type`s. Keep it current. |
-| `README.md` | The pitch and the numbered prose-pattern list. |
+| `README.md` | The pitch, install steps, and usage. |
+| `docs/pattern-examples.md` | The numbered before and after examples. |
 | [`GLOSSARY.md`](GLOSSARY.md) | One-line definitions of the project's terms, each linked to its canonical source. |
 | `cursor-rules/`, `plugins/` | Editor and tool integrations. |
 | `skills/` | The seven ChatGPT/Codex Skills and their validated connection graph. See [`OPENAI_PLUGIN.md`](OPENAI_PLUGIN.md); changes to `SKILL.md` modes or output can break them. |
