@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.44.1] — 2026-12-28
+
 ### Changed
 
 - The README leads with what the skill does, a demo, install steps, and tables of the modes and options. The numbered before and after examples moved to [`docs/pattern-examples.md`](docs/pattern-examples.md), and old section links still work.
