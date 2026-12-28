@@ -12,7 +12,8 @@ A directory-based writing skill (`SKILL.md` plus `references/patterns.md`) that 
 - `references/patterns.md` — canonical word tiers, catalog, context and voice profiles.
 - `SKILL.full.md` — generated full source for comparison and self-scan.
 - `dist/avoid-ai-writing.md` — generated portable paste instructions.
-- `README.md` — public-facing docs, installation instructions, pattern reference table, full before/after example.
+- `README.md` — public-facing docs, installation instructions, usage tables, full before/after example.
+- `docs/pattern-examples.md` — numbered before/after pattern tables.
 - `CHANGELOG.md` — version history with what changed and why.
 
 ## How to make changes

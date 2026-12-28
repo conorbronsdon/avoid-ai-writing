@@ -62,6 +62,7 @@ const BUDGETS = {
   'docs/preservation-validator.md': 10,
   'docs/house-style.md': 10,
   'docs/community.md': 10,
+  'docs/pattern-examples.md': 10,
   // Higher than the rest on purpose. A changelog enumerates the pattern names
   // it added ("bustling, intricate, ever-evolving"), unquoted, which the
   // exemption cannot reach, and Keep-a-Changelog headings carry a
