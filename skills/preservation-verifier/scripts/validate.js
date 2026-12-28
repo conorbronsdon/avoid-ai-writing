@@ -1170,7 +1170,8 @@ const AIDetectorValidate = (() => {
         const c = s.body[i];
         if (c === '“') open = true;
         else if (c === '”') open = false;
-        else if (c === '"' && !/\d/.test(s.body[i - 1] || '')) open = !open;
+        // After a digit a straight mark closes a quotation but never opens one (6").
+        else if (c === '"') open = !open && !/\d/.test(s.body[i - 1] || '');
       }
       const last = s.tokens.length ? s.tokens[s.tokens.length - 1].end : 0;
       for (const c of s.body.slice(last)) if (open && (c === '"' || c === '”')) open = false;
@@ -1258,7 +1259,10 @@ const AIDetectorValidate = (() => {
     if (candidates.length) {
       const promised = clauseIndex();
       for (const s of before) {
-        if (s.words.some((w) => PROMISE_SOURCE.test(w))) indexClause(promised, s.index, s.stems);
+        // "We do not guarantee refunds" and a quoted guarantee promise nothing here.
+        const flags = quotedBefore.get(s.index);
+        if (s.words.some((w, i) => PROMISE_SOURCE.test(w) && !flags[i]
+          && !s.words.slice(Math.max(s.clauseStart[i], i - 4), i).some((x) => NEGATIONS.has(x)))) indexClause(promised, s.index, s.stems);
       }
       const explicit = new Set();
       const plain = new Set();
@@ -1305,6 +1309,27 @@ const AIDetectorValidate = (() => {
     return out;
   }
 
+  // Base form → past forms, for verbs that don't just take -ed.
+  const IRREGULAR_VERBS = new Map(('make made,send sent,build built,write wrote written,run ran,do did done,give gave given,'
+    + 'take took taken,get got gotten,find found,buy bought,sell sold,pay paid,teach taught,bring brought,think thought,'
+    + 'hold held,keep kept,leave left,lead led,lose lost,meet met,tell told,spend spent,win won,begin began begun,'
+    + 'break broke broken,choose chose chosen,draw drew drawn,drive drove driven,grow grew grown,rebuild rebuilt,'
+    + 'rewrite rewrote rewritten,see saw seen,show showed shown,speak spoke spoken,go went gone,become became become,'
+    + 'come came come,hear heard,feel felt,fight fought,deal dealt,lend lent,catch caught,seek sought,'
+    + 'cut cut,put put,set set,read read,shut shut').split(',').map((row) => {
+    const [base, ...pasts] = row.split(' ');
+    return [base, pasts];
+  }));
+
+  /** Past forms of the verb behind an "-ing" stem ("mak", "runn") or a base form. */
+  function pastForms(verb, ing) {
+    const doubled = verb.length > 2 && verb[verb.length - 1] === verb[verb.length - 2];
+    const bases = ing ? [verb, `${verb}e`, ...(doubled ? [verb.slice(0, -1)] : [])] : [verb];
+    for (const base of bases) if (IRREGULAR_VERBS.has(base)) return IRREGULAR_VERBS.get(base);
+    return ing ? [`${verb}ed`, ...(verb.endsWith('y') ? [`${verb.slice(0, -1)}ied`] : [])]
+      : [`${verb}ed`, `${verb}d`, `${verb}${verb.slice(-1)}ed`, verb.replace(/y$/, 'ied')];
+  }
+
   /**
    * A sentence that is word for word the same except that "can" became "will",
    * or that work under way or planned ("are testing", "will ship", "plan to
@@ -1314,29 +1339,40 @@ const AIDetectorValidate = (() => {
   function changedForce(before, after, kept, used) {
     const normal = (s) => s.body.toLowerCase().replace(/[.!]$/, '').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will')
       .replace(/'ve\b/g, ' have').replace(/\bi'm\b/g, 'i am');
+    // "can" and "will" share a frame, so one changed "can" among several shows.
+    const MODAL = /\b(?:can|will)\b(?!')/g;
     const targets = new Map();
-    for (const s of after) if (!used.has(s.index)) targets.set(normal(s), s.body);
+    const frames = new Map();
+    for (const s of after) {
+      if (used.has(s.index)) continue;
+      const text = normal(s);
+      targets.set(text, s.body);
+      if (!/\bwill\b/.test(text)) continue;
+      const frame = text.replace(MODAL, '#');
+      if (!frames.has(frame)) frames.set(frame, { modals: text.match(MODAL) || [], body: s.body });
+    }
     const out = { modals: [], finished: [] };
     if (targets.size === 0) return out;
     for (const s of before) {
       if (kept.has(s.index)) continue;
       const text = normal(s);
-      const match = (candidate, list) => {
-        const body = targets.get(candidate);
-        if (body === undefined) return false;
-        list.push(`"${s.body}" → "${body}"`);
-        return true;
-      };
-      if (/\bcan\b(?!')/.test(text)) match(text.replace(/\bcan\b(?!')/g, 'will'), out.modals);
-      const m = /\b(?:(?:am|is|are) ([a-z]{2,})ing|(?:will|(?:plan|plans|intend|intends|are going|is going|am going) to) ([a-z]{3,}))\b/.exec(text);
-      if (!m) continue;
-      const verb = m[2];
-      const pasts = m[1] ? [`${m[1]}ed`] : [`${verb}ed`, `${verb}d`, `${verb}${verb.slice(-1)}ed`, verb.replace(/y$/, 'ied')];
-      for (const past of new Set(pasts)) {
-        if (past === verb) continue;
-        const swap = (lead) => text.slice(0, m.index) + lead + past + text.slice(m.index + m[0].length);
-        if (['', 'have ', 'has '].some((lead) => match(swap(lead), out.finished))) break;
+      const modals = text.match(MODAL) || [];
+      if (modals.includes('can')) {
+        const next = frames.get(text.replace(MODAL, '#'));
+        if (next && modals.some((w, i) => w === 'can' && next.modals[i] === 'will')) out.modals.push(`"${s.body}" → "${next.body}"`);
       }
+      // Each verb is tried on its own. Capped so a run-on sentence stays linear.
+      let tried = 0;
+      let found;
+      for (const m of text.matchAll(/\b(?:(?:am|is|are) ([a-z]{2,})ing|(?:will|(?:plan|plans|intend|intends|are going|is going|am going) to) ([a-z]{2,}))\b/g)) {
+        if (found !== undefined || (tried += 1) > 4) break;
+        for (const past of pastForms(m[1] || m[2], Boolean(m[1]))) {
+          for (const lead of ['', 'have ', 'has ']) {
+            if (found === undefined) found = targets.get(text.slice(0, m.index) + lead + past + text.slice(m.index + m[0].length));
+          }
+        }
+      }
+      if (found !== undefined) out.finished.push(`"${s.body}" → "${found}"`);
     }
     return out;
   }

@@ -78,7 +78,8 @@ when the sentence is otherwise word for word the same.
 Text inside quotation marks and questions are skipped by the first two.
 
 Known gaps: a promise with another subject (“Acme will refund you”, “Refunds
-are guaranteed”), a promise that takes the place of a dropped plan, a promise
+are guaranteed”), a plain “we will” that reverses a refusal kept elsewhere
+in the source, a promise that takes the place of a dropped plan, a promise
 that reuses words from one part of the source, an undated story added to a
 first-person draft, any added history in a first-person draft that mentions
 dates, and “can” → “will” or a finished plan in a sentence that was also

@@ -865,6 +865,14 @@ test('an added promise or guarantee → commitment-added, in untouched and rewor
   }
   // A promise added to the end of an existing sentence.
   assert.deepEqual(exactCodes(claim('The tool exports files.', "The tool exports files, and we'll fix any bug you report.")), ['commitment-added']);
+  // Neither a refusal to guarantee nor someone else's guarantee covers the writer's.
+  for (const source of ['We do not guarantee refunds.', "We can't guarantee refunds.", 'The founder said, "I guarantee refunds."']) {
+    assert.deepEqual(exactCodes(claim(source, `${source} We guarantee refunds.`)), ['commitment-added'], source);
+  }
+  // The mark after 10 closes the quotation; the one after 6 is an inch mark.
+  for (const lead of ['The label reads "10"', 'The pipe is 6" wide']) {
+    assert.deepEqual(exactCodes(claim('The label is red.', `The label is red. ${lead} and we will refund everyone.`)), ['commitment-added'], lead);
+  }
   // A guarantee is stronger than the plan it replaces, and one guarantee does not cover another.
   assert.deepEqual(exactCodes(claim('We will ship in March.', 'We guarantee we will ship in March.')), ['commitment-added']);
   assert.deepEqual(exactCodes(claim('We guarantee refunds within 30 days.', 'We guarantee refunds within 30 days. We guarantee it will work.')), ['commitment-added']);
@@ -931,9 +939,13 @@ test('"can" → "will" in an otherwise unchanged sentence → modal-changed', ()
   assert.ok(r.ok && r.preservation.ok);
   assert.deepEqual(exactCodes(r), ['modal-changed']);
   assert.ok(finding(r, 'modal-changed').message.includes('will write to the support team'));
+  for (const edit of ['You will print and can save files.', 'You can print and will save files.', 'You will print and will save files.']) {
+    assert.deepEqual(exactCodes(claim('You can print and can save files.', edit)), ['modal-changed'], edit);
+  }
   for (const [before, after] of [
     ['You can write to support.', 'You could write to support.'],
     ['You can write to support.', 'Write to support.'],
+    ['You will print and can save files.', 'You can print and can save files.'],
     ['The tool can export files. The tool will export files.', 'The tool will export files. The tool can export files.'],
   ]) assert.deepEqual(exactCodes(claim(before, after)), [], after);
 });
@@ -949,6 +961,13 @@ test('ongoing or planned work rewritten as finished → progress-changed', () =>
     ['We plan to ship the fix.', 'We shipped the fix.'],
     ["We'll release it.", 'We released it.'],
     ['We will carry it.', 'We carried it.'],
+    ['We are making it.', 'We made it.'],
+    ['We are running it.', 'We ran it.'],
+    ['We will send it.', 'We sent it.'],
+    ["We're writing it.", "We've written it."],
+    ['We are trying it.', 'We tried it.'],
+    ['We will do it.', 'We did it.'],
+    ['We are testing it and are fixing it.', 'We are testing it and fixed it.'],
   ]) assert.deepEqual(exactCodes(claim(before, after)), ['progress-changed'], after);
   for (const [before, after] of [
     ['We are testing it.', "We're testing it."],
@@ -962,6 +981,7 @@ test('ongoing or planned work rewritten as finished → progress-changed', () =>
 test('added-claim checks stay linear on long documents', () => {
   for (const build of [
     (n) => ['The tool exports files. '.repeat(n), "We'll refund you. I spent ten years here. ".repeat(n)],
+    (n) => ['We can go and are testing it, '.repeat(n), 'We will go and are testing it, '.repeat(n)],
     (n) => ['x we will '.repeat(n), "we'll not never refund i spent ".repeat(n)],
     (n) => {
       let source = '';
