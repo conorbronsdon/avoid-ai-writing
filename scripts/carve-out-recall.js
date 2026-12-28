@@ -13,8 +13,9 @@
 //
 //   node scripts/carve-out-recall.js            # table
 //   node scripts/carve-out-recall.js --json     # full per-candidate rows
+//   node scripts/carve-out-recall.js --help     # this list; no measurement
 //
-// Exits 1 when a candidate has no label, or when a loosened variant can no
+// Exits 2 on an unknown argument, before any measurement. Exits 1 when a candidate has no label, or when a loosened variant can no
 // longer be derived from the current pattern source (the detector drifted).
 
 const crypto = require('node:crypto');
@@ -299,9 +300,26 @@ function measure() {
   return { head, detectorSha256, candidates, unlabeled, stale, rows, quote };
 }
 
+const USAGE = `Usage:
+  node scripts/carve-out-recall.js            table
+  node scripts/carve-out-recall.js --json     full per-candidate rows
+  node scripts/carve-out-recall.js --help     this list; no measurement`;
+
 function main() {
+  const args = process.argv.slice(2);
+  const unknown = args.find((a) => !['--json', '--help', '-h'].includes(a));
+  if (unknown !== undefined) {
+    console.error(`Error: Unknown argument ${JSON.stringify(unknown)}. Use --json or --help.`);
+    process.exitCode = 2;
+    return;
+  }
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(USAGE);
+    return;
+  }
+
   const result = measure();
-  if (process.argv.includes('--json')) {
+  if (args.includes('--json')) {
     const { candidates, ...rest } = result;
     const slim = candidates.map(({ unit, ...c }) => c);
     process.stdout.write(`${JSON.stringify({ ...rest, candidates: slim }, null, 2)}\n`);
