@@ -40,10 +40,20 @@ def shingles(w):
     return {h for h in out if h % 4 == 0}
 
 
+def check_plan(prompts, sent):
+    """Every planned task, model and draw was submitted exactly once, and nothing else was."""
+    arms = json.loads((run.HERE / "plan.json").read_text("utf-8"))["arms"].values()
+    want = collections.Counter((t, m, d) for a in arms for t, p in prompts.items() if not p["pilot"] and p["n"] < a["tasks_per_register"]
+                               for m in a["models"] for d in a["draws"])
+    got = collections.Counter((x["task"], x["model"], x["draw"]) for x in sent.values())
+    assert got == want, f"{sum((want - got).values())} planned requests missing, {sum((got - want).values())} unplanned"
+
+
 def main(store):
     prompts = {p["task"]: p for p in run.prompts()}
     pwords = {t: words(p["prompt"]) for t, p in prompts.items()}
     sent = {i: m for x in run.lines(store / "submitted.jsonl") if x["event"] == "sending" for i, m in x["ids"].items()}
+    check_plan(prompts, sent)
     rows, exact, cells = [], collections.defaultdict(list), collections.defaultdict(list)
     with open(store / "ledger.jsonl", encoding="utf-8") as f:
         for line in f:

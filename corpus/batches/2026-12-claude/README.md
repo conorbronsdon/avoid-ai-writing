@@ -29,6 +29,9 @@ Departures from the protocol:
 - **One author is a Claude model** (`t10`, used for `docs` only), and two are GPT
   models. The checker is also a GPT model.
 - **One family**, as above.
+- **`release-notes` leaves out some busy projects.** The query read only each
+  repository's 60 newest releases, so a repository with more than 60 since the
+  cutoff was dropped even if it had older ones that qualify.
 - **Some rules were fixed late or are still open.** The protocol wants all of
   them committed before generation. The tasks, prompts, models and settings
   were. The flag thresholds and preamble rule in [`freeze.py`](freeze.py) were

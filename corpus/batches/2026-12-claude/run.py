@@ -145,7 +145,7 @@ def submit(store, var, arm_name):
         try:
             b = c.messages.batches.create(requests=[{"custom_id": cid, "params": params(m, p["prompt"])} for cid, (p, m, d) in zip(ids, part)])
         except Exception as e:
-            if getattr(e, "status_code", 500) < 500:  # refused outright, so nothing was created
+            if getattr(e, "status_code", None) in (400, 401, 403, 404, 413, 422, 429):  # refused outright, so nothing was created
                 append(log, {"event": "rejected", "part": name, "at": now(), "error": str(e)[:500]})
             raise
         append(log, {"event": "created", "part": name, "batch": b.id, "at": now()})
