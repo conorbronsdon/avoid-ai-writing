@@ -1278,9 +1278,14 @@ const AIDetectorValidate = (() => {
           const own = new Set();
           for (let k = from; k < to; k += 1) if (!flags[k] && isContent(words[k])) own.add(stem(words[k]));
           const id = `${s.index}:${i}`;
-          indexClause(promised, id, own);
+          // "Guarantee never to sell" is no cover for "guarantee to sell". A negation
+          // after the promised thing ("refunds with no questions") leaves it standing.
+          const rest = words.slice(i + 1, to);
+          const content = rest.findIndex(isContent);
+          const lead = content === -1 ? rest : rest.slice(0, content);
+          if (!lead.some((x) => NEGATIONS.has(x))) indexClause(promised, id, own);
           if (!kept.has(s.index)) sourcePromises.push([...own]);
-          if (words.slice(i + 1, to).some((x) => NEGATIONS.has(x))) indexClause(promisedNot, id, own);
+          if (rest.some((x) => NEGATIONS.has(x))) indexClause(promisedNot, id, own);
         }
       }
       const explicit = new Set();
@@ -1323,7 +1328,11 @@ const AIDetectorValidate = (() => {
     if (narrated && dated) return out;
     for (const s of fresh) {
       const flags = quoted.get(s.index);
-      const text = s.body.toLowerCase();
+      // A date inside a quotation dates the quoted words, not the writer's.
+      let text = s.body.toLowerCase();
+      s.tokens.forEach((t, i) => {
+        if (flags[i]) text = text.slice(0, t.start) + '_'.repeat(t.end - t.start) + text.slice(t.end);
+      });
       const moment = PAST_MOMENT.test(text);
       const speaks = (list) => s.words.some((w, i) => list.includes(w) && !flags[i]);
       const hit = !narrated && (personalPast(s, flags, ['i']) || moment && speaks(['me', 'my']))
@@ -1383,7 +1392,12 @@ const AIDetectorValidate = (() => {
       targets.set(text, s.body);
       if (!/\bwill\b/.test(text)) continue;
       const frame = text.replace(MODAL, '#');
-      if (!frames.has(frame)) frames.set(frame, { modals: text.match(MODAL) || [], body: s.body });
+      // Sentences can share a frame with different modals. Keep each distinct
+      // one, capped so a crowded frame stays linear.
+      if (!frames.has(frame)) frames.set(frame, new Map());
+      const variants = frames.get(frame);
+      const modals = text.match(MODAL) || [];
+      if (variants.size < 16 && !variants.has(modals.join(' '))) variants.set(modals.join(' '), { modals, body: s.body });
     }
     const out = { modals: [], finished: [] };
     if (targets.size === 0) return out;
@@ -1392,10 +1406,12 @@ const AIDetectorValidate = (() => {
       const text = normal(s);
       const modals = text.match(MODAL) || [];
       if (modals.includes('can')) {
-        const next = frames.get(text.replace(MODAL, '#'));
-        const changed = next ? modals.filter((w, i) => w !== next.modals[i]) : [];
         // A swap ("can print and will save" → "will print and can save") is another edit.
-        if (changed.length && changed.every((w) => w === 'can')) out.modals.push(`"${s.body}" → "${next.body}"`);
+        const next = [...(frames.get(text.replace(MODAL, '#')) || new Map()).values()].find((variant) => {
+          const changed = modals.filter((w, i) => w !== variant.modals[i]);
+          return changed.length && changed.every((w) => w === 'can');
+        });
+        if (next) out.modals.push(`"${s.body}" → "${next.body}"`);
       }
       // Each verb is tried on its own. Capped so a run-on sentence stays linear.
       let tried = 0;

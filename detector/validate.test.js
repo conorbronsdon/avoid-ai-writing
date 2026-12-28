@@ -874,6 +874,13 @@ test('an added promise or guarantee → commitment-added, in untouched and rewor
   assert.deepEqual(exactCodes(claim('We guarantee a complete reimbursement.', 'We promise a full refund. We guarantee it will work.')), ['commitment-added']);
   // A promise not to act is new even where the source promised to act.
   assert.deepEqual(exactCodes(claim('We guarantee refunds.', 'We promise not to refund.')), ['commitment-added']);
+  // A reversed guarantee is new in either direction, kept or replaced.
+  const never = 'We guarantee never to sell data.';
+  const sell = 'We guarantee to sell data.';
+  for (const [source, extra] of [[never, sell], [sell, never]]) {
+    assert.deepEqual(exactCodes(claim(source, `${source} ${extra}`)), ['commitment-added'], extra);
+  }
+  assert.deepEqual(exactCodes(claim('We guarantee refunds with no questions asked.', 'We guarantee refunds with no questions asked. We guarantee refunds.')), []);
   assert.deepEqual(exactCodes(claim('We guarantee never to sell data.', 'We promise never to sell data.')), []);
   // The mark after 10 closes the quotation; the one after 6 is an inch mark.
   for (const lead of ['The label reads "10"', 'The pipe is 6" wide']) {
@@ -928,6 +935,11 @@ test('added first-person history → history-added, in untouched and reworded dr
   assert.deepEqual(exactCodes(claim('I like the tool.', 'I like the tool. Two years ago I ran support at a bank.')), ['history-added']);
   assert.deepEqual(exactCodes(claim('I discuss past performance.', 'I discuss past performance. I visited Paris last year.')), ['history-added']);
   assert.deepEqual(exactCodes(claim('We like the tool.', 'We like the tool. We spent ten years on it.')), ['history-added']);
+  // A date inside a quotation doesn't date the writer's own words; one outside does.
+  for (const extra of ['“Last year” is my favorite phrase.', 'My team says “last year sales fell”.', '"Last year" is my favorite phrase.']) {
+    assert.deepEqual(exactCodes(claim('The tool exports files.', `The tool exports files. ${extra}`)), [], extra);
+  }
+  assert.deepEqual(exactCodes(claim('The tool exports files.', 'The tool exports files. Last year my team said “sales fell”.')), ['history-added']);
 });
 
 test('reworded experience, a new narrator for the same facts and quotes are not added history', () => {
@@ -948,6 +960,16 @@ test('reworded experience, a new narrator for the same facts and quotes are not 
     // The source already dates its own history, so a new-looking date may be its paraphrase.
     ['We opened the shop a decade before the merger.', 'We opened the shop a decade before the merger. We spent ten years alone.'],
   ]) assert.deepEqual(exactCodes(claim(before, after)), [], after);
+});
+
+test('a strengthened "can" is found whatever order same-shaped sentences come in', () => {
+  const swap = 'You will print and can save files.';
+  const stronger = 'You will print and will save files.';
+  for (const edit of [`${swap} ${stronger}`, `${stronger} ${swap}`]) {
+    const r = claim('You can print and will save files.', edit);
+    assert.deepEqual(exactCodes(r), ['modal-changed'], edit);
+    assert.ok(finding(r, 'modal-changed').message.includes(stronger), edit);
+  }
 });
 
 test('"can" → "will" in an otherwise unchanged sentence → modal-changed', () => {
