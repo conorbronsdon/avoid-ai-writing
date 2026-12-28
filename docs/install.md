@@ -44,6 +44,16 @@ Read and follow the instructions in ~/.claude/skills/avoid-ai-writing/SKILL.md
 
 Then use `/clean-ai-writing <your text>` in Claude Code.
 
+### Windows
+
+In PowerShell, use your profile folder in place of `~`:
+
+```powershell
+git clone https://github.com/conorbronsdon/avoid-ai-writing "$env:USERPROFILE\.claude\skills\avoid-ai-writing"
+```
+
+For [OpenClaw](#openclaw) and [Hermes](#hermes), swap the same way: `"$env:USERPROFILE\.openclaw\skills\avoid-ai-writing"` and `"$env:USERPROFILE\.hermes\skills\writing\avoid-ai-writing"`. The [Codex](#openai-codex) command uses a path inside your repository and works as written.
+
 ## Claude Cowork — install as a plugin
 
 [Cowork](https://claude.com/product/cowork) loads skills only from **installed plugins** — it doesn't scan `~/.claude/skills/`, so a bare clone (the Claude Code steps above) won't be discovered there. This repo doubles as a single-plugin [marketplace](https://code.claude.com/docs/en/plugin-marketplaces), so install it as a plugin instead:
@@ -168,3 +178,19 @@ Use the destination below for your tool. Measure the downloaded file with `wc -c
 | **ChatGPT** | install the [native plugin package](#native-chatgpt-and-codex-plugin-package), or upload `dist/avoid-ai-writing.md` as a Custom GPT Knowledge file | A Custom GPT's Instructions field holds far less than the file; do not paste it there |
 
 For a Custom GPT Knowledge upload, add a short instruction directing the GPT to consult `avoid-ai-writing.md` when auditing or rewriting prose. Knowledge files supply reference material; uploading one alone does not activate the skill. Test the GPT in Preview with an example from the [README](../README.md#full-example) before relying on it ([GPT configuration docs](https://help.openai.com/en/articles/8554397-creating-a-gpt)).
+
+## Update or uninstall
+
+| Installed with | Update | Uninstall |
+|---|---|---|
+| Claude Code or Cowork plugin | `/plugin marketplace update conorbronsdon-skills`, then `/plugin update avoid-ai-writing@conorbronsdon-skills` | `/plugin uninstall avoid-ai-writing@conorbronsdon-skills` |
+| `git clone` | Run `git pull` in the cloned folder | Delete the cloned folder. For the Claude Code clone, also delete `~/.claude/commands/clean-ai-writing.md` if you added that alias |
+| Antigravity CLI | Run `git pull` in the clone, then `agy plugin uninstall avoid-ai-writing` and `agy plugin install ./plugins/avoid-ai-writing` | `agy plugin uninstall avoid-ai-writing`, then delete the clone |
+| Antigravity folder copy | Run `git pull` in the clone and replace the copied folder | Delete `avoid-ai-writing` from `.agents/plugins/` or `~/.gemini/config/plugins/`, then the clone |
+| ClawHub | `npx clawhub update avoid-ai-writing` | `npx clawhub uninstall avoid-ai-writing` |
+| A file of its own, such as the Cursor or Cline rule | Download the file again | Delete the file |
+| Pasted into shared instructions, such as `.github/copilot-instructions.md` or a Claude.ai Project | Replace only the pasted skill text | Remove only the pasted skill text, and keep your other instructions |
+
+Run the ClawHub commands from the folder you installed from, with the same `--workdir` or `--dir` if you used one.
+
+Start a new session after updating so your agent loads the new version.
