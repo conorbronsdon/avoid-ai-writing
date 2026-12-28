@@ -37,10 +37,12 @@ function localizeLinks(text, from) {
   return out;
 }
 
+const REMOTE_FILE_RE = /(?:github\.com\/conorbronsdon\/avoid-ai-writing\/(?:blob|raw|tree)|raw\.githubusercontent\.com\/conorbronsdon\/avoid-ai-writing)\/[^/\s)]+\/([^\s)#?]+)/g;
+
 /** Links that still send the model to GitHub for a file the directory copy ships. */
 function remoteLinkProblems(text, label) {
-  return SHIPPED.filter((file) => new RegExp(`avoid-ai-writing/(?:blob|raw|tree)/[^/\\s)]+/${file.replace(/\./g, '\\.')}|githubusercontent\\.com/[^\\s)]*/${file.replace(/\./g, '\\.')}`).test(text))
-    .map((file) => `${label}: links to ${file} on GitHub, but the file ships in this copy`);
+  return [...text.matchAll(REMOTE_FILE_RE)].filter((m) => SHIPPED.includes(m[1]))
+    .map((m) => `${label}: links to ${m[1]} on GitHub, but the file ships in this copy`);
 }
 
 function replaceOnce(text, from, to, label) {
