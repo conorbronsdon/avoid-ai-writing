@@ -1,0 +1,4 @@
+# Third-party text stays out of the repository
+tasks/
+prompts.jsonl
+__pycache__/

@@ -1,0 +1,34 @@
+{
+  "protocol": "corpus/MACHINE_PROTOCOL.md at d48a3b0630ea7f4f842098e95284a1ebc9e6d24e",
+  "seed": "aaw-machine-2026-12-claude",
+  "prompts_sha256": "d2132af2e5e50eac53beeefcc7c400c729fd140d7fb8dd6b2b0b968f7725375d",
+  "max_tokens": 16000,
+  "arms": {
+    "primary": {
+      "why": "One output per task from five Claude models released in the last four months.",
+      "models": [
+        "claude-fable-5-2",
+        "claude-opus-5-6",
+        "claude-opus-5-5",
+        "claude-sonnet-5-6",
+        "claude-haiku-5-5"
+      ],
+      "tasks_per_register": 400,
+      "draws": [
+        1
+      ]
+    },
+    "older": {
+      "why": "The same tasks on three earlier models, to see whether habits change between versions.",
+      "models": [
+        "claude-sonnet-5-5",
+        "claude-opus-4-8",
+        "claude-sonnet-4-6"
+      ],
+      "tasks_per_register": 400,
+      "draws": [
+        1
+      ]
+    }
+  }
+}
