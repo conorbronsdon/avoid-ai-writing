@@ -4,7 +4,7 @@
 
 Flags never remove a row. Never imports or runs the detector.
 """
-import collections, hashlib, json, pathlib, re, statistics, sys, zlib
+import collections, hashlib, json, pathlib, re, statistics, sys
 import run
 
 # Prompt echo: (longest shared word run, share of output words inside shared 8-word spans).
@@ -35,9 +35,7 @@ def echo(out, prompt):
 
 
 def shingles(w):
-    """A fixed quarter of the 5-word shingles, picked by a hash that is the same in every process."""
-    out = (zlib.crc32(" ".join(w[i:i + 5]).encode("utf-8")) for i in range(len(w) - 4))
-    return {h for h in out if h % 4 == 0}
+    return {" ".join(w[i:i + 5]) for i in range(len(w) - 4)}
 
 
 def check_plan(prompts, sent):

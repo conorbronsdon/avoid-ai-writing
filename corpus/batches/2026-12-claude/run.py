@@ -8,7 +8,7 @@
 
 <store> is a folder outside this repository. Raw responses stay there.
 """
-import hashlib, json, os, pathlib, random, re, sys, time
+import contextlib, hashlib, json, os, pathlib, random, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = pathlib.Path(__file__).parent
@@ -125,16 +125,32 @@ def pilot(store, var):
             print(line, flush=True)
 
 
-def submit(store, var, arm_name):
-    lock = store / "submit.lock"
+@contextlib.contextmanager
+def locked(store, name):
+    lock = store / f"{name}.lock"
     try:
         lock.touch(exist_ok=False)
     except FileExistsError:
-        sys.exit(f"another submit is running, or one stopped early; check submitted.jsonl, then delete {lock}")
+        sys.exit(f"another {name} is running, or one stopped early; if none is running, delete {lock}")
     try:
-        send(store, var, arm_name)
+        yield
     finally:
         lock.unlink()
+
+
+def drop_partial_line(f):
+    """A write cut short leaves a last line with no newline. Drop it so that result is fetched again."""
+    if f.exists() and f.stat().st_size:
+        with open(f, "rb+") as h:
+            h.seek(-1, os.SEEK_END)
+            if h.read(1) != b"\n":
+                h.seek(0)
+                h.truncate(h.read().rfind(b"\n") + 1)
+
+
+def submit(store, var, arm_name):
+    with locked(store, "submit"):
+        send(store, var, arm_name)
 
 
 def send(store, var, arm_name):
@@ -165,6 +181,12 @@ def send(store, var, arm_name):
 
 
 def collect(store, var):
+    with locked(store, "collect"):
+        drop_partial_line(store / "ledger.jsonl")
+        fetch(store, var)
+
+
+def fetch(store, var):
     seen = {r["id"] for r in lines(store / "ledger.jsonl")}
     c = client(var, retries=4)  # reading is safe to retry
     log = lines(store / "submitted.jsonl")
