@@ -188,7 +188,8 @@ For a Custom GPT Knowledge upload, add a short instruction directing the GPT to 
 | Antigravity CLI | Run `git pull` in the clone, then `agy plugin uninstall avoid-ai-writing` and `agy plugin install ./plugins/avoid-ai-writing` | `agy plugin uninstall avoid-ai-writing`, then delete the clone |
 | Antigravity folder copy | Run `git pull` in the clone and replace the copied folder | Delete `avoid-ai-writing` from `.agents/plugins/` or `~/.gemini/config/plugins/`, then the clone |
 | ClawHub | `npx clawhub update avoid-ai-writing` | `npx clawhub uninstall avoid-ai-writing` |
-| Cursor rule or another single file | Download the file again | Delete the file |
+| A file of its own, such as the Cursor or Cline rule | Download the file again | Delete the file |
+| Pasted into shared instructions, such as `.github/copilot-instructions.md` or a Claude.ai Project | Replace only the pasted skill text | Remove only the pasted skill text, and keep your other instructions |
 
 Run the ClawHub commands from the folder you installed from, with the same `--workdir` or `--dir` if you used one.
 
