@@ -53,6 +53,8 @@ def main(store):
     prompts = {p["task"]: p for p in run.prompts()}
     pwords = {t: words(p["prompt"]) for t, p in prompts.items()}
     sent = {i: m for x in run.lines(store / "submitted.jsonl") if x["event"] == "sending" for i, m in x["ids"].items()}
+    created = collections.Counter(x["part"] for x in run.lines(store / "submitted.jsonl") if x["event"] == "created")
+    assert set(created.values()) == {1}, "a part has more than one batch"
     check_plan(prompts, sent)
     rows, exact, cells = [], collections.defaultdict(list), collections.defaultdict(list)
     with open(store / "ledger.jsonl", encoding="utf-8") as f:

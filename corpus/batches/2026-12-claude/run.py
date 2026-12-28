@@ -126,6 +126,18 @@ def pilot(store, var):
 
 
 def submit(store, var, arm_name):
+    lock = store / "submit.lock"
+    try:
+        lock.touch(exist_ok=False)
+    except FileExistsError:
+        sys.exit(f"another submit is running, or one stopped early; check submitted.jsonl, then delete {lock}")
+    try:
+        send(store, var, arm_name)
+    finally:
+        lock.unlink()
+
+
+def send(store, var, arm_name):
     arm = json.loads((HERE / "plan.json").read_text("utf-8"))["arms"][arm_name]
     log = store / "submitted.jsonl"
     reqs = [(p, m, d) for p in prompts() if not p["pilot"] and p["n"] < arm["tasks_per_register"] for m in arm["models"] for d in arm["draws"]]
@@ -198,5 +210,8 @@ def cost(store):
 if __name__ == "__main__":
     cmd, *a = sys.argv[1:]
     if a:
-        a[0] = pathlib.Path(a[0]); a[0].mkdir(parents=True, exist_ok=True)
+        a[0] = pathlib.Path(a[0]).resolve()
+        if HERE.parents[2] in (a[0], *a[0].parents):
+            sys.exit("the store must be outside this repository: it holds raw responses")
+        a[0].mkdir(parents=True, exist_ok=True)
     {"plan": plan, "pilot": pilot, "submit": submit, "collect": collect, "cost": cost}[cmd](*a)

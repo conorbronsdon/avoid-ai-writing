@@ -33,7 +33,8 @@ Departures from the protocol:
   repository's 60 newest releases, so a repository with more than 60 since the
   cutoff was dropped even if it had older ones that qualify. Releases were also
   taken in the order they were created, not published, so where those differ the
-  pair may not be the last two.
+  pair may not be the last two. Change titles come from one page of GitHub's
+  comparison, so a very large release may list only some of its changes.
 - **`investor-update` figures may include later corrections.** The SEC data gives
   each quarter's current value, which a filing after 2022-11-30 may have
   restated.
@@ -57,10 +58,9 @@ Departures from the protocol:
 ## Tasks
 
 [`frames.mjs`](frames.mjs) draws tasks by fixed query, in a seeded order that
-rotates through the strata. Dated sources are from before 2022-11-30, apart from the SEC
-restatements noted above. Their
-text was read in December 2026, so a later edit to an issue or a blog
-description would not show.
+rotates through the strata. Dated sources are from before 2022-11-30, apart from the
+SEC restatements noted above. Their text was read in December 2026, so a later
+edit to an issue or a blog description would not show.
 
 | Register | Source | Strata |
 |---|---|---|
