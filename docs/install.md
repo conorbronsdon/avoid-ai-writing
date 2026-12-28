@@ -44,6 +44,16 @@ Read and follow the instructions in ~/.claude/skills/avoid-ai-writing/SKILL.md
 
 Then use `/clean-ai-writing <your text>` in Claude Code.
 
+### Windows
+
+In PowerShell, use your profile folder in place of `~`:
+
+```powershell
+git clone https://github.com/conorbronsdon/avoid-ai-writing "$env:USERPROFILE\.claude\skills\avoid-ai-writing"
+```
+
+The same change works for the other clone commands on this page.
+
 ## Claude Cowork — install as a plugin
 
 [Cowork](https://claude.com/product/cowork) loads skills only from **installed plugins** — it doesn't scan `~/.claude/skills/`, so a bare clone (the Claude Code steps above) won't be discovered there. This repo doubles as a single-plugin [marketplace](https://code.claude.com/docs/en/plugin-marketplaces), so install it as a plugin instead:
@@ -168,3 +178,14 @@ Use the destination below for your tool. Measure the downloaded file with `wc -c
 | **ChatGPT** | install the [native plugin package](#native-chatgpt-and-codex-plugin-package), or upload `dist/avoid-ai-writing.md` as a Custom GPT Knowledge file | A Custom GPT's Instructions field holds far less than the file; do not paste it there |
 
 For a Custom GPT Knowledge upload, add a short instruction directing the GPT to consult `avoid-ai-writing.md` when auditing or rewriting prose. Knowledge files supply reference material; uploading one alone does not activate the skill. Test the GPT in Preview with an example from the [README](../README.md#full-example) before relying on it ([GPT configuration docs](https://help.openai.com/en/articles/8554397-creating-a-gpt)).
+
+## Update or uninstall
+
+| Installed with | Update | Uninstall |
+|---|---|---|
+| Claude Code or Cowork plugin | `/plugin marketplace update conorbronsdon-skills`, then `/plugin update avoid-ai-writing@conorbronsdon-skills` | `/plugin uninstall avoid-ai-writing@conorbronsdon-skills` |
+| `git clone` | Run `git pull` in the cloned folder | Delete the cloned folder |
+| ClawHub | `clawhub update avoid-ai-writing` | `clawhub uninstall avoid-ai-writing` |
+| Cursor rule or another single file | Download the file again | Delete the file |
+
+Start a new session after updating so your agent loads the new version.
