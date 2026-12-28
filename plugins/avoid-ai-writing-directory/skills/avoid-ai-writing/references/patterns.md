@@ -615,7 +615,7 @@ Slot-fill constructions read as interchangeable boilerplate. If a phrase has a b
 
 ### Chatbot citation markup leaks
 - Internal citation tokens that leak through when text is copy-pasted from chat UIs: `citeturn0search0`, `contentReference[oaicite:0]{index=0}`, `oai_citation`, `[attached_file:1]`, `grok_card`. They point at nothing a reader can open.
-- These tokens are broken references, so a cleanup removes them and the change summary says so. Keep real attribution and any statement that AI was used. If the source or user supplies the intended reference, insert it; otherwise flag the citation gap rather than fabricating a reference. Don't try to humanize the markup.
+- These tokens are broken references. In editable prose, a cleanup removes them and the change summary says so; inside quotations, code or other protected content, report them and leave them. Keep real attribution and any statement that AI was used. If the source or user supplies the intended reference, insert it; otherwise flag the citation gap rather than fabricating a reference. Don't try to humanize the markup.
 - Adapted from `Aboudjem/humanizer-skill` P34. Worth catching even when nothing else in the text reads as AI — the token itself is enough.
 
 ### AI-tool URL parameters
