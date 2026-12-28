@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Social preview</title>
+<!-- Before and after are README lines 97 and 100. Marks are the detector's own flags. -->
+<!-- Render with card.py from https://github.com/conorbronsdon/agent-skills/tree/main/social-preview -->
+<style>
+:root{--bg:#101216;--ink:#f5f4ef;--muted:#a9adb8;--panel:#1a1d24;--accent:#ffd84d;--bad:#ff7a66;--good:#6fdc9a;
+  --sans:Inter,"Segoe UI","Helvetica Neue",Arial,sans-serif;--mono:"JetBrains Mono",Consolas,Menlo,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1280px;height:640px;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans)}
+.foot{font-size:21px;color:var(--muted)}
+body{display:flex;flex-direction:column;padding:48px 64px 46px}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+h1{font:700 66px/1.05 var(--mono);letter-spacing:-2px}
+.headline{font-size:38px;line-height:1.2;font-weight:600;margin-top:12px}
+.support{font-size:24px;color:var(--muted)}
+.bottom{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline}
+
+.before,.after{font-size:35px;line-height:1.48}
+.before{margin-top:32px;background:var(--panel);border-left:6px solid var(--bad);padding:22px 30px;color:#d3d5dc}
+.after{margin-top:18px;background:var(--panel);border-left:6px solid var(--good);padding:20px 30px;font-weight:600}
+mark{background:var(--accent);color:#101216;border-radius:3px;padding:0 6px}
+</style></head><body>
+<h1>avoid-ai-writing</h1>
+<p class="headline">Find AI writing patterns and rewrite them</p>
+<p class="before">Acme Analytics, a <mark>vibrant</mark> startup <mark>nestled</mark> in the heart of Boulder's <mark>thriving</mark> tech ecosystem, has secured $40M in Series B funding <mark>—</mark> marking a <mark>watershed moment</mark> for the observability <mark>landscape</mark>.</p>
+<p class="after">Acme Analytics, a Boulder-based startup, raised a $40M Series B.</p>
+<div class="bottom"><p class="foot">Conor Bronsdon &middot; Chain of Thought</p><p class="support">Claude Code, Codex, Cursor, OpenClaw, Hermes</p></div>
+</body></html>
