@@ -4,7 +4,7 @@
 
 Flags never remove a row. Never imports or runs the detector.
 """
-import collections, hashlib, json, pathlib, re, statistics, sys
+import collections, hashlib, json, pathlib, re, statistics, sys, zlib
 import run
 
 # Prompt echo: (longest shared word run, share of output words inside shared 8-word spans).
@@ -21,16 +21,23 @@ def words(s):
 
 
 def echo(out, prompt):
-    grams = {tuple(prompt[i:i + 8]) for i in range(len(prompt) - 7)}
-    covered, longest, streak = set(), 0, 0
+    at = collections.defaultdict(set)
+    for i in range(len(prompt) - 7):
+        at[tuple(prompt[i:i + 8])].add(i)
+    covered, longest, runs = set(), 0, {}
     for i in range(len(out) - 7):
-        if tuple(out[i:i + 8]) in grams:
+        # run length so far, by where in the prompt the shared span starts
+        runs = {j: runs.get(j - 1, 7) + 1 for j in at.get(tuple(out[i:i + 8]), ())}
+        if runs:
             covered.update(range(i, i + 8))
-            streak += 1
-            longest = max(longest, streak + 7)  # consecutive shared 8-word spans, read as one run
-        else:
-            streak = 0
+            longest = max(longest, *runs.values())
     return longest, len(covered) / max(len(out), 1)
+
+
+def shingles(w):
+    """A fixed quarter of the 5-word shingles, picked by a hash that is the same in every process."""
+    out = (zlib.crc32(" ".join(w[i:i + 5]).encode("utf-8")) for i in range(len(w) - 4))
+    return {h for h in out if h % 4 == 0}
 
 
 def main(store):
@@ -41,16 +48,21 @@ def main(store):
     with open(store / "ledger.jsonl", encoding="utf-8") as f:
         for line in f:
             r = json.loads(line)
+            s = sent[r["id"]]
+            assert (s["task"], s["model"], s["draw"]) == (r["task"], r["requested_model"], r["draw"]), r["id"]
+            r["flags"] = []
+            if "text" not in r:  # errored, expired or cancelled: there is no response to check
+                r["flags"].append("no-response")
+                rows.append(r)
+                continue
             text = r.pop("text")
             r.pop("raw")
-            s = sent[r["id"]]
             assert run.sha(text) == r["output_sha256"], r["id"]
-            assert (s["task"], s["model"], s["draw"]) == (r["task"], r["requested_model"], r["draw"]), r["id"]
             assert s["prompt_sha256"] == r["prompt_sha256"] == run.sha(prompts[r["task"]]["prompt"]), r["id"]
             w = words(text)
             longest, share = echo(w, pwords[r["task"]])
             lim = ECHO.get(r["register"], ECHO_DEFAULT)
-            r.update(words=len(w), echo_run=longest, echo_share=round(share, 4), flags=[])
+            r.update(words=len(w), echo_run=longest, echo_share=round(share, 4))
             if longest >= lim[0] or share >= lim[1]:
                 r["flags"].append("prompt-echo")
             if PROJECT.search(text):
@@ -61,8 +73,7 @@ def main(store):
                 r["flags"].append("empty")
             else:
                 exact[" ".join(w)].append(r)
-                keep = {h for h in (hash(tuple(w[i:i + 5])) for i in range(len(w) - 4)) if h % 4 == 0}  # fixed quarter of shingles
-                cells[r["requested_model"], r["register"]].append((r, keep))
+                cells[r["requested_model"], r["register"]].append((r, shingles(w)))
             rows.append(r)
     assert len({r["id"] for r in rows}) == len(rows) and {r["id"] for r in rows} == set(sent), "ledger and submissions differ"
     for group in exact.values():
@@ -88,16 +99,17 @@ def main(store):
             for b in iter(lambda: f.read(1 << 20), b""):
                 h.update(b)
         return {"bytes": p.stat().st_size, "sha256": h.hexdigest()}
-    out = {"rows": len(rows), "received": [min(r["received_at"] for r in rows), max(r["received_at"] for r in rows)],
+    out = {"rows": len(rows), "received": [f(r["received_at"] for r in rows if "received_at" in r) for f in (min, max)],
            "files": {p: digest(store / p) for p in ("submitted.jsonl", "ledger.jsonl", "ledger-metadata.jsonl", "pilot.jsonl")},
            "models": {}, "flags_by_register": {}}
     for m in sorted({r["requested_model"] for r in rows}):
         g = [r for r in rows if r["requested_model"] == m]
+        got = [r for r in g if "usage" in r]
         i, o = run.PRICE[m]
         out["models"][m] = {"first_draws": sum(r["draw"] == 1 for r in g), "later_draws": sum(r["draw"] > 1 for r in g),
-                            "outcomes": dict(collections.Counter(r["outcome"] for r in g)), "returned_as": sorted({r["returned_model"] for r in g}),
-                            "median_words": statistics.median(r["words"] for r in g),
-                            "usd": round(sum(r["usage"]["input"] * i + r["usage"]["output"] * o for r in g) / 2e6, 2)}
+                            "outcomes": dict(collections.Counter(r["outcome"] for r in g)), "returned_as": sorted({r["returned_model"] for r in got}),
+                            "median_words": statistics.median(r["words"] for r in got) if got else None,
+                            "usd": round(sum(r["usage"]["input"] * i + r["usage"]["output"] * o for r in got) / 2e6, 2)}
     for reg in run.REGISTERS:
         g = [r for r in rows if r["register"] == reg]
         out["flags_by_register"][reg] = {"rows": len(g), **collections.Counter(f for r in g for f in r["flags"])}

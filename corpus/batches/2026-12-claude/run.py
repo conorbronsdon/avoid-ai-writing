@@ -107,9 +107,10 @@ def record(store, name, cid, model, msg, extra):
 
 def pilot(store, var):
     c = client(var)
-    if (store / "pilot.jsonl").exists():
+    if (store / "pilot.jsonl").exists() or (store / "pilot-sending.json").exists():
         sys.exit("the pilot was already sent; a request is never sent twice")
     jobs = [(m, p) for p in prompts() if p["pilot"] for m in PRICE]
+    append(store / "pilot-sending.json", {"at": now(), "jobs": [[m, p["task"]] for m, p in jobs]})  # written before anything is sent
 
     def one(job):
         m, p = job

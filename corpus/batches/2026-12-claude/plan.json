@@ -45,5 +45,14 @@
         4
       ]
     }
+  },
+  "tasks_available": {
+    "note": "Added after the run. tasks_per_register is an upper limit: each register has this many non-pilot tasks, and an arm uses the smaller of the two.",
+    "blog": 358,
+    "docs": 358,
+    "investor-update": 358,
+    "linkedin": 358,
+    "readme": 358,
+    "release-notes": 302
   }
 }
