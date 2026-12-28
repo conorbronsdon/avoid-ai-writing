@@ -1152,7 +1152,7 @@ const AIDetectorValidate = (() => {
   const NARRATOR = /^(?:i|me|my|mine|myself)$|^i'(?:m|ve|d|ll)$/;
   const PAST_MOMENT = /\b(?:last (?:year|month|week|summer|winter|spring|fall|autumn|night)|(?:years?|months?|weeks?|decades?) ago|back in|in (?:19|20)\d\d)\b/;
   const PAST_SPAN = /\b(?:spent|for|over) (?:[\w-]+ ){1,3}(?:years|months|decades|decade)\b/;
-  const TIME_WORD = /^(?:years?|months?|weeks?|decades?|ago|last|past|since|summer|winter|autumn|(?:19|20)\d\d)$/;
+  const TIME_WORD = /^(?:years?|months?|weeks?|decades?|ago|summer|winter|autumn|(?:19|20)\d\d)$/;
 
   /** For each sentence, a test of whether a token sits inside a quotation. */
   function quotedTokens(sentences) {
@@ -1216,7 +1216,7 @@ const AIDetectorValidate = (() => {
       const clause = words.slice(Math.max(sentence.clauseStart[i], i - SCOPE_WINDOW), end);
       if (!explicit && clause.some((x) => STRONG_HEDGES.has(x) || OPINION.has(x))) continue;
       const scope = words.slice(explicit ? verb + 1 : verb, end).filter(isContent).map(stem);
-      found.push({ explicit, scope: [...new Set(scope)] });
+      found.push({ explicit, negated: words.slice(verb, end).some((x) => NEGATIONS.has(x)), scope: [...new Set(scope)] });
     }
     return found;
   }
@@ -1226,7 +1226,7 @@ const AIDetectorValidate = (() => {
     const { words } = sentence;
     for (let i = 0; i < words.length; i += 1) {
       const [subject, have] = words[i].split("'");
-      if (!subjects.includes(subject) || quoted[i] || have && have !== 've' || words[i - 1] === 'if') continue;
+      if (!subjects.includes(subject) || quoted[i] || have && !['ve', 'd'].includes(have) || words[i - 1] === 'if') continue;
       let at = skipAdverbs(words, i + 1);
       const perfect = have === 've' || words[at] === 'have';
       if (words[at] === 'have') at = skipAdverbs(words, at + 1);
@@ -1258,17 +1258,29 @@ const AIDetectorValidate = (() => {
     const candidates = fresh.map((s) => ({ s, found: commitments(s, quoted.get(s.index)) })).filter((c) => c.found.length);
     if (candidates.length) {
       const promised = clauseIndex();
+      const promisedNot = clauseIndex();
       for (const s of before) {
-        // "We do not guarantee refunds" and a quoted guarantee promise nothing here.
         const flags = quotedBefore.get(s.index);
-        if (s.words.some((w, i) => PROMISE_SOURCE.test(w) && !flags[i]
-          && !s.words.slice(Math.max(s.clauseStart[i], i - 4), i).some((x) => NEGATIONS.has(x)))) indexClause(promised, s.index, s.stems);
+        const { words, clauseStart, clauseEnd } = s;
+        for (let i = 0; i < words.length; i += 1) {
+          // "We do not guarantee refunds" and a quoted guarantee promise nothing here.
+          if (!PROMISE_SOURCE.test(words[i]) || flags[i]
+            || words.slice(Math.max(clauseStart[i], i - 4), i).some((x) => NEGATIONS.has(x))) continue;
+          // Only this promise's own clause, on either side ("Refunds are guaranteed").
+          const from = Math.max(clauseStart[i], i - SCOPE_WINDOW);
+          const to = Math.min(clauseEnd[i], i + 1 + SCOPE_WINDOW);
+          const own = new Set();
+          for (let k = from; k < to; k += 1) if (!flags[k] && isContent(words[k])) own.add(stem(words[k]));
+          const id = `${s.index}:${i}`;
+          indexClause(promised, id, own);
+          if (words.slice(i + 1, to).some((x) => NEGATIONS.has(x))) indexClause(promisedNot, id, own);
+        }
       }
       const explicit = new Set();
       const plain = new Set();
       for (const { s, found } of candidates) {
-        for (const { explicit: strong, scope } of found) {
-          if (strong) { if (!coversHalf(promised, scope)) explicit.add(s); }
+        for (const { explicit: strong, negated, scope } of found) {
+          if (strong) { if (!coversHalf(negated ? promisedNot : promised, scope)) explicit.add(s); }
           else if (scope.length && !inSource(scope)) plain.add(s);
         }
       }
@@ -1316,10 +1328,19 @@ const AIDetectorValidate = (() => {
     + 'break broke broken,choose chose chosen,draw drew drawn,drive drove driven,grow grew grown,rebuild rebuilt,'
     + 'rewrite rewrote rewritten,see saw seen,show showed shown,speak spoke spoken,go went gone,become became become,'
     + 'come came come,hear heard,feel felt,fight fought,deal dealt,lend lent,catch caught,seek sought,'
+    + 'eat ate eaten,drink drank drunk,know knew known,fly flew flown,hide hid hidden,ride rode ridden,rise rose risen,'
+    + 'stand stood,understand understood,throw threw thrown,wear wore worn,wake woke woken,sleep slept,sit sat,say said,'
+    + 'steal stole stolen,swim swam swum,sing sang sung,forget forgot forgotten,freeze froze frozen,feed fed,bend bent,'
+    + 'bind bound,stick stuck,strike struck,spin spun,lay laid,sweep swept,undergo underwent undergone,'
+    + 'undertake undertook undertaken,overcome overcame overcome,withdraw withdrew withdrawn,hit hit,split split,let let,'
     + 'cut cut,put put,set set,read read,shut shut').split(',').map((row) => {
     const [base, ...pasts] = row.split(' ');
     return [base, pasts];
   }));
+
+  // "The result is surprising" describes; it reports no work under way.
+  const DESCRIPTIVE_ING = new Set(['surpris', 'interest', 'promis', 'excit', 'amaz', 'disappoint', 'confus', 'mislead',
+    'encourag', 'demand', 'challeng', 'convinc', 'compell', 'bor', 'annoy', 'frustrat', 'worry', 'alarm', 'satisfy', 'tir', 'reward']);
 
   /** Past forms of the verb behind an "-ing" stem ("mak", "runn") or a base form. */
   function pastForms(verb, ing) {
@@ -1359,13 +1380,16 @@ const AIDetectorValidate = (() => {
       const modals = text.match(MODAL) || [];
       if (modals.includes('can')) {
         const next = frames.get(text.replace(MODAL, '#'));
-        if (next && modals.some((w, i) => w === 'can' && next.modals[i] === 'will')) out.modals.push(`"${s.body}" → "${next.body}"`);
+        const changed = next ? modals.filter((w, i) => w !== next.modals[i]) : [];
+        // A swap ("can print and will save" → "will print and can save") is another edit.
+        if (changed.length && changed.every((w) => w === 'can')) out.modals.push(`"${s.body}" → "${next.body}"`);
       }
       // Each verb is tried on its own. Capped so a run-on sentence stays linear.
       let tried = 0;
       let found;
       for (const m of text.matchAll(/\b(?:(?:am|is|are) ([a-z]{2,})ing|(?:will|(?:plan|plans|intend|intends|are going|is going|am going) to) ([a-z]{2,}))\b/g)) {
         if (found !== undefined || (tried += 1) > 4) break;
+        if (DESCRIPTIVE_ING.has(m[1])) continue;
         for (const past of pastForms(m[1] || m[2], Boolean(m[1]))) {
           for (const lead of ['', 'have ', 'has ']) {
             if (found === undefined) found = targets.get(text.slice(0, m.index) + lead + past + text.slice(m.index + m[0].length));

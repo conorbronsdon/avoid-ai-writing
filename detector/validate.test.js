@@ -866,9 +866,13 @@ test('an added promise or guarantee → commitment-added, in untouched and rewor
   // A promise added to the end of an existing sentence.
   assert.deepEqual(exactCodes(claim('The tool exports files.', "The tool exports files, and we'll fix any bug you report.")), ['commitment-added']);
   // Neither a refusal to guarantee nor someone else's guarantee covers the writer's.
-  for (const source of ['We do not guarantee refunds.', "We can't guarantee refunds.", 'The founder said, "I guarantee refunds."']) {
+  for (const source of ['We do not guarantee refunds.', "We can't guarantee refunds.", 'The founder said, "I guarantee refunds."',
+    'We guarantee privacy, but the founder said, “I guarantee refunds.”', 'We guarantee privacy, but refunds take a week.']) {
     assert.deepEqual(exactCodes(claim(source, `${source} We guarantee refunds.`)), ['commitment-added'], source);
   }
+  // A promise not to act is new even where the source promised to act.
+  assert.deepEqual(exactCodes(claim('We guarantee refunds.', 'We promise not to refund.')), ['commitment-added']);
+  assert.deepEqual(exactCodes(claim('We guarantee never to sell data.', 'We promise never to sell data.')), []);
   // The mark after 10 closes the quotation; the one after 6 is an inch mark.
   for (const lead of ['The label reads "10"', 'The pipe is 6" wide']) {
     assert.deepEqual(exactCodes(claim('The label is red.', `The label is red. ${lead} and we will refund everyone.`)), ['commitment-added'], lead);
@@ -903,6 +907,7 @@ test('added first-person history → history-added, in untouched and reworded dr
     'Last year a customer called me in tears over a broken export.',
     "I've broken three production databases.",
     "I've run a support desk.",
+    "I'd worked there before the merger.",
     'My team lost a client over this two years ago.',
   ]) {
     for (const base of [EXPORT_NOTE, ...EXPORT_REWORDED]) {
@@ -914,6 +919,7 @@ test('added first-person history → history-added, in untouched and reworded dr
   }
   // With a narrator already present, only a dated claim fires.
   assert.deepEqual(exactCodes(claim('I like the tool.', 'I like the tool. Two years ago I ran support at a bank.')), ['history-added']);
+  assert.deepEqual(exactCodes(claim('I discuss past performance.', 'I discuss past performance. I visited Paris last year.')), ['history-added']);
   assert.deepEqual(exactCodes(claim('We like the tool.', 'We like the tool. We spent ten years on it.')), ['history-added']);
 });
 
@@ -925,6 +931,7 @@ test('reworded experience, a new narrator for the same facts and quotes are not 
     ['I used to write reports by hand. It took hours each week.', 'For years I wrote reports by hand, hours each week.'],
     ['I like the tool.', 'I like the tool. I found it easy.'],
     ['The tool exports files.', 'The tool exports files. I run a support desk.'],
+    ['The tool exports files.', "The tool exports files. I'd choose CSV."],
     ['As discussed above, the cache is small.', 'As I mentioned, the cache is small.'],
     ['The tool exports files.', 'The tool exports files. “I spent ten years on it,” the founder said.'],
     ['The tool exports files.', 'The tool exports files. Last year it exported more.'],
@@ -946,6 +953,7 @@ test('"can" → "will" in an otherwise unchanged sentence → modal-changed', ()
     ['You can write to support.', 'You could write to support.'],
     ['You can write to support.', 'Write to support.'],
     ['You will print and can save files.', 'You can print and can save files.'],
+    ['You can print and will save files.', 'You will print and can save files.'],
     ['The tool can export files. The tool will export files.', 'The tool will export files. The tool can export files.'],
   ]) assert.deepEqual(exactCodes(claim(before, after)), [], after);
 });
@@ -967,12 +975,15 @@ test('ongoing or planned work rewritten as finished → progress-changed', () =>
     ["We're writing it.", "We've written it."],
     ['We are trying it.', 'We tried it.'],
     ['We will do it.', 'We did it.'],
+    ['We are eating lunch.', 'We ate lunch.'],
+    ['We will withdraw it.', 'We withdrew it.'],
     ['We are testing it and are fixing it.', 'We are testing it and fixed it.'],
   ]) assert.deepEqual(exactCodes(claim(before, after)), ['progress-changed'], after);
   for (const [before, after] of [
     ['We are testing it.', "We're testing it."],
     ['We plan to ship the fix.', 'We will ship the fix.'],
     ['We tested it.', 'We are testing it.'],
+    ['The result is surprising.', 'The result surprised.'],
     // The original sentence is still there.
     ['We are testing it.', 'We are testing it. We tested it.'],
   ]) assert.deepEqual(exactCodes(claim(before, after)), [], after);
@@ -982,6 +993,7 @@ test('added-claim checks stay linear on long documents', () => {
   for (const build of [
     (n) => ['The tool exports files. '.repeat(n), "We'll refund you. I spent ten years here. ".repeat(n)],
     (n) => ['We can go and are testing it, '.repeat(n), 'We will go and are testing it, '.repeat(n)],
+    (n) => ['we guarantee refunds '.repeat(n), 'we guarantee uptime '.repeat(n)],
     (n) => ['x we will '.repeat(n), "we'll not never refund i spent ".repeat(n)],
     (n) => {
       let source = '';
