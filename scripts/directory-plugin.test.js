@@ -216,7 +216,9 @@ check('directory copy links the files it ships locally', () => {
   }
   const skill = fs.readFileSync(path.join(directoryRoot, 'skills/avoid-ai-writing/SKILL.md'), 'utf8');
   assert.ok(skill.includes('[Structure mode](references/patterns.md#structure-mode)'));
-  assert.ok(!/write.like.me/i.test(skill), 'the skill names another tool to run');
+  const examples = fs.readFileSync(path.join(directoryRoot, 'skills/avoid-ai-writing/examples/README.md'), 'utf8');
+  assert.ok(!/write.like.me|\bvale\b/i.test(skill + examples), 'the skill names another tool to run');
+  assert.ok(!/\]\(https?:/.test(examples), 'the config guide sends the model to an outside page');
 });
 
 check('remote link check fires on shipped files only', () => {

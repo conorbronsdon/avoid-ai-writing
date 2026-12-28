@@ -120,6 +120,17 @@ or removing either file breaks the repository tests.`,
 it. The full repository also ships a checker that verifies the checkable subset of its
 mechanics (see the table below); this copy of the skill ships no scripts, so the mechanics are
 applied by hand. The files here are *examples of that format*; copy one and edit it.`],
+  ['published guides',
+    `For a real published guide, don't reach for a bare name or expect a bundled config: see the
+README's [**House style is a different job**](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/README.md#house-style-is-a-different-job)
+section, which points at [Vale](https://github.com/vale-cli/vale) (where licensed, attributed
+guide packages live) and records the licensing decision in
+[#88](https://github.com/conorbronsdon/avoid-ai-writing/issues/88). In short: Vale enforces a
+guide's mechanics; this layer adds register/voice and removes AI tells; the config format
+below is for a quick custom house style.`,
+    `For a real published guide, don't reach for a bare name or expect a bundled config. This
+layer adds register/voice and removes AI tells; the config format below is for a quick custom
+house style.`],
   ['bare name',
     'A bare name resolves by filename only: `--config technical` loads `technical.json`.',
     'A bare name resolves by filename only: `--style technical` loads `technical.json`.'],
@@ -127,8 +138,7 @@ applied by hand. The files here are *examples of that format*; copy one and edit
     ` For enforcement, use
 Vale or write a config. The checker covers only the config path, so pointing it at an
 unresolvable name exits 2 (a tool error).`,
-    ` For enforcement, use
-Vale or write a config.`],
+    ''],
   ['mechanics checker',
     `- **\`mechanics\`** (object) — output rules, of which the checkable subset is verified by
   \`node scripts/check-style.js <file> --config <config.json>\`:`,
