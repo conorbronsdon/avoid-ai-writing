@@ -881,6 +881,7 @@ test('an added promise or guarantee → commitment-added, in untouched and rewor
     assert.deepEqual(exactCodes(claim(source, `${source} ${extra}`)), ['commitment-added'], extra);
   }
   assert.deepEqual(exactCodes(claim('We guarantee refunds with no questions asked.', 'We guarantee refunds with no questions asked. We guarantee refunds.')), []);
+  assert.deepEqual(exactCodes(claim('We guarantee refunds.', 'We guarantee refunds. We guarantee refunds with no questions asked.')), []);
   assert.deepEqual(exactCodes(claim('We guarantee never to sell data.', 'We promise never to sell data.')), []);
   // The mark after 10 closes the quotation; the one after 6 is an inch mark.
   for (const lead of ['The label reads "10"', 'The pipe is 6" wide']) {
@@ -940,6 +941,7 @@ test('added first-person history → history-added, in untouched and reworded dr
     assert.deepEqual(exactCodes(claim('The tool exports files.', `The tool exports files. ${extra}`)), [], extra);
   }
   assert.deepEqual(exactCodes(claim('The tool exports files.', 'The tool exports files. Last year my team said “sales fell”.')), ['history-added']);
+  assert.deepEqual(exactCodes(claim('The tool works.', 'The tool works. I had better call support.')), []);
 });
 
 test('reworded experience, a new narrator for the same facts and quotes are not added history', () => {

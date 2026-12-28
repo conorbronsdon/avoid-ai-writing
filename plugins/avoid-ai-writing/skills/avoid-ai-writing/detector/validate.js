@@ -1190,6 +1190,15 @@ const AIDetectorValidate = (() => {
   };
 
   /**
+   * True when a promise is of not doing something: "never to sell". A negation
+   * after the promised thing ("refunds with no questions") leaves it standing.
+   */
+  function promisesNot(words, from, to) {
+    for (let i = from; i < to && !isContent(words[i]); i += 1) if (NEGATIONS.has(words[i])) return true;
+    return false;
+  }
+
+  /**
    * First-person commitments in a sentence: "I promise", "we can guarantee",
    * "we will refund", "we'll never sell". Scope is the content words after it
    * in its clause.
@@ -1218,8 +1227,12 @@ const AIDetectorValidate = (() => {
       if (!explicit && (!future || PROMISE.has(words[verb]) || NOT_A_PROMISE.has(words[verb]))) continue;
       const clause = words.slice(Math.max(sentence.clauseStart[i], i - SCOPE_WINDOW), end);
       if (!explicit && clause.some((x) => STRONG_HEDGES.has(x) || OPINION.has(x))) continue;
-      const scope = words.slice(explicit ? verb + 1 : verb, end).filter(isContent).map(stem);
-      found.push({ explicit, negated: words.slice(verb, end).some((x) => NEGATIONS.has(x)), scope: [...new Set(scope)] });
+      let promise = words.slice(explicit ? verb + 1 : verb, end);
+      // "Refunds with no questions asked" still promises refunds.
+      const terms = promise.findIndex((x, k) => (x === 'no' || x === 'without') && promise.slice(0, k).some(isContent));
+      if (explicit && terms !== -1) promise = promise.slice(0, terms);
+      const scope = promise.filter(isContent).map(stem);
+      found.push({ explicit, negated: promisesNot(words, verb + 1, end), scope: [...new Set(scope)] });
     }
     return found;
   }
@@ -1237,6 +1250,8 @@ const AIDetectorValidate = (() => {
       if (ABOUT_THE_TEXT.has(verb) || NOT_PAST.has(verb)) continue;
       // "I was wondering if you could" is a request.
       if (['was', 'were'].includes(verb) && ['wondering', 'hoping'].includes(words[skipAdverbs(words, at + 1)])) continue;
+      // "I had better call" is advice about now.
+      if (verb === 'had' && words[at + 1] === 'better') continue;
       if (IRREGULAR_PAST.has(verb) || /..ed$/.test(verb) || perfect && PAST_AFTER_HAVE.has(verb)) return true;
     }
     return false;
@@ -1278,14 +1293,9 @@ const AIDetectorValidate = (() => {
           const own = new Set();
           for (let k = from; k < to; k += 1) if (!flags[k] && isContent(words[k])) own.add(stem(words[k]));
           const id = `${s.index}:${i}`;
-          // "Guarantee never to sell" is no cover for "guarantee to sell". A negation
-          // after the promised thing ("refunds with no questions") leaves it standing.
-          const rest = words.slice(i + 1, to);
-          const content = rest.findIndex(isContent);
-          const lead = content === -1 ? rest : rest.slice(0, content);
-          if (!lead.some((x) => NEGATIONS.has(x))) indexClause(promised, id, own);
+          // "Guarantee never to sell" is no cover for "guarantee to sell".
+          indexClause(promisesNot(words, i + 1, to) ? promisedNot : promised, id, own);
           if (!kept.has(s.index)) sourcePromises.push([...own]);
-          if (rest.some((x) => NEGATIONS.has(x))) indexClause(promisedNot, id, own);
         }
       }
       const explicit = new Set();
@@ -1329,10 +1339,15 @@ const AIDetectorValidate = (() => {
     for (const s of fresh) {
       const flags = quoted.get(s.index);
       // A date inside a quotation dates the quoted words, not the writer's.
-      let text = s.body.toLowerCase();
+      const lower = s.body.toLowerCase();
+      let text = '';
+      let at = 0;
       s.tokens.forEach((t, i) => {
-        if (flags[i]) text = text.slice(0, t.start) + '_'.repeat(t.end - t.start) + text.slice(t.end);
+        if (!flags[i]) return;
+        text += `${lower.slice(at, t.start)}_`;
+        at = Math.max(at, t.end);
       });
+      text += lower.slice(at);
       const moment = PAST_MOMENT.test(text);
       const speaks = (list) => s.words.some((w, i) => list.includes(w) && !flags[i]);
       const hit = !narrated && (personalPast(s, flags, ['i']) || moment && speaks(['me', 'my']))
