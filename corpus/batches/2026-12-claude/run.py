@@ -15,6 +15,7 @@ HERE = pathlib.Path(__file__).parent
 REGISTERS = ["blog", "docs", "investor-update", "linkedin", "readme", "release-notes"]
 SEED = "aaw-machine-2026-12-claude"
 SIZE = 1500  # requests per batch
+INDEX = ("task", "register", "n", "template", "pilot", "source", "prompt_sha256")  # the fields that are published
 MAX_TOKENS = 16000  # one ceiling for every register and model
 PILOT = 2  # the last tasks of each register are used only for the pilot
 # Standard price per million tokens (input, output), read from the pricing page on 2026-12-28.
@@ -62,7 +63,7 @@ def plan():
                              "pilot": t["n"] >= len(tasks) - PILOT, "source": t["url"], "prompt_sha256": sha(prompt), "prompt": prompt})
     (HERE / "prompts.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8", newline="\n")
     # The repository gets sources and hashes only; prompts quote other people's text.
-    index = [{k: r[k] for k in ("task", "register", "n", "template", "pilot", "source", "prompt_sha256")} for r in rows]
+    index = [{k: r[k] for k in INDEX} for r in rows]
     (HERE / "prompts-index.json").write_text("[\n" + ",\n".join(json.dumps(r) for r in index) + "\n]\n", "utf-8", newline="\n")
     print(len(rows), "prompts", sha((HERE / "prompts.jsonl").read_bytes()))
 
@@ -106,6 +107,11 @@ def record(store, name, cid, model, msg, extra):
 
 
 def pilot(store, var):
+    with locked(store, "pilot"):
+        send_pilot(store, var)
+
+
+def send_pilot(store, var):
     c = client(var)
     if (store / "pilot.jsonl").exists() or (store / "pilot-sending.json").exists():
         sys.exit("the pilot was already sent; a request is never sent twice")
@@ -117,7 +123,9 @@ def pilot(store, var):
         try:
             msg = c.messages.create(**params(m, p["prompt"])).model_dump(mode="json")
         except Exception as e:
-            return f"{m} {p['task']} {type(e).__name__} {str(e)[:200]}"
+            append(store / "pilot.jsonl", {"id": f"{p['task']}|{m}|pilot", "requested_model": m, "outcome": "errored", "detail": f"{type(e).__name__}: {str(e)[:500]}",
+                                           "at": now(), "task": p["task"], "register": p["register"], "batch_price": False})
+            return f"{m} {p['task']} errored {type(e).__name__}"
         r = record(store, "pilot", f"{p['task']}|{m}|pilot", m, msg, {"task": p["task"], "register": p["register"], "batch_price": False})
         return f"{m} {p['task']} {r['outcome']} {r['usage']['output']}"
     with ThreadPoolExecutor(16) as ex:

@@ -47,8 +47,22 @@ def check_plan(prompts, sent):
     assert got == want, f"{sum((want - got).values())} planned requests missing, {sum((got - want).values())} unplanned"
 
 
+def check_index(prompts):
+    index = json.loads((run.HERE / "prompts-index.json").read_text("utf-8"))
+    assert index == [{k: p[k] for k in run.INDEX} for p in prompts], "prompts-index.json does not match the prompts"
+
+
+def check_pilot(prompts, store):
+    want = {f"{p['task']}|{m}|pilot" for p in prompts if p["pilot"] for m in run.PRICE}
+    got = collections.Counter(r["id"] for r in run.lines(store / "pilot.jsonl"))
+    assert got == collections.Counter(want), "the pilot record is incomplete or has extra rows"
+
+
 def main(store):
-    prompts = {p["task"]: p for p in run.prompts()}
+    listed = run.prompts()
+    check_index(listed)
+    check_pilot(listed, store)
+    prompts = {p["task"]: p for p in listed}
     pwords = {t: words(p["prompt"]) for t, p in prompts.items()}
     sent = {i: m for x in run.lines(store / "submitted.jsonl") if x["event"] == "sending" for i, m in x["ids"].items()}
     log = run.lines(store / "submitted.jsonl")
