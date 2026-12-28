@@ -11,10 +11,10 @@ async function get(url, headers = {}, body) {
   for (let i = 0; i < 5; i++) {
     const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: { ...UA, ...headers }, body, signal: AbortSignal.timeout(30000) }).catch(() => null);
     if (r?.ok) return r.json();
-    if (r && [404, 410, 451, 422].includes(r.status)) return null;
+    if (r && [404, 410, 451, 422].includes(r.status)) return drop(`source answered ${r.status}`);
     await sleep(2000 * 2 ** i);
   }
-  return null;
+  throw new Error(`no answer from ${url}`); // a missing source would skew the draw without a trace
 }
 const GH = { authorization: `Bearer ${process.env.GH_TOKEN}`, accept: 'application/vnd.github+json' };
 const english = (s) => { const l = s.replace(/[^\p{L}]/gu, ''); return l.length > 0 && l.replace(/[^A-Za-z]/g, '').length / l.length > 0.98; };

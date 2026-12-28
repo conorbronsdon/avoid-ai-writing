@@ -8,7 +8,7 @@
 
 <store> is a folder outside this repository. Raw responses stay there.
 """
-import contextlib, hashlib, json, os, pathlib, random, re, sys, time
+import contextlib, hashlib, json, os, pathlib, random, re, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = pathlib.Path(__file__).parent
@@ -80,8 +80,11 @@ def lines(f):
     return [json.loads(x) for x in f.read_text("utf-8").splitlines()] if f.exists() else []
 
 
+WRITING = threading.Lock()  # the pilot writes from several threads
+
+
 def append(f, row):
-    with open(f, "a", encoding="utf-8", newline="\n") as h:
+    with WRITING, open(f, "a", encoding="utf-8", newline="\n") as h:
         h.write(json.dumps(row, ensure_ascii=False) + "\n")
         h.flush()
         os.fsync(h.fileno())
@@ -101,8 +104,7 @@ def record(store, name, cid, model, msg, extra):
     row = {"id": cid, "requested_model": model, "returned_model": msg["model"], "response_id": msg["id"], "stop_reason": msg["stop_reason"],
            "outcome": outcome(msg), "output_sha256": sha(text), "received_at": now(),
            "usage": {"input": msg["usage"]["input_tokens"], "output": msg["usage"]["output_tokens"]}, **extra}
-    with open(store / f"{name}.jsonl", "a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps({**row, "text": text, "raw": msg}, ensure_ascii=False) + "\n")
+    append(store / f"{name}.jsonl", {**row, "text": text, "raw": msg})
     return row
 
 
@@ -214,8 +216,8 @@ def fetch(store, var):
             if r.result.type == "succeeded":
                 record(store, "ledger", r.custom_id, meta.pop("model"), r.result.message.model_dump(mode="json"), meta)
             else:
-                with open(store / "ledger.jsonl", "a", encoding="utf-8", newline="\n") as f:
-                    f.write(json.dumps({"id": r.custom_id, "requested_model": meta.pop("model"), "outcome": r.result.type, "detail": r.result.model_dump(mode="json"), **meta}) + "\n")
+                append(store / "ledger.jsonl", {"id": r.custom_id, "requested_model": meta.pop("model"), "outcome": r.result.type,
+                                                "detail": r.result.model_dump(mode="json"), **meta})
             seen.add(r.custom_id)
 
 

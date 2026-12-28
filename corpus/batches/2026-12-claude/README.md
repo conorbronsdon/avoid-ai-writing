@@ -40,8 +40,12 @@ Departures from the protocol:
 - **`investor-update` figures may include later corrections.** The SEC data gives
   each quarter's current value, which a filing after 2022-11-30 may have
   restated.
-- **These gaps stay in [`frames.mjs`](frames.mjs) on purpose.** It is the script
-  that drew this batch. Fix them before drawing another.
+- **Failed source requests were not logged.** The script skipped a source that
+  didn't answer. Every planned language, year and size group is in the draw, so
+  none went missing entirely, but a partial gap would not show. The script now
+  stops instead.
+- **The other gaps stay in [`frames.mjs`](frames.mjs) on purpose.** It drew this
+  batch. Fix them before drawing another.
 - **Some rules were fixed late or are still open.** The protocol wants all of
   them committed before generation. The tasks, prompts, models and settings
   were. The flag thresholds and preamble rule in [`freeze.py`](freeze.py) were
@@ -66,7 +70,7 @@ edit to an issue or a blog description would not show.
 
 | Register | Source | Strata |
 |---|---|---|
-| `blog` | Title and description of posts on ten multi-author WordPress blogs | Blog |
+| `blog` | Title and description of posts on eight multi-author WordPress blogs (two more were queried, but cut every description short) | Blog |
 | `docs` | GitHub issues labelled "documentation", one per repository, quoted in full | Year |
 | `investor-update` | SEC quarterly revenue and net income, Q2 2022 | Company size |
 | `linkedin` | "Launch HN" company announcements | Year |
