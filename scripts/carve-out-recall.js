@@ -15,7 +15,8 @@
 //   node scripts/carve-out-recall.js --json     # full per-candidate rows
 //   node scripts/carve-out-recall.js --help     # this list; no measurement
 //
-// Exits 2 on an unknown argument, before any measurement. Exits 1 when a candidate has no label, or when a loosened variant can no
+// Exits 2 on an unknown argument, before any measurement.
+// Exits 1 when a candidate has no label, or when a loosened variant can no
 // longer be derived from the current pattern source (the detector drifted).
 
 const crypto = require('node:crypto');

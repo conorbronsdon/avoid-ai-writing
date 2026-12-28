@@ -11,6 +11,8 @@ changes no carve-out.
 - Reproduce: `node scripts/carve-out-recall.js` (table) or `--json` (every
   candidate with its label). The script exits 1 if a candidate has no label
   or a variant can no longer be derived from the current pattern source.
+  `--help` lists the options, and an unknown argument exits 2; neither runs
+  the measurement.
 
 ## Method
 
