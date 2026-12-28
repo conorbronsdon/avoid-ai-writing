@@ -16,8 +16,11 @@
  *     this style; these are the style's own.
  *
  * Usage: VALE_BIN=/path/to/vale node scripts/vale-measure.js [--json] [--docs]
+ *   --json  print the full result as JSON.
  *   --docs  measure the repository's own Markdown (which quotes most tells) as
  *           plain text instead of corpus/cache; parity only, no rates.
+ *   --help  print the options and exit (also -h).
+ * An unknown argument exits 2 before anything is measured.
  * Needs: corpus/cache populated; vale on PATH or VALE_BIN.
  *
  * Every document in corpus/manifest.json is measured. A missing file or one whose
@@ -38,6 +41,30 @@ const CACHE = path.join(ROOT, 'corpus', 'cache');
 const VALE = process.env.VALE_BIN || 'vale';
 const STYLE = 'AvoidAIWriting';
 
+const HELP = [
+  'Usage: node scripts/vale-measure.js [--json] [--docs]',
+  '',
+  'Measure the generated Vale style against the detector on corpus/cache.',
+  '',
+  'Options:',
+  '  --json      Print the full result as JSON',
+  "  --docs      Measure the repository's own Markdown instead of corpus/cache (parity only)",
+  '  -h, --help  Show this help and exit',
+  '',
+  'Set VALE_BIN to the Vale binary if vale is not on PATH.',
+].join('\n');
+
+function parseArgs(args) {
+  const known = ['--json', '--docs', '-h', '--help'];
+  const unknown = args.find((a) => !known.includes(a));
+  if (unknown !== undefined) throw new Error(`Unknown argument: ${unknown}. Use --json, --docs, or --help.`);
+  return {
+    json: args.includes('--json'),
+    docs: args.includes('--docs'),
+    help: args.includes('-h') || args.includes('--help'),
+  };
+}
+
 function mergedSpanCount(text, regs) {
   const spans = [];
   for (const r of regs) {
@@ -53,8 +80,8 @@ function mergedSpanCount(text, regs) {
 
 const REPO_DOCS = ['references/patterns.md', 'SKILL.full.md', 'README.md', 'CHANGELOG.md', 'detector/README.md', 'detector/CATEGORIES.md'];
 
-function loadDocs() {
-  if (process.argv.includes('--docs')) {
+function loadDocs(repoDocs) {
+  if (repoDocs) {
     return REPO_DOCS.map((f) => ({ id: f, cls: 'docs', register: 'docs', text: fs.readFileSync(path.join(ROOT, f), 'utf8') }));
   }
   const manifest = corpus.readManifest();
@@ -83,7 +110,12 @@ function runVale(dir) {
 }
 
 function main() {
-  const docs = loadDocs();
+  let options;
+  try { options = parseArgs(process.argv.slice(2)); }
+  catch (error) { console.error('Error: ' + error.message); process.exitCode = 2; return; }
+  if (options.help) { console.log(HELP); return; }
+
+  const docs = loadDocs(options.docs);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aaw-vale-'));
   fs.writeFileSync(path.join(tmp, '.vale.ini'),
     `StylesPath = ${path.join(ROOT, 'vale')}\nMinAlertLevel = suggestion\n\n[*.txt]\nBasedOnStyles = ${STYLE}\n`);
@@ -147,7 +179,7 @@ function main() {
 
   const provenance = {
     corpusManifestSha256: corpus.sha256(fs.readFileSync(path.join(ROOT, 'corpus', 'manifest.json'), 'utf8').replace(/\r\n/g, '\n')),
-    corpusDocuments: process.argv.includes('--docs') ? 0 : corpus.readManifest().documents.length,
+    corpusDocuments: options.docs ? 0 : corpus.readManifest().documents.length,
     vale: execFileSync(VALE, ['--version'], { encoding: 'utf8' }).trim(),
     patternTablesSha256: JSON.parse(fs.readFileSync(path.join(ROOT, 'vale', STYLE, 'manifest.json'), 'utf8')).source.sha256,
   };
@@ -161,8 +193,8 @@ function main() {
   }
   fs.rmSync(tmp, { recursive: true, force: true });
 
-  if (process.argv.includes('--json')) { console.log(JSON.stringify(result, null, 2)); return; }
-  if (process.argv.includes('--docs')) {
+  if (options.json) { console.log(JSON.stringify(result, null, 2)); return; }
+  if (options.docs) {
     console.log(`Repository docs as plain text: ${docs.length} files\n`);
     console.log('Parity (existence rules): detector regex spans (overlaps merged) vs Vale alerts on identical text');
     for (const p of parity) console.log(`  ${p.rule.padEnd(24)} js=${String(p.js).padStart(5)} vale=${String(p.vale).padStart(5)} ${p.diff ? 'DIFF ' + p.diff : ''}`);
