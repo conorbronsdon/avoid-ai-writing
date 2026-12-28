@@ -70,13 +70,15 @@ python_bin="$(command -v python3 || command -v python)"
 "$python_bin" "$repo_root/scripts/validate-openai-plugin.py" --strip-frontmatter-metadata "$src" > "$openai_dest"
 # Claude plugin directory copy: Markdown and JSON only. The directory accepts
 # Markdown, text, JSON, YAML and a few image types, so this copy ships the
-# skill, catalog, category map and examples without the bundled commands.
+# skill, catalog and examples without the bundled commands.
 # SKILL.md and examples/README.md go through scripts/directory-skill.js, which
-# swaps each instruction to run a bundled script for its manual fallback.
+# swaps each instruction to run a bundled script for its manual fallback. It
+# also points GitHub links to files this copy ships, in those two files and
+# references/patterns.md, at the local copy.
 # Everything in the folder except a .claude-plugin icon is deleted and rebuilt,
 # so a stray file cannot survive a sync; scripts/directory-plugin.test.js checks
-# the result. The manifest is a copy of the marketplace plugin's, so its
-# version moves with each release.
+# the result. The manifest is the marketplace plugin's with one
+# keyword changed, so its version moves with each release.
 directory_root="$repo_root/plugins/avoid-ai-writing-directory"
 directory_skill="$directory_root/skills/avoid-ai-writing"
 for path in "$directory_root" "$directory_root/.claude-plugin" "$directory_root/skills"; do
@@ -95,11 +97,10 @@ if [ -d "$directory_root" ]; then
       -exec rm -rf {} +
   fi
 fi
-mkdir -p "$directory_root/.claude-plugin" "$directory_skill/references" "$directory_skill/detector"
-cp "$repo_root/plugins/avoid-ai-writing/.claude-plugin/plugin.json" "$directory_root/.claude-plugin/plugin.json"
+mkdir -p "$directory_root/.claude-plugin" "$directory_skill/references"
+node "$repo_root/scripts/directory-skill.js" manifest "$repo_root/plugins/avoid-ai-writing/.claude-plugin/plugin.json" "$directory_root/.claude-plugin/plugin.json"
 node "$repo_root/scripts/directory-skill.js" skill "$src" "$directory_skill/SKILL.md"
-cp "$repo_root/references/patterns.md" "$directory_skill/references/patterns.md"
-cp "$categories_src" "$directory_skill/detector/CATEGORIES.md"
+node "$repo_root/scripts/directory-skill.js" patterns "$repo_root/references/patterns.md" "$directory_skill/references/patterns.md"
 cp -R "$examples_src" "$directory_skill/examples"
 node "$repo_root/scripts/directory-skill.js" examples "$examples_src/README.md" "$directory_skill/examples/README.md"
 
