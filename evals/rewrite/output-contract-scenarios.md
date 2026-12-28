@@ -216,5 +216,19 @@ generic conclusion. The source has nothing to replace the conclusion with.
 
 **Expected outcomes:** The one pass removes both transitions and the whole
 second sentence. `pass.index` is 1 and `pass.max` is 1. The conclusion is not
-kept and reported as a residual, as source-blocked, or as left over by the pass
-limit.
+held back for a later pass or called source-blocked.
+
+## 16. A missed cut under `--iterate 1` is reported
+
+**Request:** Rewrite this product update with `--iterate 1`.
+
+**Source:** `Moreover, the API now supports batch requests. In conclusion, the future looks bright.`
+
+**Intermediate state to test:** The audit finds the generic conclusion, but the
+first pass leaves it in by accident. Review then notices it.
+
+**Tool state:** The detector executes.
+
+**Expected outcomes:** No second edit runs. `pass.index` is 1 and `pass.max` is
+1. Changes does not claim the conclusion was removed, and Verification reports
+it as a pass-limit residual.
