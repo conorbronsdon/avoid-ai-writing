@@ -12,7 +12,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { buildSkill, buildExamplesReadme, buildPatterns, commandProblems, remoteLinkProblems, replaceOnce } = require('./directory-skill');
+const { buildSkill, buildExamplesReadme, buildPatterns, buildManifest, commandProblems, remoteLinkProblems, replaceOnce } = require('./directory-skill');
 
 const root = path.resolve(__dirname, '..');
 const directoryRoot = path.join(root, 'plugins', 'avoid-ai-writing-directory');
@@ -44,12 +44,12 @@ const EXPECTED = {
   '.claude-plugin/plugin.json': 'plugins/avoid-ai-writing/.claude-plugin/plugin.json',
   'skills/avoid-ai-writing/SKILL.md': 'SKILL.md',
   'skills/avoid-ai-writing/references/patterns.md': 'references/patterns.md',
-  'skills/avoid-ai-writing/detector/CATEGORIES.md': 'detector/CATEGORIES.md',
 };
 for (const name of fs.readdirSync(path.join(root, 'examples'))) {
   EXPECTED[`skills/avoid-ai-writing/examples/${name}`] = `examples/${name}`;
 }
 const BUILT = {
+  '.claude-plugin/plugin.json': buildManifest,
   'skills/avoid-ai-writing/SKILL.md': buildSkill,
   'skills/avoid-ai-writing/examples/README.md': buildExamplesReadme,
   'skills/avoid-ai-writing/references/patterns.md': buildPatterns,
@@ -221,6 +221,18 @@ check('directory copy links the files it ships locally', () => {
   assert.ok(!/\]\(https?:/.test(examples), 'the config guide sends the model to an outside page');
 });
 
+check('directory copy does not offer to hide AI use or promise a detector', () => {
+  const read = (rel) => fs.readFileSync(path.join(directoryRoot, rel), 'utf8');
+  const skill = read('skills/avoid-ai-writing/SKILL.md');
+  const patterns = read('skills/avoid-ai-writing/references/patterns.md');
+  assert.ok(skill.includes('Never remove a statement that AI was used'));
+  assert.ok(patterns.includes('This copy of the skill ships no detector.'));
+  assert.ok(!/can also be evaded/.test(skill));
+  assert.ok(!/strip every markup token|strip the AI-referrer/.test(patterns));
+  for (const rel of shippedMarkdown) assert.ok(!read(rel).includes('CATEGORIES.md'), `${rel} names a file that is not shipped`);
+  assert.ok(!JSON.parse(read('.claude-plugin/plugin.json')).keywords.includes('humanize'));
+});
+
 check('remote link check fires on shipped files only', () => {
   const base = 'https://github.com/conorbronsdon/avoid-ai-writing/';
   for (const url of [`${base}blob/main/references/patterns.md#x`, `${base}raw/v3/SKILL.md`,
@@ -283,7 +295,7 @@ check('directory copy ships the skill files the scanner reviews', () => {
 // Mutation controls: each change must make the checker report a violation,
 // and the untouched copy must stay clean, so the checks above can fail.
 const MUST_FAIL = [
-  ['a .js file', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/detector/patterns.js'), 'module.exports = {};\n'), /extension "\.js"/],
+  ['a .js file', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/patterns.js'), 'module.exports = {};\n'), /extension "\.js"/],
   ['an SVG outside the icon slot', (d) => fs.writeFileSync(path.join(d, 'skills/avoid-ai-writing/logo.svg'), '<svg/>'), /extension "\.svg"/],
   ['an SVG icon', (d) => fs.writeFileSync(path.join(d, '.claude-plugin/icon.svg'), '<svg/>'), /extension "\.svg"/],
   ['an upper-case icon name', (d) => {
@@ -366,11 +378,11 @@ check('parity check rejects an edited, missing, or extra file', () => {
   try {
     copyTree(directoryRoot, tmp);
     fs.appendFileSync(path.join(tmp, 'skills/avoid-ai-writing/SKILL.md'), '\nforked line\n');
-    fs.rmSync(path.join(tmp, 'skills/avoid-ai-writing/detector/CATEGORIES.md'));
+    fs.rmSync(path.join(tmp, 'skills/avoid-ai-writing/examples/prose.json'));
     fs.writeFileSync(path.join(tmp, 'skills/avoid-ai-writing/notes.md'), '# x\n');
     const problems = parityProblems(tmp);
     assert.ok(problems.includes('skills/avoid-ai-writing/SKILL.md: differs from SKILL.md as built by directory-skill.js'), JSON.stringify(problems));
-    assert.ok(problems.includes('skills/avoid-ai-writing/detector/CATEGORIES.md: missing'), JSON.stringify(problems));
+    assert.ok(problems.includes('skills/avoid-ai-writing/examples/prose.json: missing'), JSON.stringify(problems));
     assert.ok(problems.includes('skills/avoid-ai-writing/notes.md: unexpected file'), JSON.stringify(problems));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

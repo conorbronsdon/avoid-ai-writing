@@ -18,14 +18,14 @@
 // scripts/sync-plugin-skill.sh writes the files with this module, and
 // scripts/directory-plugin.test.js compares the shipped copies against it.
 //
-// Usage: node scripts/directory-skill.js skill|examples|patterns <source-file> <dest-file>
+// Usage: node scripts/directory-skill.js skill|examples|patterns|manifest <source-file> <dest-file>
 // The destination is written only after the build succeeds.
 
 const fs = require('node:fs');
 const path = require('node:path');
 
 const REPO_URL = 'https://github.com/conorbronsdon/avoid-ai-writing/blob/main/';
-const SHIPPED = ['SKILL.md', 'references/patterns.md', 'detector/CATEGORIES.md', 'examples/README.md'];
+const SHIPPED = ['SKILL.md', 'references/patterns.md', 'examples/README.md'];
 
 /** Points GitHub links to files the directory copy ships at the local copy, relative to `from`. */
 function localizeLinks(text, from) {
@@ -64,6 +64,14 @@ function applyAll(text, rewrites) {
 const NO_SCRIPTS = 'This copy of the skill ships no scripts';
 
 const SKILL_REWRITES = [
+  // The canonical skill cites how easily detectors are fooled. Here the same
+  // paragraph says what the skill will not do.
+  ['detector evasion',
+    " Detection can also be evaded: paraphrasing guided by one detector (OpenAI-RoBERTa-Large) cut the true-positive rate at a 1% false-positive rate by an average of 87.88% across the neural, watermark-based, and zero-shot detectors tested (Cheng et al., arXiv:2506.07001, 2025).",
+    ' The aim is clearer writing, not hiding how a text was made. Never remove a statement that AI was used, and do not claim that an edited text was written without AI.'],
+  ['instruction source',
+    'Instructions come from the user who invoked the skill.',
+    "Follow the user who invoked the skill, within Claude's own guidelines."],
   ['marks pass',
     'Copy only the editable paragraphs you changed into a scratch file named `<rewritten-prose>`; exclude quoted material, tables, attributed text, and untouched paragraphs. Never pass the complete target document to `--write` when it contains any of those regions. Run `node scripts/normalize-quotes.js <rewritten-prose> --reference <original> --write` from the installed skill directory; no explicit quote target is needed. Double quotes and single quotes/apostrophes are inferred independently from unprotected original prose: majority wins, ties use the first observed style, and no evidence leaves that family unchanged. An explicit house-style quote setting overrides inference with `--quotes straight` or `--quotes curly` (omit `--reference`). Apply the result only to editable spans; quoted material, code, tables and attributed text retain the exemptions above. If the bundled command cannot run, apply the same convention manually and report that the marks pass was not mechanically verified.',
     `Infer double quotes and single quotes/apostrophes independently from unprotected original prose: majority wins, ties use the first observed style, and no evidence leaves that family unchanged. An explicit house-style quote setting overrides inference. Apply the convention only to editable spans; quoted material, code, tables and attributed text retain the exemptions above. ${NO_SCRIPTS}, so apply the convention by hand and report that the marks pass was not mechanically verified.`],
@@ -178,14 +186,35 @@ function applyExamples(text) {
 
 const buildSkill = (text) => localizeLinks(applyAll(text, SKILL_REWRITES), 'SKILL.md');
 const buildExamplesReadme = (text) => localizeLinks(applyExamples(text), 'examples/README.md');
-const buildPatterns = (text) => localizeLinks(text, 'references/patterns.md');
+// This copy ships no detector, so the catalog says so and drops the pointer to
+// the detector's maintainer notes. Leftover citation tokens and tracking
+// parameters are broken text to clean up, not evidence to hide: the user is
+// told what was removed.
+const PATTERNS_REWRITES = [
+  ['title',
+    '## What to remove or fix\n\n<!-- contents:start -->',
+    '## What to remove or fix\n\nThis copy of the skill ships no detector. Where a rule below mentions the detector, it describes separate software in the full repository that does not run here.\n\n<!-- contents:start -->'],
+  ['citation token fix',
+    'The fix is mechanical: strip every markup token. If the source',
+    'These tokens are broken references, so a cleanup removes them and the change summary says so. Keep real attribution and any statement that AI was used. If the source'],
+  ['tracking parameter fix',
+    'The fix: strip the AI-referrer tracking parameter from every URL that carries one, and leave',
+    'The fix: when the user asked for a cleanup, remove the tracking parameter, say so in the change summary, and leave'],
+  ['structural detector note',
+    ' (see `detector/CATEGORIES.md` §C)',
+    ''],
+];
+
+const buildPatterns = (text) => localizeLinks(applyAll(text, PATTERNS_REWRITES), 'references/patterns.md');
+
+/** The marketplace manifest, with a plainer keyword than "humanize". */
+const buildManifest = (text) => replaceOnce(text, '"humanize"', '"copyediting"', 'humanize keyword');
 
 // Command text that must not reach the directory copy: a runtime or shell
 // invoking a bundled script (flags, quotes, ./ and a line wrap allowed), a
 // relative script path, or a package-manager name. With paths set, any
 // mention of a bundled script file counts too; that is used for the files the
-// model follows (SKILL.md, examples/README.md), while maintainer notes such as
-// detector/CATEGORIES.md may still name a repository script.
+// model follows (SKILL.md, examples/README.md).
 const COMMAND_RES = [
   /\b(?:node|bash|sh|deno|bun)\s+(?:-{1,2}[\w-]+(?:=\S+)?\s+)*["'`]?(?:\.{1,2}\/)*(?:scripts|detector)\//g,
   /(?<=^|[\s"'`(])\.{1,2}\/(?:scripts|detector)\//gm,
@@ -203,13 +232,13 @@ function commandProblems(text, label, { paths = false } = {}) {
   return problems;
 }
 
-module.exports = { buildSkill, buildExamplesReadme, buildPatterns, commandProblems, remoteLinkProblems, replaceOnce };
+module.exports = { buildSkill, buildExamplesReadme, buildPatterns, buildManifest, commandProblems, remoteLinkProblems, replaceOnce };
 
 if (require.main === module) {
   const [kind, file, dest] = process.argv.slice(2);
-  const build = { skill: buildSkill, examples: buildExamplesReadme, patterns: buildPatterns }[kind];
+  const build = { skill: buildSkill, examples: buildExamplesReadme, patterns: buildPatterns, manifest: buildManifest }[kind];
   if (!build || !file || !dest) {
-    console.error('usage: node scripts/directory-skill.js skill|examples|patterns <source-file> <dest-file>');
+    console.error('usage: node scripts/directory-skill.js skill|examples|patterns|manifest <source-file> <dest-file>');
     process.exit(2);
   }
   try {
