@@ -18,6 +18,7 @@ const SUITES = [
   'scripts/corpus-intake-example.test.js',
   'scripts/check-style.test.js',
   'scripts/build-vale.test.js',
+  'scripts/build-vale-cli.test.js',
   'scripts/vale-cases.test.js',
   'scripts/normalize-quotes.test.js',
   'scripts/diff-spans.test.js',
