@@ -24,10 +24,6 @@ const BUNDLED_COPIES = [
     copy: 'plugins/avoid-ai-writing/skills/avoid-ai-writing/detector/CATEGORIES.md',
     bundleRoot: 'plugins/avoid-ai-writing/skills/avoid-ai-writing',
   },
-  {
-    copy: 'plugins/avoid-ai-writing-directory/skills/avoid-ai-writing/detector/CATEGORIES.md',
-    bundleRoot: 'plugins/avoid-ai-writing-directory/skills/avoid-ai-writing',
-  },
 ];
 
 // Tracked files only: a nested checkout (.worktrees/, .claude/worktrees/) or
