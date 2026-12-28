@@ -8,6 +8,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const AIDetector = require('../detector/patterns.js');
 const { CARVE_OUTS, isQuoted } = require('./carve-out-recall.js');
 
@@ -117,6 +118,27 @@ test('labels file uses only the documented labels and strata', () => {
     assert.ok(c.note && c.note.length > 0, `${c.key}: note`);
     assert.ok(!keys.has(c.key), `${c.key}: duplicate`);
     keys.add(c.key);
+  }
+});
+
+// A measurement always prints to stdout, so empty stdout shows that none ran.
+const cli = (...args) => spawnSync(process.execPath, [require.resolve('./carve-out-recall.js'), ...args], { encoding: 'utf8' });
+
+test('an unknown argument exits 2 before any measurement', () => {
+  for (const args of [['--jsn'], ['--json', '--verbose'], ['--help', '--jsn'], ['extra']]) {
+    const result = cli(...args);
+    assert.equal(result.status, 2, `${args.join(' ')}: ${result.stderr}`);
+    assert.equal(result.stdout, '', args.join(' '));
+    assert.match(result.stderr, /Unknown argument/);
+  }
+});
+
+test('--help lists the options and exits 0 without measuring', () => {
+  for (const flag of ['--help', '-h']) {
+    const result = cli(flag);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^Usage:[\s\S]*--json[\s\S]*--help/);
+    assert.doesNotMatch(result.stdout, /^candidates /m);
   }
 });
 
