@@ -8,7 +8,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
-- The skill now makes every justified edit in the first pass, including cuts. With `--iterate 1`, an editor could flag a filler line such as "The future looks bright." and still leave it in, saying the pass was used up or the source had no replacement (#322).
+- The skill now tells the editor to make every justified edit in the first pass, including cuts. With `--iterate 1`, an editor could flag a filler line such as "The future looks bright." and still leave it in, saying the pass was used up or the source had no replacement (#322).
 
 ## [3.44.1] — 2026-12-28
 
