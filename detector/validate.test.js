@@ -899,6 +899,10 @@ test('a commitment the source made, a hedge, a quote or a signpost is not an add
     ['The founder says a refund is certain.', 'The founder told us: “I promise you a refund.”'],
     ['The tool exports files.', 'The tool exports files. We will refund you?'],
     ['The tool exports files.', "The tool exports files. We'll cover pricing below."],
+    // What happens to the writer is not something the writer promises to do.
+    ['There is no charge for us.', 'We will not be billed.'],
+    ['Attendance is optional for us.', 'We will be free to skip the meeting.'],
+    ['Their answer is due Tuesday.', 'We will hear back Tuesday.'],
     ['The tool exports files.', 'The tool exports files. I doubt we will refund you.'],
     ['The tool exports files.', 'The tool exports files.\n\n> We will refund you.'],
   ]) assert.deepEqual(exactCodes(claim(before, after)), [], after);

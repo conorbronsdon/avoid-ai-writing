@@ -1132,11 +1132,14 @@ const AIDetectorValidate = (() => {
   const SKIPPED_ADVERBS = new Set(['also', 'always', 'gladly', 'happily', 'personally', 'still', 'then', 'now',
     'even', 'just', 'once', 'recently', 'first', 'really', 'actually', 'simply', 'never', 'not', 'only', 'absolutely']);
   // "We'll cover three options" steers the reader and "we'll need a key"
-  // predicts; neither commits the writer to anything.
+  // predicts; neither commits the writer to anything. "We will be billed" and
+  // "we'll hear back" are things that happen to the writer. "Be" also covers
+  // "we will be available", a real offer this gives up.
   const NOT_A_PROMISE = new Set(['cover', 'see', 'look', 'explore', 'discuss', 'walk', 'show', 'explain', 'start',
     'begin', 'use', 'learn', 'dive', 'examine', 'focus', 'return', 'assume', 'call', 'describe', 'compare', 'admit',
     'say', 'take', 'go', 'break', 'talk', 'touch', 'skip', 'leave', 'need', 'have', 'know', 'find', 'lose', 'miss',
-    'become', 'end', 'win', 'fail', 'want', 'get', 'turn', 'set', 'consider', 'review', 'outline', 'share', 'list']);
+    'become', 'end', 'win', 'fail', 'want', 'get', 'turn', 'set', 'consider', 'review', 'outline', 'share', 'list',
+    'be', 'hear']);
   const OPINION = new Set(['think', 'hope', 'doubt', 'believe', 'expect', 'guess', 'suspect', 'whether', 'wonder']);
   const NOT_PAST = new Set(['need', 'feed', 'succeed', 'proceed', 'speed', 'exceed', 'embed', 'wanted']);
   // "As I mentioned", "I've listed the steps": about the text, not a life.

@@ -63,7 +63,8 @@ reordering stay silent.
 promise needs a source sentence that already promises the same thing: “We
 will ship in March” becoming “We guarantee we will ship in March” warns. A
 plain “we will” stays silent when it is hedged, when it steers the reader
-(“we'll cover three options”), or when a source plan of any wording
+(“we'll cover three options”), when it uses “be” or “hear” (“we will not be
+billed”, “we'll hear back Tuesday”), or when a source plan of any wording
 disappeared, since the new sentence may be its paraphrase.
 
 `history-added` looks for “I” with a past-tense verb, or “me” or “my” with a
@@ -78,13 +79,19 @@ when the sentence is otherwise word for word the same.
 Text inside quotation marks and questions are skipped by the first two.
 
 Known gaps: a promise with another subject (“Acme will refund you”, “Refunds
-are guaranteed”), a plain “we will” that reverses a refusal kept elsewhere
-in the source, a promise that takes the place of a dropped plan or promise, a promise
+are guaranteed”), an offer built on “be” (“We will be available all
+day”, “We will be refunding everyone”), a plain “we will”
+that reverses a refusal kept elsewhere in the source, a promise that takes the place of a dropped plan or promise, a promise
 that reuses words from one part of the source, an undated story added to a
 first-person draft, any added history in a first-person draft that mentions
 dates, and “can” → “will” or a finished plan in a sentence that was also
-reworded. An offer drawn from an instruction still warns (“contact support for
-assistance” → “contact support and we'll help”).
+reworded.
+
+Known false alarms: the check compares words, not meaning, so a plain “we
+will” that restates the source in different words can still warn. One example
+is an offer drawn from an instruction (“contact support for assistance” →
+“contact support and we'll help”). Read the warning as a prompt to compare the
+two sentences.
 
 Evidence: none of these four codes fires on 101 distinct source and rewrite
 pairs extracted from `evals/rewrite`, or on the reviewer-approved outputs
