@@ -31,7 +31,14 @@ Departures from the protocol:
 - **One family**, as above.
 - **`release-notes` leaves out some busy projects.** The query read only each
   repository's 60 newest releases, so a repository with more than 60 since the
-  cutoff was dropped even if it had older ones that qualify.
+  cutoff was dropped even if it had older ones that qualify. Releases were also
+  taken in the order they were created, not published, so where those differ the
+  pair may not be the last two.
+- **`investor-update` figures may include later corrections.** The SEC data gives
+  each quarter's current value, which a filing after 2022-11-30 may have
+  restated.
+- **These gaps stay in [`frames.mjs`](frames.mjs) on purpose.** It is the script
+  that drew this batch. Fix them before drawing another.
 - **Some rules were fixed late or are still open.** The protocol wants all of
   them committed before generation. The tasks, prompts, models and settings
   were. The flag thresholds and preamble rule in [`freeze.py`](freeze.py) were
@@ -50,7 +57,8 @@ Departures from the protocol:
 ## Tasks
 
 [`frames.mjs`](frames.mjs) draws tasks by fixed query, in a seeded order that
-rotates through the strata. Dated sources were published before 2022-11-30. Their
+rotates through the strata. Dated sources are from before 2022-11-30, apart from the SEC
+restatements noted above. Their
 text was read in December 2026, so a later edit to an issue or a blog
 description would not show.
 

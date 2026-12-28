@@ -109,7 +109,7 @@ def main(store):
             for b in iter(lambda: f.read(1 << 20), b""):
                 h.update(b)
         return {"bytes": p.stat().st_size, "sha256": h.hexdigest()}
-    out = {"rows": len(rows), "received": [f(r["received_at"] for r in rows if "received_at" in r) for f in (min, max)],
+    out = {"rows": len(rows), "received": [f((r["received_at"] for r in rows if "received_at" in r), default=None) for f in (min, max)],
            "files": {p: digest(store / p) for p in ("submitted.jsonl", "ledger.jsonl", "ledger-metadata.jsonl", "pilot.jsonl")},
            "models": {}, "flags_by_register": {}}
     for m in sorted({r["requested_model"] for r in rows}):
