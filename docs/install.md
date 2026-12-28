@@ -185,7 +185,9 @@ For a Custom GPT Knowledge upload, add a short instruction directing the GPT to 
 |---|---|---|
 | Claude Code or Cowork plugin | `/plugin marketplace update conorbronsdon-skills`, then `/plugin update avoid-ai-writing@conorbronsdon-skills` | `/plugin uninstall avoid-ai-writing@conorbronsdon-skills` |
 | `git clone` | Run `git pull` in the cloned folder | Delete the cloned folder |
-| ClawHub | `clawhub update avoid-ai-writing` | `clawhub uninstall avoid-ai-writing` |
+| ClawHub | `npx clawhub update avoid-ai-writing` | `npx clawhub uninstall avoid-ai-writing` |
 | Cursor rule or another single file | Download the file again | Delete the file |
+
+Run the ClawHub commands from the folder you installed from, with the same `--workdir` or `--dir` if you used one.
 
 Start a new session after updating so your agent loads the new version.

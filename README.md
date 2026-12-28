@@ -123,6 +123,8 @@ It then appears as `/avoid-ai-writing`.
 
 The [install guide](docs/install.md#other-agents) has each tool's size limit and documentation link.
 
+<a id="triggering-the-skill"></a>
+
 ## Using the skill
 
 Ask in plain language, such as "remove the AI-isms from this post" or "make this sound less like AI". The skill picks a mode from what you say, or you can set one:
@@ -155,6 +157,8 @@ These options work with the skill, not the detector's command line:
 
 More detail: [how personal voice works](SKILL.md#personal-voice-in-rewrite-and-edit), the [glossary](GLOSSARY.md), the [offline playground](playground/) for comparing a revision with its original, and the [experimental repetition review](docs/repetition.md) for repeated passages.
 
+<a id="why-a-skill-not-just-a-prompt"></a>
+
 ## How it works
 
 A one-shot "make this sound human" prompt catches the obvious patterns. This skill works from a written catalog with limits on what it may change:
@@ -169,6 +173,19 @@ What it draws on:
 
 - **78 pattern categories**, listed in [`references/patterns.md`](./references/patterns.md). CI checks this count against the catalog.
 - **116-entry word replacement table across 3 tiers + 10 Tier 3 phrases.** Tier 1 words are flagged unless a listed exception applies, Tier 2 words when they cluster, and Tier 3 words at high density. The [glossary](GLOSSARY.md) explains how each tier counts as evidence.
+
+<!-- Old section links land here; the tables are in docs/pattern-examples.md. -->
+<a id="content-patterns"></a>
+<a id="language-patterns"></a>
+<a id="structure-patterns"></a>
+<a id="communication-patterns"></a>
+<a id="meta-patterns"></a>
+<a id="structural-detection-v34"></a>
+<a id="ai-tool-fingerprints--later-additions-v3538"></a>
+<a id="conversational-register-patterns-v315"></a>
+<a id="share-post-framing-v320"></a>
+<a id="narrated-candor-v321"></a>
+<a id="unnecessary-hyphenation-v324"></a>
 
 ## Pattern reference
 
