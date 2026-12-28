@@ -54,5 +54,33 @@
     "mechanicalOk": true,
     "warningCodes": [],
     "semanticAssessment": "Mechanism removed; mechanical checks cannot detect this semantic failure."
+  },
+  {
+    "id": "proposal-possibility-kept",
+    "original": "I might send the proposal on Friday.",
+    "candidate": "I may send the proposal on Friday.",
+    "mechanicalOk": true,
+    "warningCodes": [],
+    "semanticAssessment": "Both versions leave Friday tentative."
+  },
+  {
+    "id": "proposal-promise-added",
+    "original": "I might send the proposal on Friday.",
+    "candidate": "I will send the proposal on Friday.",
+    "mechanicalOk": true,
+    "warningCodes": [
+      "hedge-dropped"
+    ],
+    "semanticAssessment": "The sender now promises delivery on Friday."
+  },
+  {
+    "id": "proposal-availability-to-promise",
+    "original": "I can send the proposal by 3 pm on Friday.",
+    "candidate": "I will send the proposal by 3 pm on Friday.",
+    "mechanicalOk": true,
+    "warningCodes": [
+      "hedge-dropped"
+    ],
+    "semanticAssessment": "The sender offered to send the proposal by 3 pm. The rewrite commits them to that deadline."
   }
 ]
