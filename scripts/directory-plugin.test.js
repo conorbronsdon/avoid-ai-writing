@@ -228,7 +228,7 @@ check('directory copy does not offer to hide AI use or promise a detector', () =
   assert.ok(skill.includes('Never remove a statement that AI was used'));
   assert.ok(patterns.includes('This copy of the skill ships no detector.'));
   assert.ok(!/can also be evaded/.test(skill));
-  assert.ok(!/strip every markup token|strip the AI-referrer/.test(patterns));
+  assert.ok(!/strip every markup token|strip the AI-referrer|fingerprints|is the signature/.test(patterns));
   for (const rel of shippedMarkdown) assert.ok(!read(rel).includes('CATEGORIES.md'), `${rel} names a file that is not shipped`);
   assert.ok(!JSON.parse(read('.claude-plugin/plugin.json')).keywords.includes('humanize'));
 });
