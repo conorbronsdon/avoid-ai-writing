@@ -1261,6 +1261,7 @@ const AIDetectorValidate = (() => {
     if (candidates.length) {
       const promised = clauseIndex();
       const promisedNot = clauseIndex();
+      const sourcePromises = [];
       for (const s of before) {
         const flags = quotedBefore.get(s.index);
         const { words, clauseStart, clauseEnd } = s;
@@ -1275,6 +1276,7 @@ const AIDetectorValidate = (() => {
           for (let k = from; k < to; k += 1) if (!flags[k] && isContent(words[k])) own.add(stem(words[k]));
           const id = `${s.index}:${i}`;
           indexClause(promised, id, own);
+          if (!kept.has(s.index)) sourcePromises.push([...own]);
           if (words.slice(i + 1, to).some((x) => NEGATIONS.has(x))) indexClause(promisedNot, id, own);
         }
       }
@@ -1285,6 +1287,12 @@ const AIDetectorValidate = (() => {
           if (strong) { if (!coversHalf(negated ? promisedNot : promised, scope)) explicit.add(s); }
           else if (scope.length && !inSource(scope)) plain.add(s);
         }
+      }
+      if (explicit.size && sourcePromises.length) {
+        // "We guarantee a complete reimbursement" → "We promise a full refund":
+        // a source promise whose words are gone can account for one new one.
+        const target = neighbourIndex(after);
+        if (explicit.size <= sourcePromises.filter((own) => !coversHalf(target, own)).length) explicit.clear();
       }
       if (plain.size) {
         // A source plan whose words are gone was cut or paraphrased ("we will

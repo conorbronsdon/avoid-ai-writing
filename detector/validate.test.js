@@ -870,6 +870,8 @@ test('an added promise or guarantee → commitment-added, in untouched and rewor
     'We guarantee privacy, but the founder said, “I guarantee refunds.”', 'We guarantee privacy, but refunds take a week.']) {
     assert.deepEqual(exactCodes(claim(source, `${source} We guarantee refunds.`)), ['commitment-added'], source);
   }
+  // One reworded promise accounts for one new-looking promise, not two.
+  assert.deepEqual(exactCodes(claim('We guarantee a complete reimbursement.', 'We promise a full refund. We guarantee it will work.')), ['commitment-added']);
   // A promise not to act is new even where the source promised to act.
   assert.deepEqual(exactCodes(claim('We guarantee refunds.', 'We promise not to refund.')), ['commitment-added']);
   assert.deepEqual(exactCodes(claim('We guarantee never to sell data.', 'We promise never to sell data.')), []);
@@ -888,6 +890,7 @@ test('a commitment the source made, a hedge, a quote or a signpost is not an add
     ['Customers get a refund if they are unhappy.', "We'll refund unhappy customers."],
     ['Our team is committed to answering every ticket.', 'We promise to answer every ticket.'],
     ['Refunds are guaranteed.', 'We guarantee refunds.'],
+    ['We guarantee a complete reimbursement.', 'We promise a full refund.'],
     ['We plan to open a second office. Hiring begins soon.', "We'll open a second office, and hiring starts soon."],
     ['Results vary by site.', "We can't guarantee results."],
     ['The date is uncertain.', 'We will probably slip a week.'],
