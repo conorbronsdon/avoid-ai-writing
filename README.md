@@ -81,6 +81,7 @@ For a record of each edit, request [an edit receipt](docs/edit-receipts.md) with
     * [Gate prose in GitHub Actions or pre-commit](#gate-prose-in-github-actions-or-pre-commit)
     * [Use the detector over MCP](#use-the-detector-over-mcp)
     * [Check protected content after a rewrite](#check-protected-content-after-a-rewrite)
+- [Companion tools](#companion-tools)
 - [Pre-publish pipeline](#pre-publish-pipeline)
 - [House style is a different job](#house-style-is-a-different-job)
 - [More from me](#more-from-me)
@@ -416,6 +417,16 @@ documentation with this repo's detector and publishes the result, including two
 defects the scan found in our own work. `npm run self-scan` reproduces it, and
 CI fails when a document drifts past its budget.
 
+## Companion tools
+
+This skill checks whether a draft reads like a model wrote it. These free skills cover the steps around it, and each works on its own.
+
+| When you want to | Use |
+|---|---|
+| Plan what to write next | [managing-editor](https://github.com/conorbronsdon/managing-editor) helps you choose the next newsletter issue and build a calendar that fits your hours. |
+| Sound like yourself | [write-like-me](https://github.com/conorbronsdon/write-like-me) builds a voice profile from your own writing. Pass it to this skill with [`--voice-profile`](SKILL.md#personal-voice-in-rewrite-and-edit). |
+| Check the claims | [fact-check](https://github.com/conorbronsdon/fact-check) tries to refute each claim against a primary source. [Run it before this skill](#pre-publish-pipeline). |
+
 ## Pre-publish pipeline
 
 This skill answers one question: does the draft sound like a model? Run [fact-check](https://github.com/conorbronsdon/fact-check?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing) first to answer the other one: are the claims true? It pulls out the specific claims it can check (numbers, dates, names, quotes, firsts), tries to refute each against a primary source, and returns a verdict per claim. It flags and never edits, and a claim it couldn't settle is marked unverified, not passed.
@@ -448,8 +459,6 @@ guardrails first.
 - [What I'm building](https://conorbronsdon.com/builds/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing) — public projects across agent skills, MCP servers, creator tools, and Mojo.
 - [Chain of Thought](https://chainofthought.show/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing) — conversations with the people shipping AI systems.
 - [repo-audit](https://github.com/conorbronsdon/repo-audit) — checks whether repository claims are enforced, advisory, or guidance.
-- [write-like-me](https://github.com/conorbronsdon/write-like-me) — builds a voice profile from your own writing, then drafts and checks text against it.
-- [fact-check](https://github.com/conorbronsdon/fact-check) — extracts every checkable claim in a draft and tries to refute each against primary sources.
 - [grokkable-output](https://github.com/conorbronsdon/grokkable-output) — makes agent replies readable in one pass: verdict first, claims that trace to evidence.
 - [context-drift](https://github.com/conorbronsdon/context-drift) — finds copied facts, vendored skills, and agent instruction files that have gone stale.
 - [agent-skill-builder](https://github.com/conorbronsdon/agent-skill-builder) — builds agent skills with spec-current frontmatter and a validator that fails on drift.
