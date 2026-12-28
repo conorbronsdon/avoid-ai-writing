@@ -396,7 +396,10 @@ loads `./patterns.js` by default. `skipResidual` never bypasses mechanical check
 missing, more than 40% of the words dropped, or a sentence lost its negation
 (`negation-flipped` when the matched sentence has the same content-word
 stems, `negation-dropped` otherwise), every hedge (`hedge-dropped`), or the qualifier on a figure
-(`approximation-dropped`). Claim checks align each
+(`approximation-dropped`). They also cover a promise (`commitment-added`) or
+first-person history (`history-added`) the source doesn't have, `can` turned into
+`will` (`modal-changed`), and planned or ongoing work reported as finished
+(`progress-changed`). Claim checks align each
 sentence with its best rewritten match; see
 [preservation validator](../docs/preservation-validator.md) for what stays
 silent. Number comparisons are literal:

@@ -71,7 +71,7 @@
     "warningCodes": [
       "hedge-dropped"
     ],
-    "semanticAssessment": "The sender now promises delivery on Friday."
+    "semanticAssessment": "The sender now commits to sending the proposal on Friday."
   },
   {
     "id": "proposal-availability-to-promise",
@@ -79,6 +79,7 @@
     "candidate": "I will send the proposal by 3 pm on Friday.",
     "mechanicalOk": true,
     "warningCodes": [
+      "modal-changed",
       "hedge-dropped"
     ],
     "semanticAssessment": "The sender offered to send the proposal by 3 pm. The rewrite commits them to that deadline."
