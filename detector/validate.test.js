@@ -932,6 +932,8 @@ test('reworded experience, a new narrator for the same facts and quotes are not 
     ['I like the tool.', 'I like the tool. I found it easy.'],
     ['The tool exports files.', 'The tool exports files. I run a support desk.'],
     ['The tool exports files.', "The tool exports files. I'd choose CSV."],
+    ['Please provide the document.', 'I was wondering if you could send the report.'],
+    ['Please provide the document.', 'I was just hoping you could send the report.'],
     ['As discussed above, the cache is small.', 'As I mentioned, the cache is small.'],
     ['The tool exports files.', 'The tool exports files. “I spent ten years on it,” the founder said.'],
     ['The tool exports files.', 'The tool exports files. Last year it exported more.'],

@@ -1232,6 +1232,8 @@ const AIDetectorValidate = (() => {
       if (words[at] === 'have') at = skipAdverbs(words, at + 1);
       const verb = words[at] || '';
       if (ABOUT_THE_TEXT.has(verb) || NOT_PAST.has(verb)) continue;
+      // "I was wondering if you could" is a request.
+      if (['was', 'were'].includes(verb) && ['wondering', 'hoping'].includes(words[skipAdverbs(words, at + 1)])) continue;
       if (IRREGULAR_PAST.has(verb) || /..ed$/.test(verb) || perfect && PAST_AFTER_HAVE.has(verb)) return true;
     }
     return false;
