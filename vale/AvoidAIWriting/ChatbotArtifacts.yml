@@ -7,10 +7,10 @@ ignorecase: true
 nonword: true
 tokens:
   - '\bi\s+hope\s+this\s+helps\b'
-  - '\bcertainly!\b'
-  - '\babsolutely!\b'
-  - '\bgreat\s+question!\b'
-  - '\bexcellent\s+point!\b'
+  - '\bcertainly!'
+  - '\babsolutely!'
+  - '\bgreat\s+question!'
+  - '\bexcellent\s+point!'
   - '\bfeel\s+free\s+to\s+reach\s+out\b'
   - '\blet\s+me\s+know\s+if\s+you\s+need\s+anything\b'
   - '\bin\s+this\s+article,?\s+we\s+will\s+explore\b'
