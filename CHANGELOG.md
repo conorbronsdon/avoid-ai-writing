@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The preservation validator now reads inline code that wraps onto the next line or holds a backtick. It paired backticks one line at a time, so after such a span it took the prose between two spans for code. Rewording that prose was blocked as `inline-code-missing`, while a changed command, figure or link beside it could pass. A command that only wraps at a different word is no longer reported.
+
 ## [3.44.1] — 2026-12-28
 
 ### Changed
