@@ -97,6 +97,9 @@ const AIDetectorValidate = (() => {
   const INLINE_TEXT_BREAK = /^\s*(?:$|[>|]|#{1,6}(?:\s|$)|[-*+](?:\s|$)|\d{1,9}[.)](?:\s|$)|[-=*_](?:[ \t]*[-=*_])*[ \t]*$|`{3,}[^`]*$|~{3,})/;
   const ONE_LINE_TEXT = /^\s*(?:(?:[-*+>]|\d{1,9}[.)])\s*)*(?:#{1,6}(?:\s|$)|\|)/;
   const QUOTE_PREFIX = /^(?:[ \t]*>)*/;
+  const ORDERED_ITEM = /^\s*(\d{1,9})[.)](?:\s|$)/;
+  // The row under a table's header. It needs a pipe, or it is a heading underline.
+  const TABLE_DELIMITER = /^(?=[^|]*\|)[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 
   /**
    * Inline code spans outside fences as [start, end], delimiters included.
@@ -130,12 +133,15 @@ const AIDetectorValidate = (() => {
     let b = 0;
     let offset = 0;
     let depth = -1; // Quote depth of the open paragraph, or -1 when none is open.
+    let inTable = false; // Every table row is its own inline text, outer pipes or not.
+    let inOrderedList = false; // Outside one, only an item numbered 1 can cut a paragraph short.
     for (const line of text.split('\n')) {
       const start = offset;
       offset += line.length + 1;
       while (f < fences.length && fences[f][1] <= start) f += 1;
       if (f < fences.length && fences[f][0] <= start) {
         depth = -1;
+        inTable = false;
         continue;
       }
       while (b < indented.length && indented[b].end <= start) b += 1;
@@ -144,7 +150,14 @@ const AIDetectorValidate = (() => {
       const lineDepth = quote.split('>').length - 1;
       const body = line.slice(quote.length).trimEnd();
       // A line with fewer `>` than the paragraph it continues is still part of it.
-      const continues = lineDepth <= depth && !INLINE_TEXT_BREAK.test(body) && !interruptsParagraph(body);
+      const item = ORDERED_ITEM.exec(body);
+      const wrappedNumber = item && Number(item[1]) !== 1 && !inOrderedList;
+      if (TABLE_DELIMITER.test(body) && depth >= 0) inTable = true;
+      else if (body === '') inTable = false;
+      const continues = lineDepth <= depth && !inTable
+        && (wrappedNumber || !INLINE_TEXT_BREAK.test(body)) && !interruptsParagraph(body);
+      if (item && !continues) inOrderedList = true;
+      else if (depth === -1 && body !== '' && !/^\s/.test(body) && !item) inOrderedList = false;
       if (!continues) pairRuns();
       for (const { 0: run, index } of line.matchAll(/`+/g)) {
         let slashes = 0;

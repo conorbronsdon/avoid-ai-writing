@@ -232,6 +232,28 @@ test('an unmatched backtick never pairs with one in another block', () => {
   assert.ok(maskCode('# The ` key\nRun `npm test` first.').startsWith('# The ` key\nRun '), 'a heading is one line');
 });
 
+test('a wrapped line that starts with a number other than 1 is still the paragraph', () => {
+  const run = (before, from, to) => {
+    assert.ok(before.includes(from), from);
+    return codes(validate(before, before.replace(from, to), { skipResidual: true }));
+  };
+  assert.deepEqual(run('Run `step\n2. deploy` now.', 'deploy', 'destroy'), ['inline-code-missing']);
+  // In an ordered list the same line is the next item, so a stray backtick stops there.
+  for (const list of ['1. The ` key.\n2. Run `npm test` first.', '3. The ` key.\n4. Run `npm test` first.',
+    '1. One.\n   - The ` key.\n2. Run `npm test` first.', '1. One.\n\n2. The ` key.\n3. Run `npm test` first.']) {
+    assert.ok(run(list, 'npm test', 'npm run').includes('inline-code-missing'), list);
+  }
+  assert.ok(run('The ` key.\n1. Run `npm test` first.', 'npm test', 'npm run').includes('inline-code-missing'));
+});
+
+test('an unmatched backtick never pairs across table rows without outer pipes', () => {
+  const table = 'Key ` | Command\n--- | ---\nfoo ` | press\nbar | `npm test`\n\nThen run `git\npush` once.';
+  for (const [from, to] of [['npm test', 'npm run'], ['push', 'pull']]) {
+    assert.ok(codes(validate(table, table.replace(from, to), { skipResidual: true })).includes('inline-code-missing'), from);
+  }
+  assert.ok(maskCode(table).startsWith('Key ` | Command\n--- | ---\nfoo ` | press\nbar | '));
+});
+
 test('code spans are compared as rendered, and code in a fence is reported once', () => {
   assert.deepEqual(codes(validate('Run `` npm test `` now, please.', 'Please run `npm test` now.', { skipResidual: true })), []);
   const fenced = 'Example:\n\n```md\nRun `npm test` now.\n```\n';
