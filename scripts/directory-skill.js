@@ -53,11 +53,13 @@ function remoteLinkProblems(text, label) {
 // One [text](https://...) link. A URL may hold one level of parentheses.
 const OUTSIDE_LINK_RE = /\[((?:[^\[\]]|\[[^\]]*\])+)\]\(https?:\/\/((?:[^\s()]|\([^\s()]*\))+)\)/g;
 
-/** Turns links to outside pages into plain text. An arXiv link keeps its number, unless its line already gives it. */
+/** Turns links to outside pages into plain text. An arXiv link keeps its number, unless its line already gives it, and a pinned link to this repository keeps its path and commit. */
 function flattenLinks(text) {
   return text.split('\n').map((line) => {
     const flat = line.replace(OUTSIDE_LINK_RE, '$1');
     return line.replace(OUTSIDE_LINK_RE, (_, label, url) => {
+      const pinned = /^github\.com\/conorbronsdon\/avoid-ai-writing\/(?:tree|blob)\/([0-9a-f]{7})[0-9a-f]{33}\/([^#]+)/.exec(url);
+      if (pinned) return `${label} (${pinned[2]} at ${pinned[1]})`;
       const arxiv = /^arxiv\.org\/abs\/(\d{4}\.\d{4,5})/.exec(url);
       return arxiv && !flat.includes(arxiv[1]) ? `${label} (arXiv ${arxiv[1]})` : label;
     });

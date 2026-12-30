@@ -31,8 +31,10 @@ command is needed.
    rewrite and a list of changes.
 2. "Scan this README for AI writing patterns, but don't rewrite it." You get
    the findings, each quoted with the rule behind it, and no edits.
-3. "Edit `post.md` in place, in a warm voice." Claude changes only the
-   passages with a finding and lists each edit.
+3. "Edit `post.md` in place." Claude changes only the passages with a finding
+   and lists each edit. If you also ask for a voice, such as "warm", it can
+   reword other passages to match, but not quotes, code or other protected
+   content.
 4. "Check the structure of this essay." Claude reviews how the piece is built,
    such as sections that all follow one shape, and leaves the wording alone.
 

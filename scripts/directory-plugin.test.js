@@ -227,11 +227,13 @@ check('directory copy links the files it ships locally', () => {
 // model follows names its sources without linking out.
 check('directory copy instructions link to no outside page', () => {
   for (const rel of shippedMarkdown.filter((r) => r !== 'README.md')) {
-    const text = fs.readFileSync(path.join(directoryRoot, rel), 'utf8');
-    assert.deepStrictEqual(text.match(/\]\(https?:[^)]*\)?/g), null, rel);
+    // Inline, reference-style and bare links alike; the frontmatter names the repository.
+    const text = fs.readFileSync(path.join(directoryRoot, rel), 'utf8').replace(/^---\r?\n[\s\S]*?\n---\r?\n/, '');
+    assert.deepStrictEqual(text.match(/https?:\/\/\S*/g), null, rel);
   }
   assert.strictEqual(flattenLinks('See [a [b] c](https://x.org/y_(z)), [local](a.md) and [Liang](https://arxiv.org/abs/2304.02819v1).'),
     'See a [b] c, [local](a.md) and Liang (arXiv 2304.02819).');
+  assert.strictEqual(flattenLinks('the [results](https://github.com/conorbronsdon/avoid-ai-writing/tree/77a859acdd87ad1b7450e46a1d1651f2b3007833/docs/x)'), 'the results (docs/x at 77a859a)');
   assert.strictEqual(flattenLinks('[Liang](https://arxiv.org/abs/2304.02819v1) (arXiv 2304.02819, 2023)'), 'Liang (arXiv 2304.02819, 2023)');
 });
 
