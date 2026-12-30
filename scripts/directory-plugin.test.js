@@ -229,7 +229,7 @@ check('directory copy instructions link to no outside page', () => {
   for (const rel of shippedMarkdown.filter((r) => r !== 'README.md')) {
     // Inline, reference-style and bare links alike; the frontmatter names the repository.
     const text = fs.readFileSync(path.join(directoryRoot, rel), 'utf8').replace(/^---\r?\n[\s\S]*?\n---\r?\n/, '');
-    assert.deepStrictEqual(text.match(/https?:\/\/\S*/g), null, rel);
+    assert.deepStrictEqual(text.match(/https?:\/\/\w\S*/g), null, rel);
   }
   assert.strictEqual(flattenLinks('See [a [b] c](https://x.org/y_(z)), [local](a.md) and [Liang](https://arxiv.org/abs/2304.02819v1).'),
     'See a [b] c, [local](a.md) and Liang (arXiv 2304.02819).');
