@@ -25,7 +25,7 @@ This is a **writing-quality tool**, not a verdict. The patterns flagged here are
 
 The patterns are useful as a signal — both for cleaning up your own writing and for assessing whether a piece reads as AI-generated. Just don't make them the sole basis for a consequential decision (academic integrity, hiring, publication, attribution). Several rules here also fire on second-language writing, deadline-pressed humans, and technical genres that compress vocabulary by design. Pair the signal with context: who wrote it, what genre, what the writer's normal voice looks like, what other evidence you have.
 
-Check vocabulary repetition in context. In a [matched school essay sample](https://github.com/conorbronsdon/avoid-ai-writing/tree/main/evals/l2-persuade/2026-11-29), the low-diversity rule fired more often for English learners. Never use it alone to infer authorship or pressure a writer to swap accurate terms for synonyms.
+Check vocabulary repetition in context. In a matched school essay sample, the low-diversity rule fired more often for English learners. Never use it alone to infer authorship or pressure a writer to swap accurate terms for synonyms.
 
 <!-- reference-loading:start -->
 Before auditing or rewriting any text, read [references/patterns.md](references/patterns.md) in full. It contains the word tiers, pattern catalog, and context/voice profiles. These rules and their exceptions are required for quick passes as well as full audits. Resolve bundled command and example paths from this skill directory.

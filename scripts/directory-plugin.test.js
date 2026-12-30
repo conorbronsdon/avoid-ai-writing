@@ -12,7 +12,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { buildSkill, buildExamplesReadme, buildPatterns, buildManifest, commandProblems, remoteLinkProblems, replaceOnce } = require('./directory-skill');
+const { buildSkill, buildExamplesReadme, buildPatterns, buildReadme, buildManifest, flattenLinks, commandProblems, remoteLinkProblems, replaceOnce } = require('./directory-skill');
 
 const root = path.resolve(__dirname, '..');
 const directoryRoot = path.join(root, 'plugins', 'avoid-ai-writing-directory');
@@ -41,6 +41,7 @@ const MANIFEST_KEYS = new Set([
 // apart from an optional .claude-plugin icon. Files listed in BUILT are not
 // byte copies: they must equal their source run through directory-skill.js.
 const EXPECTED = {
+  'README.md': 'docs/claude-plugin.md',
   '.claude-plugin/plugin.json': 'plugins/avoid-ai-writing/.claude-plugin/plugin.json',
   'skills/avoid-ai-writing/SKILL.md': 'SKILL.md',
   'skills/avoid-ai-writing/references/patterns.md': 'references/patterns.md',
@@ -49,6 +50,7 @@ for (const name of fs.readdirSync(path.join(root, 'examples'))) {
   EXPECTED[`skills/avoid-ai-writing/examples/${name}`] = `examples/${name}`;
 }
 const BUILT = {
+  'README.md': buildReadme,
   '.claude-plugin/plugin.json': buildManifest,
   'skills/avoid-ai-writing/SKILL.md': buildSkill,
   'skills/avoid-ai-writing/examples/README.md': buildExamplesReadme,
@@ -221,6 +223,27 @@ check('directory copy links the files it ships locally', () => {
   assert.ok(!/\]\(https?:/.test(examples), 'the config guide sends the model to an outside page');
 });
 
+// The README is for people, so it may link the policy pages. Everything the
+// model follows names its sources without linking out.
+check('directory copy instructions link to no outside page', () => {
+  for (const rel of shippedMarkdown.filter((r) => r !== 'README.md')) {
+    const text = fs.readFileSync(path.join(directoryRoot, rel), 'utf8');
+    assert.deepStrictEqual(text.match(/\]\(https?:[^)]*\)?/g), null, rel);
+  }
+  assert.strictEqual(flattenLinks('See [a [b] c](https://x.org/y_(z)), [local](a.md) and [Liang](https://arxiv.org/abs/2304.02819v1).'),
+    'See a [b] c, [local](a.md) and Liang (arXiv 2304.02819).');
+});
+
+// Without its own README the plugin is judged by the repository's, which
+// covers other packages and their install commands.
+check('directory copy ships a README that says what the plugin runs, sends and installs', () => {
+  const readme = fs.readFileSync(path.join(directoryRoot, 'README.md'), 'utf8');
+  for (const line of ['It runs no code.', 'It sends nothing anywhere and fetches nothing.', 'It installs nothing']) assert.ok(readme.includes(line), line);
+  assert.ok((readme.match(/^\d+\. "/gm) || []).length >= 3, 'the README needs at least three example requests');
+  assert.ok(!/\]\(\.\.\//.test(readme), 'the README links outside the plugin folder');
+  assert.ok(!/\/plugin (?:install|marketplace)|marketplace/i.test(readme), 'the README points to another plugin');
+});
+
 check('directory copy does not offer to hide AI use or promise a detector', () => {
   const read = (rel) => fs.readFileSync(path.join(directoryRoot, rel), 'utf8');
   const skill = read('skills/avoid-ai-writing/SKILL.md');
@@ -230,7 +253,8 @@ check('directory copy does not offer to hide AI use or promise a detector', () =
   assert.ok(!/can also be evaded|stripping AI tracking parameters/.test(skill));
   assert.ok(!/strip every markup token|strip the AI-referrer|fingerprints|is the signature/.test(patterns));
   for (const rel of shippedMarkdown) assert.ok(!read(rel).includes('CATEGORIES.md'), `${rel} names a file that is not shipped`);
-  assert.ok(!JSON.parse(read('.claude-plugin/plugin.json')).keywords.includes('humanize'));
+  const { keywords } = JSON.parse(read('.claude-plugin/plugin.json'));
+  assert.ok(!keywords.includes('humanize') && !keywords.includes('ai-detection'));
 });
 
 check('remote link check fires on shipped files only', () => {
