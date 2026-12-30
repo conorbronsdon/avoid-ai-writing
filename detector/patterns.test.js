@@ -946,6 +946,18 @@ test('chatbot artifacts score as P0 critical', () => {
   assert.equal(AIDetector.SEVERITY_LABELS[chatbotIssues[0].severity], 'P0');
 });
 
+test('#663: chatbot artifacts fire before whitespace and at end of text', () => {
+  const tail = 'The balance fell last quarter because two customers paid early.';
+  for (const phrase of ['Great question!', 'Certainly!', 'Absolutely!', 'Excellent point!']) {
+    const r = AIDetector.analyzeText(`${phrase} ${tail}`);
+    const chatbotIssues = r.issues.filter((i) => i.type === 'chatbot');
+    assert.equal(chatbotIssues.length, 1, `${phrase} followed by a space should flag as chatbot`);
+  }
+  const atEnd = AIDetector.analyzeText(`The balance fell last quarter because two customers paid early. Certainly!`);
+  const atEndIssues = atEnd.issues.filter((i) => i.type === 'chatbot');
+  assert.equal(atEndIssues.length, 1, 'a chatbot phrase at the end of the text should flag');
+});
+
 test('crypto-shill social post with hashtag block + bullet-NP lists flags', () => {
   // Reported 2026-05-16 as a "skipped" detection. Avoids every Tier 1
   // word ("delve", "robust", "leverage") and substitutes synonyms the

@@ -6,10 +6,6 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-### Added
-
-- The plugin marketplace lists [Write Like Me](https://github.com/conorbronsdon/write-like-me), which learns your voice from your own writing. Install it with `/plugin install write-like-me@conorbronsdon-skills`. The README points to it near the top.
-
 ## [3.44.1] — 2026-12-28
 
 ### Changed
