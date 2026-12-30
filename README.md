@@ -27,6 +27,8 @@ It can also flag without rewriting, edit a file in place, or review a piece's st
 
 **[Check a draft in your browser](https://chainofthought.show/ai-writing/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)**, no install needed. Text stays in the browser; exported reports contain excerpts.
 
+**[Get the Chain of Thought newsletter](https://newsletter.chainofthought.show/subscribe?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)**: free essays drawn from my conversations with people building AI, plus a note when a new episode is out.
+
 > **Signals, not proof.** This is a writing-quality tool, not a verdict on who wrote something. The patterns it flags are more common in AI output, but people produce them too, especially under deadline, in an unfamiliar genre, or in a second language. Don't use its findings or score as the sole basis for a decision about a person: grading, academic integrity, hiring, publication, or attribution. See [What this skill is and isn't](SKILL.md#what-this-skill-is-and-isnt).
 
 The rules and bundled detector are calibrated for English. Independently maintained [adaptations](#community--multilingual) cover other languages.
@@ -343,7 +345,7 @@ Pattern research informed by:
 
 Pull requests get an automated first-pass review from [Qodo Merge](https://github.com/marketplace/qodo-merge-pro-for-open-source), free through Qodo's open source program. Thanks to the Qodo team for supporting OSS maintainers.
 
-Authored by [Conor Bronsdon](https://github.com/conorbronsdon) · [LinkedIn](https://www.linkedin.com/in/conorbronsdon/) · [Chain of Thought podcast](https://chainofthought.show/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)
+Authored by [Conor Bronsdon](https://github.com/conorbronsdon) · [LinkedIn](https://www.linkedin.com/in/conorbronsdon/) · [Chain of Thought podcast](https://chainofthought.show/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing) · [Newsletter](https://newsletter.chainofthought.show/subscribe?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)
 
 ## Contributing
 
