@@ -38,6 +38,15 @@ command is needed.
 4. "Check the structure of this essay." Claude reviews how the piece is built,
    such as sections that all follow one shape, and leaves the wording alone.
 
+## Two versions
+
+This page describes the version submitted to Anthropic's plugin directory. The
+version in this repository's own marketplace has the same skill plus commands
+and Node scripts. Claude can run those scripts on your computer to find
+patterns, compare drafts, and check quote style, house style and preserved
+content. They run locally and send nothing. The sections below don't cover
+those scripts.
+
 ## What it reads, changes and sends
 
 The plugin is one skill: Markdown instructions, a pattern catalog, two sample

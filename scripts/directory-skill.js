@@ -237,10 +237,16 @@ const PATTERNS_REWRITES = [
 
 const buildPatterns = (text) => flattenLinks(localizeLinks(applyAll(text, PATTERNS_REWRITES), 'references/patterns.md'));
 
+// The homepage serves both versions of the plugin. The README describes one.
+const TWO_VERSIONS_RE = /## Two versions\r?\n[\s\S]*?(?=## )/;
+
 /** The plugin's homepage as its README: skill files link locally, policy pages by URL. */
-const buildReadme = (text) => text
-  .replace(/\]\(\.\.\/((?:examples|references)\/[^)]+)\)/g, '](skills/avoid-ai-writing/$1)')
-  .replace(/\]\(\.\.\/([A-Z]+\.md)\)/g, `](${REPO_URL}$1)`);
+const buildReadme = (text) => {
+  if (!TWO_VERSIONS_RE.test(text)) throw new Error('directory-skill: docs/claude-plugin.md has no "Two versions" section');
+  return text.replace(TWO_VERSIONS_RE, '')
+    .replace(/\]\(\.\.\/((?:examples|references)\/[^)]+)\)/g, '](skills/avoid-ai-writing/$1)')
+    .replace(/\]\(\.\.\/([A-Z]+\.md)\)/g, `](${REPO_URL}$1)`);
+};
 
 /** The marketplace manifest, with a plainer keyword than "humanize" and none for the detector this copy omits. */
 const buildManifest = (text) => replaceOnce(replaceOnce(text, '"humanize"', '"copyediting"', 'humanize keyword'),
