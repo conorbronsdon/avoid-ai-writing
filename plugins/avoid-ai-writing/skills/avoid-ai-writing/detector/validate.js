@@ -134,6 +134,7 @@ const AIDetectorValidate = (() => {
     let offset = 0;
     let depth = -1; // Quote depth of the open paragraph, or -1 when none is open.
     let inTable = false; // Every table row is its own inline text, outer pipes or not.
+    let afterBlank = true;
     let inOrderedList = false; // Outside one, only an item numbered 1 can cut a paragraph short.
     for (const line of text.split('\n')) {
       const start = offset;
@@ -157,7 +158,8 @@ const AIDetectorValidate = (() => {
       const continues = lineDepth <= depth && !inTable
         && (wrappedNumber || !INLINE_TEXT_BREAK.test(body)) && !interruptsParagraph(body);
       if (item && !continues) inOrderedList = true;
-      else if (depth === -1 && body !== '' && !/^\s/.test(body) && !item) inOrderedList = false;
+      else if (afterBlank && body !== '' && !/^\s/.test(body) && !item) inOrderedList = false;
+      afterBlank = body === '';
       if (!continues) pairRuns();
       for (const { 0: run, index } of line.matchAll(/`+/g)) {
         let slashes = 0;

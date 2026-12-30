@@ -237,7 +237,9 @@ test('a wrapped line that starts with a number other than 1 is still the paragra
     assert.ok(before.includes(from), from);
     return codes(validate(before, before.replace(from, to), { skipResidual: true }));
   };
-  assert.deepEqual(run('Run `step\n2. deploy` now.', 'deploy', 'destroy'), ['inline-code-missing']);
+  for (const text of ['Run `step\n2. deploy` now.', '1. First\n\nRun `step\n2. deploy` now.']) {
+    assert.deepEqual(run(text, 'deploy', 'destroy'), ['inline-code-missing'], text);
+  }
   // In an ordered list the same line is the next item, so a stray backtick stops there.
   for (const list of ['1. The ` key.\n2. Run `npm test` first.', '3. The ` key.\n4. Run `npm test` first.',
     '1. One.\n   - The ` key.\n2. Run `npm test` first.', '1. One.\n\n2. The ` key.\n3. Run `npm test` first.']) {
