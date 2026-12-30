@@ -795,10 +795,10 @@ const AIDetector = (() => {
   // ─── Chatbot artifacts ─────────────────────────────────────────────
   const CHATBOT_ARTIFACTS = [
     /\bi\s+hope\s+this\s+helps\b/gi,
-    /\bcertainly!\b/gi,
-    /\babsolutely!\b/gi,
-    /\bgreat\s+question!\b/gi,
-    /\bexcellent\s+point!\b/gi,
+    /\bcertainly!/gi,
+    /\babsolutely!/gi,
+    /\bgreat\s+question!/gi,
+    /\bexcellent\s+point!/gi,
     /\bfeel\s+free\s+to\s+reach\s+out\b/gi,
     /\blet\s+me\s+know\s+if\s+you\s+need\s+anything\b/gi,
     /\bin\s+this\s+article,?\s+we\s+will\s+explore\b/gi,

@@ -462,7 +462,7 @@ const AIDetector = (() => {
   // terms, also written "comprehensive (loss) income". In "a comprehensive
   // income tax guide" the word is an ordinary adjective and flags. The outer
   // lookarounds keep the whole-token match the single-word table uses.
-  const COMPREHENSIVE_RE = /(?<![\w'-])comprehensive(?![\w'-]|\s{1,4}\(?(?:income(?!\s{1,4}tax)|loss(?:es)?)\b)/gi;
+  const COMPREHENSIVE_RE = /(?<![\w'-])comprehensive(?![\w'-]|(?:\s{1,4}|[ \t]{0,4}\r?\n[ \t]{1,40})\(?(?:income(?!\s{1,4}tax)|loss(?:es)?)\b)/gi;
   // The catalog flags "leverage" as a verb. It is a noun after one of these
   // words ("the leverage", "covenant leverage", "reduce leverage"), before
   // "ratio", "covenant" or "point", and in a compound ("high-leverage"). The
@@ -476,12 +476,12 @@ const AIDetector = (() => {
   // verb and its object. Anything else still flags.
   const LEVERAGE_NOUN_BEFORE = "the|an?|this|its|their|our|your|my|his|her|(?!let['\u2019])\\w+['\u2019]s|of|in|on|with|without|by|from|for|under|"
     + 'some|any|no|more|less|much|enough|high|higher|low|lower|excess|excessive|maximum|significant|additional|greater|'
-    + 'financial|operating|covenant|net|gross|total|economic|negotiating|bargaining|political|'
+    + 'financial|operating|debt|corporate|household|covenant|net|gross|total|economic|negotiating|bargaining|political|'
     + 'ha(?:ve|s|d)|us(?:e[sd]?|ing)|gains?|gained|gives?|gave|reduc(?:e[sd]?|ing)|increas(?:e[sd]?|ing)|manag(?:e[sd]?|ing)|measur(?:e[sd]?|ing)|'
     + '(?:due|subject|exposed|exposure|attributable|relat(?:ed|ing)|respect)\\s{1,4}to';
   const LEVERAGE_VERB_BEFORE = "to|i|we|you|they|who|can|could|will|would|shall|should|must|may|might|let['\u2019]?s|don['\u2019]?t|not|help|helps";
   const LEVERAGE_NOUN_AFTER = '\\s{0,4}(?:[.,;:!?)\\]|]|$)|\\s{1,4}(?:of|in|on|at|for|from|by|with|to|as|than|across|over|under|between|during|and|or|i|we|you|they|'
-    + 'is|are|was|were|has|had|will|would|can|could|may|might|should|which|remain(?:s|ed)?|increased|decreased|declined|improved|rose|fell)(?![\\w-])';
+    + 'is|are|was|were|has|had|will|would|can|could|may|might|should|which|remain(?:s|ed)?|reflect(?:s|ed)|stood|increased|decreased|declined|improved|rose|fell)(?![\\w-])';
   const LEVERAGE_VERB_RE = new RegExp(
     `(?<!\\b(?:${LEVERAGE_NOUN_BEFORE})\\s{1,4})(?<![\\w-])leverage(?![\\w-]|['\u2019]s|\\s{1,4}(?:ratio|covenant|point)s?\\b)`
     + `(?:(?<=\\b(?:${LEVERAGE_VERB_BEFORE})\\s{1,4}leverage)|(?!${LEVERAGE_NOUN_AFTER}))`, 'gi');
@@ -795,10 +795,10 @@ const AIDetector = (() => {
   // ─── Chatbot artifacts ─────────────────────────────────────────────
   const CHATBOT_ARTIFACTS = [
     /\bi\s+hope\s+this\s+helps\b/gi,
-    /\bcertainly!\b/gi,
-    /\babsolutely!\b/gi,
-    /\bgreat\s+question!\b/gi,
-    /\bexcellent\s+point!\b/gi,
+    /\bcertainly!/gi,
+    /\babsolutely!/gi,
+    /\bgreat\s+question!/gi,
+    /\bexcellent\s+point!/gi,
     /\bfeel\s+free\s+to\s+reach\s+out\b/gi,
     /\blet\s+me\s+know\s+if\s+you\s+need\s+anything\b/gi,
     /\bin\s+this\s+article,?\s+we\s+will\s+explore\b/gi,

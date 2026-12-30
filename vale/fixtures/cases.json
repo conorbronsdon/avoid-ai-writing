@@ -769,6 +769,12 @@
         "text": "The auditor reviewed the statements of income, comprehensive income and cash flows for the last three years.",
         "vale": false,
         "detector": false
+      },
+      {
+        "id": "comprehensive-income-wrapped",
+        "text": "The auditor reviewed the statements of income, comprehensive\n        income and cash flows for the last three years.",
+        "vale": false,
+        "detector": false
       }
     ],
     "Tier1Clarity": [
