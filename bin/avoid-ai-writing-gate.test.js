@@ -92,7 +92,9 @@ assert.doesNotMatch(globbed.stdout, /ignore\.js/);
 // A tracked file that was deleted without committing is left out of --glob, but still an error when named.
 const deleted = path.join(gitRepo, "docs", "deleted.md");
 fs.writeFileSync(deleted, FLAGGED, "utf8");
-spawnSync("git", ["add", "."], { cwd: gitRepo });
+// -f, because a global ignore rule could keep the file out of the index and leave nothing to test.
+assert.strictEqual(spawnSync("git", ["add", "-f", "--", "docs/deleted.md"], { cwd: gitRepo }).status, 0);
+assert.match(spawnSync("git", ["ls-files", "--cached"], { cwd: gitRepo, encoding: "utf8" }).stdout, /docs\/deleted\.md/);
 fs.unlinkSync(deleted);
 const globAfterDelete = run(["--glob", "**/*.md", "--threshold", "0"], gitRepo);
 assert.strictEqual(globAfterDelete.status, 1, globAfterDelete.stderr);

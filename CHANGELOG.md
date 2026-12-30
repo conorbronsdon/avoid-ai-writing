@@ -6,10 +6,6 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-### Fixed
-
-- `avoid-ai-writing-gate --glob` skips tracked files that were deleted but not committed. It used to stop with `cannot read` and exit 2 before scanning the rest.
-
 ## [3.44.1] — 2026-12-28
 
 ### Changed
