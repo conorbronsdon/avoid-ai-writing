@@ -43,7 +43,8 @@ Departures from the protocol:
 - **Failed source requests were not logged.** The script skipped a source that
   didn't answer. Every planned language, year and size group is in the draw, so
   none went missing entirely, but a partial gap would not show. The script now
-  stops instead.
+  stops when a source doesn't answer. It still skips one that answers 404, 410,
+  422 or 451, and keeps only a count of those.
 - **The other gaps stay in [`frames.mjs`](frames.mjs) on purpose.** It drew this
   batch. Fix them before drawing another.
 - **Some rules were fixed late or are still open.** The protocol wants all of
