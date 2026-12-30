@@ -41,10 +41,9 @@ command is needed.
 ## Two versions
 
 This page describes the version submitted to Anthropic's plugin directory. The
-version in this repository's own marketplace has the same skill plus commands
-and Node scripts. Claude can run those scripts on your computer to find
-patterns, compare drafts, and check quote style, house style and preserved
-content. They run locally and send nothing. The sections below don't cover
+version in this repository's own marketplace has the same skill plus Node
+scripts. Claude can run them on your computer to find patterns, compare drafts,
+and check quote style, house style and preserved content. They run locally and send nothing. The sections below don't cover
 those scripts.
 
 ## What it reads, changes and sends
