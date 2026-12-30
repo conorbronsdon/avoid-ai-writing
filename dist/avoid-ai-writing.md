@@ -348,9 +348,9 @@ No frequency ratio is claimed for current models until the ratios are measured a
 | beacon (metaphor) | example, guide, source of hope (name what provides the example or guidance) |
 | testament to | shows, proves, demonstrates |
 | robust | strong, reliable, solid |
-| comprehensive | thorough, complete, full |
+| comprehensive (not the accounting terms "comprehensive income" and "comprehensive loss") | thorough, complete, full |
 | cutting-edge | latest, newest, advanced |
-| leverage (verb) | use |
+| leverage (verb; not the noun, as in "leverage ratio") | use |
 | pivotal | important, key, critical |
 | underscores | shows, highlights (cut a trailing "…, underscoring its importance" tail instead of swapping the participle) |
 | meticulous / meticulously | careful, detailed, precise |

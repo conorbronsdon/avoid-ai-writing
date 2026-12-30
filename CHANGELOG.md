@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The detector and the Vale style no longer flag two ordinary financial terms as AI vocabulary: "comprehensive income" (also "loss" and "(loss) income"), and `leverage` as a noun ("covenant leverage ratio", "liquidity, leverage, cash flow and margins"). "We leverage a comprehensive framework" still flags on both words. The noun check reads only the words next to `leverage`, so a verb with an unusual neighbor can be missed (#662).
+
 ## [3.44.1] — 2026-12-28
 
 ### Changed

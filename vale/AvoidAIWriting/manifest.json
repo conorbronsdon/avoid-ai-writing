@@ -3,7 +3,7 @@
   "source": {
     "path": "detector/patterns.js",
     "export": "PATTERN_TABLES",
-    "sha256": "89a1751cbdc278d7b7e2563293e6c1e31b434701cb313b0f1f62b9eb3da1a58d"
+    "sha256": "1b2d0f7ed8ea76bacfec960feb3ea6c05a569981b613c65b8ee47efa007049e6"
   },
   "counts": {
     "verified": 37,

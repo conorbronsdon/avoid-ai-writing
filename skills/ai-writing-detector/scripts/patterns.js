@@ -298,7 +298,6 @@ const AIDetector = (() => {
     'paradigm': 'model, approach, framework',
     'beacon': 'rewrite entirely',
     'robust': 'strong, reliable, solid',
-    'comprehensive': 'thorough, complete, full',
     'cutting-edge': 'latest, newest, advanced',
     'pivotal': 'important, key, critical',
     'meticulous': 'careful, detailed, precise',
@@ -454,12 +453,43 @@ const AIDetector = (() => {
     return FEATURES_NOUN_BEFORE_RE.test(before) || FEATURES_NOUN_AFTER_RE.test(after);
   }
 
+  // Two Tier 1 words are also terms of art in financial reports (#662). The
+  // checks are lookarounds, not a `skip` function, so the Vale style built
+  // from these tables gets them too. `sense` marks a pattern that passes over
+  // some uses of its word; only the uses it matched are highlighted.
+  //
+  // "Comprehensive income" and "comprehensive loss" are defined accounting
+  // terms, also written "comprehensive (loss) income". The outer lookarounds
+  // keep the whole-token match the single-word table uses.
+  const COMPREHENSIVE_RE = /(?<![\w'-])comprehensive(?![\w'-]|\s{1,4}\(?(?:income|loss(?:es)?)\b)/gi;
+  // The catalog flags "leverage" as a verb. It is a noun after one of these
+  // words ("the leverage", "covenant leverage", "reduce leverage"), before
+  // "ratio", "covenant" or "point", and in a compound ("high-leverage"). The
+  // verb takes an object, so it is also a noun when punctuation, a
+  // preposition, a conjunction or a finite verb comes next, unless a subject,
+  // modal or "to" in front makes it a verb whose object came earlier ("tools
+  // you can leverage."). A line break is not evidence, because hard-wrapped
+  // prose breaks between a verb and its object. Anything else still flags.
+  const LEVERAGE_NOUN_BEFORE = "the|an?|this|its|their|our|your|my|his|her|(?!let['\u2019])\\w+['\u2019]s|of|in|on|with|without|by|from|for|under|"
+    + 'some|any|no|more|less|much|enough|high|higher|low|lower|excess|excessive|maximum|significant|additional|greater|'
+    + 'financial|operating|covenant|net|gross|total|economic|negotiating|bargaining|political|'
+    + 'ha(?:ve|s|d)|us(?:e[sd]?|ing)|gains?|gained|gives?|gave|reduc(?:e[sd]?|ing)|increas(?:e[sd]?|ing)|manag(?:e[sd]?|ing)|measur(?:e[sd]?|ing)|'
+    + '(?:due|subject|exposed|exposure|attributable|relat(?:ed|ing)|respect)\\s{1,4}to';
+  const LEVERAGE_VERB_BEFORE = "to|i|we|you|they|who|can|could|will|would|shall|should|must|may|might|let['\u2019]?s|don['\u2019]?t|not|help|helps";
+  const LEVERAGE_NOUN_AFTER = '\\s{0,4}(?:[.,;:!?)\\]|]|$)|\\s{1,4}(?:of|in|on|at|for|from|by|with|to|as|than|across|over|under|between|during|and|or|'
+    + 'is|are|was|were|has|had|will|would|can|could|may|might|should|which|remain(?:s|ed)?|increased|decreased|declined|improved|rose|fell)(?![\\w-])';
+  const LEVERAGE_VERB_RE = new RegExp(
+    `(?<!\\b(?:${LEVERAGE_NOUN_BEFORE})\\s{1,4})(?<![\\w-])leverage(?![\\w-]|['\u2019]s|\\s{1,4}(?:ratio|covenant|point)s?\\b)`
+    + `(?:(?<=\\b(?:${LEVERAGE_VERB_BEFORE})\\s{1,4}leverage)|(?!${LEVERAGE_NOUN_AFTER}))`, 'gi');
+
   const TIER1_PHRASES = [
+    { pattern: COMPREHENSIVE_RE, replace: 'thorough, complete, full', sense: true },
     { pattern: /\bdelve\s+into\b/gi, replace: 'explore, dig into' },
     { pattern: /\blandscape\b/gi, replace: 'field, space, industry', filter: true },
     { pattern: /\brealm\b/gi, replace: 'area, field, domain' },
     { pattern: /\btestament\s+to\b/gi, replace: 'shows, proves' },
-    { pattern: /\bleverag(?:e|es|ing|ed)\b/gi, replace: 'use' },
+    { pattern: LEVERAGE_VERB_RE, replace: 'use', sense: true },
+    { pattern: /\bleverag(?:es|ing|ed)\b/gi, replace: 'use' },
     { pattern: /\bwatershed\s+moment\b/gi, replace: 'turning point, shift' },
     { pattern: /\bmarking\s+a\s+pivotal\s+moment\b/gi, replace: 'changing [X], leading to [Y]' },
     { pattern: /\bthe\s+future\s+looks\s+bright\b/gi, replace: 'cut or say something specific' },
@@ -3385,6 +3415,9 @@ const AIDetector = (() => {
 
     // ── 1. Tier 1 words ──────────────────────────────────────────
     const tier1Found = new Set();
+    // Maps an issue to the match positions its highlights may use, for checks
+    // that pass over some matches of the same text (buildSentenceRegions).
+    const highlightAt = new Map();
     for (const token of tokens) {
       if (contextMode === 'technical' && TECHNICAL_EXEMPT.has(token)) continue;
       if (Object.hasOwn(TIER1, token) && !tier1Found.has(token)) {
@@ -3403,21 +3436,25 @@ const AIDetector = (() => {
     // issue — matches the downstream dedup behavior.
     for (const phrase of TIER1_PHRASES) {
       const regex = new RegExp(phrase.pattern.source, phrase.pattern.flags);
+      const positions = [];
       let match;
       while ((match = regex.exec(text)) !== null) {
         const lower = match[0].toLowerCase();
         if (contextMode === 'technical' && TECHNICAL_EXEMPT.has(lower)) continue;
         if (phrase.skip && phrase.skip(text, match.index)) continue;
+        positions.push(match.index);
         if (tier1Found.has(lower)) continue;
         tier1Found.add(lower);
-        issues.push({
+        const issue = {
           // Clarity-band entries are wordiness edits, not frequency evidence.
           // Same fix, weaker claim — see the Tier 1A/1B split in SKILL.md.
           type: phrase.clarity ? 'tier1-clarity' : 'tier1',
           text: match[0],
           severity: phrase.clarity ? 'medium' : 'high',
           suggestion: phrase.replace,
-        });
+        };
+        if (phrase.sense) highlightAt.set(issue, positions);
+        issues.push(issue);
       }
     }
 
@@ -3510,7 +3547,6 @@ const AIDetector = (() => {
     // Reveals flag alone; contrasts and minimizers need a nearby frame. See
     // NEGATIVE_PARALLELISM_*. highlightAt maps a reported issue to the match
     // positions buildSentenceRegions should highlight instead of a text search.
-    const highlightAt = new Map();
     // A minimizer that starts a full frame is that frame, not a second one. One
     // nested later inside a frame stays a minimizer of its own, so a frame that
     // fails its gate cannot take an independent minimizer down with it.

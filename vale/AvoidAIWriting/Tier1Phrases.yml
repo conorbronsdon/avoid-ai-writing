@@ -6,11 +6,13 @@ level: warning
 ignorecase: true
 nonword: true
 swap:
+  '(?<![\w''-])comprehensive(?![\w''-]|\s{1,4}\(?(?:income|loss(?:es)?)\b)': 'thorough|complete|full'
   '\bdelve\s+into\b': 'explore|dig into'
   '\blandscape\b': 'field|space|industry'
   '\brealm\b': 'area|field|domain'
   '\btestament\s+to\b': 'shows|proves'
-  '\bleverag(?:e|es|ing|ed)\b': 'use'
+  '(?<!\b(?:the|an?|this|its|their|our|your|my|his|her|(?!let[''’])\w+[''’]s|of|in|on|with|without|by|from|for|under|some|any|no|more|less|much|enough|high|higher|low|lower|excess|excessive|maximum|significant|additional|greater|financial|operating|covenant|net|gross|total|economic|negotiating|bargaining|political|ha(?:ve|s|d)|us(?:e[sd]?|ing)|gains?|gained|gives?|gave|reduc(?:e[sd]?|ing)|increas(?:e[sd]?|ing)|manag(?:e[sd]?|ing)|measur(?:e[sd]?|ing)|(?:due|subject|exposed|exposure|attributable|relat(?:ed|ing)|respect)\s{1,4}to)\s{1,4})(?<![\w-])leverage(?![\w-]|[''’]s|\s{1,4}(?:ratio|covenant|point)s?\b)(?:(?<=\b(?:to|i|we|you|they|who|can|could|will|would|shall|should|must|may|might|let[''’]?s|don[''’]?t|not|help|helps)\s{1,4}leverage)|(?!\s{0,4}(?:[.,;:!?)\]|]|$)|\s{1,4}(?:of|in|on|at|for|from|by|with|to|as|than|across|over|under|between|during|and|or|is|are|was|were|has|had|will|would|can|could|may|might|should|which|remain(?:s|ed)?|increased|decreased|declined|improved|rose|fell)(?![\w-])))': 'use'
+  '\bleverag(?:es|ing|ed)\b': 'use'
   '\bwatershed\s+moment\b': 'turning point|shift'
   '\bmarking\s+a\s+pivotal\s+moment\b': 'changing [X], leading to [Y]'
   '\bthe\s+future\s+looks\s+bright\b': 'cut or say something specific'
