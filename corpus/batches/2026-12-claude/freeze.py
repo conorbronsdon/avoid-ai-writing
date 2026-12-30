@@ -64,12 +64,14 @@ def main(store):
     check_pilot(listed, store)
     prompts = {p["task"]: p for p in listed}
     pwords = {t: words(p["prompt"]) for t, p in prompts.items()}
-    sent = {i: m for x in run.lines(store / "submitted.jsonl") if x["event"] == "sending" for i, m in x["ids"].items()}
     log = run.lines(store / "submitted.jsonl")
+    sending = {x["part"]: x for x in log if x["event"] == "sending"}  # a refused part is logged again when it is resent
+    sent = {i: m for x in sending.values() for i, m in x["ids"].items()}
+    assert len(sent) == sum(len(x["ids"]) for x in sending.values()), "two parts share a request ID"
     batch = {x["part"]: x["batch"] for x in log if x["event"] == "created"}
     assert len(batch) == sum(x["event"] == "created" for x in log), "a part has more than one batch"
-    assert {x["part"] for x in log if x["event"] == "sending"} == set(batch), "a part has no batch"
-    part_of = {i: x["part"] for x in log if x["event"] == "sending" for i in x["ids"]}
+    assert set(sending) == set(batch), "a part has no batch"
+    part_of = {i: p for p, x in sending.items() for i in x["ids"]}
     check_plan(prompts, sent)
     rows, exact, cells = [], collections.defaultdict(list), collections.defaultdict(list)
     with open(store / "ledger.jsonl", encoding="utf-8") as f:

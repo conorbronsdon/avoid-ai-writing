@@ -28,7 +28,9 @@ const F = {
     const langs = ['Python', 'JavaScript', 'TypeScript', 'Go', 'Rust', 'Java', 'Ruby', 'PHP', 'C++', 'C#'];
     const repos = (await pool(langs, 3, async (l) => {
       const q = `query{search(type:REPOSITORY,first:100,query:"language:${l} stars:1000..20000 created:<2021-01-01 archived:false sort:stars"){nodes{... on Repository{nameWithOwner name releases(first:60,orderBy:{field:CREATED_AT,direction:DESC}){nodes{tagName publishedAt isPrerelease}}}}}}`;
-      return (await get('https://api.github.com/graphql', GH, JSON.stringify({ query: q })))?.data?.search?.nodes?.map((r) => ({ ...r, stratum: l }));
+      const j = await get('https://api.github.com/graphql', GH, JSON.stringify({ query: q }));
+      if (j?.errors || !j?.data?.search?.nodes) throw new Error(`GitHub query failed for ${l}: ${JSON.stringify(j?.errors)}`);
+      return j.data.search.nodes.map((r) => ({ ...r, stratum: l }));
     })).flat();
     return pool(seeded(repos, (r) => r.nameWithOwner), 8, async (r) => {
       const rel = r.releases.nodes.filter((x) => !x.isPrerelease && x.publishedAt && x.publishedAt < CUTOFF);
