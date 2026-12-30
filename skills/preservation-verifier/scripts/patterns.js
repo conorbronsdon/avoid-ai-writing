@@ -462,7 +462,7 @@ const AIDetector = (() => {
   // terms, also written "comprehensive (loss) income". In "a comprehensive
   // income tax guide" the word is an ordinary adjective and flags. The outer
   // lookarounds keep the whole-token match the single-word table uses.
-  const COMPREHENSIVE_RE = /(?<![\w'-])comprehensive(?![\w'-]|(?:\s{1,4}|[ \t]{0,4}\r?\n[ \t]{1,40})\(?(?:income(?!\s{1,4}tax)|loss(?:es)?)\b)/gi;
+  const COMPREHENSIVE_RE = /(?<![\w'-])comprehensive(?![\w'-]|(?:\s{1,4}|[ \t]{0,4}\r?\n[ \t]{1,40})\(?(?:income(?!\s{1,4}tax)|loss(?:es)?(?!\s{1,4}(?:prevention|control|mitigation|reduction|recovery|assessment)))\b)/gi;
   // The catalog flags "leverage" as a verb. It is a noun after one of these
   // words ("the leverage", "covenant leverage", "reduce leverage"), before
   // "ratio", "covenant" or "point", and in a compound ("high-leverage"). The
@@ -481,9 +481,9 @@ const AIDetector = (() => {
     + '(?:due|subject|exposed|exposure|attributable|relat(?:ed|ing)|respect)\\s{1,4}to';
   const LEVERAGE_VERB_BEFORE = "to|i|we|you|they|who|can|could|will|would|shall|should|must|may|might|let['\u2019]?s|don['\u2019]?t|not|help|helps";
   const LEVERAGE_NOUN_AFTER = '\\s{0,4}(?:[.,;:!?)\\]|]|$)|\\s{1,4}(?:of|in|on|at|for|from|by|with|to|as|than|across|over|under|between|during|and|or|i|we|you|they|'
-    + 'is|are|was|were|has|had|will|would|can|could|may|might|should|which|remain(?:s|ed)?|reflect(?:s|ed)|stood|increased|decreased|declined|improved|rose|fell)(?![\\w-])';
+    + 'is|are|was|were|has|had|will|would|can|could|may|might|should|which|remain(?:s|ed)?|reflect(?:s|ed)|stood|increased|decreased|declined|improved|rose|fell|grew|climbed|dropped|doubled)(?![\\w-])';
   const LEVERAGE_VERB_RE = new RegExp(
-    `(?<!\\b(?:${LEVERAGE_NOUN_BEFORE})\\s{1,4})(?<![\\w-])leverage(?![\\w-]|['\u2019]s|\\s{1,4}(?:ratio|covenant|point)s?\\b)`
+    `(?<!\\b(?:${LEVERAGE_NOUN_BEFORE})\\s{1,4})(?<![\\w-])leverage(?![\\w-]|['\u2019]s|(?<!\\b(?:i|we|you|they)\\s{1,4}leverage)\\s{1,4}(?:ratio|covenant|point)s?\\b)`
     + `(?:(?<=\\b(?:${LEVERAGE_VERB_BEFORE})\\s{1,4}leverage)|(?!${LEVERAGE_NOUN_AFTER}))`, 'gi');
 
   const TIER1_PHRASES = [
