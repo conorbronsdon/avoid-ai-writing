@@ -91,8 +91,9 @@ const AIDetectorValidate = (() => {
   }
   // Lines that end the inline text before them, at any indent, and lines whose
   // inline text never wraps. Same rules as findIgnoreMarkers() in patterns.js,
-  // except that a `<` line ends it only when it opens an HTML block: wrapped
-  // commands often continue with a placeholder such as `<path>`.
+  // except that a line may drop its quote markers, and that a `<` line ends it
+  // only when it opens an HTML block: wrapped commands often continue with a
+  // placeholder such as `<path>`.
   const INLINE_TEXT_BREAK = /^\s*(?:$|[>|]|#{1,6}(?:\s|$)|[-*+](?:\s|$)|\d{1,9}[.)](?:\s|$)|[-=*_](?:[ \t]*[-=*_])*[ \t]*$|`{3,}[^`]*$|~{3,})/;
   const ONE_LINE_TEXT = /^\s*(?:(?:[-*+>]|\d{1,9}[.)])\s*)*(?:#{1,6}(?:\s|$)|\|)/;
   const QUOTE_PREFIX = /^(?:[ \t]*>)*/;
@@ -102,6 +103,7 @@ const AIDetectorValidate = (() => {
    * Pairs backtick runs of equal length, as CommonMark does, so a span may hold
    * a backtick or wrap onto the next line of its paragraph. It never crosses
    * into another block: one unmatched backtick would misread the text below.
+   * In an indented block, whose edits are not errors, only spans on one line count.
    */
   function inlineCodeSpans(text, fences = fenceSpans(text)) {
     const spans = [];
@@ -123,7 +125,9 @@ const AIDetectorValidate = (() => {
       runs = [];
     };
 
+    const indented = indentedBlocks(text);
     let f = 0;
+    let b = 0;
     let offset = 0;
     let depth = -1; // Quote depth of the open paragraph, or -1 when none is open.
     for (const line of text.split('\n')) {
@@ -134,31 +138,37 @@ const AIDetectorValidate = (() => {
         depth = -1;
         continue;
       }
+      while (b < indented.length && indented[b].end <= start) b += 1;
+      const inIndented = b < indented.length && indented[b].start <= start;
       const quote = QUOTE_PREFIX.exec(line)[0];
       const lineDepth = quote.split('>').length - 1;
       const body = line.slice(quote.length).trimEnd();
-      if (lineDepth !== depth || INLINE_TEXT_BREAK.test(body) || interruptsParagraph(body)) pairRuns();
+      // A line with fewer `>` than the paragraph it continues is still part of it.
+      const continues = lineDepth <= depth && !INLINE_TEXT_BREAK.test(body) && !interruptsParagraph(body);
+      if (!continues) pairRuns();
       for (const { 0: run, index } of line.matchAll(/`+/g)) {
         let slashes = 0;
         while (line[index - 1 - slashes] === '\\') slashes += 1;
         runs.push({ start: start + index, length: run.length, escaped: slashes % 2 === 1 });
       }
-      depth = ONE_LINE_TEXT.test(line) ? -1 : lineDepth;
+      if (inIndented || ONE_LINE_TEXT.test(line)) depth = -1;
+      else if (!continues) depth = lineDepth;
     }
     pairRuns();
     return spans;
   }
 
-  /** Each span's code as rendered: a line break is a space, padding is dropped. */
+  /**
+   * Each span's code as rendered: a line break is a space, the next line's
+   * indent and quote markers are dropped, and so is padding.
+   */
   function inlineCodeTexts(text) {
     return inlineCodeSpans(text).map(([start, end]) => {
       let ticks = 0;
       while (text[start + ticks] === '`') ticks += 1;
-      const lines = text.slice(start + ticks, end - ticks).split('\n');
-      const code = lines.map((line, i) => {
-        const from = i > 0 ? line.slice(QUOTE_PREFIX.exec(line)[0].length).trimStart() : line;
-        return i < lines.length - 1 ? from.trimEnd() : from;
-      }).join(' ');
+      const code = text.slice(start + ticks, end - ticks).split('\n')
+        .map((line, i) => (i > 0 ? line.slice(QUOTE_PREFIX.exec(line)[0].length).trimStart() : line))
+        .join(' ');
       const padded = code.startsWith(' ') && code.endsWith(' ') && code.trim() !== '';
       return `\`${padded ? code.slice(1, -1) : code}\``;
     });
@@ -198,11 +208,20 @@ const AIDetectorValidate = (() => {
     const out = text.split('');
     // Blank out everything inside code spans so fenced content reads as empty
     // interior lines (their newlines are kept as line separators).
-    const fences = fenceSpans(text);
-    for (const [start, end] of [...fences, ...inlineCodeSpans(text, fences)]) {
+    const blank = (start, end) => {
       // Keep newlines so downstream offsets stay aligned.
       for (let i = start; i < end; i += 1) {
         if (out[i] !== '\n') out[i] = ' ';
+      }
+    };
+    const fences = fenceSpans(text);
+    for (const [start, end] of fences) blank(start, end);
+    for (const [start, end] of inlineCodeSpans(text, fences)) {
+      // Keep the quote markers of a wrapped span, or the quote would end there.
+      let offset = start;
+      for (const line of text.slice(start, end).split('\n')) {
+        blank(offset + (offset > start ? QUOTE_PREFIX.exec(line)[0].length : 0), offset + line.length);
+        offset += line.length + 1;
       }
     }
     return out.join('');

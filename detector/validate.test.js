@@ -183,6 +183,37 @@ test('inline code that wraps or holds a backtick is compared, and the prose besi
   ]) assert.deepEqual(run(before, from, to), ['inline-code-missing'], `${from} → ${to}`);
 });
 
+test('a code span that wraps inside a quote hides neither the code nor the quote', () => {
+  const run = (before, from, to) => {
+    assert.ok(before.includes(from), from);
+    return codes(validate(before, before.replace(from, to), { skipResidual: true }));
+  };
+  const quoted = '> Run `git commit\n> --amend` now please.';
+  assert.deepEqual(run(quoted, 'now please', 'right away'), ['blockquote-modified']);
+  assert.ok(maskCode(quoted).endsWith('\n>          now please.'), 'the quote marker is not code');
+  // A line without the marker still belongs to the quoted paragraph above it.
+  for (const lazy of ['> Run `npm\ntest` now.', '> > Run `npm\n> test` now.', '> Run `npm\nrun\n> test` now.']) {
+    assert.deepEqual(run(lazy, 'test`', 'install`').filter((c) => c === 'inline-code-missing'), ['inline-code-missing'], lazy);
+  }
+  assert.ok(maskCode('> The ` key.\n- Run `npm test` first.').startsWith('> The ` key.\n- Run '), 'a list item ends the quote');
+});
+
+test('spaces before a wrap belong to the code, and the next line\'s indent does not', () => {
+  const run = (from, to) => codes(validate(`Run ${from} now, please.`, `Run ${to} now, please.`, { skipResidual: true }));
+  assert.deepEqual(run('`a  \n b`', '`a b`'), ['inline-code-missing']);
+  assert.deepEqual(run('`a  \n b`', '`a   b`'), []);
+  assert.deepEqual(run('`a\n   b`', '`a b`'), []);
+  assert.deepEqual(run('`a\r\nb`', '`a b`'), []);
+});
+
+test('backticks never pair across the lines of an indented code block', () => {
+  const run = (before) => codes(validate(before, before.replace('bar', 'baz'), { skipResidual: true }));
+  assert.deepEqual(run('Text here.\n\n    x `foo\n    bar` y\n\nMore.'), []);
+  assert.deepEqual(run('Text here.\n\n    x `foo bar` y\n\nMore.'), ['inline-code-missing']);
+  // The same indent inside a list item is a paragraph.
+  assert.deepEqual(run('- Item one.\n\n    Run `foo\n    bar` now.'), ['inline-code-missing']);
+});
+
 test('a figure or link between two code spans is still prose', () => {
   const before = 'Set it with `curl\n--url x`, wait 40 seconds, read https://example.com/a and run `man curl`.';
   const figure = validate(before, before.replace('40', '90'), { skipResidual: true });
