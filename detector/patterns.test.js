@@ -1866,6 +1866,8 @@ test('#662: comprehensive income and the noun leverage stay clean', () => {
     "The firm's leverage rose again.",
     'High-leverage work goes to the senior team.',
     'Think about these new leverage points.',
+    'The power and leverage you can create is large.',
+    'The company lowered leverage and raised its dividend.',
   ]) assert.deepEqual(tier1(text), [], text);
 
   for (const text of [
@@ -1884,6 +1886,7 @@ test('#662: comprehensive income and the noun leverage stay clean', () => {
   for (const text of [
     'We wrote a comprehensive guide for new staff.',
     'A comprehensive incoming inspection plan helps.',
+    'A comprehensive income tax guide is on the shelf.',
     'Comprehensive income reporting needs a comprehensive review.',
   ]) assert.deepEqual(tier1(text), ['comprehensive'], text);
   assert.deepEqual(tier1('We leverage a comprehensive framework to help every customer reach their goals.'),

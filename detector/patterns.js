@@ -459,24 +459,28 @@ const AIDetector = (() => {
   // some uses of its word; only the uses it matched are highlighted.
   //
   // "Comprehensive income" and "comprehensive loss" are defined accounting
-  // terms, also written "comprehensive (loss) income". The outer lookarounds
-  // keep the whole-token match the single-word table uses.
-  const COMPREHENSIVE_RE = /(?<![\w'-])comprehensive(?![\w'-]|\s{1,4}\(?(?:income|loss(?:es)?)\b)/gi;
+  // terms, also written "comprehensive (loss) income". In "a comprehensive
+  // income tax guide" the word is an ordinary adjective and flags. The outer
+  // lookarounds keep the whole-token match the single-word table uses.
+  const COMPREHENSIVE_RE = /(?<![\w'-])comprehensive(?![\w'-]|\s{1,4}\(?(?:income(?!\s{1,4}tax)|loss(?:es)?)\b)/gi;
   // The catalog flags "leverage" as a verb. It is a noun after one of these
   // words ("the leverage", "covenant leverage", "reduce leverage"), before
   // "ratio", "covenant" or "point", and in a compound ("high-leverage"). The
   // verb takes an object, so it is also a noun when punctuation, a
-  // preposition, a conjunction or a finite verb comes next, unless a subject,
-  // modal or "to" in front makes it a verb whose object came earlier ("tools
-  // you can leverage."). A line break is not evidence, because hard-wrapped
-  // prose breaks between a verb and its object. Anything else still flags.
+  // preposition, a conjunction, a finite verb or a subject pronoun ("the power
+  // and leverage you can create") comes next, unless a subject, modal or "to"
+  // in front makes it a verb whose object came earlier ("tools you can
+  // leverage."). "Teams leverage and extend the tool" is missed on purpose:
+  // the same shape is a noun in "lowered leverage and raised its dividend". A
+  // line break is not evidence, because hard-wrapped prose breaks between a
+  // verb and its object. Anything else still flags.
   const LEVERAGE_NOUN_BEFORE = "the|an?|this|its|their|our|your|my|his|her|(?!let['\u2019])\\w+['\u2019]s|of|in|on|with|without|by|from|for|under|"
     + 'some|any|no|more|less|much|enough|high|higher|low|lower|excess|excessive|maximum|significant|additional|greater|'
     + 'financial|operating|covenant|net|gross|total|economic|negotiating|bargaining|political|'
     + 'ha(?:ve|s|d)|us(?:e[sd]?|ing)|gains?|gained|gives?|gave|reduc(?:e[sd]?|ing)|increas(?:e[sd]?|ing)|manag(?:e[sd]?|ing)|measur(?:e[sd]?|ing)|'
     + '(?:due|subject|exposed|exposure|attributable|relat(?:ed|ing)|respect)\\s{1,4}to';
   const LEVERAGE_VERB_BEFORE = "to|i|we|you|they|who|can|could|will|would|shall|should|must|may|might|let['\u2019]?s|don['\u2019]?t|not|help|helps";
-  const LEVERAGE_NOUN_AFTER = '\\s{0,4}(?:[.,;:!?)\\]|]|$)|\\s{1,4}(?:of|in|on|at|for|from|by|with|to|as|than|across|over|under|between|during|and|or|'
+  const LEVERAGE_NOUN_AFTER = '\\s{0,4}(?:[.,;:!?)\\]|]|$)|\\s{1,4}(?:of|in|on|at|for|from|by|with|to|as|than|across|over|under|between|during|and|or|i|we|you|they|'
     + 'is|are|was|were|has|had|will|would|can|could|may|might|should|which|remain(?:s|ed)?|increased|decreased|declined|improved|rose|fell)(?![\\w-])';
   const LEVERAGE_VERB_RE = new RegExp(
     `(?<!\\b(?:${LEVERAGE_NOUN_BEFORE})\\s{1,4})(?<![\\w-])leverage(?![\\w-]|['\u2019]s|\\s{1,4}(?:ratio|covenant|point)s?\\b)`
