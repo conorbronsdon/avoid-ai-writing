@@ -6,6 +6,26 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.44.2] — 2026-12-30
+
+### Added
+
+- The plugin marketplace lists [Write Like Me](https://github.com/conorbronsdon/write-like-me), which learns your voice from your own writing. Install it with `/plugin install write-like-me@conorbronsdon-skills`. The README points to it near the top.
+- The plugin-directory copy (`plugins/avoid-ai-writing-directory/`) has its own README. It gives example requests and says what the plugin reads, changes and sends.
+
+### Changed
+
+- The skill files in the plugin-directory copy name their sources in plain text instead of linking to outside pages. The full catalog in this repository keeps the links.
+- The plugin-directory copy no longer lists the `ai-detection` keyword, because it ships no detector.
+
+### Fixed
+
+- The skill now tells the editor to make every justified edit in the first pass, including cuts. With `--iterate 1`, an editor could flag a filler line such as "The future looks bright." and still leave it in, saying the pass was used up or the source had no replacement (#322).
+- The detector and the Vale style no longer flag two ordinary financial terms as AI vocabulary: "comprehensive income" (also "loss" and "(loss) income"), and `leverage` as a noun ("covenant leverage ratio", "liquidity, leverage, cash flow and margins"). "We leverage a comprehensive framework" still flags on both words. The noun check reads only the words next to `leverage`, so a verb with an unusual neighbor can be missed (#662).
+- The detector now flags chatbot openers that end in an exclamation mark, such as "Certainly!", "Absolutely!" and "Great question!". It used to miss them before a space or at the end of the text (#663).
+- The preservation validator now reads inline code that wraps onto the next line or holds a backtick. It paired backticks one line at a time, so after such a span it took the prose between two spans for code. Rewording that prose was blocked as `inline-code-missing`, while a changed command, figure or link beside it could pass. A command that only wraps at a different word is no longer reported.
+- `avoid-ai-writing-gate --glob` skips tracked files that were deleted but not committed. It used to stop with `cannot read` and exit 2 before scanning the rest (#665).
+
 ## [3.44.1] — 2026-12-28
 
 ### Changed

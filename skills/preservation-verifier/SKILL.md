@@ -1,6 +1,6 @@
 ---
 name: preservation-verifier
-version: 3.44.1
+version: 3.44.2
 license: MIT
 description: Use when the user provides an original and rewritten version, asks whether a rewrite preserved protected content, or wants a deterministic check for code, frontmatter, quotes, tables, links, paths, numbers, headings, and residual AI-pattern regressions.
 ---
