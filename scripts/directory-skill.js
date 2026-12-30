@@ -53,12 +53,15 @@ function remoteLinkProblems(text, label) {
 // One [text](https://...) link. A URL may hold one level of parentheses.
 const OUTSIDE_LINK_RE = /\[((?:[^\[\]]|\[[^\]]*\])+)\]\(https?:\/\/((?:[^\s()]|\([^\s()]*\))+)\)/g;
 
-/** Turns links to outside pages into plain text. An arXiv link keeps its number. */
+/** Turns links to outside pages into plain text. An arXiv link keeps its number, unless its line already gives it. */
 function flattenLinks(text) {
-  return text.replace(OUTSIDE_LINK_RE, (_, label, url) => {
-    const arxiv = /^arxiv\.org\/abs\/(\d{4}\.\d{4,5})/.exec(url);
-    return arxiv && !label.includes(arxiv[1]) ? `${label} (arXiv ${arxiv[1]})` : label;
-  });
+  return text.split('\n').map((line) => {
+    const flat = line.replace(OUTSIDE_LINK_RE, '$1');
+    return line.replace(OUTSIDE_LINK_RE, (_, label, url) => {
+      const arxiv = /^arxiv\.org\/abs\/(\d{4}\.\d{4,5})/.exec(url);
+      return arxiv && !flat.includes(arxiv[1]) ? `${label} (arXiv ${arxiv[1]})` : label;
+    });
+  }).join('\n');
 }
 
 function replaceOnce(text, from, to, label) {

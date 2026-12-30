@@ -232,6 +232,7 @@ check('directory copy instructions link to no outside page', () => {
   }
   assert.strictEqual(flattenLinks('See [a [b] c](https://x.org/y_(z)), [local](a.md) and [Liang](https://arxiv.org/abs/2304.02819v1).'),
     'See a [b] c, [local](a.md) and Liang (arXiv 2304.02819).');
+  assert.strictEqual(flattenLinks('[Liang](https://arxiv.org/abs/2304.02819v1) (arXiv 2304.02819, 2023)'), 'Liang (arXiv 2304.02819, 2023)');
 });
 
 // Without its own README the plugin is judged by the repository's, which
