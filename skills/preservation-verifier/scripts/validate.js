@@ -89,7 +89,105 @@ const AIDetectorValidate = (() => {
   function fenceBlockTexts(text) {
     return fenceSpans(text).map(([start, end]) => text.slice(start, end));
   }
-  const INLINE_CODE = /`[^`\n]+`/g;
+  // Lines that end the inline text before them, at any indent, and lines whose
+  // inline text never wraps. Same rules as findIgnoreMarkers() in patterns.js,
+  // except that a line may drop its quote markers, and that a `<` line ends it
+  // only when it opens an HTML block: wrapped commands often continue with a
+  // placeholder such as `<path>`.
+  const INLINE_TEXT_BREAK = /^\s*(?:$|[>|]|#{1,6}(?:\s|$)|[-*+](?:\s|$)|\d{1,9}[.)](?:\s|$)|[-=*_](?:[ \t]*[-=*_])*[ \t]*$|`{3,}[^`]*$|~{3,})/;
+  const ONE_LINE_TEXT = /^\s*(?:(?:[-*+>]|\d{1,9}[.)])\s*)*(?:#{1,6}(?:\s|$)|\|)/;
+  const QUOTE_PREFIX = /^(?:[ \t]*>)*/;
+  const ORDERED_ITEM = /^\s*(\d{1,9})[.)](?:\s|$)/;
+  // The row under a table's header. It needs a pipe, or it is a heading underline.
+  const TABLE_DELIMITER = /^(?=[^|]*\|)[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+
+  /**
+   * Inline code spans outside fences as [start, end], delimiters included.
+   * Pairs backtick runs of equal length, as CommonMark does, so a span may hold
+   * a backtick or wrap onto the next line of its paragraph. It never crosses
+   * into another block: one unmatched backtick would misread the text below.
+   * In an indented block, whose edits are not errors, only spans on one line count.
+   */
+  function inlineCodeSpans(text, fences = fenceSpans(text)) {
+    const spans = [];
+    if (!text.includes('`')) return spans;
+    let runs = [];
+    const pairRuns = () => {
+      const nextByLength = new Map();
+      for (let i = runs.length - 1; i >= 0; i -= 1) {
+        // A backslash escapes a run's first backtick, so a shorter run opens.
+        runs[i].close = nextByLength.get(runs[i].length - (runs[i].escaped ? 1 : 0));
+        nextByLength.set(runs[i].length, i);
+      }
+      for (let i = 0; i < runs.length; i += 1) {
+        const { start, escaped, close } = runs[i];
+        if (close === undefined) continue;
+        spans.push([start + (escaped ? 1 : 0), runs[close].start + runs[close].length]);
+        i = close;
+      }
+      runs = [];
+    };
+
+    const indented = indentedBlocks(text);
+    let f = 0;
+    let b = 0;
+    let offset = 0;
+    let depth = -1; // Quote depth of the open paragraph, or -1 when none is open.
+    let inTable = false; // Every table row is its own inline text, outer pipes or not.
+    let afterBlank = true;
+    let inOrderedList = false; // Outside one, only an item numbered 1 can cut a paragraph short.
+    for (const line of text.split('\n')) {
+      const start = offset;
+      offset += line.length + 1;
+      while (f < fences.length && fences[f][1] <= start) f += 1;
+      if (f < fences.length && fences[f][0] <= start) {
+        depth = -1;
+        inTable = false;
+        continue;
+      }
+      while (b < indented.length && indented[b].end <= start) b += 1;
+      const inIndented = b < indented.length && indented[b].start <= start;
+      const quote = QUOTE_PREFIX.exec(line)[0];
+      const lineDepth = quote.split('>').length - 1;
+      const body = line.slice(quote.length).trimEnd();
+      // A line with fewer `>` than the paragraph it continues is still part of it.
+      const item = ORDERED_ITEM.exec(body);
+      const wrappedNumber = item && Number(item[1]) !== 1 && !inOrderedList;
+      if (TABLE_DELIMITER.test(body) && depth >= 0) inTable = true;
+      else if (body === '') inTable = false;
+      const continues = lineDepth <= depth && !inTable
+        && (wrappedNumber || !INLINE_TEXT_BREAK.test(body)) && !interruptsParagraph(body);
+      if (item && !continues) inOrderedList = true;
+      else if (afterBlank && body !== '' && !/^\s/.test(body) && !item) inOrderedList = false;
+      afterBlank = body === '';
+      if (!continues) pairRuns();
+      for (const { 0: run, index } of line.matchAll(/`+/g)) {
+        let slashes = 0;
+        while (line[index - 1 - slashes] === '\\') slashes += 1;
+        runs.push({ start: start + index, length: run.length, escaped: slashes % 2 === 1 });
+      }
+      if (inIndented || ONE_LINE_TEXT.test(line)) depth = -1;
+      else if (!continues) depth = lineDepth;
+    }
+    pairRuns();
+    return spans;
+  }
+
+  /**
+   * Each span's code as rendered: a line break is a space, the next line's
+   * indent and quote markers are dropped, and so is padding.
+   */
+  function inlineCodeTexts(text) {
+    return inlineCodeSpans(text).map(([start, end]) => {
+      let ticks = 0;
+      while (text[start + ticks] === '`') ticks += 1;
+      const code = text.slice(start + ticks, end - ticks).split('\n')
+        .map((line, i) => (i > 0 ? line.slice(QUOTE_PREFIX.exec(line)[0].length).trimStart() : line))
+        .join(' ');
+      const padded = code.startsWith(' ') && code.endsWith(' ') && code.trim() !== '';
+      return `\`${padded ? code.slice(1, -1) : code}\``;
+    });
+  }
   const YAML_FRONTMATTER = /^---\n[\s\S]*?\n---(?=\n|$)/;
   const BLOCKQUOTE_BLOCK = /(?:^[ \t]*>[^\n]*(?:\n[ \t]*>[^\n]*)*)/gm;
   const MD_HEADING = /^(#{1,6})[ \t]+(.+?)[ \t]*$/gm;
@@ -123,16 +221,25 @@ const AIDetectorValidate = (() => {
    */
   function maskCode(text) {
     const out = text.split('');
-    // Blank out everything inside fenced code spans so fenced content reads as
-    // empty interior lines (their newlines are kept as line separators).
-    for (const [start, end] of fenceSpans(text)) {
-      // Fill the opened block inside the fence markers; keep newlines so
-      // downstream offsets stay aligned.
+    // Blank out everything inside code spans so fenced content reads as empty
+    // interior lines (their newlines are kept as line separators).
+    const blank = (start, end) => {
+      // Keep newlines so downstream offsets stay aligned.
       for (let i = start; i < end; i += 1) {
         if (out[i] !== '\n') out[i] = ' ';
       }
+    };
+    const fences = fenceSpans(text);
+    for (const [start, end] of fences) blank(start, end);
+    for (const [start, end] of inlineCodeSpans(text, fences)) {
+      // Keep the quote markers of a wrapped span, or the quote would end there.
+      let offset = start;
+      for (const line of text.slice(start, end).split('\n')) {
+        blank(offset + (offset > start ? QUOTE_PREFIX.exec(line)[0].length : 0), offset + line.length);
+        offset += line.length + 1;
+      }
     }
-    return out.join('').replace(INLINE_CODE, (span) => ' '.repeat(span.length));
+    return out.join('');
   }
 
   // Return UTF-16 offsets for both preservation and protectedRegions. A
@@ -1610,7 +1717,7 @@ const AIDetectorValidate = (() => {
     }
 
     // ── Inline code: identifiers, flags, filenames. ──
-    const lostInline = missingFrom(extractAll(INLINE_CODE, original), extractAll(INLINE_CODE, rewritten));
+    const lostInline = missingFrom(inlineCodeTexts(original), inlineCodeTexts(rewritten));
     if (lostInline.length) {
       err('inline-code-missing', `Inline code removed: ${sample(lostInline)}`);
     }
@@ -1800,6 +1907,13 @@ const AIDetectorValidate = (() => {
     'menuitem', 'nav', 'noframes', 'ol', 'optgroup', 'option', 'p', 'param', 'search', 'section', 'source',
     'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'title', 'tr', 'track', 'ul']);
 
+  /** Whether a line opens an HTML block that can cut a paragraph short (types 1 to 6). */
+  const interruptsParagraph = (line) => {
+    const match = line.match(/^\s*<\/?([A-Za-z][A-Za-z0-9-]*)(?:\s|\/?>|$)/);
+    return Boolean(match && TYPE6_TAGS.has(match[1].toLowerCase()))
+      || HTML_MARK_ENDS.some(([open]) => open.test(line));
+  };
+
   /** Lowercased name of the first tag on a line, or '' when the line has none. */
   const tagName = (line) => {
     const match = line.match(/^ {0,3}<\/?([A-Za-z][A-Za-z0-9-]*)/);
@@ -1900,13 +2014,7 @@ const AIDetectorValidate = (() => {
     const blocks = indentedBlocks(text);
     for (const { start, end } of blocks) add('indented-code', start, end);
     for (const [start, end] of htmlBlocks(text, fences, blocks)) add('html-block', start, end);
-    // Fences are sorted and inline matches arrive in order, so one cursor
-    // keeps this linear on documents with many of both.
-    let f = 0;
-    for (const m of text.matchAll(INLINE_CODE)) {
-      while (f < fences.length && fences[f][1] <= m.index) f += 1;
-      if (!(f < fences.length && m.index >= fences[f][0])) add('inline-code', m.index, m.index + m[0].length);
-    }
+    for (const [start, end] of inlineCodeSpans(text, fences)) add('inline-code', start, end);
     // maskCode keeps offsets, so matches on it index the original text.
     const prose = maskCode(text);
     for (const m of prose.matchAll(BLOCKQUOTE_BLOCK)) add('blockquote', m.index, m.index + m[0].length);
