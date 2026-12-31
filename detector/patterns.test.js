@@ -8688,6 +8688,23 @@ const FENCE_IN_HTML_501 = [
   ['blockquote-shaped line inside a div', '<div>\n> quoted text\n~~~\n</div>'],
   ['zero-width character before the fence', 'a\u200Bb <i>x</i>\n\n<div>\n~~~\n</div>'],
   ['div after frontmatter', '---\ntitle: x\n---\n\n<div>\n~~~\n</div>'],
+  ['lone inline tag', '<b>\n~~~\n</b>'],
+  ['lone tag with attributes', 'Intro.\n\n<a class=x href="/y" hidden>\n~~~\n</a>'],
+  ['lone closing tag', '</span>\n~~~'],
+  ['lone tag after an HTML block', '<!-- note -->\n<b>\n~~~\n</b>'],
+  ['pre after an indented lone tag that may be in a list', '- item\n> quote\n\n  <b>\n<pre>\n~~~\n</pre>'],
+  ['lone tag after a heading', '# Heading\n<b>\n~~~\n</b>'],
+  ['lone tag after a heading underline', 'Heading\n---\n<b>\n~~~\n</b>'],
+  ['lone tag after a thematic break', '***\n<b>\n~~~\n</b>'],
+  ['lone tag after a closed fence', '```\ncode\n```\n<b>\n~~~\n</b>'],
+  ['indented tag after a fence holding a list-shaped line', '~~~\n- example\n~~~\n\n  <div>\n~~~\n</div>'],
+  ['indented tag after an HTML block holding a list-shaped line', '<pre>\n- example\n</pre>\n\n  <div>\n~~~\n</div>'],
+  ['indented tag after a list and a heading', '- item\n# Heading\n  <div>\n~~~\n</div>'],
+  ['indented tag', '  <div>\n  ~~~\n  </div>'],
+  ['indented tag after a list has ended', '- item\n\nText.\n\n  <div>\n~~~\n</div>'],
+  ['comment opener in a code span', '<div>\n`<!--`\n~~~\n</div>'],
+  ['comment opener in indented code', '<pre>\n\n    `<!--`\n~~~\n</pre>'],
+  ['two comments on one line', '<div>\n<!-- a --> <!-- b\n~~~\n-->\n</div>'],
   ['ignore region inside a comment-free div', '<div>\n<!-- avoid-ai-writing:ignore-start -->\nspecimen\n<!-- avoid-ai-writing:ignore-end -->\n~~~\n</div>'],
 ];
 
@@ -8720,15 +8737,18 @@ test('#501: fences that are not cut off by an HTML block still mask their code',
     }
   }
   // Must still hide: each fence is unclosed and outside any HTML block. An
-  // indented tag may sit in a list item, and a lone inline tag may continue a
-  // paragraph, so those two keep the earlier reading.
+  // indented tag after a list item may belong to it, so it keeps the earlier
+  // reading, and a lone inline tag cannot interrupt a paragraph.
   const hidden = [
     ['after a closed block', '<div>\nhi\n</div>\n\n~~~'],
     ['after a blank line in the block', '<div>\n\n~~~'],
     ['a tag inside an ignore region', '<!-- avoid-ai-writing:ignore-start -->\n<textarea>\n<!-- avoid-ai-writing:ignore-end -->\n\n~~~'],
     ['a tag inside an indented block', '  <div>\n<pre>\n\n~~~'],
-    ['an indented tag', '- item\n\n  <div>\n  ~~~\n  </div>'],
-    ['a lone inline tag', '<b>\n~~~\n</b>'],
+    ['an indented tag in a list item', '- item\n\n  <div>\n  ~~~\n  </div>'],
+    ['a list inside a list item\'s unclosed fence', '- item\n\n  ```\n- item two\n\n  ```\n  <div>\n  ~~~\n  </div>'],
+    ['a lone inline tag after text', 'Text\n<b>\n~~~\n</b>'],
+    ['a tag followed by text', '<b> text\n~~~\n</b>'],
+    ['a malformed tag', '<b =x>\n~~~\n</b>'],
     ['a no-break space after a block tag name', '<div\u00a0a>\n~~~'],
     ['a no-break space after a code tag name', '<pre\u00a0a>\n~~~'],
     ['a tag in frontmatter', '---\ntitle: x\n<pre>: value\n---\n~~~'],
@@ -8746,6 +8766,26 @@ test('#501: an ignore marker after a fence line in an HTML block is read', () =>
   for (const sourceMode of ['plain', 'rendered-markdown']) {
     assert.equal(AIDetector.analyzeText(text, { sourceMode }).stats.ignoredRegions, 1, sourceMode);
     assert.deepEqual(dashCount(text, sourceMode), [4], sourceMode);
+  }
+});
+
+test('#501: a fence line in a comment inside an HTML block pairs with none outside it', () => {
+  const block = '<div>\n<!-- note\n~~~\n-->\n~~~\n</div>';
+  assert.deepEqual(dashCount(`${block}\n\n${DASH_PROSE}`, 'rendered-markdown'), [4]);
+  const later = `${block}\n\n<!-- a — b -->\n\n${DASH_PROSE}`;
+  const r = AIDetector.analyzeText(later, { sourceMode: 'rendered-markdown' });
+  assert.equal(r.stats.maskedHtmlComments, 2);
+  assert.deepEqual(dashCount(later, 'rendered-markdown'), [4]);
+  // A "<!--" inside code opens no comment.
+  for (const code of ['`<!--`', '<code><!--</code>']) {
+    const pair = `<div>\n${code}\n~~~\n</div>\n\n<!-- avoid-ai-writing:ignore-start -->\n\nx\n\n<!-- avoid-ai-writing:ignore-end -->`;
+    assert.equal(AIDetector.analyzeText(pair, { sourceMode: 'plain' }).stats.ignoredRegions, 1, code);
+  }
+  // The ignore-marker scan skips comments in plain mode too.
+  const ignored = `${block}\n\n<!-- avoid-ai-writing:ignore-start -->\n\n${DASH_PROSE}\n\n<!-- avoid-ai-writing:ignore-end -->\n\n${DASH_PROSE}`;
+  for (const mode of ['plain', 'rendered-markdown']) {
+    assert.equal(AIDetector.analyzeText(ignored, { sourceMode: mode }).stats.ignoredRegions, 1, mode);
+    assert.deepEqual(dashCount(ignored, mode), [4], mode);
   }
 });
 

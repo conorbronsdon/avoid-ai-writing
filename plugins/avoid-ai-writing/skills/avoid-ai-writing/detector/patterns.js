@@ -1977,11 +1977,9 @@ const AIDetector = (() => {
   }
 
   // HTML blocks (#501), CommonMark 4.6 start and end conditions 1-6. Inside
-  // one, a line such as "~~~" is raw HTML text and opens no fence. Only a start
-  // at column 0 counts, because such a line is outside any list item or block
-  // quote. Condition 7 (any other tag alone on its line) is left out: it
-  // depends on whether the line continues a paragraph. A null end is a blank
-  // line, so a fence after a blank line inside <details> is still a fence.
+  // one, a line such as "~~~" is raw HTML text and opens no fence. A null end
+  // is a blank line, so a fence after a blank line inside <details> is still a
+  // fence.
   // Whitespace is a space or tab only: a no-break space ends no tag name.
   const HTML_CODE_END_RE = /<\/(?:script|pre|textarea|style)>/i;
   const HTML_BLOCK_TYPES = [
@@ -1992,6 +1990,14 @@ const AIDetector = (() => {
     [/^<!\[CDATA\[/, ']]>'],
     [/^<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[ \t]|\/?>|$)/i, null],
   ];
+  // Condition 7: any other complete tag alone on its line. It cannot interrupt
+  // a paragraph, so it counts only at the start or after a
+  // blank line, a heading, a thematic break, a closed fence or an HTML block.
+  const HTML_LONE_TAG_RE = /^<(?:[a-z][a-z0-9-]*(?:[ \t]+[a-z_:][a-z0-9_.:-]*(?:[ \t]*=[ \t]*(?:[^ \t"'=<>`]+|'[^']*'|"[^"]*"))?)*[ \t]*\/?|\/[a-z][a-z0-9-]*[ \t]*)>[ \t]*$/i;
+  const LIST_ITEM_LINE_RE = /^[ \t>]*(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)/;
+  // An ATX heading or a thematic break (or "---" heading underline). No
+  // paragraph is open after one.
+  const HEADING_OR_BREAK_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|(?:-[ \t]*){3,}$|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)/;
   const endsHtmlBlock = (line, end) => {
     if (end === null) return /^[ \t]*$/.test(line);
     return typeof end === 'string' ? line.includes(end) : end.test(line);
@@ -2005,30 +2011,71 @@ const AIDetector = (() => {
   // the end of the block. A fence that opens and closes inside one block stays
   // masked: it hides nothing past the block, and what it holds is usually code.
   // Initial frontmatter is metadata, as findIgnoreMarkers() reads it, so a tag
-  // in it starts no block.
-  function inertFenceRanges(text) {
+  // in it starts no block. With `skipComments`, a fence line inside a comment
+  // in a block is not read as one: those passes blank or skip the comment. Only
+  // a comment that starts its line counts, since a "<!--" later in a line may be
+  // inside code.
+  function inertFenceRanges(text, skipComments) {
     const ranges = [];
-    if (!/(?:^|[\r\n])<[!?/a-z]/i.test(text)) return ranges;
+    if (!/(?:^|[\r\n]) {0,3}<[!?/a-z]/i.test(text)) return ranges;
     const frontmatter = initialFrontmatterRange(text);
     let open = null;
     let block = null;
+    let inComment = false;
+    let previousBlank = true;
+    let paragraphEnded = false;
+    // Whether a list item may still be open. Unindented text after a blank
+    // line, or an unindented heading, fence or HTML block, is outside every list
+    // item. Lines inside a top-level fence or HTML block open none.
+    let maybeInList = false;
     for (const entry of splitCommonMarkLines(text)) {
       if (frontmatter && entry.start < frontmatter.end) continue;
       const line = text.slice(entry.start, entry.end);
+      const headingOrBreak = HEADING_OR_BREAK_RE.test(line);
+      if (!(open && open.topLevel) && !(block && block.topLevel)) {
+        if (LIST_ITEM_LINE_RE.test(line) && !headingOrBreak) maybeInList = true;
+        else if ((previousBlank || headingOrBreak) && /^[^ \t]/.test(line)) maybeInList = false;
+      }
       if (!block && !open) {
         const [indent] = /^ {0,3}(?=<|$)/.exec(line) || [];
-        const type = indent === undefined ? null
-          : HTML_BLOCK_TYPES.find(([start]) => start.test(line.slice(indent.length)));
-        // An indented start may belong to a list item, so its block is only
-        // tracked: fences in it are read as main reads them, and a tag inside
-        // it does not start a block of its own.
-        if (type) block = { end: type[1], topLevel: indent === '' };
+        const tag = indent === undefined ? '' : line.slice(indent.length);
+        let type = tag ? HTML_BLOCK_TYPES.find(([start]) => start.test(tag)) : null;
+        const topLevel = indent === '' || !maybeInList;
+        if (!type && topLevel && (previousBlank || paragraphEnded) && HTML_LONE_TAG_RE.test(tag)) type = [null, null];
+        // An indented start that may belong to a list item is only tracked: its
+        // fences keep their usual reading, and a tag inside it does not start a
+        // block of its own.
+        if (type) block = { end: type[1], topLevel };
+        if (type && indent === '') maybeInList = false;
       }
-      const m = FENCE_LINE_RE.exec(line);
+      previousBlank = /^[ \t]*$/.test(line);
+      paragraphEnded = headingOrBreak;
+      const commented = inComment;
+      if (skipComments && block && !open) {
+        let at = 0;
+        if (!inComment) at = /^ {0,3}(?=<!--)/.test(line) ? line.indexOf('<') : line.length;
+        while (at < line.length) {
+          if (inComment) {
+            const close = line.indexOf('-->', at);
+            if (close === -1) break;
+            inComment = false;
+            at = close + 3;
+          }
+          while (line[at] === ' ') at += 1;
+          if (!line.startsWith('<!--', at)) break;
+          inComment = true;
+          at += 2;
+        }
+      }
+      const m = commented ? null : FENCE_LINE_RE.exec(line);
       if (m && open) {
-        if (closesFence(m, open)) open = null;
+        if (closesFence(m, open)) {
+          open = null;
+          paragraphEnded = true;
+        }
       } else if (m && opensFence(m)) {
-        open = { char: m[1][0], len: m[1].length, start: entry.start };
+        if (/^[`~]/.test(line)) maybeInList = false;
+        open = { char: m[1][0], len: m[1].length, start: entry.start, topLevel: !maybeInList };
       }
       if (block && endsHtmlBlock(line, block.end)) {
         if (open && block.topLevel) {
@@ -2036,6 +2083,8 @@ const AIDetector = (() => {
           open = null;
         }
         block = null;
+        paragraphEnded = true;
+        inComment = false;
       }
     }
     if (block && block.topLevel && open) ranges.push([open.start, text.length]);
@@ -3322,7 +3371,8 @@ const AIDetector = (() => {
     // construct that could change how they render.
     decideListFences(inputText);
     // HTML blocks (#501) are found in the input too, for the same reason.
-    inputInertFences = inertFenceRanges(inputText);
+    // The ignore-marker scan skips comments in every mode.
+    inputInertFences = inertFenceRanges(inputText, true);
     workingSourceMap = null;
 
     const VALID_CONTEXT_MODES = new Set(CONTEXT_MODES);
@@ -3403,7 +3453,12 @@ const AIDetector = (() => {
     const ignored = maskIgnoreRegions(text);
     text = ignored.text;
     const { ignoredRegions } = ignored;
-    if (ignoredRegions > 0) inputInertFences = inertFenceRanges(fillIgnored(inputText, text));
+    if (ignoredRegions > 0 || sourceMode !== 'rendered-markdown') {
+      inputInertFences = inertFenceRanges(
+        ignoredRegions > 0 ? fillIgnored(inputText, text) : inputText,
+        sourceMode === 'rendered-markdown',
+      );
+    }
 
     if (sourceMode === 'rendered-markdown') {
       const rendered = maskRenderedMarkdown(text);
