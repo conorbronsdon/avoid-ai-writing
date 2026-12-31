@@ -1976,6 +1976,89 @@ const AIDetector = (() => {
     }
   }
 
+  // HTML blocks (#501), CommonMark 4.6 start and end conditions 1-6. Inside
+  // one, a line such as "~~~" is raw HTML text and opens no fence. Only a start
+  // at column 0 counts, because such a line is outside any list item or block
+  // quote. Condition 7 (any other tag alone on its line) is left out: it
+  // depends on whether the line continues a paragraph. A null end is a blank
+  // line, so a fence after a blank line inside <details> is still a fence.
+  const HTML_BLOCK_TYPES = [
+    [/^<(?:script|pre|textarea|style)(?:\s|>|$)/i, /<\/(?:script|pre|textarea|style)>/i],
+    [/^<!--/, /-->/],
+    [/^<\?/, /\?>/],
+    [/^<![A-Za-z]/, />/],
+    [/^<!\[CDATA\[/, /\]\]>/],
+    [/^<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:\s|\/?>|$)/i, null],
+  ];
+  const FENCE_LINE_RE = /^[ \t]{0,3}(`{3,}|~{3,})([\s\S]*)$/;
+  const opensFence = (m) => !(m[1][0] === '`' && m[2].includes('`'));
+  const closesFence = (m, open) => m[1][0] === open.char && m[1].length >= open.len && /^[ \t]*$/.test(m[2]);
+
+  // The [start, end) ranges of `text` where a fence line opens nothing: in each
+  // HTML block, from the first fence line that has no closer in that block to
+  // the end of the block. A fence that opens and closes inside one block stays
+  // masked: it hides nothing past the block, and what it holds is usually code.
+  function inertFenceRanges(text) {
+    const ranges = [];
+    if (!/(?:^|[\r\n])<[!?/a-z]/i.test(text)) return ranges;
+    let open = null;
+    let block = null;
+    for (const entry of splitCommonMarkLines(text)) {
+      const line = text.slice(entry.start, entry.end);
+      if (!block && !open) {
+        const [indent] = /^ {0,3}(?=<|$)/.exec(line) || [];
+        const type = indent === undefined ? null
+          : HTML_BLOCK_TYPES.find(([start]) => start.test(line.slice(indent.length)));
+        // An indented start may belong to a list item, so its block is only
+        // tracked: fences in it are read as main reads them, and a tag inside
+        // it does not start a block of its own.
+        if (type) block = { end: type[1], topLevel: indent === '' };
+      }
+      const m = FENCE_LINE_RE.exec(line);
+      if (m && open) {
+        if (closesFence(m, open)) open = null;
+      } else if (m && opensFence(m)) {
+        open = { char: m[1][0], len: m[1].length, start: entry.start };
+      }
+      if (block && (block.end ? block.end.test(line) : /^[ \t]*$/.test(line))) {
+        if (open && block.topLevel) {
+          ranges.push([open.start, entry.end]);
+          open = null;
+        }
+        block = null;
+      }
+    }
+    if (block && block.topLevel && open) ranges.push([open.start, text.length]);
+    return ranges;
+  }
+
+  // Set by analyzeText(), in the caller's coordinates. Later passes blank or
+  // drop comments, quotes and ignore regions, and a blanked line would look
+  // like the blank line that ends a block, so they map back to the source
+  // instead of finding the blocks again.
+  let inputInertFences = [];
+  let workingSourceMap = null;
+
+  // Whether a fence line at a source offset is inert. Call with ascending
+  // offsets: the cursor only moves forward.
+  function inertFenceTest() {
+    let i = 0;
+    return (offset) => {
+      while (i < inputInertFences.length && inputInertFences[i][1] <= offset) i += 1;
+      return i < inputInertFences.length && offset >= inputInertFences[i][0];
+    };
+  }
+
+  // The input with each ignored line that held text replaced by filler, so
+  // markup in an ignore region opens no block and its text still is not blank.
+  function fillIgnored(input, masked) {
+    let out = '';
+    for (let i = 0; i < input.length; i += 1) {
+      out += masked[i] === ' ' && /\S/.test(input[i]) ? 'x' : masked[i];
+    }
+    return out;
+  }
+
   // Main's fence ranges plus the list-item fences: main's pass reads the
   // text with the list-item fences blanked, so their lines open nothing.
   function fenceRanges(text) {
@@ -2006,23 +2089,21 @@ const AIDetector = (() => {
    * sliced the whole document for every candidate, which is quadratic on a
    * heading-dense file. */
   function topLevelFenceRanges(text) {
-    const re = /^[ \t]{0,3}(`{3,}|~{3,})([\s\S]*)$/;
     const ranges = [];
+    const inert = inertFenceTest();
     let open = null;
     for (const entry of splitCommonMarkLines(text)) {
-      const m = re.exec(text.slice(entry.start, entry.end));
+      const m = FENCE_LINE_RE.exec(text.slice(entry.start, entry.end));
       if (!m) continue;
       const marker = m[1];
       if (!open) {
         // A backtick fence's info string cannot contain a backtick
         // (CommonMark 4.5), so "```npm install``` is ..." is inline code.
-        if (marker[0] === '`' && m[2].includes('`')) continue;
+        if (!opensFence(m)) continue;
+        const at = entry.start + m[0].indexOf(marker);
+        if (inert(workingSourceMap ? workingSourceMap[at] : at)) continue;
         open = { char: marker[0], len: marker.length, start: entry.start };
-      } else if (
-        marker[0] === open.char &&
-        marker.length >= open.len &&
-        /^[ \t]*$/.test(m[2])
-      ) {
+      } else if (closesFence(m, open)) {
         ranges.push([open.start, entry.end]);
         open = null;
       }
@@ -2194,6 +2275,7 @@ const AIDetector = (() => {
     // List-item fences (#481): their lines are code, read as fenced lines.
     const lists = listFencesIn(source);
     let listIndex = 0;
+    const inert = inertFenceTest();
 
     for (const entry of entries) {
       const offset = entry.start;
@@ -2216,7 +2298,7 @@ const AIDetector = (() => {
           && fenceMatch[1].length >= openFence.length
           && /^[ \t]*$/.test(fenceMatch[2])
         ) openFence = null;
-      } else if (fenceMatch) {
+      } else if (fenceMatch && !inert(offset)) {
         fencedLine = true;
         openFence = { char: fenceMatch[1][0], length: fenceMatch[1].length };
       }
@@ -2419,6 +2501,7 @@ const AIDetector = (() => {
     let listContext = false;
     const lists = listFencesIn(text);
     let listIndex = 0;
+    const inert = inertFenceTest();
 
     while (pos < n) {
       if (pos > lineEnd) {
@@ -2440,7 +2523,7 @@ const AIDetector = (() => {
           const line = text.slice(pos, lineEnd);
           const blank = line.trim() === '';
           const fence = MARKER_FENCE_RE.exec(line);
-          if (fence && !(fence[1][0] === '`' && fence[2].includes('`'))) {
+          if (fence && opensFence(fence) && !inert(pos)) {
             let close = n;
             for (let scan = nextLineAt(lineEnd); scan < n;) {
               const end = lineEndAt(scan);
@@ -3239,6 +3322,9 @@ const AIDetector = (() => {
     // List-item fences (#481) are read only when the input as given has no
     // construct that could change how they render.
     decideListFences(inputText);
+    // HTML blocks (#501) are found in the input too, for the same reason.
+    inputInertFences = inertFenceRanges(inputText);
+    workingSourceMap = null;
 
     const VALID_CONTEXT_MODES = new Set(CONTEXT_MODES);
     const requestedMode = options.contextMode === undefined ? 'general' : options.contextMode;
@@ -3318,6 +3404,7 @@ const AIDetector = (() => {
     const ignored = maskIgnoreRegions(text);
     text = ignored.text;
     const { ignoredRegions } = ignored;
+    if (ignoredRegions > 0) inputInertFences = inertFenceRanges(fillIgnored(inputText, text));
 
     if (sourceMode === 'rendered-markdown') {
       const rendered = maskRenderedMarkdown(text);
@@ -3365,6 +3452,7 @@ const AIDetector = (() => {
     const norm = normalizeText(text, sourceMap);
     text = norm.text;
     sourceMap = norm.sourceMap;
+    workingSourceMap = sourceMap;
 
     const wordCount = countWords(text);
     // Unsegmented-script check (GH-241): Chinese and Japanese carry no
