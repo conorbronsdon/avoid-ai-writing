@@ -36,6 +36,19 @@ t('substitution rules do not expose advice as an automatic replacement', () => {
   }
 });
 
+t('no "key: value" line has a key over the 1,024 characters YAML allows', () => {
+  let explicit = 0;
+  for (const [name, content] of Object.entries(build())) {
+    if (!name.endsWith('.yml')) continue;
+    for (const line of content.split('\n')) {
+      if (line.startsWith('  ? ')) { explicit += 1; continue; }
+      const key = /^ {2}('(?:[^']|'')*'):/.exec(line);
+      if (key) assert.ok(key[1].length <= 1024, `${name}: a ${key[1].length}-character key`);
+    }
+  }
+  assert.ok(explicit > 0, 'the long "leverage" pattern should use the explicit form');
+});
+
 t('PATTERN_TABLES is recursively frozen plain data keyed by detector type', () => {
   const P = AIDetector.PATTERN_TABLES;
   assert.match(P.schemaVersion, /^\d+\.\d+\.\d+$/);
