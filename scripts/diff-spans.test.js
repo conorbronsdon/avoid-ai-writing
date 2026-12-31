@@ -404,6 +404,16 @@ const CASES = {
     assert.deepStrictEqual(missed, [], `${missed.length} of ${flagged.length} flagged fixtures had no hunk`);
   },
 
+  'a single space before the first word counts as indentation'(impl) {
+    for (const text of ['word', '~~~\n code\n~~~']) {
+      for (const [before, after] of [['', ' '], [' ', '']]) {
+        const hunks = hunksOf(impl(before + text, after + text));
+        assert.deepStrictEqual(hunks.map((h) => [h.before, h.after, h.whitespace]), [[before, after, true]]);
+        assert.deepStrictEqual(hunks[0].regions, text === 'word' ? [] : ['fenced-code']);
+      }
+    }
+  },
+
   'whitespace after the last word stays ignored'(impl) {
     // Trailing whitespace does not change what renders (#522). An editor adding
     // a final newline or trailing spaces makes no hunk.
