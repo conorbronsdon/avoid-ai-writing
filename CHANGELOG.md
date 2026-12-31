@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The detector now reads the prose after an HTML block that holds an unclosed code fence line. A `~~~` or ```` ``` ```` line inside `<div>…</div>`, or inside a multi-line HTML comment in plain mode, used to hide everything after it. A fence that opens and closes inside the same block still masks its code, and a fence after a blank line in `<details>` works as before (#501).
+- With `rendered-markdown`, the detector now skips an HTML comment that follows a line such as ```` ```npm install``` is the first step ````. It read that line as an open code fence and scored the comment as prose (#501).
+
 ## [3.44.3] — 2026-12-30
 
 ### Fixed
