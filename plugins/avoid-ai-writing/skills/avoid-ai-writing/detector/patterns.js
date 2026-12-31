@@ -2307,7 +2307,7 @@ const AIDetector = (() => {
           && fenceMatch[1].length >= openFence.length
           && /^[ \t]*$/.test(fenceMatch[2])
         ) openFence = null;
-      } else if (fenceMatch && !inert(offset)) {
+      } else if (fenceMatch && opensFence(fenceMatch) && !inert(offset)) {
         fencedLine = true;
         openFence = { char: fenceMatch[1][0], length: fenceMatch[1].length };
       }

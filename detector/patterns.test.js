@@ -8747,6 +8747,16 @@ test('#501: an ignore marker after a fence line in an HTML block is read', () =>
   }
 });
 
+test('#501: a backtick line with a backtick in its info string opens no fence in the comment scan', () => {
+  // CommonMark 4.5; the other fence trackers already read it this way.
+  for (const before of ['<div>\n```bad`info\n~~~\n</div>', '```npm install``` is the first step.']) {
+    const text = `${before}\n\n<!-- a note — with a dash -->\n\n${DASH_PROSE}`;
+    const r = AIDetector.analyzeText(text, { sourceMode: 'rendered-markdown' });
+    assert.equal(r.stats.maskedHtmlComments, 1, before);
+    assert.deepEqual(dashCount(text, 'rendered-markdown'), [4], before);
+  }
+});
+
 test('#501: HTML block scanning stays linear', () => {
   const shapes = {
     closed: (n) => '<div>\n~~~\n</div>\n\n'.repeat(n),
