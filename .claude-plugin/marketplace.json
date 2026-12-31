@@ -19,6 +19,21 @@
       ]
     },
     {
+      "name": "write-like-me",
+      "source": {
+        "source": "github",
+        "repo": "conorbronsdon/write-like-me"
+      },
+      "description": "Build a voice profile from your own writing, then draft, edit, or check text against it so your agent sounds like you. Every rule cites a measurement, a quote, your edits, or your answer.",
+      "category": "productivity",
+      "keywords": [
+        "writing",
+        "voice",
+        "style",
+        "personalization"
+      ]
+    },
+    {
       "name": "fact-check",
       "source": {
         "source": "github",
