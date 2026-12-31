@@ -8687,6 +8687,7 @@ const FENCE_IN_HTML_501 = [
   ['comment inside a div', '<div>\n<!-- note -->\n~~~\n</div>'],
   ['blockquote-shaped line inside a div', '<div>\n> quoted text\n~~~\n</div>'],
   ['zero-width character before the fence', 'a\u200Bb <i>x</i>\n\n<div>\n~~~\n</div>'],
+  ['div after frontmatter', '---\ntitle: x\n---\n\n<div>\n~~~\n</div>'],
   ['ignore region inside a comment-free div', '<div>\n<!-- avoid-ai-writing:ignore-start -->\nspecimen\n<!-- avoid-ai-writing:ignore-end -->\n~~~\n</div>'],
 ];
 
@@ -8728,6 +8729,8 @@ test('#501: fences that are not cut off by an HTML block still mask their code',
     ['a tag inside an indented block', '  <div>\n<pre>\n\n~~~'],
     ['an indented tag', '- item\n\n  <div>\n  ~~~\n  </div>'],
     ['a lone inline tag', '<b>\n~~~\n</b>'],
+    ['a tag in frontmatter', '---\ntitle: x\n<pre>: value\n---\n~~~'],
+    ['a comment in a frontmatter value', '---\nnote: |\n<!-- open\n---\n~~~'],
   ];
   for (const [name, block] of hidden) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {

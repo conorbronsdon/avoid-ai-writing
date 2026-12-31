@@ -1982,14 +1982,19 @@ const AIDetector = (() => {
   // quote. Condition 7 (any other tag alone on its line) is left out: it
   // depends on whether the line continues a paragraph. A null end is a blank
   // line, so a fence after a blank line inside <details> is still a fence.
+  const HTML_CODE_END_RE = /<\/(?:script|pre|textarea|style)>/i;
   const HTML_BLOCK_TYPES = [
-    [/^<(?:script|pre|textarea|style)(?:\s|>|$)/i, /<\/(?:script|pre|textarea|style)>/i],
-    [/^<!--/, /-->/],
-    [/^<\?/, /\?>/],
-    [/^<![A-Za-z]/, />/],
-    [/^<!\[CDATA\[/, /\]\]>/],
+    [/^<(?:script|pre|textarea|style)(?:\s|>|$)/i, HTML_CODE_END_RE],
+    [/^<!--/, '-->'],
+    [/^<\?/, '?>'],
+    [/^<![A-Za-z]/, '>'],
+    [/^<!\[CDATA\[/, ']]>'],
     [/^<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:\s|\/?>|$)/i, null],
   ];
+  const endsHtmlBlock = (line, end) => {
+    if (end === null) return /^[ \t]*$/.test(line);
+    return typeof end === 'string' ? line.includes(end) : end.test(line);
+  };
   const FENCE_LINE_RE = /^[ \t]{0,3}(`{3,}|~{3,})([\s\S]*)$/;
   const opensFence = (m) => !(m[1][0] === '`' && m[2].includes('`'));
   const closesFence = (m, open) => m[1][0] === open.char && m[1].length >= open.len && /^[ \t]*$/.test(m[2]);
@@ -1998,12 +2003,16 @@ const AIDetector = (() => {
   // HTML block, from the first fence line that has no closer in that block to
   // the end of the block. A fence that opens and closes inside one block stays
   // masked: it hides nothing past the block, and what it holds is usually code.
+  // Initial frontmatter is metadata, as findIgnoreMarkers() reads it, so a tag
+  // in it starts no block.
   function inertFenceRanges(text) {
     const ranges = [];
     if (!/(?:^|[\r\n])<[!?/a-z]/i.test(text)) return ranges;
+    const frontmatter = initialFrontmatterRange(text);
     let open = null;
     let block = null;
     for (const entry of splitCommonMarkLines(text)) {
+      if (frontmatter && entry.start < frontmatter.end) continue;
       const line = text.slice(entry.start, entry.end);
       if (!block && !open) {
         const [indent] = /^ {0,3}(?=<|$)/.exec(line) || [];
@@ -2020,7 +2029,7 @@ const AIDetector = (() => {
       } else if (m && opensFence(m)) {
         open = { char: m[1][0], len: m[1].length, start: entry.start };
       }
-      if (block && (block.end ? block.end.test(line) : /^[ \t]*$/.test(line))) {
+      if (block && endsHtmlBlock(line, block.end)) {
         if (open && block.topLevel) {
           ranges.push([open.start, entry.end]);
           open = null;
