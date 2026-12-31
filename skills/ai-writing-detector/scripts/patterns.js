@@ -1992,9 +1992,12 @@ const AIDetector = (() => {
   ];
   // Condition 7: any other complete tag alone on its line. It cannot interrupt
   // a paragraph, so it counts only at the start or after a
-  // blank line or another HTML block.
+  // blank line, a heading, a thematic break, a closed fence or an HTML block.
   const HTML_LONE_TAG_RE = /^<(?:[a-z][a-z0-9-]*(?:[ \t]+[a-z_:][a-z0-9_.:-]*(?:[ \t]*=[ \t]*(?:[^ \t"'=<>`]+|'[^']*'|"[^"]*"))?)*[ \t]*\/?|\/[a-z][a-z0-9-]*[ \t]*)>[ \t]*$/i;
   const LIST_ITEM_LINE_RE = /^[ \t>]*(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)/;
+  // An ATX heading or a thematic break (or "---" heading underline). No
+  // paragraph is open after one.
+  const HEADING_OR_BREAK_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|(?:-[ \t]*){3,}$|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)/;
   const endsHtmlBlock = (line, end) => {
     if (end === null) return /^[ \t]*$/.test(line);
     return typeof end === 'string' ? line.includes(end) : end.test(line);
@@ -2018,28 +2021,33 @@ const AIDetector = (() => {
     let block = null;
     let inComment = false;
     let previousBlank = true;
-    let blockEnded = false;
+    let paragraphEnded = false;
     // Whether a list item may still be open. Unindented text after a blank
-    // line is outside every list item.
+    // line, or an unindented heading, fence or HTML block, is outside every list
+    // item. Lines inside a top-level fence or HTML block open none.
     let maybeInList = false;
     for (const entry of splitCommonMarkLines(text)) {
       if (frontmatter && entry.start < frontmatter.end) continue;
       const line = text.slice(entry.start, entry.end);
-      if (LIST_ITEM_LINE_RE.test(line)) maybeInList = true;
-      else if (previousBlank && /^[^ \t]/.test(line)) maybeInList = false;
+      const headingOrBreak = HEADING_OR_BREAK_RE.test(line);
+      if (!(open && open.topLevel) && !(block && block.topLevel)) {
+        if (LIST_ITEM_LINE_RE.test(line) && !headingOrBreak) maybeInList = true;
+        else if ((previousBlank || headingOrBreak) && /^[^ \t]/.test(line)) maybeInList = false;
+      }
       if (!block && !open) {
         const [indent] = /^ {0,3}(?=<|$)/.exec(line) || [];
         const tag = indent === undefined ? '' : line.slice(indent.length);
         let type = tag ? HTML_BLOCK_TYPES.find(([start]) => start.test(tag)) : null;
         const topLevel = indent === '' || !maybeInList;
-        if (!type && topLevel && (previousBlank || blockEnded) && HTML_LONE_TAG_RE.test(tag)) type = [null, null];
+        if (!type && topLevel && (previousBlank || paragraphEnded) && HTML_LONE_TAG_RE.test(tag)) type = [null, null];
         // An indented start that may belong to a list item is only tracked: its
         // fences keep their usual reading, and a tag inside it does not start a
         // block of its own.
         if (type) block = { end: type[1], topLevel };
+        if (type && indent === '') maybeInList = false;
       }
       previousBlank = /^[ \t]*$/.test(line);
-      blockEnded = false;
+      paragraphEnded = headingOrBreak;
       const commented = inComment;
       if (skipComments && block && !open) {
         for (let at = 0; at !== -1;) {
@@ -2051,9 +2059,13 @@ const AIDetector = (() => {
       }
       const m = commented ? null : FENCE_LINE_RE.exec(line);
       if (m && open) {
-        if (closesFence(m, open)) open = null;
+        if (closesFence(m, open)) {
+          open = null;
+          paragraphEnded = true;
+        }
       } else if (m && opensFence(m)) {
-        open = { char: m[1][0], len: m[1].length, start: entry.start };
+        if (/^[`~]/.test(line)) maybeInList = false;
+        open = { char: m[1][0], len: m[1].length, start: entry.start, topLevel: !maybeInList };
       }
       if (block && endsHtmlBlock(line, block.end)) {
         if (open && block.topLevel) {
@@ -2061,7 +2073,7 @@ const AIDetector = (() => {
           open = null;
         }
         block = null;
-        blockEnded = true;
+        paragraphEnded = true;
         inComment = false;
       }
     }
