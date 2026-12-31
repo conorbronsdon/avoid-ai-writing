@@ -2012,7 +2012,9 @@ const AIDetector = (() => {
   // masked: it hides nothing past the block, and what it holds is usually code.
   // Initial frontmatter is metadata, as findIgnoreMarkers() reads it, so a tag
   // in it starts no block. With `skipComments`, a fence line inside a comment
-  // in a block is not read as one: those passes blank or skip the comment.
+  // in a block is not read as one: those passes blank or skip the comment. Only
+  // a comment that starts its line counts, since a "<!--" later in a line may be
+  // inside code.
   function inertFenceRanges(text, skipComments) {
     const ranges = [];
     if (!/(?:^|[\r\n]) {0,3}<[!?/a-z]/i.test(text)) return ranges;
@@ -2050,11 +2052,19 @@ const AIDetector = (() => {
       paragraphEnded = headingOrBreak;
       const commented = inComment;
       if (skipComments && block && !open) {
-        for (let at = 0; at !== -1;) {
-          at = line.indexOf(inComment ? '-->' : '<!--', at);
-          if (at === -1) break;
-          at += inComment ? 3 : 4;
-          inComment = !inComment;
+        let at = 0;
+        if (!inComment) at = /^ {0,3}(?=<!--)/.test(line) ? line.indexOf('<') : line.length;
+        while (at < line.length) {
+          if (inComment) {
+            const close = line.indexOf('-->', at);
+            if (close === -1) break;
+            inComment = false;
+            at = close + 3;
+          }
+          while (line[at] === ' ') at += 1;
+          if (!line.startsWith('<!--', at)) break;
+          inComment = true;
+          at += 2;
         }
       }
       const m = commented ? null : FENCE_LINE_RE.exec(line);

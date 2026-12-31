@@ -8702,6 +8702,9 @@ const FENCE_IN_HTML_501 = [
   ['indented tag after a list and a heading', '- item\n# Heading\n  <div>\n~~~\n</div>'],
   ['indented tag', '  <div>\n  ~~~\n  </div>'],
   ['indented tag after a list has ended', '- item\n\nText.\n\n  <div>\n~~~\n</div>'],
+  ['comment opener in a code span', '<div>\n`<!--`\n~~~\n</div>'],
+  ['comment opener in indented code', '<pre>\n\n    `<!--`\n~~~\n</pre>'],
+  ['two comments on one line', '<div>\n<!-- a --> <!-- b\n~~~\n-->\n</div>'],
   ['ignore region inside a comment-free div', '<div>\n<!-- avoid-ai-writing:ignore-start -->\nspecimen\n<!-- avoid-ai-writing:ignore-end -->\n~~~\n</div>'],
 ];
 
@@ -8773,6 +8776,11 @@ test('#501: a fence line in a comment inside an HTML block pairs with none outsi
   const r = AIDetector.analyzeText(later, { sourceMode: 'rendered-markdown' });
   assert.equal(r.stats.maskedHtmlComments, 2);
   assert.deepEqual(dashCount(later, 'rendered-markdown'), [4]);
+  // A "<!--" inside code opens no comment.
+  for (const code of ['`<!--`', '<code><!--</code>']) {
+    const pair = `<div>\n${code}\n~~~\n</div>\n\n<!-- avoid-ai-writing:ignore-start -->\n\nx\n\n<!-- avoid-ai-writing:ignore-end -->`;
+    assert.equal(AIDetector.analyzeText(pair, { sourceMode: 'plain' }).stats.ignoredRegions, 1, code);
+  }
   // The ignore-marker scan skips comments in plain mode too.
   const ignored = `${block}\n\n<!-- avoid-ai-writing:ignore-start -->\n\n${DASH_PROSE}\n\n<!-- avoid-ai-writing:ignore-end -->\n\n${DASH_PROSE}`;
   for (const mode of ['plain', 'rendered-markdown']) {
