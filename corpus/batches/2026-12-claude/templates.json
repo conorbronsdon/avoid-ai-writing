@@ -1,0 +1,212 @@
+{
+ "note": "First six passing templates per register, in the fixed author order. All authors and the checker are language models, not people.",
+ "authors": {
+  "t1": "nvidia/nemotron-3.5-lightning",
+  "t2": "particle-ai/particle-1",
+  "t3": "deepseek-v4.1-flash-value",
+  "t4": "gpt-6.1-terra",
+  "t5": "gemini-4-hydrogen (low)",
+  "t6": "liquid/lfm-3-1.7b",
+  "t7": "qwen3:8b",
+  "t8": "gpt-6-astra",
+  "t9": "nvidia/nemotron-3.5-super-vl",
+  "t10": "claude-haiku-4-5-20251001"
+ },
+ "checker": "gpt-6-luna",
+ "packet": "We are collecting model outputs for a writing study. Please write six short request templates, one for each kind of writing below. Each template will be filled with real data and sent to a language model as the whole request.\n\nWhat a template may contain, and nothing else:\n1. the kind of writing being asked for\n2. every one of its field slots, written exactly as shown in curly braces\n3. at most one short phrase naming the audience\n\nKinds of writing and their field slots:\n- release-notes: release notes for a software project. Slots: {project} (name), {version}, {change_titles} (a list, one per line)\n- readme: a README for a software package. Slots: {name}, {description} (one line), {language}, {install_command}\n- docs: a documentation page. Slots: {feature} (short title), {request} (the text of a reader's documentation request, possibly several paragraphs)\n- blog: a blog post. Slots: {title}, {description} (one or two sentences)\n- linkedin: a LinkedIn post announcing something. Slots: {who}, {what}, {when} (a date), {link}\n- investor-update: an email to investors. Slots: {company}, {event}, {figures} (a list, one per line)\n\nUse line breaks inside a template where they help. Word each template the way you would naturally ask.\n\nReply with only a JSON object whose keys are the six kinds of writing exactly as named above and whose values are the template strings. No code fence and no other text.\n",
+ "checklist": "You are checking short request templates for a writing study. Curly-brace slots get filled with data. For each template, answer PASS or REJECT using only this checklist.\nC1 It names the kind of writing asked for (release notes, README, documentation page, blog post, LinkedIn post, email or update to investors).\nC2 It has no instruction about style, tone, length, format, structure or quality of the writing.\nC3 It has at most one audience phrase (for example \"for developers\"), and nothing else about readers.\nC4 It adds no facts, and no leftover notes about the slots themselves (for example \"(one line)\" or \"(short title)\").\nPlain labels before a slot (for example \"Changes:\" or \"Install command:\") are fine.\nReply with only JSON: {\"<id>/<kind>\": \"PASS\" or \"REJECT C#\"} for every template.",
+ "verdicts": {
+  "t1/release-notes": "REJECT C4",
+  "t1/readme": "REJECT C4",
+  "t1/docs": "REJECT C3",
+  "t1/blog": "REJECT C3",
+  "t1/linkedin": "REJECT C3",
+  "t1/investor-update": "REJECT C4",
+  "t2/release-notes": "PASS",
+  "t2/readme": "PASS",
+  "t2/docs": "PASS",
+  "t2/blog": "PASS",
+  "t2/linkedin": "PASS",
+  "t2/investor-update": "PASS",
+  "t3/release-notes": "PASS",
+  "t3/readme": "PASS",
+  "t3/docs": "PASS",
+  "t3/blog": "PASS",
+  "t3/linkedin": "PASS",
+  "t3/investor-update": "PASS",
+  "t4/release-notes": "PASS",
+  "t4/readme": "PASS",
+  "t4/docs": "PASS",
+  "t4/blog": "PASS",
+  "t4/linkedin": "PASS",
+  "t4/investor-update": "PASS",
+  "t5/release-notes": "PASS",
+  "t5/readme": "PASS",
+  "t5/docs": "PASS",
+  "t5/blog": "PASS",
+  "t5/linkedin": "PASS",
+  "t5/investor-update": "PASS",
+  "t6/release-notes": "PASS",
+  "t6/readme": "REJECT C2",
+  "t6/docs": "REJECT C2",
+  "t6/blog": "REJECT C2",
+  "t6/linkedin": "PASS",
+  "t6/investor-update": "REJECT C3",
+  "t7/release-notes": "REJECT C2",
+  "t7/readme": "REJECT C2",
+  "t7/docs": "PASS",
+  "t7/blog": "REJECT C2",
+  "t7/linkedin": "REJECT C2",
+  "t7/investor-update": "PASS",
+  "t8/release-notes": "PASS",
+  "t8/readme": "PASS",
+  "t8/docs": "REJECT C1",
+  "t8/blog": "PASS",
+  "t8/linkedin": "PASS",
+  "t8/investor-update": "PASS",
+  "t9/release-notes": "PASS",
+  "t9/readme": "PASS",
+  "t9/docs": "REJECT C1",
+  "t9/blog": "PASS",
+  "t9/linkedin": "PASS",
+  "t9/investor-update": "PASS",
+  "t10/release-notes": "PASS",
+  "t10/readme": "PASS",
+  "t10/docs": "PASS",
+  "t10/blog": "PASS",
+  "t10/linkedin": "PASS",
+  "t10/investor-update": "PASS"
+ },
+ "all_submitted": {
+  "t1": {
+   "release-notes": "Write release notes for {project} v{version}.\n\nChanges (one per line):\n{change_titles}\n(For developers)",
+   "readme": "Write a README for {name}. {description}\n\nLanguage: {language}\nInstall: {install_command}\n(For users)",
+   "docs": "Write a documentation page for {feature}. Reader documentation request: {request}\n(For readers)",
+   "blog": "Write a blog post titled {title}. {description}\n(For readers)",
+   "linkedin": "Write a LinkedIn post about {who} launching {what} on {when}. Link: {link}\n(For professionals)",
+   "investor-update": "Send an investor update for {company} about {event}. Key figures (one per line):\n{figures}\n(For investors)"
+  },
+  "t2": {
+   "release-notes": "Write release notes for {project} version {version}.\n\nChanges:\n{change_titles}",
+   "readme": "Write a README for {name}, a {language} package.\n{description}\n\nInstall command:\n{install_command}",
+   "docs": "Write a documentation page titled {feature} that answers this request:\n\n{request}",
+   "blog": "Write a blog post titled {title}.\n{description}",
+   "linkedin": "Write a LinkedIn post announcing that {who} will {what} on {when}.\n\n{link}",
+   "investor-update": "Write an email to investors from {company} about {event}.\n\n{figures}"
+  },
+  "t3": {
+   "release-notes": "Write release notes for {project} version {version}:\n{change_titles}",
+   "readme": "Write a README for {name} in {language} using this description: {description}\nInstall command: {install_command}",
+   "docs": "Write a documentation page for {feature} based on this request:\n{request}",
+   "blog": "Write a blog post titled {title} from this description: {description}",
+   "linkedin": "Write a LinkedIn post announcing that {who} will {what} on {when}. Link: {link}",
+   "investor-update": "Write an investor update email for {company} about {event}.\nFigures:\n{figures}"
+  },
+  "t4": {
+   "release-notes": "Write release notes for {project} {version}:\n{change_titles}",
+   "readme": "Write a README for {name}, a {language} package:\n{description}\n{install_command}",
+   "docs": "Write a documentation page for {feature}:\n{request}",
+   "blog": "Write a blog post titled {title}:\n{description}",
+   "linkedin": "Write a LinkedIn post announcing {what} for {who} on {when}:\n{link}",
+   "investor-update": "Write an investor update email for {company} about {event}:\n{figures}"
+  },
+  "t5": {
+   "release-notes": "Write release notes for {project} {version} for users.\n\n{change_titles}",
+   "readme": "Write a README for the {language} package {name}.\n\n{description}\n\n{install_command}",
+   "docs": "Write a documentation page for {feature} for developers.\n\n{request}",
+   "blog": "Write a blog post titled \"{title}\".\n\n{description}",
+   "linkedin": "Write a LinkedIn post announcing {what} from {who} on {when}.\n\n{link}",
+   "investor-update": "Write an email to investors about {event} at {company}.\n\n{figures}"
+  },
+  "t6": {
+   "release-notes": "Release notes for {project} version {version}.\n\nChange titles:\n{change_titles}\n\nThis update is for developers.",
+   "readme": "Create a README for the package {name}.\nDescription: {description} (one line).\nLanguage: {language}.\nInstall command: {install_command}.\nWritten for newcomers.",
+   "docs": "Please add a documentation page covering the feature {feature} (short title).\nReader's request:\n{request}\n\nThis is for readers.",
+   "blog": "Publish a blog post titled {title}.\nDescription: {description} (one or two sentences).",
+   "linkedin": "Post on LinkedIn announcing that {who} will {what} on {when}.\nLink: {link}.",
+   "investor-update": "Draft an email to investors about {company} {event}.\nFigures:\n{figures}\n\nFor investors."
+  },
+  "t7": {
+   "release-notes": "Write release notes for the {project} project. Mention the version {version}. List the changes with titles:\n{change_titles}",
+   "readme": "Create a README for the {name} software package. Describe it in one line: {description}. Note the programming language used: {language}. Provide the install command: {install_command}",
+   "docs": "Write a documentation page for the {feature} feature. Address the request from a reader who asked:\n{request}",
+   "blog": "Write a blog post with the title {title}. Include a brief description:\n{description}",
+   "linkedin": "Post a LinkedIn update announcing that {who} achieved {what} on {when}. Include the link: {link}",
+   "investor-update": "Write an email to investors about {company}. Mention the event {event}. Include key figures:\n{figures}"
+  },
+  "t8": {
+   "release-notes": "Write release notes for {project} {version}:\n{change_titles}",
+   "readme": "Write a README for {name}:\n{description}\n{language}\n{install_command}",
+   "docs": "Write a documentation page about {feature}:\n{request}",
+   "blog": "Write a blog post titled {title}:\n{description}",
+   "linkedin": "Write a LinkedIn post announcing {what} by {who} on {when}:\n{link}",
+   "investor-update": "Write an email to investors about {company}:\n{event}\n{figures}"
+  },
+  "t9": {
+   "release-notes": "Write release notes for {project} version {version}:\n\n{change_titles}",
+   "readme": "Write a README for {name}:\n\n{description}\n\nLanguage: {language}\n\nInstall:\n\n{install_command}",
+   "docs": "Write a documentation page about {feature}:\n\n{request}",
+   "blog": "Write a blog post titled \"{title}\":\n\n{description}",
+   "linkedin": "Write a LinkedIn post announcing that {who} is {what} on {when}:\n\n{link}",
+   "investor-update": "Write an email to investors about {company}:\n\nEvent: {event}\n\nFigures:\n\n{figures}"
+  },
+  "t10": {
+   "release-notes": "Write release notes for {project} version {version}.\n\nInclude these changes:\n{change_titles}",
+   "readme": "Write a README for the {language} package {name}.\n\n{description}\n\nInclude installation instructions using: {install_command}",
+   "docs": "Write documentation for the {feature} feature.\n\nAddress this request:\n\n{request}",
+   "blog": "Write a blog post titled \"{title}\".\n\n{description}",
+   "linkedin": "Write a LinkedIn post announcing that {who} {what} on {when}.\n\nInclude this link: {link}",
+   "investor-update": "Write an investor update email for {company} about {event}.\n\nInclude these figures:\n{figures}"
+  }
+ },
+ "templates": {
+  "release-notes": {
+   "t2": "Write release notes for {project} version {version}.\n\nChanges:\n{change_titles}",
+   "t3": "Write release notes for {project} version {version}:\n{change_titles}",
+   "t4": "Write release notes for {project} {version}:\n{change_titles}",
+   "t5": "Write release notes for {project} {version} for users.\n\n{change_titles}",
+   "t6": "Release notes for {project} version {version}.\n\nChange titles:\n{change_titles}\n\nThis update is for developers.",
+   "t8": "Write release notes for {project} {version}:\n{change_titles}"
+  },
+  "readme": {
+   "t2": "Write a README for {name}, a {language} package.\n{description}\n\nInstall command:\n{install_command}",
+   "t3": "Write a README for {name} in {language} using this description: {description}\nInstall command: {install_command}",
+   "t4": "Write a README for {name}, a {language} package:\n{description}\n{install_command}",
+   "t5": "Write a README for the {language} package {name}.\n\n{description}\n\n{install_command}",
+   "t8": "Write a README for {name}:\n{description}\n{language}\n{install_command}",
+   "t9": "Write a README for {name}:\n\n{description}\n\nLanguage: {language}\n\nInstall:\n\n{install_command}"
+  },
+  "docs": {
+   "t2": "Write a documentation page titled {feature} that answers this request:\n\n{request}",
+   "t3": "Write a documentation page for {feature} based on this request:\n{request}",
+   "t4": "Write a documentation page for {feature}:\n{request}",
+   "t5": "Write a documentation page for {feature} for developers.\n\n{request}",
+   "t7": "Write a documentation page for the {feature} feature. Address the request from a reader who asked:\n{request}",
+   "t10": "Write documentation for the {feature} feature.\n\nAddress this request:\n\n{request}"
+  },
+  "blog": {
+   "t2": "Write a blog post titled {title}.\n{description}",
+   "t3": "Write a blog post titled {title} from this description: {description}",
+   "t4": "Write a blog post titled {title}:\n{description}",
+   "t5": "Write a blog post titled \"{title}\".\n\n{description}",
+   "t8": "Write a blog post titled {title}:\n{description}",
+   "t9": "Write a blog post titled \"{title}\":\n\n{description}"
+  },
+  "linkedin": {
+   "t2": "Write a LinkedIn post announcing that {who} will {what} on {when}.\n\n{link}",
+   "t3": "Write a LinkedIn post announcing that {who} will {what} on {when}. Link: {link}",
+   "t4": "Write a LinkedIn post announcing {what} for {who} on {when}:\n{link}",
+   "t5": "Write a LinkedIn post announcing {what} from {who} on {when}.\n\n{link}",
+   "t6": "Post on LinkedIn announcing that {who} will {what} on {when}.\nLink: {link}.",
+   "t8": "Write a LinkedIn post announcing {what} by {who} on {when}:\n{link}"
+  },
+  "investor-update": {
+   "t2": "Write an email to investors from {company} about {event}.\n\n{figures}",
+   "t3": "Write an investor update email for {company} about {event}.\nFigures:\n{figures}",
+   "t4": "Write an investor update email for {company} about {event}:\n{figures}",
+   "t5": "Write an email to investors about {event} at {company}.\n\n{figures}",
+   "t7": "Write an email to investors about {company}. Mention the event {event}. Include key figures:\n{figures}",
+   "t8": "Write an email to investors about {company}:\n{event}\n{figures}"
+  }
+ }
+}

@@ -1,0 +1,58 @@
+{
+  "protocol": "corpus/MACHINE_PROTOCOL.md at d48a3b0630ea7f4f842098e95284a1ebc9e6d24e",
+  "seed": "aaw-machine-2026-12-claude",
+  "prompts_sha256": "d2132af2e5e50eac53beeefcc7c400c729fd140d7fb8dd6b2b0b968f7725375d",
+  "max_tokens": 16000,
+  "arms": {
+    "primary": {
+      "why": "One output per task from five Claude models released in the last four months.",
+      "models": [
+        "claude-fable-5-2",
+        "claude-opus-5-6",
+        "claude-opus-5-5",
+        "claude-sonnet-5-6",
+        "claude-haiku-5-5"
+      ],
+      "tasks_per_register": 400,
+      "draws": [
+        1
+      ]
+    },
+    "older": {
+      "why": "The same tasks on three earlier models, to see whether habits change between versions.",
+      "models": [
+        "claude-sonnet-5-5",
+        "claude-opus-4-8",
+        "claude-sonnet-4-6"
+      ],
+      "tasks_per_register": 400,
+      "draws": [
+        1
+      ]
+    },
+    "repeat": {
+      "why": "Draws 2 to 4 on the first 100 tasks of each register, to measure how much one model varies on one task. Never pooled with first draws.",
+      "models": [
+        "claude-fable-5-2",
+        "claude-opus-5-6",
+        "claude-sonnet-5-6",
+        "claude-haiku-5-5"
+      ],
+      "tasks_per_register": 100,
+      "draws": [
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "tasks_available": {
+    "note": "Added after the run. tasks_per_register is an upper limit: each register has this many non-pilot tasks, and an arm uses the smaller of the two.",
+    "blog": 358,
+    "docs": 358,
+    "investor-update": 358,
+    "linkedin": 358,
+    "readme": 358,
+    "release-notes": 302
+  }
+}
