@@ -27,6 +27,8 @@ It can also flag without rewriting, edit a file in place, or review a piece's st
 
 **[Check a draft in your browser](https://chainofthought.show/ai-writing/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)**, no install needed. Text stays in the browser; exported reports contain excerpts.
 
+**[Make it sound like you](https://github.com/conorbronsdon/write-like-me)**, not just less like AI. Write Like Me is the companion skill: it learns your voice from pieces you wrote, then edits drafts to match.
+
 **[Get the Chain of Thought newsletter](https://newsletter.chainofthought.show/subscribe?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)**: free essays drawn from my conversations with people building AI, plus a note when a new episode is out.
 
 > **Signals, not proof.** This is a writing-quality tool, not a verdict on who wrote something. The patterns it flags are more common in AI output, but people produce them too, especially under deadline, in an unfamiliar genre, or in a second language. Don't use its findings or score as the sole basis for a decision about a person: grading, academic integrity, hiring, publication, or attribution. See [What this skill is and isn't](SKILL.md#what-this-skill-is-and-isnt).
