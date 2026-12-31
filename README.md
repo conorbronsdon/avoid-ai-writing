@@ -359,7 +359,7 @@ Reports of false positives, new patterns, and fixes are welcome. [`CONTRIBUTING.
 
 ## Community / Multilingual
 
-Independently maintained adaptations cover German, French, Italian, Romanian, Swedish, European Portuguese, and Russian. [`docs/community.md`](docs/community.md) lists them with their maintainers and limitations, and explains how to get an adaptation linked.
+Independently maintained adaptations cover German, French, Italian, Romanian, Swedish, European Portuguese, Brazilian Portuguese, and Russian. [`docs/community.md`](docs/community.md) lists them with their maintainers and limitations, and explains how to get an adaptation linked.
 
 ## Official sources and sponsorship
 
