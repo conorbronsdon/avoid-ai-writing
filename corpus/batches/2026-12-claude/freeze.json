@@ -1,0 +1,163 @@
+{
+  "rows": 23936,
+  "received": [
+    "2026-12-28T22:47:43Z",
+    "2026-12-28T22:51:25Z"
+  ],
+  "files": {
+    "submitted.jsonl": {
+      "bytes": 5244706,
+      "sha256": "5f3ab0a777ebc6f97d67f6d9e56aa1d566823d40595550738e1bf144d8a263a2"
+    },
+    "ledger.jsonl": {
+      "bytes": 266965249,
+      "sha256": "714a5a09e0d9b7f3696796982a370d73c2201034f8a771e830899268f286fa98"
+    },
+    "ledger-metadata.jsonl": {
+      "bytes": 16245863,
+      "sha256": "ca965a2311c196a491e57d2ceb36bf9400b76a76dc4bc5ef990ddf6fff833935"
+    },
+    "pilot.jsonl": {
+      "bytes": 839173,
+      "sha256": "49e011615ea11dbc24a396844730d3889dbd061902209f5b4fd7d14963cfb362"
+    }
+  },
+  "models": {
+    "claude-fable-5-2": {
+      "first_draws": 2092,
+      "later_draws": 1800,
+      "outcomes": {
+        "output": 3871,
+        "refusal": 5,
+        "truncated": 16
+      },
+      "returned_as": [
+        "claude-fable-5-2"
+      ],
+      "median_words": 329.0,
+      "usd": 211.04
+    },
+    "claude-haiku-5-5": {
+      "first_draws": 2092,
+      "later_draws": 1800,
+      "outcomes": {
+        "output": 3892
+      },
+      "returned_as": [
+        "claude-haiku-5-5"
+      ],
+      "median_words": 319.0,
+      "usd": 1.7
+    },
+    "claude-opus-4-8": {
+      "first_draws": 2092,
+      "later_draws": 0,
+      "outcomes": {
+        "output": 2092
+      },
+      "returned_as": [
+        "claude-opus-4-8"
+      ],
+      "median_words": 342.5,
+      "usd": 29.68
+    },
+    "claude-opus-5-5": {
+      "first_draws": 2092,
+      "later_draws": 0,
+      "outcomes": {
+        "output": 2080,
+        "truncated": 9,
+        "refusal": 3
+      },
+      "returned_as": [
+        "claude-opus-5-5"
+      ],
+      "median_words": 467.5,
+      "usd": 56.46
+    },
+    "claude-opus-5-6": {
+      "first_draws": 2092,
+      "later_draws": 1800,
+      "outcomes": {
+        "output": 3890,
+        "refusal": 2
+      },
+      "returned_as": [
+        "claude-opus-5-6"
+      ],
+      "median_words": 396.0,
+      "usd": 65.12
+    },
+    "claude-sonnet-4-6": {
+      "first_draws": 2092,
+      "later_draws": 0,
+      "outcomes": {
+        "output": 2091,
+        "truncated": 1
+      },
+      "returned_as": [
+        "claude-sonnet-4-6"
+      ],
+      "median_words": 449.5,
+      "usd": 19.39
+    },
+    "claude-sonnet-5-5": {
+      "first_draws": 2092,
+      "later_draws": 0,
+      "outcomes": {
+        "output": 2089,
+        "refusal": 3
+      },
+      "returned_as": [
+        "claude-sonnet-5-5"
+      ],
+      "median_words": 399.0,
+      "usd": 21.54
+    },
+    "claude-sonnet-5-6": {
+      "first_draws": 2092,
+      "later_draws": 1800,
+      "outcomes": {
+        "output": 3890,
+        "refusal": 2
+      },
+      "returned_as": [
+        "claude-sonnet-5-6"
+      ],
+      "median_words": 286.0,
+      "usd": 25.38
+    }
+  },
+  "flags_by_register": {
+    "blog": {
+      "rows": 4064,
+      "prompt-echo": 1160
+    },
+    "docs": {
+      "rows": 4064,
+      "preamble": 176,
+      "prompt-echo": 222,
+      "empty": 3
+    },
+    "investor-update": {
+      "rows": 4064,
+      "preamble": 4
+    },
+    "linkedin": {
+      "rows": 4064,
+      "preamble": 660
+    },
+    "readme": {
+      "rows": 4064,
+      "prompt-echo": 36,
+      "preamble": 5
+    },
+    "release-notes": {
+      "rows": 3616,
+      "prompt-echo": 28,
+      "empty": 14,
+      "exact-duplicate": 14,
+      "preamble": 1
+    }
+  }
+}
