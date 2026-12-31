@@ -67,13 +67,19 @@ function parseArgs(argv) {
   return options;
 }
 
+function isGone(file) {
+  try { fs.lstatSync(file); return false; }
+  catch (error) { return error.code === "ENOENT" || error.code === "ENOTDIR"; }
+}
+
 function filesFromGlob(pattern, cwd = process.cwd()) {
   const result = spawnSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", `:(glob)${pattern}`], { cwd, encoding: "utf8" });
   if (result.error || result.status !== 0) {
     const detail = result.error ? result.error.message : result.stderr.trim();
     return { error: `cannot expand --glob with git: ${detail || "git ls-files failed"}` };
   }
-  return { files: result.stdout.split("\0").filter(Boolean) };
+  // --cached also lists tracked files that are gone from the working tree.
+  return { files: result.stdout.split("\0").filter((file) => file && !isGone(path.resolve(cwd, file))) };
 }
 
 function readUtf8(file) {
