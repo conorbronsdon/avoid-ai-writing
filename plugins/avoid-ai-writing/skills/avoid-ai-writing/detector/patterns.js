@@ -1358,9 +1358,11 @@ const AIDetector = (() => {
   const NP_ABBREV = "(?:u\\.s\\.c|u\\.s|u\\.k|e\\.g|i\\.e|etc|vs|v|sec|secs|art|no|nos|cf|inc|ltd|co|corp|mr|mrs|ms|dr|prof|st|ch|para|fig|al|approx|dept|ed|eds|vol|pp|p)";
   // A clause character: anything but sentence or clause punctuation and line
   // ends; a dot before a letter or digit ("U.S", "v1.2", not ".)" or ".**");
-  // a dot after a listed abbreviation; a colon between digits ("10:30");
+  // any other dot after a listed abbreviation; a colon between digits ("10:30");
   // and one line break in LF, CRLF or CR-only text, but not a blank line.
-  const NP_CLAUSE_CHAR = "(?:[^.!?;:\\r\\n]|\\.(?=[a-z0-9])|(?<=\\b" + NP_ABBREV + ")\\.|(?<=\\d):(?=\\d)|(?:\\r\\n|\\r|\\n)(?![ \\t]*(?:\\r\\n|\\r|\\n)))";
+  // No two branches may match the same character, or scan time doubles with
+  // each one.
+  const NP_CLAUSE_CHAR = "(?:[^.!?;:\\r\\n]|\\.(?=[a-z0-9])|(?<=\\b" + NP_ABBREV + ")\\.(?![a-z0-9])|(?<=\\d):(?=\\d)|(?:\\r\\n|\\r|\\n)(?![ \\t]*(?:\\r\\n|\\r|\\n)))";
   // "rather" is a correlative only at the head of a clause and never in
   // "rather than", which is the other minimizer form.
   const NP_CORRELATIVE = "(?:\\b(?:but|nor|though|yet)\\b|;|[,\\u2014\\u2013]\\s*rather\\b(?!\\s+than\\b))";
