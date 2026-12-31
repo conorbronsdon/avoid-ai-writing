@@ -1982,14 +1982,15 @@ const AIDetector = (() => {
   // quote. Condition 7 (any other tag alone on its line) is left out: it
   // depends on whether the line continues a paragraph. A null end is a blank
   // line, so a fence after a blank line inside <details> is still a fence.
+  // Whitespace is a space or tab only: a no-break space ends no tag name.
   const HTML_CODE_END_RE = /<\/(?:script|pre|textarea|style)>/i;
   const HTML_BLOCK_TYPES = [
-    [/^<(?:script|pre|textarea|style)(?:\s|>|$)/i, HTML_CODE_END_RE],
+    [/^<(?:script|pre|textarea|style)(?:[ \t]|>|$)/i, HTML_CODE_END_RE],
     [/^<!--/, '-->'],
     [/^<\?/, '?>'],
     [/^<![A-Za-z]/, '>'],
     [/^<!\[CDATA\[/, ']]>'],
-    [/^<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:\s|\/?>|$)/i, null],
+    [/^<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[ \t]|\/?>|$)/i, null],
   ];
   const endsHtmlBlock = (line, end) => {
     if (end === null) return /^[ \t]*$/.test(line);
@@ -2063,7 +2064,7 @@ const AIDetector = (() => {
   function fillIgnored(input, masked) {
     let out = '';
     for (let i = 0; i < input.length; i += 1) {
-      out += masked[i] === ' ' && /\S/.test(input[i]) ? 'x' : masked[i];
+      out += masked[i] === ' ' && !/[ \t]/.test(input[i]) ? 'x' : masked[i];
     }
     return out;
   }

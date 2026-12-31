@@ -8729,6 +8729,8 @@ test('#501: fences that are not cut off by an HTML block still mask their code',
     ['a tag inside an indented block', '  <div>\n<pre>\n\n~~~'],
     ['an indented tag', '- item\n\n  <div>\n  ~~~\n  </div>'],
     ['a lone inline tag', '<b>\n~~~\n</b>'],
+    ['a no-break space after a block tag name', '<div\u00a0a>\n~~~'],
+    ['a no-break space after a code tag name', '<pre\u00a0a>\n~~~'],
     ['a tag in frontmatter', '---\ntitle: x\n<pre>: value\n---\n~~~'],
     ['a comment in a frontmatter value', '---\nnote: |\n<!-- open\n---\n~~~'],
   ];
@@ -8755,6 +8757,11 @@ test('#501: a backtick line with a backtick in its info string opens no fence in
     assert.equal(r.stats.maskedHtmlComments, 1, before);
     assert.deepEqual(dashCount(text, 'rendered-markdown'), [4], before);
   }
+});
+
+test('#501: a no-break space line in an ignore region does not end an HTML block', () => {
+  const text = `<div>\n<!-- avoid-ai-writing:ignore-start -->\n\u00a0\n<!-- avoid-ai-writing:ignore-end -->\n~~~\n</div>\n\n${DASH_PROSE}`;
+  for (const mode of ['plain', 'rendered-markdown']) assert.equal(dashCount(text, mode).length, 1, mode);
 });
 
 test('#501: HTML block scanning stays linear', () => {
