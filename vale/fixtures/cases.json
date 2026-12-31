@@ -745,6 +745,36 @@
         "text": "In this post we look at how the team cut the nightly build time in half this year.",
         "vale": false,
         "detector": false
+      },
+      {
+        "id": "leverage-verb",
+        "text": "We leverage the same cache for every nightly build that the team runs on the old server.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "leverage-noun",
+        "text": "The report covers liquidity, leverage, cash flow and margins, and the covenant leverage ratio was 6.74 to 1.",
+        "vale": false,
+        "detector": false
+      },
+      {
+        "id": "comprehensive",
+        "text": "The new hire wrote a comprehensive guide to the nightly build for the rest of the team.",
+        "vale": true,
+        "detector": true
+      },
+      {
+        "id": "comprehensive-income",
+        "text": "The auditor reviewed the statements of income, comprehensive income and cash flows for the last three years.",
+        "vale": false,
+        "detector": false
+      },
+      {
+        "id": "comprehensive-income-wrapped",
+        "text": "The auditor reviewed the statements of income, comprehensive\n        income and cash flows for the last three years.",
+        "vale": false,
+        "detector": false
       }
     ],
     "Tier1Clarity": [
