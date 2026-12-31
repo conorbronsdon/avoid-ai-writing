@@ -574,7 +574,7 @@ function tokenize(text, regions, pieces, keepSpaces) {
     // otherwise have identical tokens. Keep a prose wrap equal to a space.
     if (keepSpaces && (gap === ' ' || soft)) {
       tokens.push({ key: 's ', text: gap, start, end, word: false });
-    } else if (gap && gap !== ' ' && !soft) {
+    } else if (gap && (w === 0 || gap !== ' ') && !soft) {
       tokens.push({ key: `s${gap}`, text: gap, start, end, word: false });
     }
     tokens.push(words[w]);
