@@ -1,6 +1,6 @@
 ---
 name: voice-preserving-rewriter
-version: 3.44.1
+version: 3.44.2
 license: MIT
 description: Use when the user asks to rewrite, humanize, clean up, or remove AI-isms from text while preserving the writer's voice, facts, intent, structure, register, and protected material.
 ---

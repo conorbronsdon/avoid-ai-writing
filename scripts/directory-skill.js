@@ -13,12 +13,17 @@
 //
 // Links to files this copy ships are made local. The directory's policy bars a
 // skill from sending Claude to an outside address for its instructions, and the
-// canonical SKILL.md links parts of its own catalog by GitHub URL.
+// canonical SKILL.md links parts of its own catalog by GitHub URL. Citation
+// links to outside pages become plain text, so nothing Claude reads as
+// instructions points outside the plugin. The studies stay named.
+//
+// The README is docs/claude-plugin.md, the plugin's homepage, with its links
+// pointed at this folder.
 //
 // scripts/sync-plugin-skill.sh writes the files with this module, and
 // scripts/directory-plugin.test.js compares the shipped copies against it.
 //
-// Usage: node scripts/directory-skill.js skill|examples|patterns|manifest <source-file> <dest-file>
+// Usage: node scripts/directory-skill.js skill|examples|patterns|readme|manifest <source-file> <dest-file>
 // The destination is written only after the build succeeds.
 
 const fs = require('node:fs');
@@ -43,6 +48,22 @@ const REMOTE_FILE_RE = /(?:github\.com\/conorbronsdon\/avoid-ai-writing\/(?:blob
 function remoteLinkProblems(text, label) {
   return [...text.matchAll(REMOTE_FILE_RE)].filter((m) => SHIPPED.includes(m[1]))
     .map((m) => `${label}: links to ${m[1]} on GitHub, but the file ships in this copy`);
+}
+
+// One [text](https://...) link. A URL may hold one level of parentheses.
+const OUTSIDE_LINK_RE = /\[((?:[^\[\]]|\[[^\]]*\])+)\]\(https?:\/\/((?:[^\s()]|\([^\s()]*\))+)\)/g;
+
+/** Turns links to outside pages into plain text. An arXiv link keeps its number, unless its line already gives it, and a pinned link to this repository keeps its path and commit. */
+function flattenLinks(text) {
+  return text.split('\n').map((line) => {
+    const flat = line.replace(OUTSIDE_LINK_RE, '$1');
+    return line.replace(OUTSIDE_LINK_RE, (_, label, url) => {
+      const pinned = /^github\.com\/conorbronsdon\/avoid-ai-writing\/(?:tree|blob)\/([0-9a-f]{7})[0-9a-f]{33}\/([^#]+)/.exec(url);
+      if (pinned) return `${label} (${pinned[2]} at ${pinned[1]})`;
+      const arxiv = /^arxiv\.org\/abs\/(\d{4}\.\d{4,5})/.exec(url);
+      return arxiv && !flat.includes(arxiv[1]) ? `${label} (arXiv ${arxiv[1]})` : label;
+    });
+  }).join('\n');
 }
 
 function replaceOnce(text, from, to, label) {
@@ -187,8 +208,8 @@ function applyExamples(text) {
   return crlf ? out.replace(/\n/g, '\r\n') : out;
 }
 
-const buildSkill = (text) => localizeLinks(applyAll(text, SKILL_REWRITES), 'SKILL.md');
-const buildExamplesReadme = (text) => localizeLinks(applyExamples(text), 'examples/README.md');
+const buildSkill = (text) => flattenLinks(localizeLinks(applyAll(text, SKILL_REWRITES), 'SKILL.md'));
+const buildExamplesReadme = (text) => flattenLinks(localizeLinks(applyExamples(text), 'examples/README.md'));
 // This copy ships no detector, so the catalog says so and drops the pointer to
 // the detector's maintainer notes. Leftover citation tokens are broken text, so a
 // cleanup removes them and says so. Links keep their tracking parameters unless
@@ -214,10 +235,22 @@ const PATTERNS_REWRITES = [
     ''],
 ];
 
-const buildPatterns = (text) => localizeLinks(applyAll(text, PATTERNS_REWRITES), 'references/patterns.md');
+const buildPatterns = (text) => flattenLinks(localizeLinks(applyAll(text, PATTERNS_REWRITES), 'references/patterns.md'));
 
-/** The marketplace manifest, with a plainer keyword than "humanize". */
-const buildManifest = (text) => replaceOnce(text, '"humanize"', '"copyediting"', 'humanize keyword');
+// The homepage serves both versions of the plugin. The README describes one.
+const TWO_VERSIONS_RE = /## Two versions\r?\n[\s\S]*?(?=## )/;
+
+/** The plugin's homepage as its README: skill files link locally, policy pages by URL. */
+const buildReadme = (text) => {
+  if (!TWO_VERSIONS_RE.test(text)) throw new Error('directory-skill: docs/claude-plugin.md has no "Two versions" section');
+  return text.replace(TWO_VERSIONS_RE, '')
+    .replace(/\]\(\.\.\/((?:examples|references)\/[^)]+)\)/g, '](skills/avoid-ai-writing/$1)')
+    .replace(/\]\(\.\.\/([A-Z]+\.md)\)/g, `](${REPO_URL}$1)`);
+};
+
+/** The marketplace manifest, with a plainer keyword than "humanize" and none for the detector this copy omits. */
+const buildManifest = (text) => replaceOnce(replaceOnce(text, '"humanize"', '"copyediting"', 'humanize keyword'),
+  '"ai-detection", ', '', 'ai-detection keyword');
 
 // Command text that must not reach the directory copy: a runtime or shell
 // invoking a bundled script (flags, quotes, ./ and a line wrap allowed), a
@@ -241,13 +274,13 @@ function commandProblems(text, label, { paths = false } = {}) {
   return problems;
 }
 
-module.exports = { buildSkill, buildExamplesReadme, buildPatterns, buildManifest, commandProblems, remoteLinkProblems, replaceOnce };
+module.exports = { buildSkill, buildExamplesReadme, buildPatterns, buildReadme, buildManifest, flattenLinks, commandProblems, remoteLinkProblems, replaceOnce };
 
 if (require.main === module) {
   const [kind, file, dest] = process.argv.slice(2);
-  const build = { skill: buildSkill, examples: buildExamplesReadme, patterns: buildPatterns, manifest: buildManifest }[kind];
+  const build = { skill: buildSkill, examples: buildExamplesReadme, patterns: buildPatterns, readme: buildReadme, manifest: buildManifest }[kind];
   if (!build || !file || !dest) {
-    console.error('usage: node scripts/directory-skill.js skill|examples|patterns|manifest <source-file> <dest-file>');
+    console.error('usage: node scripts/directory-skill.js skill|examples|patterns|readme|manifest <source-file> <dest-file>');
     process.exit(2);
   }
   try {
