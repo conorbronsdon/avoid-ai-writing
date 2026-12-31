@@ -150,6 +150,124 @@ test('inline code dropped → error', () => {
   assert.ok(codes(r).includes('inline-code-missing'));
 });
 
+test('inline code that wraps or holds a backtick is compared, and the prose beside it is not', () => {
+  const run = (before, from, to) => {
+    assert.ok(before.includes(from), from);
+    return codes(validate(before, before.replace(from, to), { skipResidual: true }));
+  };
+  const wrapped = 'Amend it with `git commit\n--amend` and then push it with `git push` when ready.';
+  const holdsTick = 'Print it with ``echo `date` `` and save the result with `tee log` for later.';
+  const placeholder = 'First it calls `sync.py --out\n<runner>/log`, which adds each post (from `posts.json`) once.';
+  const quoted = '> Amend it with `git commit\n> --amend` first.\n\nThen push it with `git push` when ready.';
+  const listed = '- Amend it with `git commit\n  --amend` and then push it with `git push`.';
+  for (const [before, from, to] of [
+    [wrapped, 'and then push it with', 'then push using'],
+    [holdsTick, 'and save the result with', 'then save it with'],
+    ['A `` ` `` opens a span and another one closes the `span` here.', 'and another one closes', 'and one more ends'],
+    [placeholder, 'which adds each post', 'adding each post'],
+    [quoted, 'Then push it with', 'Push it with'],
+    [listed, 'and then push it with', 'then push using'],
+    // The same command, wrapped at another word.
+    [wrapped, 'commit\n--amend` and then', 'commit --amend` and\nthen'],
+    [listed, 'commit\n  --amend` and', 'commit --amend`\n  and'],
+    [wrapped.replace(/\n/g, '\r\n'), 'and then push it with', 'then push using'],
+  ]) assert.deepEqual(run(before, from, to), [], `${from} → ${to}`);
+  for (const [before, from, to] of [
+    [wrapped, 'git push', 'git pull'],
+    [wrapped, '--amend', '--fixup'],
+    [holdsTick, 'tee log', 'tee out'],
+    [holdsTick, 'date', 'whoami'],
+    [placeholder, '<runner>', '<server>'],
+    [placeholder, 'posts.json', 'drafts.json'],
+    [listed, 'git push', 'git pull'],
+  ]) assert.deepEqual(run(before, from, to), ['inline-code-missing'], `${from} → ${to}`);
+});
+
+test('a code span that wraps inside a quote hides neither the code nor the quote', () => {
+  const run = (before, from, to) => {
+    assert.ok(before.includes(from), from);
+    return codes(validate(before, before.replace(from, to), { skipResidual: true }));
+  };
+  const quoted = '> Run `git commit\n> --amend` now please.';
+  assert.deepEqual(run(quoted, 'now please', 'right away'), ['blockquote-modified']);
+  assert.ok(maskCode(quoted).endsWith('\n>          now please.'), 'the quote marker is not code');
+  // A line without the marker still belongs to the quoted paragraph above it.
+  for (const lazy of ['> Run `npm\ntest` now.', '> > Run `npm\n> test` now.', '> Run `npm\nrun\n> test` now.']) {
+    assert.deepEqual(run(lazy, 'test`', 'install`').filter((c) => c === 'inline-code-missing'), ['inline-code-missing'], lazy);
+  }
+  assert.ok(maskCode('> The ` key.\n- Run `npm test` first.').startsWith('> The ` key.\n- Run '), 'a list item ends the quote');
+});
+
+test('spaces before a wrap belong to the code, and the next line\'s indent does not', () => {
+  const run = (from, to) => codes(validate(`Run ${from} now, please.`, `Run ${to} now, please.`, { skipResidual: true }));
+  assert.deepEqual(run('`a  \n b`', '`a b`'), ['inline-code-missing']);
+  assert.deepEqual(run('`a  \n b`', '`a   b`'), []);
+  assert.deepEqual(run('`a\n   b`', '`a b`'), []);
+  assert.deepEqual(run('`a\r\nb`', '`a b`'), []);
+});
+
+test('backticks never pair across the lines of an indented code block', () => {
+  const run = (before) => codes(validate(before, before.replace('bar', 'baz'), { skipResidual: true }));
+  assert.deepEqual(run('Text here.\n\n    x `foo\n    bar` y\n\nMore.'), []);
+  assert.deepEqual(run('Text here.\n\n    x `foo bar` y\n\nMore.'), ['inline-code-missing']);
+  // The same indent inside a list item is a paragraph.
+  assert.deepEqual(run('- Item one.\n\n    Run `foo\n    bar` now.'), ['inline-code-missing']);
+});
+
+test('a figure or link between two code spans is still prose', () => {
+  const before = 'Set it with `curl\n--url x`, wait 40 seconds, read https://example.com/a and run `man curl`.';
+  const figure = validate(before, before.replace('40', '90'), { skipResidual: true });
+  assert.ok(figure.warnings.some((w) => w.code === 'number-missing'));
+  assert.deepEqual(codes(validate(before, before.replace('https://example.com/a', 'the guide'), { skipResidual: true })), ['url-missing']);
+});
+
+test('an unmatched backtick never pairs with one in another block', () => {
+  const first = 'The ` key is on the left.';
+  for (const next of ['\nRun `npm test` first.', '- Run `npm test` first.', '# Run `npm test` first', '> Run `npm test` first.',
+    '<div>Run `npm test` first.</div>', '| Run `npm test` | first |', '~~~\nx\n~~~\nRun `npm test` first.']) {
+    const before = `${first}\n${next}`;
+    assert.ok(maskCode(before).startsWith(first), next);
+    assert.ok(codes(validate(before, before.replace('npm test', 'npm run'), { skipResidual: true })).includes('inline-code-missing'), next);
+  }
+  assert.ok(maskCode('# The ` key\nRun `npm test` first.').startsWith('# The ` key\nRun '), 'a heading is one line');
+});
+
+test('a wrapped line that starts with a number other than 1 is still the paragraph', () => {
+  const run = (before, from, to) => {
+    assert.ok(before.includes(from), from);
+    return codes(validate(before, before.replace(from, to), { skipResidual: true }));
+  };
+  for (const text of ['Run `step\n2. deploy` now.', '1. First\n\nRun `step\n2. deploy` now.']) {
+    assert.deepEqual(run(text, 'deploy', 'destroy'), ['inline-code-missing'], text);
+  }
+  // In an ordered list the same line is the next item, so a stray backtick stops there.
+  for (const list of ['1. The ` key.\n2. Run `npm test` first.', '3. The ` key.\n4. Run `npm test` first.',
+    '1. One.\n   - The ` key.\n2. Run `npm test` first.', '1. One.\n\n2. The ` key.\n3. Run `npm test` first.']) {
+    assert.ok(run(list, 'npm test', 'npm run').includes('inline-code-missing'), list);
+  }
+  assert.ok(run('The ` key.\n1. Run `npm test` first.', 'npm test', 'npm run').includes('inline-code-missing'));
+});
+
+test('an unmatched backtick never pairs across table rows without outer pipes', () => {
+  const table = 'Key ` | Command\n--- | ---\nfoo ` | press\nbar | `npm test`\n\nThen run `git\npush` once.';
+  for (const [from, to] of [['npm test', 'npm run'], ['push', 'pull']]) {
+    assert.ok(codes(validate(table, table.replace(from, to), { skipResidual: true })).includes('inline-code-missing'), from);
+  }
+  assert.ok(maskCode(table).startsWith('Key ` | Command\n--- | ---\nfoo ` | press\nbar | '));
+});
+
+test('code spans are compared as rendered, and code in a fence is reported once', () => {
+  assert.deepEqual(codes(validate('Run `` npm test `` now, please.', 'Please run `npm test` now.', { skipResidual: true })), []);
+  const fenced = 'Example:\n\n```md\nRun `npm test` now.\n```\n';
+  assert.deepEqual(codes(validate(fenced, fenced.replace('npm test', 'npm run'), { skipResidual: true })), ['code-block-modified']);
+});
+
+test('an escaped backtick opens no code span', () => {
+  const before = 'Type \\` once, then run `npm test` twice.';
+  assert.deepEqual(codes(validate(before, before.replace('once, then run', 'one time and run'), { skipResidual: true })), []);
+  assert.deepEqual(codes(validate(before, before.replace('npm test', 'npm run'), { skipResidual: true })), ['inline-code-missing']);
+});
+
 test('Markdown destinations keep nested parentheses, escaped punctuation and spaces', () => {
   const { protectedRegions } = require('./validate.js');
   const targets = [

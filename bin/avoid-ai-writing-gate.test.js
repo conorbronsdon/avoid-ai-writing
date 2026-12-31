@@ -89,6 +89,21 @@ assert.strictEqual(globbed.status, 1, globbed.stderr);
 assert.match(globbed.stdout, /docs[\\/]draft\.md/);
 assert.doesNotMatch(globbed.stdout, /ignore\.js/);
 
+// A tracked file that was deleted without committing is left out of --glob, but still an error when named.
+const deleted = path.join(gitRepo, "docs", "deleted.md");
+fs.writeFileSync(deleted, FLAGGED, "utf8");
+// -f, because a global ignore rule could keep the file out of the index and leave nothing to test.
+assert.strictEqual(spawnSync("git", ["add", "-f", "--", "docs/deleted.md"], { cwd: gitRepo }).status, 0);
+assert.match(spawnSync("git", ["ls-files", "--cached"], { cwd: gitRepo, encoding: "utf8" }).stdout, /docs\/deleted\.md/);
+fs.unlinkSync(deleted);
+const globAfterDelete = run(["--glob", "**/*.md", "--threshold", "0"], gitRepo);
+assert.strictEqual(globAfterDelete.status, 1, globAfterDelete.stderr);
+assert.match(globAfterDelete.stdout, /docs[\\/]draft\.md/);
+assert.doesNotMatch(globAfterDelete.stdout, /deleted\.md/);
+const namedDeleted = run([deleted], gitRepo);
+assert.strictEqual(namedDeleted.status, 2);
+assert.match(namedDeleted.stderr, /cannot read/);
+
 const absoluteDraft = path.join(gitRepo, "docs", "draft.md");
 const aliases = [absoluteDraft];
 if (process.platform === "win32") {
