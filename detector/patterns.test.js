@@ -8761,7 +8761,16 @@ test('#501: a backtick line with a backtick in its info string opens no fence in
 
 test('#501: a no-break space line in an ignore region does not end an HTML block', () => {
   const text = `<div>\n<!-- avoid-ai-writing:ignore-start -->\n\u00a0\n<!-- avoid-ai-writing:ignore-end -->\n~~~\n</div>\n\n${DASH_PROSE}`;
-  for (const mode of ['plain', 'rendered-markdown']) assert.equal(dashCount(text, mode).length, 1, mode);
+  for (const mode of ['plain', 'rendered-markdown']) assert.deepEqual(dashCount(text, mode), [4], mode);
+});
+
+test('#501: a fence line ending in a no-break space closes no fence in the marker scan', () => {
+  const code = '~~~\ncode\n~~~\u00a0\n<!-- avoid-ai-writing:ignore-start -->\n~~~';
+  for (const before of ['', '<div>\n~~~\n</div>\n\n']) {
+    for (const mode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(dashCount(`${before}${code}\n\n${DASH_PROSE}`, mode), [4], `${mode} ${before}`);
+    }
+  }
 });
 
 test('#501: HTML block scanning stays linear', () => {

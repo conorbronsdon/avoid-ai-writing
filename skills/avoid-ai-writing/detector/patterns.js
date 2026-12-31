@@ -2291,7 +2291,7 @@ const AIDetector = (() => {
       const offset = entry.start;
       const lineEnd = entry.end;
       let visibleLine = chars.slice(offset, lineEnd).join('');
-      const fenceMatch = /^[ \t]{0,3}(`{3,}|~{3,})([\s\S]*)$/.exec(visibleLine);
+      const fenceMatch = FENCE_LINE_RE.exec(visibleLine);
       let fencedLine = false;
       while (listIndex < lists.length && lists[listIndex].end < offset) listIndex += 1;
       const list = lists[listIndex];
@@ -2302,15 +2302,10 @@ const AIDetector = (() => {
         if (offset === list.start) listContext = true;
       } else if (openFence) {
         fencedLine = true;
-        if (
-          fenceMatch
-          && fenceMatch[1][0] === openFence.char
-          && fenceMatch[1].length >= openFence.length
-          && /^[ \t]*$/.test(fenceMatch[2])
-        ) openFence = null;
+        if (fenceMatch && closesFence(fenceMatch, openFence)) openFence = null;
       } else if (fenceMatch && opensFence(fenceMatch) && !inert(offset)) {
         fencedLine = true;
-        openFence = { char: fenceMatch[1][0], length: fenceMatch[1].length };
+        openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
       }
 
       const indented = /^(?: {4}|\t)\S/.test(visibleLine);
@@ -2538,13 +2533,7 @@ const AIDetector = (() => {
             for (let scan = nextLineAt(lineEnd); scan < n;) {
               const end = lineEndAt(scan);
               const closing = MARKER_FENCE_RE.exec(text.slice(scan, end));
-              if (
-                closing
-                && closing[1][0] === fence[1][0]
-                && closing[1].length >= fence[1].length
-                && !/[\u2028\u2029]/.test(closing[2])
-                && closing[2].trim() === ''
-              ) {
+              if (closing && closesFence(closing, { char: fence[1][0], len: fence[1].length })) {
                 close = end;
                 break;
               }
