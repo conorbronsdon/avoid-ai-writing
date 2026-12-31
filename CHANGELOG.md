@@ -6,6 +6,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.44.3] — 2026-12-30
+
+### Fixed
+
+- The detector no longer slows down on text with a run of abbreviation dots after "not simply", such as "v.v.v.". Scan time doubled with each one. What it flags is unchanged. If you run the detector on text from other people, upgrade from 3.41.0 or later.
+
 ## [3.44.2] — 2026-12-30
 
 ### Added

@@ -4246,6 +4246,18 @@ test('#505-#507: the new frames stay linear on adversarial input', () => {
   }
 });
 
+test('a run of abbreviation dots after "not simply" scans in bounded time', () => {
+  // Two branches of NP_CLAUSE_CHAR once matched the same dot, so each extra
+  // "v." doubled the scan. 24 of them took over 3 s; now it is milliseconds.
+  const lead = 'The team met on Monday to review the plan. It is not simply ';
+  for (const token of ['v.', 'p.', 'u.s.']) {
+    const started = performance.now();
+    AIDetector.analyzeText(lead + token.repeat(24));
+    const elapsed = performance.now() - started;
+    assert.ok(elapsed < 1000, `24 x "${token}" took ${elapsed.toFixed(0)}ms`);
+  }
+});
+
 test('#521: a long masked comment before X keeps the frame', () => {
   const comment = `<!-- ${'editor note '.repeat(10)}-->`;
   const text = `It isn't just ${comment} a tool, it's a platform. The team shipped it on Tuesday after a long review.`;
