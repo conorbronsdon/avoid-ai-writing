@@ -1566,11 +1566,11 @@ const AIDetector = (() => {
   // past it, with only spaces and tabs after.
   //
   // Refusal (no list-item fences anywhere): NEL or any tab character; any line
-  // where U+2028/U+2029 changes blank, list-marker, or indented-code checks
-  // under JS ".trim()"/"\s" versus CommonMark; and, outside accepted list-item
-  // fence bodies, top-level fences, standalone complete single-line HTML
-  // comments, and standalone well-formed ignore-marker pairs, any "<" (HTML,
-  // including inline, multiline, malformed, 4+-space indented, or
+  // where U+2028/U+2029/U+FEFF changes blank, list-marker, or indented-code
+  // checks under JS ".trim()"/"\s" versus CommonMark; and, outside accepted
+  // list-item fence bodies, top-level fences, standalone complete single-line
+  // HTML comments, and standalone well-formed ignore-marker pairs, any "<"
+  // (HTML, including inline, multiline, malformed, 4+-space indented, or
   // non-blank-bounded comments and tags that the ignore scan skips across
   // lines), a line of only "-",
   // "=", "*", "_", spaces and tabs (a Setext underline, thematic break,
@@ -1581,7 +1581,12 @@ const AIDetector = (() => {
   // CommonMark, and its body may hold what looks like another opener; an
   // indented run may sit inside an item or in indented code), a top-level
   // backtick fence line whose info string holds a backtick (the passes read
-  // that line differently), and a top-level fence closer followed by non-ASCII
+  // that line differently), any line where stripping zero-width characters
+  // would create or alter a fence opener/closer, refusal line, line-start
+  // Markdown construct (ATX heading, list marker, blockquote, 4-space indented
+  // code, table delimiter, or link-reference definition), inline backtick or
+  // backslash-escape boundary, or ambiguous separator line, and a top-level
+  // fence closer followed by non-ASCII
   // whitespace when a later ignore-marker line appears in the document
   // (findIgnoreMarkers closes on trim() === '' while other passes require
   // ASCII spaces or tabs, so they can only disagree when an ignore marker
@@ -1596,18 +1601,27 @@ const AIDetector = (() => {
   // followed by a line that is neither blank nor a list item's line (later
   // passes would read that line differently once the fence is blanked).
   //
-  // analyzeText() runs the scan once, on the input as given, and also
-  // refuses any input that a preprocessing pass would change other than by
-  // same-length masking or plain mode's CRLF-to-LF line-ending conversion: a
-  // line that starts with ">" after any whitespace (blockquote masking), or
-  // anything normalizeText() rewrites, such as a zero-width character.
-  // (Frontmatter opens with a "---" line, which the scan already refuses.)
-  // Every pass then uses those same ranges (in input coordinates before
-  // stripBlockquotes and throughout rendered-markdown, and in post-blockquote
-  // coordinates after stripBlockquotes in plain mode, where blanked CRLF lines
-  // inside an accepted ignore region keep their length because
-  // maskIgnoreRegions turns their "\r" into a space first), so the passes
-  // cannot disagree about where a list-item fence is.
+  // analyzeText() runs the scan once, on the input as given (before
+  // normalizeText() strips zero-width characters, so a line holding only
+  // U+200B or another stripped zero-width character is never read as blank
+  // when deciding where a list item ends), and also refuses any input that a
+  // preprocessing pass would change other than by same-length masking, plain
+  // mode's CRLF-to-LF line-ending conversion, or zero-width removal: a line
+  // that starts with ">" after any whitespace (blockquote masking), or
+  // non-zero-width normalizeText() rewrites (homoglyphs and *roleplay*
+  // markers, including potential *roleplay* markers that quote, comment, or
+  // ignore masking could expose in zero-width-bearing inputs). Inputs without
+  // zero-width characters keep the exact pre-#501 decision and pass behavior;
+  // same-length homoglyph swaps never invalidate remapped fence coordinates.
+  // (Frontmatter opens with a "---" line, which the scan already
+  // refuses.) Every pass then uses those same ranges (in input coordinates
+  // before stripBlockquotes and throughout rendered-markdown before
+  // normalizeText(), in post-blockquote coordinates after stripBlockquotes in
+  // plain mode where blanked CRLF lines inside an accepted ignore region keep
+  // their length because maskIgnoreRegions turns their "\r" into a space
+  // first, and remapped through sourceMap after normalizeText() removes
+  // zero-width characters), so the passes cannot disagree about where a
+  // list-item fence is.
   const SIMPLE_LIST_FENCE_RE = /^( {0,3})([-*+]|\d{1,9}[.)])( {1,4})(`{3,}|~{3,})([\s\S]*)$/;
   const SIMPLE_ITEM_RE = /^( {0,3})([-*+]|\d{1,9}[.)])(?: |$)/;
   // An item-shaped line indented four or more columns: checked against the
@@ -1620,10 +1634,10 @@ const AIDetector = (() => {
   const COLUMN_ZERO_FENCE_RE = /^(?:`{3,}|~{3,})/;
   const LIST_FENCE_REFUSE_TEXT_RE = /[\t\u0085]/;
   const LIST_FENCE_REFUSE_LINE_RE = /<|^ {0,3}[-=*_](?:[ \t]*[-=*_])*[ \t]*$/;
-  // U+2028/U+2029 are ordinary characters in CommonMark, but JS ".trim()" and
-  // "\s"/"\S" treat them as whitespace. Refuse lines where that changes blank,
-  // list-marker, or indented-code detection across passes.
-  const AMBIGUOUS_UNICODE_SEP_LINE_RE = /^ *[\u2028\u2029][ \u2028\u2029]*$|^ {0,3}(?:[-*+]|\d{1,9}[.)])[\u2028\u2029]|^ {4,}[\u2028\u2029]/;
+  // U+2028/U+2029 and U+FEFF are ordinary characters in CommonMark, but JS
+  // ".trim()" and "\s"/"\S" treat them as whitespace. Refuse lines where that
+  // changes blank, list-marker, or indented-code detection across passes.
+  const AMBIGUOUS_UNICODE_SEP_LINE_RE = /^ *[\u2028\u2029\uFEFF][ \u2028\u2029\uFEFF]*$|^ {0,3}(?:[-*+]|\d{1,9}[.)])[\u2028\u2029\uFEFF]|^ {4,}[\u2028\u2029\uFEFF]/;
   // CommonMark 2.1 ("Characters and lines") line endings: CRLF, LF, or bare CR
   // (never U+2028/U+2029).
   function splitCommonMarkLines(text) {
@@ -1648,6 +1662,58 @@ const AIDetector = (() => {
   // An ATX heading line, per CommonMark 4.2: 0-3 spaces, 1-6 "#", then a space
   // or end of line (tabs are refused for the whole input).
   const ATX_HEADING_LINE_RE = /^ {0,3}#{1,6}(?: |$)/;
+  // Structural line-start and inline-backtick signatures used only on lines
+  // that contain zero-width characters, so normalizeText() cannot synthesize
+  // headings, list markers, blockquotes, indented code, table delimiters,
+  // link-reference definitions, or altered backtick/backslash-escape runs.
+  const JS_LINE_SEP_RE = /[\u2028\u2029]/;
+  const ATX_HEADING_SIG_RE = /^( {0,3})(#{1,6})(?:( )|(?![\uFEFF])([^\S\r\n])|$)/;
+  const atxHeadingPartSig = (s) => {
+    const m = ATX_HEADING_SIG_RE.exec(s);
+    if (!m) return '';
+    return `${m[1].length}:${m[2]}:${m[3] ? ' ' : m[4] ? 'u' : ''}`;
+  };
+  const atxHeadingSig = (s) => (
+    JS_LINE_SEP_RE.test(s) ? s.split(JS_LINE_SEP_RE).map(atxHeadingPartSig).join('\n') : atxHeadingPartSig(s)
+  );
+  const LIST_MARKER_SIG_RE = /^([^\S\n\r\u2028\u2029]*)([-*+•]|\d+[.)])(?:(?![\uFEFF])[^\S\r\n]|$)/;
+  const listMarkerPartSig = (s) => {
+    const m = LIST_MARKER_SIG_RE.exec(s);
+    return m ? `${m[1].length}:${m[2]}` : '';
+  };
+  const listMarkerSig = (s) => (
+    JS_LINE_SEP_RE.test(s) ? s.split(JS_LINE_SEP_RE).map(listMarkerPartSig).join('\n') : listMarkerPartSig(s)
+  );
+  // Shared with maskMarkdownTables() so the list-fence scanner and table
+  // masker agree on every delimiter row. Tested against the trimmed line
+  // because adjacent `\s*` groups backtrack quadratically on long whitespace
+  // runs (#235).
+  const TABLE_DELIMITER_LINE_RE = /^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?$/;
+  const isTableDelimiterLine = (s) => {
+    const candidate = s.trim();
+    return candidate.includes('|') && candidate.includes('---') && TABLE_DELIMITER_LINE_RE.test(candidate);
+  };
+  const LINK_REF_DEF_LINE_RE = /^ {0,3}\[[^\]]+\]:[ \t]+\S/;
+  function backtickRunSig(line) {
+    let sig = '';
+    let slashes = 0;
+    for (let i = 0; i < line.length;) {
+      const ch = line[i];
+      if (ch === '\\') {
+        slashes += 1;
+        i += 1;
+      } else if (ch === '`') {
+        const start = i;
+        while (i < line.length && line[i] === '`') i += 1;
+        sig += `${slashes}:${i - start},`;
+        slashes = 0;
+      } else {
+        slashes = 0;
+        i += 1;
+      }
+    }
+    return sig;
+  }
   // List markers permitted to interrupt a paragraph per CommonMark 5.2: any
   // bullet or an ordered list starting at 1 (including leading zeros).
   const CAN_INTERRUPT_PARAGRAPH_RE = /^(?:[-*+]|0*1[.)])$/;
@@ -1752,6 +1818,12 @@ const AIDetector = (() => {
           if (/^[ \t]*$/.test(c[2])) top = null;
           else if (i < lastIgnoreMarkerLine && c[2].trim() === '') return null;
         }
+        if (top && ZERO_WIDTH_RE.test(l)) {
+          // Removing zero-width characters in normalizeText() must not turn a
+          // non-closing body line into a closer in topLevelFenceRanges().
+          const sc = TOP_FENCE_RE.exec(l.replace(ZERO_WIDTH_GLOBAL_RE, ''));
+          if (sc && sc[1][0] === top.char && sc[1].length >= top.len && /^[ \t]*$/.test(sc[2])) return null;
+        }
         prevBlank = false;
         run = null;
         prevIndentedCode = false;
@@ -1776,6 +1848,10 @@ const AIDetector = (() => {
         if (!itemProsePredecessor
           && (prevBlank || prevIndentedCode || prevAtxHeading || interruptsParagraph
             || (run && run.indent === indent.length && run.family === family))) {
+          if (ZERO_WIDTH_RE.test(l)) {
+            const sop = SIMPLE_LIST_FENCE_RE.exec(l.replace(ZERO_WIDTH_GLOBAL_RE, ''));
+            if (!sop || sop[4] !== fenceRun) return null;
+          }
           const content = indent.length + marker.length + spaces.length;
           let close = -1;
           for (let j = i + 1; j < entries.length; j += 1) {
@@ -1837,6 +1913,11 @@ const AIDetector = (() => {
       }
       if (STANDALONE_HTML_COMMENT_RE.test(l)) {
         if (!prevBlank || (i + 1 < entries.length && !/^ *$/.test(line(i + 1)))) return null;
+        if (ZERO_WIDTH_RE.test(l)) {
+          const strippedComment = l.replace(ZERO_WIDTH_GLOBAL_RE, '');
+          if (IGNORE_MARKER_LINE_RE.test(strippedComment)) return null;
+          if (l.includes('`') && backtickRunSig(l) !== backtickRunSig(strippedComment)) return null;
+        }
         htmlComments += 1;
         run = null;
         prevBlank = false;
@@ -1848,9 +1929,29 @@ const AIDetector = (() => {
       }
       if (LIST_FENCE_REFUSE_LINE_RE.test(l) || AMBIGUOUS_UNICODE_SEP_LINE_RE.test(l)) return null;
       if (FENCE_LIKE_LINE_RE.test(l) && !COLUMN_ZERO_FENCE_RE.test(l)) return null;
+      const stripped = ZERO_WIDTH_RE.test(l) ? l.replace(ZERO_WIDTH_GLOBAL_RE, '') : l;
+      if (stripped !== l) {
+        if (
+          LIST_FENCE_REFUSE_LINE_RE.test(stripped)
+          || AMBIGUOUS_UNICODE_SEP_LINE_RE.test(stripped)
+          || (!COLUMN_ZERO_FENCE_RE.test(l) && FENCE_LIKE_LINE_RE.test(stripped))
+          || /^[^\S\r\n]*>/.test(stripped)
+          || /(?:^|[\u2028\u2029]) {0,3}#{1,6}\uFEFF/.test(l)
+          || atxHeadingSig(l) !== atxHeadingSig(stripped)
+          || listMarkerSig(l) !== listMarkerSig(stripped)
+          || (INDENTED_CODE_LINE_RE.test(stripped) && !INDENTED_CODE_LINE_RE.test(l))
+          || (isTableDelimiterLine(stripped) && !isTableDelimiterLine(l))
+          || (LINK_REF_DEF_LINE_RE.test(stripped) && !LINK_REF_DEF_LINE_RE.test(l))
+          || (l.includes('`') && backtickRunSig(l) !== backtickRunSig(stripped))
+        ) return null;
+      }
       const f = TOP_FENCE_RE.exec(l);
       if (f) {
         if (f[1][0] === '`' && f[2].includes('`')) return null;
+        if (stripped !== l) {
+          const sf = TOP_FENCE_RE.exec(stripped);
+          if (!sf || sf[1] !== f[1]) return null;
+        }
         top = { char: f[1][0], len: f[1].length };
         prevBlank = false;
         run = null;
@@ -1925,11 +2026,15 @@ const AIDetector = (() => {
 
   // Set by analyzeText() from the caller's input: the list-item fences every
   // pass uses, and the length they are valid for. Passes before
-  // stripBlockquotes (and every pass in rendered-markdown) keep input.length;
-  // in plain mode stripBlockquotes turns remaining CRLF breaks into LF without
-  // stripping lines on an accepted input, so analyzeText() switches to the
-  // precomputed post-blockquote ranges there. A pass on text of another length
-  // reads no list-item fences.
+  // stripBlockquotes (and every pass in rendered-markdown before
+  // normalizeText()) keep input.length; in plain mode stripBlockquotes turns
+  // remaining CRLF breaks into LF without stripping lines on an accepted input,
+  // so analyzeText() switches to the precomputed post-blockquote ranges there;
+  // after normalizeText() removes zero-width characters,
+  // syncNormalizedListFences() remaps the input ranges through sourceMap. A
+  // pass on text of another length reads no list-item fences.
+  let inputHasZeroWidth = false;
+  let inputRawListFences = [];
   let inputListFences = [];
   let inputListLength = -1;
   let inputLfListFences = [];
@@ -1937,12 +2042,37 @@ const AIDetector = (() => {
   let inputExpectedComments = 0;
   let inputExpectedIgnored = 0;
   const listFencesIn = (text) => (text.length === inputListLength ? inputListFences : []);
+  // Conservative precheck for zero-width-bearing inputs: matches any *verb...*
+  // span that could trigger ROLEPLAY_MARKER_RE after quote, comment, or ignore
+  // masking blanks an earlier or interior asterisk (e.g. `"*" *no\u200Bds*`).
+  // Uses `gu` for code-point span length (matching ROLEPLAY_MARKER_RE) and
+  // tests each slice with ROLEPLAY_VERBS_RE (`i`, not `iu`) so word boundaries
+  // before Unicode case-folding characters such as U+017F / U+212A match
+  // normalizeText() exactly.
+  const ROLEPLAY_STAR_RE = /(?<!\*)\*(?=([^\n]{1,80})\*(?!\*))/gu;
+  function hasPotentialRoleplay(text) {
+    ROLEPLAY_STAR_RE.lastIndex = 0;
+    let m;
+    while ((m = ROLEPLAY_STAR_RE.exec(text)) !== null) {
+      if (ROLEPLAY_VERBS_RE.test(m[1])) return true;
+    }
+    return false;
+  }
+  function hasNonZeroWidthNormalization(input) {
+    const hasStar = input.includes('*');
+    if (!HOMOGLYPH_RE.test(input) && !hasStar) return false;
+    const { text, flags } = normalizeText(input);
+    return flags.homoglyph > 0 || flags.roleplay > 0 || (hasStar && hasPotentialRoleplay(text));
+  }
   function decideListFences(input) {
+    const hasZeroWidth = ZERO_WIDTH_RE.test(input);
     const lists = simpleListFences(input);
     const refused = lists === null
       || /(?:^|[\r\n])[^\S\r\n]*>/.test(input)
-      || normalizeText(input).text !== input;
-    inputListFences = refused ? [] : lists.raw;
+      || (hasZeroWidth ? hasNonZeroWidthNormalization(input) : normalizeText(input).text !== input);
+    inputHasZeroWidth = !refused && hasZeroWidth;
+    inputRawListFences = refused ? [] : lists.raw;
+    inputListFences = inputRawListFences;
     inputListLength = refused ? -1 : input.length;
     inputLfListFences = refused ? [] : lists.lf;
     inputLfListLength = refused ? -1 : lists.lfLength;
@@ -1961,6 +2091,8 @@ const AIDetector = (() => {
       && ignoredRegions === inputExpectedIgnored
       && maskedHtmlComments === expectedComments;
     if (!expected) {
+      inputHasZeroWidth = false;
+      inputRawListFences = [];
       inputListFences = [];
       inputListLength = -1;
       return;
@@ -1970,10 +2102,62 @@ const AIDetector = (() => {
         inputListFences = inputLfListFences;
         inputListLength = inputLfListLength;
       } else {
+        inputHasZeroWidth = false;
+        inputRawListFences = [];
         inputListFences = [];
         inputListLength = -1;
       }
     }
+  }
+  function syncNormalizedListFences(text, sourceMap, normFlags) {
+    if (!inputHasZeroWidth || inputListLength === -1) return;
+    if (normFlags.roleplay > 0) {
+      inputHasZeroWidth = false;
+      inputRawListFences = [];
+      inputListFences = [];
+      inputListLength = -1;
+      return;
+    }
+    if (text.length === inputListLength) return;
+    if (inputRawListFences.length === 0) {
+      inputListLength = text.length;
+      return;
+    }
+    const mapped = [];
+    let k = 0;
+    const n = sourceMap.length;
+    for (const r of inputRawListFences) {
+      while (k < n && sourceMap[k] < r.start) k += 1;
+      if (k >= n || sourceMap[k] !== r.start) {
+        inputHasZeroWidth = false;
+        inputRawListFences = [];
+        inputListFences = [];
+        inputListLength = -1;
+        return;
+      }
+      const start = k;
+      while (k < n && sourceMap[k] < r.closerStart) k += 1;
+      if (k >= n || sourceMap[k] !== r.closerStart) {
+        inputHasZeroWidth = false;
+        inputRawListFences = [];
+        inputListFences = [];
+        inputListLength = -1;
+        return;
+      }
+      const closerStart = k;
+      const last = r.end - 1;
+      while (k < n && sourceMap[k] < last) k += 1;
+      if (k >= n || sourceMap[k] !== last) {
+        inputHasZeroWidth = false;
+        inputRawListFences = [];
+        inputListFences = [];
+        inputListLength = -1;
+        return;
+      }
+      mapped.push({ start, end: k + 1, closerStart });
+    }
+    inputListFences = mapped;
+    inputListLength = text.length;
   }
 
   // HTML blocks (#501), CommonMark 4.6 start and end conditions 1-6. Inside
@@ -2880,15 +3064,9 @@ const AIDetector = (() => {
 
   function maskMarkdownTables(chars) {
     const lines = chars.join('').split('\n');
-    // Tested against the trimmed line: the pattern already allows surrounding
-    // whitespace, and its adjacent `\s*` groups backtrack quadratically on a
-    // long whitespace run, so a line of masked comments or blank padding
-    // cost seconds before it was rejected (#235).
-    const delimiter = /^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?$/;
     const rows = new Set();
     for (let i = 0; i < lines.length; i += 1) {
-      const candidate = lines[i].trim();
-      if (!candidate.includes('---') || !delimiter.test(candidate)) continue;
+      if (!isTableDelimiterLine(lines[i])) continue;
       if (i > 0 && lines[i - 1].includes('|')) rows.add(i - 1);
       rows.add(i);
       for (let j = i + 1; j < lines.length && lines[j].includes('|'); j += 1) rows.add(j);
@@ -3507,6 +3685,7 @@ const AIDetector = (() => {
     text = norm.text;
     sourceMap = norm.sourceMap;
     workingSourceMap = sourceMap;
+    syncNormalizedListFences(text, sourceMap, norm.flags);
 
     const wordCount = countWords(text);
     // Unsegmented-script check (GH-241): Chinese and Japanese carry no
