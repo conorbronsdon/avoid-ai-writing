@@ -7288,6 +7288,12 @@ const ACCEPTED_481 = {
   // #501: the deeply nested item sits inside the open ordered parent item,
   // so "11. ~~~" is a sibling fence opener in that parent list.
   'c1 nested item before 11.': [4],
+  // #501: list-item fence boundaries are computed before normalizeText()
+  // removes zero-width characters and remapped through sourceMap, so simple
+  // list-item fences alongside zero-width characters produce their CommonMark
+  // verdicts (while r2 U+200B line stays refused because column-0 U+200B ends
+  // the list item before its closer).
+  'refused: a zero-width space': [4],
 };
 
 // The class the Codex confirm of 693232e found in 140 variants: an opener
@@ -7503,6 +7509,7 @@ test('#501: CRLF keeps NEL and all other fail-closed list-item fence refusals in
   const acceptedUnicodeCases = [
     ['CRLF + U+2028', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u2028' + DASH_PROSE, [4]],
     ['CRLF + U+2029', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u2029' + DASH_PROSE, [4]],
+    ['CRLF + ZWSP (round 12 shape)', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u200b' + DASH_PROSE, [4]],
   ];
   for (const [name, text, expected] of acceptedUnicodeCases) {
     for (const sourceMode of ['plain', 'rendered-markdown']) {
@@ -7524,7 +7531,7 @@ test('#501: CRLF keeps NEL and all other fail-closed list-item fence refusals in
     ['CRLF + frontmatter', '---\r\ntitle: test\r\n---\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
     ['CRLF + thematic break', '---\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
     ['CRLF + Setext underline', 'Title\r\n=====\r\n\r\n- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n' + DASH_PROSE],
-    ['CRLF + ZWSP (round 12 shape)', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u200b' + DASH_PROSE],
+    ['CRLF + U+200B-only line ending list item', '- ~~~\r\n  a — b\r\n\u200b\r\n  x — y\r\n  ~~~\r\n\r\n' + DASH_PROSE],
     ['CRLF + roleplay marker', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n*nods* ' + DASH_PROSE],
     ['CRLF + NEL', '- ~~~\r\n  code — x\r\n  ~~~\r\n\r\n\u0085' + DASH_PROSE],
     ['CRLF + unclosed list fence', '- ~~~\r\n  code — x\r\n\r\n' + DASH_PROSE],
@@ -7718,6 +7725,12 @@ test('#501: standalone well-formed ignore-marker pairs work with simple list-ite
       '<!-- c1 -->\n\n<!-- avoid-ai-writing:ignore-start -->\nignored one — delve\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  a — b\n  ~~~\n\n<!-- avoid-ai-writing:ignore-start -->\nignored two — tapestry\n\nstill ignored\n<!-- avoid-ai-writing:ignore-end -->\n\n1. ```js\n   <!-- avoid-ai-writing:ignore-start -->\n   const x = "c — d";\n   ```\n\n<!-- c2 -->\n\n' + DASH_PROSE,
       2,
       2,
+    ],
+    [
+      'ignore region containing ZWSP',
+      '<!-- avoid-ai-writing:ignore-start -->\n\u200bx\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  code — x\n  ~~~\n\n' + DASH_PROSE,
+      1,
+      0,
     ],
   ];
   const toMixedEol = (s) => {
@@ -7941,7 +7954,7 @@ test('#501: malformed, ambiguous, multiline, non-blank-bounded, and fence-crossi
     ['ignore region containing HTML tag', '<!-- avoid-ai-writing:ignore-start -->\n<pre>x</pre>\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
     ['ignore region containing thematic break', '<!-- avoid-ai-writing:ignore-start -->\n---\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
     ['ignore region containing blockquote', '<!-- avoid-ai-writing:ignore-start -->\n> quoted\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
-    ['ignore region containing ZWSP', '<!-- avoid-ai-writing:ignore-start -->\n\u200bx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
+    ['ignore region containing U+FEFF-only line', '<!-- avoid-ai-writing:ignore-start -->\n\uFEFF\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
     ['ignore region containing roleplay marker', '<!-- avoid-ai-writing:ignore-start -->\n*nods*\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
     ['ignore region containing tab', '<!-- avoid-ai-writing:ignore-start -->\n\tx\n<!-- avoid-ai-writing:ignore-end -->\n\n' + fence + '\n\n' + DASH_PROSE, [1], [1]],
     ['fence-crossing ignore marker', '<!-- avoid-ai-writing:ignore-start -->\n\n- ~~~\n  code — x\n<!-- avoid-ai-writing:ignore-end -->\n  ~~~\n\n' + DASH_PROSE, [], []],
@@ -8572,6 +8585,350 @@ test('#501: a deeply nested item line is checked against its parent item', () =>
         assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${sourceMode}): still refused`);
       }
     }
+  }
+});
+
+// #501: zero-width characters (U+200B, U+200C, U+200D, U+FEFF, U+2060) are
+// non-blank ordinary characters in CommonMark. Because list-item fences are
+// scanned on the raw input before normalizeText() strips them and remapped
+// through sourceMap afterward, a zero-width-only line left of the item's
+// content column ends the list item (rather than reading as blank), while a
+// zero-width-only line at or past the content column stays inside the fence
+// and simple list-item fences alongside zero-width characters close cleanly.
+test('#501: zero-width-only lines and zero-width characters in list-item fence masking', () => {
+  const zeroWidthChars = [
+    ['U+200B', '\u200B'],
+    ['U+200C', '\u200C'],
+    ['U+200D', '\u200D'],
+    ['U+FEFF', '\uFEFF'],
+    ['U+2060', '\u2060'],
+  ];
+
+  // Zero-width-only line indented to or past the item content column stays
+  // inside the list item and fence body; zero-width in prose stays accepted.
+  const accepted = [
+    ...zeroWidthChars.map(([label, ch]) => [
+      `indented ${label}-only line inside bullet fence`,
+      `- ~~~\n  a — b\n  ${ch}\n  x — y\n  ~~~\n\n${DASH_PROSE}`,
+    ]),
+    ...zeroWidthChars.map(([label, ch]) => [
+      `indented ${label}-only line inside ordered fence`,
+      `1. ~~~\n   a — b\n   ${ch}\n   x — y\n   ~~~\n\n${DASH_PROSE}`,
+    ]),
+    ...zeroWidthChars.map(([label, ch]) => [
+      `${label} in prose after list fence`,
+      `- ~~~\n  x — y\n  ~~~\n\n${ch}${DASH_PROSE}`,
+    ]),
+    ['leading UTF-8 BOM before intro and list fence', `\uFEFFIntro.\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['emoji ZWJ sequence in prose after list fence', `- ~~~\n  x — y\n  ~~~\n\nMy reply was \u{1F469}\u200D\u{1F4BB}. ${DASH_PROSE}`],
+    ['Persian ZWNJ in prose after list fence', `- ~~~\n  x — y\n  ~~~\n\nThe word \u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645 means I want. ${DASH_PROSE}`],
+    ['word joiner around URL after list fence', `- ~~~\n  x — y\n  ~~~\n\nSee https://example.com\u2060/notes here. ${DASH_PROSE}`],
+    ['U+200B-only line after blank line after closed list fence', `- ~~~\n  x — y\n  ~~~\n\n\u200B\n${DASH_PROSE}`],
+    ['U+200C-only line after blank line after closed list fence', `- ~~~\n  x — y\n  ~~~\n\n\u200C\n${DASH_PROSE}`],
+    ['U+200D-only line after blank line after closed list fence', `- ~~~\n  x — y\n  ~~~\n\n\u200D\n${DASH_PROSE}`],
+    ['U+2060-only line after blank line after closed list fence', `- ~~~\n  x — y\n  ~~~\n\n\u2060\n${DASH_PROSE}`],
+    ['U+200B-only line before bullet fence interrupting paragraph', `Intro.\n\u200B\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['U+200B-only line before 1. fence interrupting paragraph', `Intro.\n\u200B\n1. ~~~\n   x — y\n   ~~~\n\n${DASH_PROSE}`],
+    ['non-empty 1. U+200B item interrupting paragraph before 2. fence', `Intro.\n1. \u200B\n2. ~~~\n   x — y\n   ~~~\n\n${DASH_PROSE}`],
+    ['4-space U+200B indented code before 2. fence', `    \u200B\n2. ~~~\n   x — y\n   ~~~\n\n${DASH_PROSE}`],
+    ['fake closer with trailing U+200B inside list fence body', `- ~~~\n  a — b\n  ~~~\u200B\n  c — d\n  ~~~\n\n${DASH_PROSE}`],
+    ['fake closer with leading U+200B inside list fence body', `- ~~~\n  a — b\n  \u200B~~~\n  c — d\n  ~~~\n\n${DASH_PROSE}`],
+    ['fake closer with internal U+200B inside list fence body', `- ~~~\n  a — b\n  ~\u200B~~\n  c — d\n  ~~~\n\n${DASH_PROSE}`],
+    ['U+200B in quoted span and outside quote before list fence', `He said "hi\u200Bthere" and \u200Bnoted it.\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['U+200B in quoted span inside list fence body', `- ~~~js\n  const s = "a\u200B — b";\n  ~~~\n\n\u200B${DASH_PROSE}`],
+    ['U+200B inside standalone HTML comment before list fence', `<!-- note\u200B -->\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['U+200B-only line inside standalone ignore pair before list fence', `<!-- avoid-ai-writing:ignore-start -->\n\u200B\n<!-- avoid-ai-writing:ignore-end -->\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['U+200B inside top-level fence info string before list fence', `~~~js\u200B\ntop — x\n~~~\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['U+200B inside list-item fence info string', `- ~~~js\u200B\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['U+200B before list-item fence info word', `- ~~~\u200Bjs\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['U+200B inside existing ATX heading text', `## Notes\u200B\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['U+200B inside inline code span outside list fence', `- ~~~\n  x — y\n  ~~~\n\n\`hi\u200B — there\` and ${DASH_PROSE}`],
+    ['U+200B before unescaped inline code span outside list fence', `- ~~~\n  x — y\n  ~~~\n\n\u200B\`hi — there\` and ${DASH_PROSE}`],
+    ['ordinary emphasis alongside U+200B and list fence', `- ~~~\n  x — y\n  ~~~\n\n*ordinary emphasis* \u200B${DASH_PROSE}`],
+  ];
+  for (const [name, lf] of accepted) {
+    for (const [eolName, doc] of [['LF', lf], ['CRLF', lf.replace(/\n/g, '\r\n')], ['bare CR', lf.replace(/\n/g, '\r')]]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        const r = AIDetector.analyzeText(doc, { sourceMode });
+        assert.deepEqual(dashCount(doc, sourceMode), [4], `${name} (${eolName}, ${sourceMode})`);
+        assertIndexedIssuesSliceExactly(doc, r.issues, `${name} (${eolName}, ${sourceMode})`);
+      }
+    }
+  }
+
+  // Reusing the exact same CRLF + zero-width string across mode switches keeps
+  // cached list-item fence ranges aligned.
+  const reusedDoc = `<!-- note\u200B -->\r\n\r\n- ~~~\r\n  code\u200B — x\r\n  ~~~\r\n\r\n\u200B${DASH_PROSE}`;
+  const plainFirst = AIDetector.analyzeText(reusedDoc, { sourceMode: 'plain' });
+  const renderedNext = AIDetector.analyzeText(reusedDoc, { sourceMode: 'rendered-markdown' });
+  const plainAgain = AIDetector.analyzeText(reusedDoc, { sourceMode: 'plain' });
+  const renderedAgain = AIDetector.analyzeText(reusedDoc, { sourceMode: 'rendered-markdown' });
+  assert.deepEqual(dashCount(reusedDoc, 'plain'), [4]);
+  assert.deepEqual(dashCount(reusedDoc, 'rendered-markdown'), [4]);
+  assert.equal(plainFirst.stats.maskedHtmlComments, 0);
+  assert.equal(renderedNext.stats.maskedHtmlComments, 1);
+  assert.deepEqual(plainAgain, plainFirst);
+  assert.deepEqual(renderedAgain, renderedNext);
+
+  // Core regression & fail-closed boundaries: a zero-width-only line left of
+  // the item content column is NOT blank in CommonMark and ends the list item
+  // before its closer (must stay refused, never returning [4]); lines where
+  // stripping zero-width alters fence/separator syntax, ambiguous U+FEFF
+  // whitespace lines, homoglyphs, and roleplay markers stay fail-closed.
+  const refused = [
+    ...zeroWidthChars.map(([label, ch]) => [
+      `${label}-only line at column 0 ends bullet list item (r2 shape)`,
+      `- ~~~\n  a — b\n${ch}\n  x — y\n  ~~~\n\n${DASH_PROSE}`,
+      [2],
+    ]),
+    ['1-space U+200B-only line (< content 2) ends bullet list item', `- ~~~\n  a — b\n \u200B\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [2]],
+    ['2-space U+200B-only line (< content 3) ends ordered 1. list item', `1. ~~~\n   a — b\n  \u200B\n   x — y\n   ~~~\n\n${DASH_PROSE}`, [2]],
+    ['multi-ZWSP-only line at column 0 ends bullet list item', `- ~~~\n  a — b\n\u200B\u200B\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [2]],
+    ['U+200B-only line directly after closer (not blank)', `- ~~~\n  x — y\n  ~~~\n\u200B\n${DASH_PROSE}`, [1]],
+    ['indented U+200B-only line directly after closer (item prose)', `- ~~~\n  x — y\n  ~~~\n  \u200B\n${DASH_PROSE}`, [1]],
+    ['U+200B-only line between paragraph and 2. fence (continues para)', `Intro.\n\u200B\n2. ~~~\n   x — y\n   ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B-only line between ATX heading and 2. fence (starts para)', `# Notes\n\u200B\n2. ~~~\n   x — y\n   ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B-only line between indented code and 2. fence (starts para)', `    echo hi\n\u200B\n2. ~~~\n   x — y\n   ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B-only line before standalone comment (not blank-bounded)', `Intro.\n\u200B\n<!-- note -->\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B-only line after standalone comment (not blank-bounded)', `<!-- note -->\n\u200B\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['list closer with trailing U+200B is not a closer', `- ~~~\n  x — y\n  ~~~\u200B\n\n${DASH_PROSE}`, [1]],
+    ['list closer with leading U+200B is not a closer', `- ~~~\n  x — y\n  \u200B~~~\n\n${DASH_PROSE}`, [1]],
+    ['list closer with internal U+200B is not a closer', `- ~~~\n  x — y\n  ~\u200B~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B before fence-like line outside fence', `- ~~~\n  x — y\n  ~~~\n\n\u200B~~~\n${DASH_PROSE}`, [5]],
+    ['U+200B inside fence-like delimiter outside fence', `- ~~~\n  x — y\n  ~~~\n\n~\u200B~~\n${DASH_PROSE}`, [5]],
+    ['U+200B before list-item fence opener', `\u200B- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B lengthening top-level fence opener', `~~~\u200B~\ntop — a\n~~~\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, []],
+    ...zeroWidthChars.map(([label, ch]) => [
+      `${label} lengthening list-item fence opener delimiter`,
+      `- ~~~${ch}~\n  code — bar\n  ~~~\n\n${DASH_PROSE}`,
+      [1],
+    ]),
+    ['U+200B before thematic break', `\u200B---\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+FEFF before thematic break', `\uFEFF---\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B before U+2028-only line', `- ~~~\n  x — y\n  ~~~\n\n\u200B\u2028\n${DASH_PROSE}`, [1]],
+    ['U+FEFF-only line after blank (JS whitespace divergence)', `- ~~~\n  x — y\n  ~~~\n\n\uFEFF\n${DASH_PROSE}`, [1]],
+    ['bullet + U+FEFF (JS whitespace divergence)', `-\uFEFFitem\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['4 spaces + U+FEFF (JS whitespace divergence)', `    \uFEFFitem\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+FEFF before blockquote marker', `\uFEFF> quoted\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B before blockquote marker', `\u200B> quote\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['space + U+200B before blockquote marker', ` \u200B> quote\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ...zeroWidthChars.map(([label, ch]) => [
+      `${label} synthesizing ATX ## heading`,
+      `- ~~~\n  x — y\n  ~~~\n\n#${ch}# Benefits And Strategic Considerations\n\n${DASH_PROSE}`,
+      [1],
+    ]),
+    ['U+200B synthesizing ATX # heading', `- ~~~\n  x — y\n  ~~~\n\n#\u200B Benefits And Strategic Considerations\n\n${DASH_PROSE}`, [1]],
+    ['U+200B before ATX ## heading', `- ~~~\n  x — y\n  ~~~\n\n\u200B## Benefits And Strategic Considerations\n\n${DASH_PROSE}`, [1]],
+    ['U+FEFF before ATX ## heading', `- ~~~\n  x — y\n  ~~~\n\n\uFEFF## Benefits And Strategic Considerations\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing unordered - list marker', `- ~~~\n  x — y\n  ~~~\n\n-\u200B **Term** — description\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing unordered * list marker', `- ~~~\n  x — y\n  ~~~\n\n*\u200B **Term** — description\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing unordered + list marker', `- ~~~\n  x — y\n  ~~~\n\n+\u200B **Term** — description\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing ordered 1. list marker', `- ~~~\n  x — y\n  ~~~\n\n1\u200B. **Term** — description\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing ordered 1) list marker', `- ~~~\n  x — y\n  ~~~\n\n1\u200B) **Term** — description\n\n${DASH_PROSE}`, [1]],
+    ['U+200B collapsing spaces into 4-space indented code', `- ~~~\n  x — y\n  ~~~\n\n \u200B   code-base\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing ATX ## heading after U+2028', `- ~~~\n  x — y\n  ~~~\n\na\u2028#\u200B# Benefits And Strategic Considerations\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing unordered - list marker after U+2029', `- ~~~\n  x — y\n  ~~~\n\na\u2029-\u200B **Term** — description\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing unordered - list marker after NBSP', `- ~~~\n  x — y\n  ~~~\n\n\u00A0-\u200B **Term** — description\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing table delimiter', `- ~~~\n  x — y\n  ~~~\n\n| A | B |\n| -\u200B-- | --- |\n| code-base | ok |\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing table delimiter with NBSP', `- ~~~\n  x — y\n  ~~~\n\n| A | B |\n| -\u200B-- |\u00A0--- |\n| code-base | ok |\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing link-reference definition', `\u200B[ref]: https://example.com\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B synthesizing ignore marker inside HTML comment', `<!--\u200B avoid-ai-writing:ignore-start -->\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ...zeroWidthChars.map(([label, ch]) => [
+      `${label} merging two 1-backtick runs into a 2-backtick run`,
+      `- ~~~\n  x — y\n  ~~~\n\n\`${ch}\` hi — there \`\`\n\n${DASH_PROSE}`,
+      [1],
+    ]),
+    ...zeroWidthChars.map(([label, ch]) => [
+      `${label} putting backslash adjacent to backtick opener`,
+      `- ~~~\n  x — y\n  ~~~\n\n\\${ch}\`hi — there\`\n\n${DASH_PROSE}`,
+      [1],
+    ]),
+    ...zeroWidthChars.map(([label, ch]) => [
+      `${label} flipping backslash parity before backtick`,
+      `- ~~~\n  x — y\n  ~~~\n\n\\${ch}\\\`hi — there\`\n\n${DASH_PROSE}`,
+      [1],
+    ]),
+    ['U+200B merging backticks inside standalone HTML comment', `<!-- \`\u200B\` hi — there \`\` -->\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B inside roleplay marker stays refused', `- ~~~\n  x — y\n  ~~~\n\n*no\u200Bds* ${DASH_PROSE}`, [1]],
+    ['quote-masked star hiding U+200B roleplay marker stays refused', `"*" *no\u200Bds*\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`, [1]],
+    ['U+200B inside homoglyph word stays refused', `- ~~~\n  x — y\n  ~~~\n\nWe d\u200B\u0435lve ${DASH_PROSE}`, [1]],
+  ];
+  for (const [name, lf, expected] of refused) {
+    for (const [eolName, doc] of [['LF', lf], ['CRLF', lf.replace(/\n/g, '\r\n')]]) {
+      for (const sourceMode of ['plain', 'rendered-markdown']) {
+        assert.deepEqual(dashCount(doc, sourceMode), expected, `${name} (${eolName}, ${sourceMode}): stays refused`);
+      }
+    }
+  }
+
+  // Pass-agreement refusal: a top-level fence body line that becomes a closer
+  // after zero-width removal refuses the list-item fence up front so
+  // findIgnoreMarkers and topLevelFenceRanges cannot disagree.
+  const phantomTopCloser = [
+    '- ```',
+    '  code — x',
+    '  ```',
+    '',
+    '~~~',
+    'top',
+    '~~~\u200B',
+    '<!-- avoid-ai-writing:ignore-start -->',
+    '~~~',
+    '',
+    DASH_PROSE,
+  ].join('\n');
+  for (const doc of [phantomTopCloser, phantomTopCloser.replace(/\n/g, '\r\n')]) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(doc, { sourceMode });
+      assert.equal(r.stats.ignoredRegions, 0, `phantom top closer keeps ignore marker inert (${sourceMode})`);
+      assert.deepEqual(dashCount(doc, sourceMode), [1], `phantom top closer refuses list fence (${sourceMode})`);
+    }
+  }
+
+  // Regression tests for #501 review findings:
+  // 1. Inputs without zero-width characters keep exact pre-#501 behavior even
+  //    when quote masking exposes a same-length homoglyph swap (`ас "я"`), and
+  //    homoglyph swaps never invalidate remapped zero-width list-item fences.
+  // 2. Potential *roleplay* markers hidden behind quoted/commented asterisks
+  //    refuse zero-width-bearing documents up front before all passes so
+  //    findIgnoreMarkers and post-normalization fenceRanges never disagree.
+  // 3. Synthesized ATX headings do not produce bogus title-case-header hits.
+  const cyrillicNoZw = `ас "я"\n\n- ~~~\n  x — y\n  ~~~\n\n${DASH_PROSE}`;
+  const cyrillicIgnoreNoZw = `ас "я"\n\n- ~~~\n  <!-- avoid-ai-writing:ignore-start -->\n  x — y\n  ~~~\n\n${DASH_PROSE}`;
+  const cyrillicIgnoreWithZw = `ас "я"\n\n- ~~~\n  <!-- avoid-ai-writing:ignore-start -->\n  x — y\n  ~~~\n\n\u200B${DASH_PROSE}`;
+  for (const [label, doc] of [
+    ['Cyrillic quote-masked homoglyph (no ZW)', cyrillicNoZw],
+    ['Cyrillic quote-masked homoglyph + ignore in fence (no ZW)', cyrillicIgnoreNoZw],
+    ['Cyrillic quote-masked homoglyph + ignore in fence (with ZW)', cyrillicIgnoreWithZw],
+  ]) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(doc, { sourceMode });
+      assert.deepEqual(dashCount(doc, sourceMode), [4], `${label} (${sourceMode})`);
+      assert.equal(r.stats.ignoredRegions, 0, `${label}: ignore marker inside fence stays inert (${sourceMode})`);
+      assert.equal(r.stats.normalization.homoglyph, 2, `${label}: same-length homoglyph swap counted (${sourceMode})`);
+    }
+  }
+
+  const hiddenRoleplayWithIgnore = [
+    ['quote-masked star hiding ZW roleplay + ignore in fence', `"*" *no\u200Bds*\n\n- ~~~\n  <!-- avoid-ai-writing:ignore-start -->\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['quote-masked star hiding ZW roleplay before U+017F + ignore in fence', `"*" *no\u200Bds\u017F*\n\n- ~~~\n  <!-- avoid-ai-writing:ignore-start -->\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['quote-masked star hiding ZW roleplay before U+212A + ignore in fence', `"*" *no\u200Bds\u212A*\n\n- ~~~\n  <!-- avoid-ai-writing:ignore-start -->\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['quoted ** inside ZW roleplay + ignore in fence', `*no\u200Bds "**" slowly*\n\n- ~~~\n  <!-- avoid-ai-writing:ignore-start -->\n  x — y\n  ~~~\n\n${DASH_PROSE}`],
+    ['bare-CR comment star hiding ZW roleplay + ignore in fence', `<!-- * -->\r\r*no\u200Bds*\r\r- ~~~\r  <!-- avoid-ai-writing:ignore-start -->\r  x — y\r  ~~~\r\r${DASH_PROSE}`],
+  ];
+  for (const [label, doc] of hiddenRoleplayWithIgnore) {
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      const r = AIDetector.analyzeText(doc, { sourceMode });
+      assert.equal(r.stats.ignoredRegions, 1, `${label}: refused before ignore pass (${sourceMode})`);
+      assert.deepEqual(dashCount(doc, sourceMode), [], `${label}: passes agree on refusal (${sourceMode})`);
+    }
+  }
+
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    for (const [label, headingDoc] of [
+      ['synthesized ## heading', `- ~~~\n  x — y\n  ~~~\n\n#\u200B# Benefits And Strategic Considerations\n\n${DASH_PROSE}`],
+      ['synthesized ## heading after U+2028', `- ~~~\n  x — y\n  ~~~\n\na\u2028#\u200B# Benefits And Strategic Considerations\n\n${DASH_PROSE}`],
+    ]) {
+      const r = AIDetector.analyzeText(headingDoc, { sourceMode });
+      assert.equal(r.issues.filter((i) => i.type === 'title-case-header').length, 0, `${label} refused (${sourceMode})`);
+      assert.deepEqual(dashCount(headingDoc, sourceMode), [1], `${label} refuses list fence (${sourceMode})`);
+    }
+  }
+
+  // HTML blocks without list-item fences also read zero-width-only lines as
+  // non-blank (inertFenceRanges runs on raw input before normalizeText()).
+  for (const ch of ['\u200B', '\u200C', '\u200D', '\uFEFF', '\u2060']) {
+    const htmlDoc = `<div>\n${ch}\n~~~\n</div>\n\n${DASH_PROSE}`;
+    const loneTagDoc = `Text\n${ch}\n<b>\n~~~\n</b>\n\n${DASH_PROSE}`;
+    for (const sourceMode of ['plain', 'rendered-markdown']) {
+      assert.deepEqual(dashCount(htmlDoc, sourceMode), [4], `HTML block stays open across ${JSON.stringify(ch)} (${sourceMode})`);
+      assert.deepEqual(dashCount(loneTagDoc, sourceMode), [], `lone tag cannot interrupt paragraph across ${JSON.stringify(ch)} (${sourceMode})`);
+    }
+  }
+});
+
+test('#501: zero-width characters in list-item fences align across passes, preserve offsets, and stay linear', () => {
+  const doc =
+    '<!-- avoid-ai-writing:ignore-start -->\r\n' +
+    '\u200Bignored — delve\r\n' +
+    '<!-- avoid-ai-writing:ignore-end -->\r\n' +
+    '\r\n' +
+    '<!-- note\u200B -->\n' +
+    '\n' +
+    '\uFEFFIntro.\r\n' +
+    '\r\n' +
+    '## Benefits And Strategic Considerations\r\n' +
+    '\r\n' +
+    '- ~~~md\u200B\r\n' +
+    '  code\u200B — one and #t1 #t2 #t3 #t4 #t5 #t6\r\n' +
+    '  \u200B\r\n' +
+    '  const s = "code-base";\n' +
+    '  ~~~\r\n' +
+    '\r' +
+    'He said "quoted\u200B — text" and \u200BIt is important to note that the first run moved — slowly.\r\n' +
+    '\r\n' +
+    '1. ```js\r' +
+    '   <!-- avoid-ai-writing:ignore-start -->\r' +
+    '   const y = "code-base"; // — two\r' +
+    '   ```\r\n' +
+    '\r\n' +
+    'Then the \u200Bdisks genuinely failed — twice — in one week — again, and the code-base needed repair.\r\n';
+
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    const r = AIDetector.analyzeText(doc, { sourceMode });
+    assert.equal(r.issues.filter((i) => i.type === 'title-case-header').length, 1, `prose header detected (${sourceMode})`);
+    assert.equal(r.issues.filter((i) => i.type === 'filler').length, 1, `prose filler detected (${sourceMode})`);
+    assert.equal(r.issues.filter((i) => i.type === 'tier1').length, 0, `ignored tier1 stays hidden (${sourceMode})`);
+    assert.equal(r.issues.filter((i) => i.type === 'hashtag-stuff').length, 0, `fenced hashtags stay masked (${sourceMode})`);
+    assert.equal(r.issues.filter((i) => i.type === 'unnecessary-hyphenation').length, 1, `only prose code-base flagged (${sourceMode})`);
+    assert.deepEqual(dashCount(doc, sourceMode), [4], `only prose em dashes counted (${sourceMode})`);
+    assert.equal(r.stats.ignoredRegions, 1, `standalone ignore region counted (${sourceMode})`);
+    assert.equal(r.stats.maskedHtmlComments, sourceMode === 'rendered-markdown' ? 1 : 0, `standalone comment count (${sourceMode})`);
+    assertIndexedIssuesSliceExactly(doc, r.issues, `mixed zero-width doc (${sourceMode})`);
+    const hit = r.issues.find((i) => i.type === 'hollow-intensifier' && i.text === 'genuinely');
+    assert.ok(hit, `genuinely found (${sourceMode})`);
+    assert.equal(hit.index, doc.indexOf('genuinely'), `genuinely offset exact (${sourceMode})`);
+    assert.ok(r.highlight_sentence_for_ai.length >= 1, `highlights populated (${sourceMode})`);
+    for (const region of r.highlight_sentence_for_ai) {
+      const slice = doc.slice(region.start, region.end);
+      assert.ok(
+        slice.includes('Benefits And Strategic Considerations')
+          || slice.includes('It is important to note')
+          || slice.includes('genuinely'),
+        `highlight slice points at flagged prose (${sourceMode}): ${JSON.stringify(slice)}`,
+      );
+    }
+  }
+
+  // Destination-aware hard-wrap check with zero-width characters in fence and prose.
+  const hwDoc = [
+    '- ~~~js',
+    '  This line inside the fence\u200B is wrapped right around seventy characters',
+    '  \u200B',
+    '  and continues onto a second seventy character line inside the fenced',
+    '  block so it would trigger hard wrap if the list fence were unmasked',
+    '  ~~~',
+    '',
+    '\u200BThe deployment script ran through every shard in the primary cluster and',
+    'verified that the replication queue stayed below the warning limit while',
+    'the standby nodes finished catching up on the overnight log segments for',
+    'every region in the pool.',
+  ].join('\r\n');
+  for (const sourceMode of ['plain', 'rendered-markdown']) {
+    const r = AIDetector.analyzeText(hwDoc, { sourceMode, destination: 'literal-newlines' });
+    const hw = r.issues.filter((i) => i.type === 'hard-wrap-artifact');
+    assert.equal(hw.length, 1, `hard-wrap fires once on prose after zero-width fence (${sourceMode})`);
+    assert.equal(hw[0].index, hwDoc.indexOf('The deployment script'), `hard-wrap offset exact (${sourceMode})`);
+  }
+
+  // Linear scaling on repeated zero-width list-item fences and refused r2 shapes.
+  const runs = [
+    ['zero-width list fences', (n) => '- ~~~\n  a\u200B\n  \u200B\n  ~~~\n'.repeat(n) + '\n\u200B' + DASH_PROSE],
+    ['refused r2 U+200B lines', (n) => '- ~~~\n  a\n\u200B\n  b\n  ~~~\n'.repeat(n) + '\n' + DASH_PROSE],
+  ];
+  for (const [name, build] of runs) {
+    const { small, large } = timeScaling(build, 500, { sourceMode: 'rendered-markdown' });
+    assert.ok(large < small * 8, `${name}: 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
   }
 });
 
